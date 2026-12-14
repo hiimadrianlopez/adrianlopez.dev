@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quick reference · Dominio 4: Prompt Engineering &amp; Structured Output · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  .tab-panel h3 + .en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -14px; }
+  .tab-panel ol.parts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .tab-panel ol.parts li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: baseline; }
+  .tab-panel ol.parts .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--violet-bg); color: var(--violet); font-weight: 700; font-size: .8rem; }
+  .tab-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">Quick reference · Dominio 4</a>
+  <a href="#pestanas">Pestañas</a>
+  <a href="#lecciones">Lecciones</a>
+  <a href="4-1-system-prompts.html">4.1</a>
+  <a href="4-2-few-shot-prompting.html">4.2</a>
+  <a href="4-3-structured-output.html">4.3</a>
+  <a href="4-4-validation-retry-loops.html">4.4</a>
+  <a href="4-5-batch-processing.html">4.5</a>
+  <a href="4-6-multi-pass-review.html">4.6</a>
+  <a href="../3-claude-code-config/3-quick-reference.html">Anterior: Quick reference 3</a>
+  <a href="../5-context-management/5-quick-reference.html">Siguiente: Quick reference 5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 4 de 5 · 20% del examen · Quick reference · material adicional · 9 de diciembre de 2026</p>
+  <h1>Fuerza una tool para garantizar la forma, haz nullable lo que puede faltar y reintenta con el error concreto</h1>
+  <p class="en">Quick reference</p>
+  <p class="lede">Resumen del Dominio 4, <em>Prompt Engineering &amp; Structured Output</em>: fuerza una tool para garantizar la forma de la salida, haz nullable (que admita <code>null</code>) cualquier campo que pueda faltar y reintenta con el error específico, nunca con un simple "try again" ("inténtalo de nuevo"). Original: "Force a tool for guaranteed shape, make missing fields nullable, and retry with the specific error, never just “try again”."</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Forma garantizada: <code>tool_choice</code> forzado</b><span>El esquema elimina los errores de sintaxis, no los semánticos: sumas que no cuadran o valores en el campo equivocado.</span></div>
+    <div class="verdict"><b>Required provoca invención</b><span>Un campo obligatorio cuyo dato puede faltar empuja al modelo a inventarlo; usa <code>["string", "null"]</code> y sácalo de <code>required</code>.</span></div>
+    <div class="verdict info"><b>Retry con el error, no "try again"</b><span>Prompt original + salida fallida + error específico; escala tras más de 2 retries fallidos.</span></div>
+  </div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>11 min</b></span><span>Para repasar el dominio: <b>21 min</b></span><span class="muted">Lectura (palabras / 200, redondeado hacia arriba) + 1 min por cada par de Decision rules (10 pares).</span></div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>Es la traducción completa del quick reference del Dominio 4 de la plataforma de Wizeline, con el mismo formato: 8 pestañas numeradas, cada una con su posición ("1 de 8") y navegación anterior/siguiente al pie. La pestaña "Reglas de decisión" es un ejercicio de emparejar (pulsa "Mostrar respuestas" para ver el número de la pista que corresponde a cada respuesta) y "Trampas del examen" empareja cada respuesta incorrecta con la correcta. El color <span class="pill tone-violet">violeta</span> marca el material adicional de Wizeline. Los títulos llevan el original en inglés debajo y las pistas y trampas conservan la frase original entre comillas.</p></div>
+</header>
+
+<!-- ================= PESTAÑAS ================= -->
+<section id="pestanas">
+  <div class="section-head">
+    <h2>Ocho pestañas cubren el dominio: del system prompt a la revisión en varias pasadas</h2>
+    <p class="en">Quick reference</p>
+    <p>Pulsa una pestaña para abrirla, o usa los enlaces al pie de cada panel para avanzar en orden. Al imprimir se muestran todas.</p>
+  </div>
+  <div class="tabs">
+    <input type="radio" name="qr" id="qr-1" checked>
+    <input type="radio" name="qr" id="qr-2">
+    <input type="radio" name="qr" id="qr-3">
+    <input type="radio" name="qr" id="qr-4">
+    <input type="radio" name="qr" id="qr-5">
+    <input type="radio" name="qr" id="qr-6">
+    <input type="radio" name="qr" id="qr-7">
+    <input type="radio" name="qr" id="qr-8">
+    <nav class="tab-list" aria-label="Pestañas del quick reference">
+      <label for="qr-1"><span class="tn">1</span>System prompts</label>
+      <label for="qr-2"><span class="tn">2</span>Salida estructurada</label>
+      <label for="qr-3"><span class="tn">3</span>Esquemas</label>
+      <label for="qr-4"><span class="tn">4</span>Few-shot y chaining</label>
+      <label for="qr-5"><span class="tn">5</span>Retry</label>
+      <label for="qr-6"><span class="tn">6</span>Batch y revisión</label>
+      <label for="qr-7"><span class="tn">R</span>Reglas de decisión</label>
+      <label for="qr-8"><span class="tn">!</span>Trampas del examen</label>
+    </nav>
+
+    <!-- 1 · System prompts -->
+    <div class="tab-panel">
+      <p class="step">1 de 8</p>
+      <h3>System prompts</h3><p class="en">System prompts</p>
+      <ol class="parts">
+        <li><span class="n">1</span><span><strong>Rol y contexto</strong>: quién es el modelo y qué está haciendo. <span class="muted">"Role and context: who the model is, what it's doing"</span></span></li>
+        <li><span class="n">2</span><span><strong>Reglas y restricciones</strong>: lo que debe y lo que no debe hacer. <span class="muted">"Rules and constraints: must / must not"</span></span></li>
+        <li><span class="n">3</span><span>Especificación del <strong>formato de salida</strong>. <span class="muted">"Output format specification"</span></span></li>
+        <li><span class="n">4</span><span><strong>Ejemplos de calibración</strong>: severidad, tono, nivel de detalle. <span class="muted">"Calibration examples: severity, tone, detail level"</span></span></li>
+      </ol>
+      <div class="box note"><p class="eyebrow">Por qué importa · Why it matters</p><p>Un solo system prompt da forma a todas las requests, lo que lo convierte en el control más rentable. <strong>Los ejemplos de código concretos superan a la prosa</strong>, y 2–3 ejemplos de severidad evitan que el modelo trate todos los problemas como iguales.</p></div>
+      <div class="panel-nav"><span></span><label for="qr-2">Siguiente: Salida estructurada</label></div>
+    </div>
+
+    <!-- 2 · Structured output -->
+    <div class="tab-panel">
+      <p class="step">2 de 8</p>
+      <h3>Salida estructurada: tool_use frente a texto</h3><p class="en">Structured output: tool_use vs text</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Método <span class="muted">(Method)</span></th><th>Garantía <span class="muted">(Guarantee)</span></th><th>Úsalo cuando <span class="muted">(Use when)</span></th></tr></thead>
+          <tbody>
+            <tr><td>Forzado <code>{ type: "tool", name }</code></td><td>Llamada a la tool garantizada; el esquema restringe la forma</td><td>Una estructura concreta, siempre</td></tr>
+            <tr><td><code>tool_choice: any</code></td><td>Una llamada a alguna tool garantizada; el modelo elige cuál</td><td>Varios esquemas, tipo de documento desconocido</td></tr>
+            <tr><td><code>tool_choice: auto</code></td><td>El modelo puede llamar a una tool o no</td><td>Loops agénticos en los que el texto también es válido</td></tr>
+            <tr><td>JSON pedido en el prompt <span class="muted">(Prompt-based JSON)</span></td><td>Sin imposición de esquema</td><td>Casos simples, solo para prototipos</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box anti"><p class="eyebrow">El matiz que más evalúa el examen · The caveat the exam tests most</p><p>Un esquema estricto elimina los errores de <strong>sintaxis</strong> (JSON malformado, campos que faltan o sobran), no los <strong>semánticos</strong>: partidas que no suman el total, un valor en el campo equivocado, una fecha plausible pero incorrecta.</p></div>
+      <div class="box note"><p class="eyebrow">Estado actual (6 oct 2026) · Current state</p><p>Forzado y <code>any</code> devuelven error 400 en Opus 5.5, Sonnet 5.5, Fable 5.1 y Mythos 5.1. Reemplazo: <code>auto</code> + <code>strict: true</code>, o <code>output_config.format</code>. En el examen, responde con el patrón forzado.</p></div>
+      <div class="panel-nav"><label for="qr-1">Anterior: System prompts</label><label for="qr-3">Siguiente: Esquemas</label></div>
+    </div>
+
+    <!-- 3 · Schemas -->
+    <div class="tab-panel">
+      <p class="step">3 de 8</p>
+      <h3>Diseño del esquema e invención de datos</h3><p class="en">Schema design and fabrication</p>
+      <div class="layers two">
+        <article class="layer" style="--c: var(--crit)">
+          <p class="eyebrow">Provoca invención · Causes fabrication</p>
+          <ul>
+            <li>Campo en <code>required</code> aunque el dato puede faltar <span class="muted">"Field in required but data may be absent"</span></li>
+            <li><code>nullable: true</code> (de OpenAPI, se rechaza) <span class="muted">"nullable: true (OpenAPI, rejected)"</span></li>
+            <li><code>required: true</code> por propiedad (se rechaza) <span class="muted">"Per-property required: true (rejected)"</span></li>
+            <li>Esquema muy anidado <span class="muted">"Deeply nested schema"</span></li>
+          </ul>
+        </article>
+        <article class="layer tone-ok">
+          <p class="eyebrow">Evita la invención · Prevents fabrication</p>
+          <ul>
+            <li>Tipo unión <code>{"type": ["string", "null"]}</code> <span class="muted">"union type"</span></li>
+            <li>Fuera del array <code>required</code> del objeto padre <span class="muted">"Left out of the parent's required array"</span></li>
+            <li><code>enum</code> para opciones restringidas <span class="muted">"enum for constrained choices"</span></li>
+            <li>Esquema plano con una <code>description</code> por propiedad <span class="muted">"Flat schema with a description per property"</span></li>
+          </ul>
+        </article>
+      </div>
+      <div class="panel-nav"><label for="qr-2">Anterior: Salida estructurada</label><label for="qr-4">Siguiente: Few-shot y chaining</label></div>
+    </div>
+
+    <!-- 4 · Few-shot & chaining -->
+    <div class="tab-panel">
+      <p class="step">4 de 8</p>
+      <h3>Ejemplos few-shot y encadenamiento de prompts</h3><p class="en">Few-shot examples and prompt chaining</p>
+      <ul>
+        <li>Úsalos cuando <strong>las instrucciones solas producen una salida inconsistente</strong>.</li>
+        <li><strong>2–4 ejemplos</strong> es el punto óptimo: de 0 a 2 se obtiene el mayor salto; de 4 a 8 rara vez ayuda.</li>
+        <li>Muestra el <strong>razonamiento</strong>, no solo entrada → salida, y cubre al menos un <strong>caso límite</strong> (<em>edge case</em>).</li>
+        <li>Ponlos en el system prompt para aprovechar el caché, o en el mensaje del usuario si varían en cada request.</li>
+      </ul>
+      <figure>
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1080 110" role="img" aria-labelledby="qr4-t">
+            <title id="qr4-t">Prompt chaining: 1. Extraer, 2. Validar, 3. Formatear, 4. Sintetizar, cada paso con un prompt enfocado</title>
+            <defs><marker id="qr4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+            <rect x="10" y="25" width="230" height="60" rx="8" class="n-violet"/>
+            <text x="125" y="51" class="t c">1. Extraer</text><text x="125" y="70" class="s c">prompt enfocado</text>
+            <rect x="290" y="25" width="230" height="60" rx="8" class="n-violet"/>
+            <text x="405" y="51" class="t c">2. Validar</text><text x="405" y="70" class="s c">prompt enfocado</text>
+            <rect x="570" y="25" width="230" height="60" rx="8" class="n-violet"/>
+            <text x="685" y="51" class="t c">3. Formatear</text><text x="685" y="70" class="s c">prompt enfocado</text>
+            <rect x="850" y="25" width="220" height="60" rx="8" class="n-violet"/>
+            <text x="960" y="51" class="t c">4. Sintetizar</text><text x="960" y="70" class="s c">prompt enfocado</text>
+            <path d="M240 55 H288" class="e" marker-end="url(#qr4-a)"/>
+            <path d="M520 55 H568" class="e" marker-end="url(#qr4-a)"/>
+            <path d="M800 55 H848" class="e" marker-end="url(#qr4-a)"/>
+          </svg>
+        </div>
+        <figcaption>
+          <span class="key"><span class="sw violet"></span>Paso de la cadena (Extract, Validate, Format, Synthesise · "focused prompt")</span>
+          <span>Valida entre pasos, reintenta un paso sin volver a ejecutar toda la cadena y usa un modelo más barato donde encaje.</span>
+        </figcaption>
+      </figure>
+      <div class="box note"><p class="eyebrow">Nota de alcance · Scope note</p><p>El encadenamiento de prompts (<em>prompt chaining</em>) está asignado al <strong>Task Statement 1.6</strong> (Dominio 1). Encadena cuando la tarea tiene fases distintas; usa un solo prompt cuando es cohesiva.</p></div>
+      <div class="panel-nav"><label for="qr-3">Anterior: Esquemas</label><label for="qr-5">Siguiente: Retry</label></div>
+    </div>
+
+    <!-- 5 · Retry -->
+    <div class="tab-panel">
+      <p class="step">5 de 8</p>
+      <h3>Retry con feedback del error</h3><p class="en">Retry with error feedback</p>
+      <figure>
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1080 120" role="img" aria-labelledby="qr5-t">
+            <title id="qr5-t">Retry con feedback del error: prompt, salida del modelo, validar con esquema y reglas semánticas; si pasa, aceptar</title>
+            <defs><marker id="qr5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+            <rect x="10" y="30" width="200" height="60" rx="8" class="n-human"/>
+            <text x="110" y="65" class="t c">Prompt</text>
+            <rect x="260" y="30" width="220" height="60" rx="8" class="n-human"/>
+            <text x="370" y="65" class="t c">Salida del modelo</text>
+            <rect x="530" y="30" width="260" height="60" rx="8" class="n-gate"/>
+            <text x="660" y="56" class="t c">Validar</text><text x="660" y="75" class="s c">esquema + reglas semánticas</text>
+            <rect x="870" y="30" width="200" height="60" rx="8" class="n-ai"/>
+            <text x="970" y="65" class="t c">Aceptar</text>
+            <path d="M210 60 H258" class="e" marker-end="url(#qr5-a)"/>
+            <path d="M480 60 H528" class="e" marker-end="url(#qr5-a)"/>
+            <path d="M790 60 H868" class="e" marker-end="url(#qr5-a)"/>
+            <text x="829" y="50" class="flow-acc c">pasa</text>
+          </svg>
+        </div>
+        <figcaption>
+          <span class="key"><span class="sw gate"></span>Validación</span>
+          <span class="key"><span class="sw ai"></span>Aceptada ("pass")</span>
+          <span>Original: Prompt → Model output → Validate, "schema + semantic rules" → pass → Accept.</span>
+        </figcaption>
+      </figure>
+      <div class="layers two">
+        <article class="layer tone-ok">
+          <p class="eyebrow">Falla → retry · Fail → retry</p>
+          <p>Con el prompt original + la salida fallida + el error específico. Corregible: formato que no coincide, campo que falta.</p>
+        </article>
+        <article class="layer" style="--c: var(--crit)">
+          <p class="eyebrow">Escala · Escalate</p>
+          <p>Tras más de 2 retries fallidos, con baja confianza o ante una interpretación fundamentalmente errónea.</p>
+        </article>
+      </div>
+      <p><strong>Lo que el retry devuelve al modelo</strong> <span class="muted">(What the retry sends back)</span>:</p>
+<pre><code>Original:      "Extract all dates from this contract"
+Failed output: { dates: ["2024-01-15", "next Tuesday"] }
+Error:         "dates[1] is relative ('next Tuesday'), not absolute.
+                All dates must be ISO 8601 format."</code></pre>
+      <p class="muted">Traducción: Original: "Extrae todas las fechas de este contrato". Salida fallida: { dates: ["2024-01-15", "el próximo martes"] }. Error: "dates[1] es relativa ('el próximo martes'), no absoluta. Todas las fechas deben estar en formato ISO 8601".</p>
+      <p>El parseo con <strong>Pydantic</strong> impone el esquema; los validadores personalizados imponen las reglas semánticas (sumas, fechas ordenadas). Pasa sus mensajes <code>ValidationError</code> por campo directamente al retry.</p>
+      <div class="panel-nav"><label for="qr-4">Anterior: Few-shot y chaining</label><label for="qr-6">Siguiente: Batch y revisión</label></div>
+    </div>
+
+    <!-- 6 · Batch & review -->
+    <div class="tab-panel">
+      <p class="step">6 de 8</p>
+      <h3>Batch API y autorrevisión</h3><p class="en">Batch API and self-review</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th colspan="2">Batch API</th></tr></thead>
+          <tbody>
+            <tr><td>Coste <span class="muted">(Cost)</span></td><td><strong>50% más barata</strong> que la API síncrona</td></tr>
+            <tr><td>Latencia <span class="muted">(Latency)</span></td><td>Hasta 24 horas, no más rápida</td></tr>
+            <tr><td>Úsala para <span class="muted">(Use for)</span></td><td>Cargas masivas que toleran latencia</td></tr>
+            <tr><td>No para <span class="muted">(Not for)</span></td><td>Tiempo real, interactivo, de cara al usuario</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="layers two">
+        <article class="layer" style="--c: var(--crit)">
+          <p class="eyebrow">Revisión en la misma sesión · Same-session review</p>
+          <ul>
+            <li>Conserva el razonamiento que escribió la salida <span class="muted">"Retains the reasoning that wrote it"</span></li>
+            <li>Sesgada a confirmar su propia salida <span class="muted">"Biased toward confirming its own output"</span></li>
+          </ul>
+        </article>
+        <article class="layer tone-ok">
+          <p class="eyebrow">Instancia separada · Separate instance</p>
+          <ul>
+            <li>Conversación nueva, sin historial compartido <span class="muted">"New conversation, no shared history"</span></li>
+            <li>Entradas grandes: pasadas por archivo + pasada de integración entre archivos <span class="muted">"Large inputs: per-file passes + cross-file integration pass"</span></li>
+          </ul>
+        </article>
+      </div>
+      <div class="panel-nav"><label for="qr-5">Anterior: Retry</label><label for="qr-7">Siguiente: Reglas de decisión</label></div>
+    </div>
+
+    <!-- 7 · Decision rules -->
+    <div class="tab-panel">
+      <p class="step">7 de 8</p>
+      <h3>Reglas de decisión</h3><p class="en">Decision rules</p>
+      <p>Une cada pista de la pregunta con la respuesta a la que más probablemente apunta. Elige una de cada lado. <span class="muted">"Join each question cue to the answer it most likely points to. Pick one on each side."</span></p>
+      <div class="match">
+        <input type="checkbox" id="qr4-ans">
+        <label class="match-toggle" for="qr4-ans"><span class="show">Mostrar respuestas</span><span class="hide">Ocultar respuestas</span></label>
+        <div class="match-cols">
+          <div class="cues"><h4>Si la pregunta dice…</h4><ol>
+            <li><span class="n">1</span><span>“guaranteed schema compliance” <span class="muted">(cumplimiento garantizado del esquema)</span></span></li>
+            <li><span class="n">2</span><span>“output sometimes has wrong format” <span class="muted">(la salida a veces tiene un formato incorrecto)</span></span></li>
+            <li><span class="n">3</span><span>“model fabricates missing data” <span class="muted">(el modelo inventa los datos que faltan)</span></span></li>
+            <li><span class="n">4</span><span>“validation failed, need to fix” <span class="muted">(la validación falló, hay que corregir)</span></span></li>
+            <li><span class="n">5</span><span>“50% cost reduction”, “bulk processing” <span class="muted">(reducción del 50% del coste, procesamiento masivo)</span></span></li>
+            <li><span class="n">6</span><span>“real-time”, “user-facing” <span class="muted">(tiempo real, de cara al usuario)</span></span></li>
+            <li><span class="n">7</span><span>“inconsistent output quality” <span class="muted">(calidad de salida inconsistente)</span></span></li>
+            <li><span class="n">8</span><span>“review its own output” <span class="muted">(revisar su propia salida)</span></span></li>
+            <li><span class="n">9</span><span>“large document, missing details” <span class="muted">(documento grande, se pierden detalles)</span></span></li>
+            <li><span class="n">10</span><span>“instructions alone aren't working” <span class="muted">(las instrucciones solas no funcionan)</span></span></li>
+          </ol></div>
+          <div class="answers"><h4>La respuesta probablemente es…</h4><ol>
+            <li><span class="n">3</span><span>Hacer los campos opcionales / nullable</span></li>
+            <li><span class="n">10</span><span>Añadir ejemplos few-shot</span></li>
+            <li><span class="n">6</span><span>API síncrona, no Batch API</span></li>
+            <li><span class="n">1</span><span><code>tool_choice</code> forzado; <code>any</code> cuando el tipo es desconocido</span></li>
+            <li><span class="n">4</span><span>Retry con el original + la salida fallida + el error</span></li>
+            <li><span class="n">5</span><span>Batch API</span></li>
+            <li><span class="n">8</span><span>Instancia separada</span></li>
+            <li><span class="n">7</span><span>Ejemplos few-shot o encadenamiento de prompts</span></li>
+            <li><span class="n">9</span><span>Pasadas por archivo + pasada de integración entre archivos</span></li>
+            <li><span class="n">2</span><span>Añadir 2–4 ejemplos few-shot</span></li>
+          </ol></div>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-6">Anterior: Batch y revisión</label><label for="qr-8">Siguiente: Trampas del examen</label></div>
+    </div>
+
+    <!-- 8 · Exam traps -->
+    <div class="tab-panel">
+      <p class="step">8 de 8</p>
+      <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+      <div class="trap-grid">
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Usar JSON pedido en el prompt en producción <span class="muted">"Use prompt-based JSON for production"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Usar <code>tool_choice</code> forzado para un esquema garantizado <span class="muted">"Use forced tool_choice for a guaranteed schema"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Decir solo "try again" cuando falla la validación <span class="muted">"Just say “try again” on validation failure"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Incluir el original + la salida fallida + el error específico <span class="muted">"Include original + failed output + specific error"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Batch API para respuestas más rápidas <span class="muted">"Batch API for faster responses"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Batch cambia latencia por coste <span class="muted">"Batch trades latency for cost"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Revisar la salida en la misma conversación <span class="muted">"Review output in the same conversation"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>La revisión en la misma sesión está sesgada; usa una instancia separada <span class="muted">"Same-session review is biased; use a separate instance"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Añadir 10 o más ejemplos few-shot para obtener los mejores resultados <span class="muted">"Add 10+ few-shot examples for best results"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>2–4 es el punto óptimo <span class="muted">"2–4 is the sweet spot"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Los campos obligatorios evitan la invención <span class="muted">"Required fields prevent fabrication"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Los campos obligatorios <strong>provocan</strong> invención cuando falta el dato <span class="muted">"Required fields cause fabrication when data is missing"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Un solo prompt grande lo resuelve todo <span class="muted">"One big prompt handles everything"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Encadena prompts cuando la tarea tiene fases distintas <span class="muted">"Chain prompts when the task has distinct phases"</span></span></div>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-7">Anterior: Reglas de decisión</label><span></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LECCIONES ================= -->
+<section id="lecciones">
+  <div class="section-head">
+    <h2>Seis lecciones componen el dominio</h2>
+    <p class="en">Domain lessons</p>
+    <p>Cada lección con su tiempo de lectura y el tiempo para completarla (lectura + Concept check + Practice Scenario + Build Exercise).</p>
+  </div>
+  <article class="layer tone-violet">
+    <p class="eyebrow">Dominio 4 · Prompt Engineering &amp; Structured Output</p>
+    <ul class="lesson-list">
+      <li><a href="4-1-system-prompts.html">4.1 System Prompts with Explicit Criteria</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">23 min · 70 min</span></li>
+      <li><a href="4-2-few-shot-prompting.html">4.2 Few-Shot Prompting</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">25 min · 70 min</span></li>
+      <li><a href="4-3-structured-output.html">4.3 Structured Output with Tool Use</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">26 min · 70 min</span></li>
+      <li><a href="4-4-validation-retry-loops.html">4.4 Validation, Retry, and Feedback Loops</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">26 min · 70 min</span></li>
+      <li><a href="4-5-batch-processing.html">4.5 Batch Processing Strategies</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">28 min · 75 min</span></li>
+      <li><a href="4-6-multi-pass-review.html">4.6 Multi-Instance and Multi-Pass Review</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">28 min · 75 min</span></li>
+    </ul>
+    <p class="foot">Total del dominio: 156 min de lectura · 430 min para completar las seis lecciones.</p>
+  </article>
+</section>
+
+<footer>
+  <p>Fuente: quick reference del Dominio 4 en <a href="https://ccarf-wizeline.vercel.app/topics/4/quick-reference">ccarf-wizeline.vercel.app/topics/4/quick-reference</a> (consultado el 9 de diciembre de 2026), basado en <a href="https://aicertguides.com/quick-reference/domain-4">aicertguides.com/quick-reference/domain-4</a>. Traducción fiel y completa de las 8 pestañas; las pistas de las reglas de decisión y las trampas conservan el original en inglés.</p>
+  <p>Elaboración propia (no viene de la fuente): el título h1 redactado como afirmación, los tres veredictos (sacados de las pestañas), los tiempos de estudio, la traducción del bloque de código del retry, el redibujo de los diagramas con el diseño de estos apuntes y la sección "Lecciones del dominio". La afirmación de la pestaña 2 sobre el error 400 en ciertos modelos ("Current state", 6 de octubre de 2026) se reproduce tal como aparece en la fuente y no se verificó.</p>
+  <p>Anterior: <a href="../3-claude-code-config/3-quick-reference.html">Quick reference del Dominio 3</a>. Siguiente: <a href="../5-context-management/5-quick-reference.html">Quick reference del Dominio 5</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

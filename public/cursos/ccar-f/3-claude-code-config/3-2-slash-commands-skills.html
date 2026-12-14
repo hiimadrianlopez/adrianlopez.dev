@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3.2 Slash commands y skills personalizados (Custom Slash Commands and Skills) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas "Stuck? Get a nudge" plegables (estilo local de esta página) */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 10px 14px; }
+  details.hint > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] > summary { margin-bottom: 8px; }
+  details.hint p + pre, details.hint pre { margin-top: 8px; }
+  .hints { display: grid; gap: 8px; }
+  .kv { display: grid; gap: 6px; }
+  .kv p b { color: var(--ink); }
+  pre { font-variant-ligatures: none; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">3.2 Slash Commands &amp; Skills</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#unificado">Sistema unificado</a>
+  <a href="#alcance">Alcance</a>
+  <a href="#frontmatter">Frontmatter</a>
+  <a href="#vs-claude-md">Skills vs CLAUDE.md</a>
+  <a href="#referencia">Referencia</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="3-1-claude-md-hierarchy.html">Anterior: 3.1</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="3-3-path-specific-rules.html">Siguiente: 3.3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 3 · Lección 3.2 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Una skill se carga solo cuando hace falta, y su carpeta decide quién la tiene</h1>
+  <p class="en">Custom Slash Commands and Skills</p>
+  <p class="lede">Una skill es un conjunto de instrucciones con nombre que Claude Code carga bajo demanda: se ejecuta con <code>/nombre</code> o cuando tu petición coincide con su <code>description</code>. Si vive en <code>.claude/</code> dentro del repositorio, la tiene todo el equipo; si vive en <code>~/.claude/</code>, solo tú. CLAUDE.md, en cambio, se carga en cada sesión. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con su respuesta y el ejercicio con sus pistas.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Skill = carpeta con <code>SKILL.md</code></b><span><code>.claude/skills/deploy/SKILL.md</code> crea <code>/deploy</code>. Un archivo plano solo crea comando dentro de <code>.claude/commands/</code>.</span></div>
+    <div class="verdict"><b>Proyecto se comparte, usuario no</b><span><code>.claude/</code> viaja por git a todo el equipo; <code>~/.claude/</code> es personal y vale en todos tus proyectos.</span></div>
+    <div class="verdict warn"><b>En el examen manda la guía v1.0</b><span><code>allowed-tools</code> "restringe" y <code>argument-hint</code> "pide los parámetros", aunque el producto actual se comporte distinto.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>33 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Una <strong>skill</strong> (habilidad) es un conjunto de instrucciones con nombre y reutilizable que Claude Code carga bajo demanda (<em>on demand</em>). Es un archivo Markdown que le dice a Claude cómo realizar un flujo de trabajo (<em>workflow</em>) específico. Puede tener archivos de apoyo (<em>supporting files</em>) y un <strong>frontmatter YAML</strong> opcional: un bloque de configuración entre líneas <code>---</code> al principio del archivo. Una skill se ejecuta escribiendo su nombre como <strong>slash command</strong> (comando con barra, <code>/deploy</code>). Claude también la carga por su cuenta cuando una petición coincide con su descripción. CLAUDE.md es distinto: se carga en cada sesión, mientras que las instrucciones de una skill entran en la conversación solo cuando la skill se ejecuta.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una empresa de software que vende un producto de facturación. Su equipo de facturación quiere una skill compartida <code>/release-check</code> para las revisiones que hace antes de cada versión (<em>release</em>). Además, una desarrolladora hace análisis exploratorios largos del código de cobros (<em>billing</em>), solo para ella.</p>
+</section>
+
+<!-- ================= UNIFIED SKILLS SYSTEM ================= -->
+<section id="unificado">
+  <div class="section-head">
+    <h2>El sistema unificado de skills</h2>
+    <p class="en">The Unified Skills System</p>
+  </div>
+  <p>Los comandos personalizados (<em>custom commands</em>) y las skills se fusionaron en un único sistema unificado, el sistema de Skills. Dos ubicaciones crean slash commands que se comportan igual. Sus estructuras de archivos son distintas.</p>
+  <ul>
+    <li><code>.claude/commands/deploy.md</code> crea <code>/deploy</code>. Es un archivo Markdown plano, y el nombre del archivo se convierte en el nombre del comando.</li>
+    <li><code>.claude/skills/deploy/SKILL.md</code> también crea <code>/deploy</code>. Es un directorio por cada skill. El directorio tiene el nombre del comando. <code>SKILL.md</code> es el punto de entrada (<em>entrypoint</em>) obligatorio dentro de él.</li>
+  </ul>
+  <p>Como <code>SKILL.md</code> es el entrypoint obligatorio, un archivo plano colocado directamente dentro de <code>.claude/skills/</code> no crea ningún comando. La ruta <code>.claude/skills/</code> es la ubicación canónica (<em>canonical</em>), es decir, la estándar. <code>.claude/commands/</code> sigue funcionando por compatibilidad con versiones anteriores (<em>backward compatibility</em>). Ambas rutas producen el mismo <code>/comando</code>, así que los archivos existentes de <code>.claude/commands/</code> siguen funcionando sin cambios. Un archivo de comando acepta el mismo frontmatter YAML que una skill, excepto <code>name</code> y <code>paths</code>. Se recomienda la ruta de skills porque agrega tres funciones que la ruta <code>.claude/commands/</code> no tiene:</p>
+  <ul>
+    <li>un directorio para archivos de apoyo junto al <code>SKILL.md</code>;</li>
+    <li>descubrimiento automático (<em>automatic discovery</em>), para que Claude pueda cargar una skill cuando coincide con tu intención;</li>
+    <li>precedencia cuando una skill y un comando comparten el mismo nombre: gana la skill.</li>
+  </ul>
+  <p>Por eso el equipo de facturación pone <code>/release-check</code> en <code>.claude/skills/release-check/SKILL.md</code>. La lista de revisión (<em>checklist</em>) de la skill está al lado de ese archivo como archivo de apoyo. Si queda un <code>.claude/commands/release-check.md</code>, gana la skill.</p>
+
+  <p>El diagrama resume dónde va cada pieza del ejemplo. Las filas son el alcance (quién la tiene) y las columnas, la forma del archivo y cuándo se carga.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 440" role="img" aria-labelledby="ub-t">
+        <title id="ub-t">Matriz de ubicaciones: filas de proyecto y de usuario; columnas de skills, commands y CLAUDE.md, con los ejemplos de la empresa de facturación y la trampa del archivo plano en .claude/skills</title>
+        <text x="190" y="26" class="lane">Skills · canónico</text>
+        <text x="190" y="44" class="s">carpeta + SKILL.md · bajo demanda</text>
+        <text x="505" y="26" class="lane">Commands · alias</text>
+        <text x="505" y="44" class="s">archivo .md plano · bajo demanda</text>
+        <text x="790" y="26" class="lane">CLAUDE.md</text>
+        <text x="790" y="44" class="s">siempre cargado, sin invocación</text>
+
+        <rect x="10" y="60" width="1060" height="130" rx="10" class="z"/>
+        <text x="24" y="92" class="t">Proyecto</text>
+        <text x="24" y="112" class="m">.claude/</text>
+        <text x="24" y="134" class="s">en el repositorio,</text>
+        <text x="24" y="150" class="s">compartido vía git</text>
+
+        <rect x="10" y="205" width="1060" height="130" rx="10" class="z"/>
+        <text x="24" y="237" class="t">Usuario</text>
+        <text x="24" y="257" class="m">~/.claude/</text>
+        <text x="24" y="279" class="s">en tu home, personal,</text>
+        <text x="24" y="295" class="s">vale en todo proyecto</text>
+
+        <!-- Proyecto -->
+        <rect x="190" y="75" width="300" height="100" rx="8" class="n-art"/>
+        <text x="204" y="101" class="t">/release-check</text>
+        <text x="204" y="124" class="m">.claude/skills/release-check/SKILL.md</text>
+        <text x="204" y="146" class="s">+ checklist al lado (supporting file)</text>
+        <text x="204" y="163" class="s">gana si existe un comando igual</text>
+
+        <rect x="505" y="75" width="270" height="100" rx="8" class="n-neutral"/>
+        <text x="519" y="101" class="t">/review</text>
+        <text x="519" y="124" class="m">.claude/commands/review.md</text>
+        <text x="519" y="146" class="s">nombre del archivo = comando</text>
+        <text x="519" y="163" class="s">sin supporting files ni discovery</text>
+
+        <rect x="790" y="75" width="270" height="100" rx="8" class="n-info"/>
+        <text x="804" y="101" class="t">Convenciones de nombres</text>
+        <text x="804" y="124" class="m">CLAUDE.md o .claude/rules/</text>
+        <text x="804" y="146" class="s">aplican a cada edición:</text>
+        <text x="804" y="163" class="s">se cargan en cada sesión</text>
+
+        <!-- Usuario -->
+        <rect x="190" y="220" width="300" height="100" rx="8" class="n-ai"/>
+        <text x="204" y="246" class="t">/analyse-feature</text>
+        <text x="204" y="269" class="m">~/.claude/skills/analyse-feature/</text>
+        <text x="204" y="291" class="s">análisis de billing, con context: fork</text>
+        <text x="204" y="308" class="s">solo lo tiene su dueña</text>
+
+        <rect x="505" y="220" width="270" height="100" rx="8" class="n-neutral"/>
+        <text x="519" y="246" class="t">Alias personal</text>
+        <text x="519" y="269" class="m">~/.claude/commands/&lt;nombre&gt;.md</text>
+        <text x="519" y="291" class="s">funciona igual que la skill,</text>
+        <text x="519" y="308" class="s">sin las tres funciones extra</text>
+
+        <rect x="790" y="220" width="270" height="100" rx="8" class="n-info"/>
+        <text x="804" y="246" class="t">Preferencias personales</text>
+        <text x="804" y="269" class="m">~/.claude/CLAUDE.md</text>
+        <text x="804" y="291" class="s">siempre cargado,</text>
+        <text x="804" y="308" class="s">no compartido</text>
+
+        <!-- Trampa -->
+        <rect x="190" y="355" width="585" height="70" rx="8" class="n-crit"/>
+        <circle cx="190" cy="355" r="12" class="b-crit"/><text x="190" y="359" class="bn c">!</text>
+        <text x="210" y="382" class="t">Trampa: archivo plano dentro de skills/</text>
+        <text x="210" y="404" class="m">.claude/skills/review.md</text>
+        <text x="390" y="404" class="s">no crea /review: falta la carpeta con SKILL.md</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Skill del equipo</span>
+      <span class="key"><span class="sw ai"></span>Skill personal</span>
+      <span class="key"><span class="sw info"></span>Siempre cargado</span>
+      <span class="key"><span class="sw crit"></span>No crea comando</span>
+      <span>Rutas y nombres del ejemplo inventado de la lección. El alias personal es genérico (ilustración propia).</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= TWO SCOPING LEVELS ================= -->
+<section id="alcance">
+  <div class="section-head">
+    <h2>Dos niveles de alcance</h2>
+    <p class="en">Two Scoping Levels</p>
+  </div>
+  <p>El <strong>alcance de proyecto</strong> (<em>project scope</em>) es <code>.claude/skills/</code> (canónica) o <code>.claude/commands/</code> (alias) dentro de tu repositorio. Ambas están bajo control de versiones (<em>version-controlled</em>) y se comparten vía git. Cada desarrollador que clona el repositorio o hace pull recibe estos comandos automáticamente, así que una skill confirmada en el repositorio (<em>committed</em>) se comparte con todos los que trabajan ahí. Usa el alcance de proyecto para workflows de todo el equipo.</p>
+  <p>El <strong>alcance de usuario</strong> (<em>user scope</em>) es <code>~/.claude/skills/</code> (canónica) o <code>~/.claude/commands/</code> (alias). Son personales, no están bajo control de versiones y no se comparten. Una skill guardada en el directorio home se carga en todos los proyectos. Usa el alcance de usuario para workflows de productividad individual que los demás miembros del equipo no necesitan.</p>
+  <p>El equipo de facturación pone <code>/release-check</code> en la ruta del proyecto, así que todos los desarrolladores del equipo la tienen. El análisis de cobros es personal, así que su dueña lo pone en <code>~/.claude/skills/</code>.</p>
+  <p>Un comando de proyecto también puede ser un único archivo plano en <code>.claude/commands/</code>. Este archivo le da al equipo de facturación un comando <code>/review</code>:</p>
+<pre><span class="cm">&lt;!-- .claude/commands/review.md — crea /review --&gt;</span>
+Review the staged changes against our team checklist:
+1. Check error handling patterns
+2. Verify test coverage for new functions
+3. Confirm API naming conventions
+4. Flag any hardcoded credentials or secrets</pre>
+  <p class="muted">Traducción del contenido: "Revisa los cambios preparados (<em>staged</em>) contra la checklist del equipo: 1. Revisa los patrones de manejo de errores. 2. Verifica la cobertura de tests de las funciones nuevas. 3. Confirma las convenciones de nombres de la API. 4. Señala cualquier credencial o secreto escrito directamente en el código (<em>hardcoded</em>)."</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>El patrón de alcance es el mismo en todo Claude Code. El nivel de proyecto (<code>.claude/</code>) se comparte vía git. El nivel de usuario (<code>~/.claude/</code>) es personal. Este patrón se aplica a CLAUDE.md, a los commands y skills, y a las rules. Memoriza este patrón, porque aparece en todo el Dominio 3. Recuerda también las dos formas de archivo: las skills son directorios con un <code>SKILL.md</code> dentro; los commands son archivos <code>.md</code> planos.</p></div>
+</section>
+
+<!-- ================= FRONTMATTER ================= -->
+<section id="frontmatter">
+  <div class="section-head">
+    <h2>Frontmatter de las skills: configuración opcional</h2>
+    <p class="en">Skills Frontmatter: Optional Configuration</p>
+  </div>
+  <p>Esta lección cubre tres opciones del frontmatter: <code>context: fork</code>, <code>allowed-tools</code> y <code>argument-hint</code>. <code>.claude/skills/</code> es la ubicación canónica para las skills configuradas.</p>
+
+  <article class="entry tone-accent" id="fm-fork">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Opción 1</p><h3><code>context: fork</code> aísla la salida verbosa en un sub-agent</h3><p class="en">context: fork</p></div>
+    <p><code>context: fork</code> ejecuta la skill en un contexto de <strong>sub-agent</strong> aislado. Un sub-agent es un agente separado que trabaja en su propio contexto, aparte de la conversación principal. La salida verbosa (<em>verbose output</em>, extensa y detallada) queda contenida en el fork (la bifurcación), y la conversación principal queda libre de esa salida. Sin esta opción, la salida de la skill entra en la conversación principal y consume tokens de la ventana de contexto (<em>context window</em>, la cantidad máxima de texto que el modelo procesa a la vez). En las skills verbosas, esa salida extra degrada la calidad de las respuestas posteriores. Esta opción sirve para tres tipos de tarea:</p>
+    <ul>
+      <li>análisis del código base (<em>codebase analysis</em>), que produce listados extensos de archivos y fragmentos de código;</li>
+      <li>lluvia de ideas (<em>brainstorming</em>), que genera muchas alternativas y evaluaciones;</li>
+      <li>cualquier tarea que produzca salida ruidosa y exploratoria.</li>
+    </ul>
+    <p>El análisis de cobros es análisis del código base, así que su skill usa <code>context: fork</code>. Si su dueña la llama <code>/analyse-feature</code>, el frontmatter va al principio de <code>~/.claude/skills/analyse-feature/SKILL.md</code>:</p>
+<pre>---
+description: "Analyse a feature area of the codebase and report structure, patterns and risks"
+context: fork
+allowed-tools:
+  - Read
+  - Grep
+  - Glob
+argument-hint: "Provide a feature description or area of the codebase to analyse"
+---</pre>
+    <p class="muted">La <code>description</code> dice: "Analiza un área funcional del código base e informa de su estructura, patrones y riesgos". El <code>argument-hint</code> dice: "Indica una descripción de la funcionalidad o un área del código base que analizar".</p>
+    <p>La línea <code>description</code> no es una de esas tres opciones. Si la omites en una skill real, Claude no tiene nada con qué comparar tu petición. Entonces la skill solo se ejecuta cuando tú mismo escribes <code>/analyse-feature</code>.</p>
+  </article>
+
+  <article class="entry tone-accent" id="fm-tools">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Opción 2</p><h3><code>allowed-tools</code> aprueba de antemano tools; no limita las demás</h3><p class="en">allowed-tools</p></div>
+    <p><code>allowed-tools</code> aprueba de antemano (<em>pre-approves</em>) las tools de la lista, así que Claude puede usarlas sin una solicitud de permiso (<em>permission prompt</em>) mientras la skill está activa. No restringe qué tools están disponibles. Todas las demás tools se pueden seguir llamando. Tu configuración normal de permisos sigue gobernando cualquier tool que no esté en la lista. Usa <code>allowed-tools</code> para que un workflow de confianza se ejecute sin detenerse a preguntar en cada llamada. El análisis de cobros, que lee código, es un workflow de ese tipo.</p>
+    <div class="box note"><p class="eyebrow">Estado actual · Current state (verificado el 6 de octubre de 2026)</p><p>Este comportamiento de aprobación previa es lo que hace Claude Code. La guía del examen v1.0 describe el campo de otra forma. En el examen, responde con la redacción de la guía, que aparece al final de esta sección (ver <a href="#examen">En el examen</a>).</p></div>
+<pre>---
+allowed-tools:
+  - Read
+  - Grep
+  - Glob
+---</pre>
+    <p>Para quitar tools que Claude puede usar mientras se ejecuta una skill, ponlas en <code>disallowed-tools</code> o agrega reglas de denegación (<em>deny rules</em>) en tu configuración de permisos. Esos dos métodos son el verdadero límite de seguridad (<em>security boundary</em>).</p>
+  </article>
+
+  <article class="entry tone-accent" id="fm-hint">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Opción 3</p><h3><code>argument-hint</code> es una etiqueta en el autocompletado, no una pregunta</h3><p class="en">argument-hint</p></div>
+    <p><code>argument-hint</code> es una pista que se muestra durante el autocompletado para indicar los argumentos que espera la skill. El autocompletado (<em>autocomplete</em>) es la lista de sugerencias que aparece mientras escribes un comando. La pista mejora la experiencia del desarrollador: las entradas son explícitas, así que nadie tiene que recordarlas. Es una etiqueta, no una solicitud interactiva (<em>interactive prompt</em>). Cuando invocas la skill sin argumentos, no se detiene a pedirlos. Para <code>/release-check</code>, la pista podría indicar la ruta del módulo.</p>
+    <div class="box note"><p class="eyebrow">Estado actual · Current state (verificado el 6 de octubre de 2026)</p><p>La <a href="https://code.claude.com/docs/en/skills">referencia del frontmatter de skills</a> lo define como <em>"Hint shown during autocomplete to indicate expected arguments"</em> ("pista que se muestra durante el autocompletado para indicar los argumentos esperados"). La guía del examen v1.0 lo describe de otra forma, y la respuesta correcta al final de esta sección sigue esa redacción.</p></div>
+<pre>---
+argument-hint: "Specify the module path to analyse (e.g., src/api/auth)"
+---</pre>
+    <p class="muted">"Indica la ruta del módulo que analizar (por ejemplo, src/api/auth)".</p>
+  </article>
+
+  <div class="box note"><p class="eyebrow">Estado actual · Current state: <code>description</code> es el campo más importante</p><p>Verificado el 6 de octubre de 2026: la lista real de campos es mucho más larga, y el campo que usarás primero es <code>description</code>. Claude la lee para decidir si una skill aplica a lo que acabas de pedir. Una skill sin una <code>description</code> útil solo se ejecuta cuando tú mismo escribes <code>/nombre</code>. La documentación la marca como recomendada (<em>Recommended</em>), no obligatoria. Si la omites, Claude Code usa en su lugar la primera línea no vacía del cuerpo de la skill. Esa línea suele ser un resumen peor que uno que escribirías tú. La lista real también incluye <code>disallowed-tools</code>, <code>disable-model-invocation</code>, <code>model</code>, <code>effort</code> y <code>when_to_use</code>. (Fuente: <a href="https://code.claude.com/docs/en/skills">documentación de skills de Claude Code</a>.)</p></div>
+</section>
+
+<!-- ================= SKILLS VS CLAUDE.MD ================= -->
+<section id="vs-claude-md">
+  <div class="section-head">
+    <h2>Skills frente a CLAUDE.md</h2>
+    <p class="en">Skills vs CLAUDE.md</p>
+  </div>
+  <p>Las skills son workflows bajo demanda y específicos de una tarea. Sus descripciones están siempre en el contexto, así que Claude sabe que existen. Pero el cuerpo completo de una skill se carga solo cuando la skill se invoca. Una skill se invoca de forma explícita (<code>/skill-name</code>) o automática. Claude selecciona y carga automáticamente las skills cuya <code>description</code> coincide con la intención del usuario, o las skills con un campo <code>paths</code> cuando trabajas en archivos que coinciden. Las skills con <code>disable-model-invocation: true</code> exigen que el usuario las invoque de forma explícita. CLAUDE.md contiene estándares universales que se cargan siempre. Se aplican a cada sesión, sin paso de invocación.</p>
+
+  <p>El diagrama sigue el recorrido de una skill: a la izquierda, lo que la invoca; en el centro, lo que hay siempre en la conversación principal y lo que entra solo al invocar; a la derecha, adónde va la salida según <code>context: fork</code>.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 420" role="img" aria-labelledby="cg-t">
+        <title id="cg-t">Carga de una skill: tres disparadores (escribir el comando, coincidencia con description, archivos que coinciden con paths) cargan el cuerpo de SKILL.md en la conversación principal, donde CLAUDE.md y las descripciones ya están siempre; sin context: fork la salida queda en la conversación, con context: fork un sub-agent la aísla y devuelve un resumen</title>
+        <defs>
+          <marker id="cg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="cg-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="cg-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="cg-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="26" class="lane">Qué la invoca</text>
+        <text x="300" y="26" class="lane">Conversación principal</text>
+        <text x="710" y="26" class="lane">Adónde va la salida</text>
+
+        <!-- disparadores -->
+        <rect x="10" y="50" width="250" height="56" rx="8" class="n-human"/>
+        <text x="24" y="74" class="t">Escribes /release-check</text>
+        <text x="24" y="94" class="s">invocación explícita</text>
+        <circle cx="10" cy="50" r="12" class="b-acc"/><text x="10" y="54" class="bn c">1</text>
+
+        <rect x="10" y="140" width="250" height="56" rx="8" class="n-human"/>
+        <text x="24" y="164" class="t">Coincide con description</text>
+        <text x="24" y="184" class="s">automática: tu petición encaja</text>
+        <circle cx="10" cy="140" r="12" class="b-acc"/><text x="10" y="144" class="bn c">2</text>
+
+        <rect x="10" y="230" width="250" height="56" rx="8" class="n-human"/>
+        <text x="24" y="254" class="t">Archivos que cumplen paths</text>
+        <text x="24" y="274" class="s">automática: editas esos archivos</text>
+        <circle cx="10" cy="230" r="12" class="b-acc"/><text x="10" y="234" class="bn c">3</text>
+
+        <text x="10" y="316" class="s">Con disable-model-invocation: true,</text>
+        <text x="10" y="333" class="s">solo vale la vía 1.</text>
+
+        <!-- conversación principal -->
+        <rect x="290" y="38" width="370" height="290" rx="10" class="z"/>
+        <rect x="310" y="54" width="330" height="56" rx="8" class="n-info"/>
+        <text x="324" y="78" class="t">CLAUDE.md completo</text>
+        <text x="324" y="98" class="s">siempre, en cada sesión, sin invocación</text>
+
+        <rect x="310" y="128" width="330" height="56" rx="8" class="n-violet"/>
+        <text x="324" y="152" class="t">description de cada skill</text>
+        <text x="324" y="172" class="s">siempre: Claude sabe que existen</text>
+
+        <rect x="310" y="230" width="330" height="56" rx="8" class="n-art"/>
+        <text x="324" y="254" class="t">Cuerpo de SKILL.md</text>
+        <text x="324" y="274" class="s">entra solo cuando la skill se invoca</text>
+
+        <path d="M260 78 C285 78 280 240 308 248" class="e-acc" marker-end="url(#cg-aa)"/>
+        <path d="M260 168 C285 168 285 252 308 255" class="e-acc" marker-end="url(#cg-aa)"/>
+        <path d="M260 258 H308" class="e-acc" marker-end="url(#cg-aa)"/>
+
+        <!-- salidas -->
+        <rect x="710" y="120" width="360" height="66" rx="8" class="n-crit"/>
+        <text x="724" y="146" class="t">Inline (sin context: fork)</text>
+        <text x="724" y="166" class="s">toda la salida verbosa queda en la conversación</text>
+        <text x="724" y="180" class="s">y consume tokens del contexto</text>
+
+        <rect x="710" y="240" width="360" height="66" rx="8" class="n-ai"/>
+        <text x="724" y="266" class="t">context: fork → sub-agent aislado</text>
+        <text x="724" y="286" class="s">listados y fragmentos quedan en el fork</text>
+        <text x="724" y="300" class="s">la conversación principal sigue limpia</text>
+
+        <path d="M640 252 C675 252 675 160 708 155" class="e-crit" marker-end="url(#cg-ac)"/>
+        <path d="M640 262 C675 262 675 272 708 272" class="e-ok" marker-end="url(#cg-ao)"/>
+
+        <path d="M890 306 V380 H475 V330" class="e-ok" marker-end="url(#cg-ao)"/>
+        <text x="682" y="400" class="flow c">solo vuelve un resumen a la conversación principal</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Disparador</span>
+      <span class="key"><span class="sw info"></span>Siempre cargado</span>
+      <span class="key"><span class="sw violet"></span>Siempre: solo la descripción</span>
+      <span class="key"><span class="sw art"></span>Bajo demanda</span>
+      <span class="key"><span class="sw crit"></span>Consume contexto</span>
+      <span class="key"><span class="sw ai"></span>Salida aislada</span>
+      <span>Basado en el texto de la lección; la disposición es elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <p>Así que no pongas procedimientos específicos de una tarea en CLAUDE.md, donde se cargarían en cada sesión. No pongas material de referencia que debe estar siempre activo en skills, donde faltaría hasta que se invoque la skill. Las convenciones de nombres de la API para cada tarea de generación de código van en CLAUDE.md (o en <code>.claude/rules/</code>). Un workflow de varios pasos que analiza el código base y que ejecutas de vez en cuando va en una skill. Las convenciones de un tipo de archivo, como los archivos de test, encajan mejor en <code>.claude/rules/</code> con alcance por ruta (<em>path-scoped</em>): se cargan como contexto siempre activo junto a los archivos que coinciden. Por eso las convenciones de nombres del equipo de facturación van en CLAUDE.md.</p>
+
+  <article class="entry tone-ok" id="ej-decision">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Seis piezas de la empresa de facturación y dónde va cada una</h3><p class="en">Casos ilustrativos; aplican las reglas de la lección</p></div>
+    <p>La parte más difícil de la lección es combinar dos preguntas: <strong>¿se necesita siempre o solo a veces?</strong> (CLAUDE.md o rules frente a skill) y <strong>¿es del equipo o mía?</strong> (<code>.claude/</code> frente a <code>~/.claude/</code>). La tabla aplica las dos preguntas a casos concretos.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Pieza</th><th>¿Siempre o a veces?</th><th>¿Equipo o personal?</th><th>Ubicación</th></tr></thead>
+        <tbody>
+          <tr><td>"Los endpoints de facturas usan <code>snake_case</code>"</td><td><span class="pill tone-accent">Siempre</span><span class="why">aplica a cada edición</span></td><td>Equipo</td><td><code>CLAUDE.md</code> del repositorio</td></tr>
+          <tr><td>"Los tests usan fixtures de <code>tests/fixtures/</code>"</td><td><span class="pill tone-accent">Siempre</span><span class="why">pero solo en archivos de test</span></td><td>Equipo</td><td><code>.claude/rules/</code> con alcance por ruta (lección 3.3)</td></tr>
+          <tr><td>Revisiones antes de cada release</td><td><span class="pill tone-info">A veces</span></td><td>Equipo</td><td><code>.claude/skills/release-check/SKILL.md</code></td></tr>
+          <tr><td>Análisis exploratorio del código de cobros</td><td><span class="pill tone-info">A veces</span><span class="why">salida verbosa</span></td><td>Personal</td><td><code>~/.claude/skills/analyse-feature/SKILL.md</code> con <code>context: fork</code></td></tr>
+          <tr><td>Versión más detallada de las revisiones de release</td><td><span class="pill tone-info">A veces</span></td><td>Personal</td><td><code>~/.claude/skills/deep-release-check/SKILL.md</code> (nombre distinto)</td></tr>
+          <tr><td>"Respóndeme siempre en español"</td><td><span class="pill tone-accent">Siempre</span></td><td>Personal</td><td><code>~/.claude/CLAUDE.md</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">Si la regla de snake_case estuviera dentro de /release-check, ¿qué pasaría con el código que Claude escribe un martes cualquiera, sin que nadie invoque la skill?</p>
+  </article>
+</section>
+
+<!-- ================= PERSONAL CUSTOMISATION ================= -->
+<section id="personal">
+  <div class="section-head">
+    <h2>Personalización de skills propias</h2>
+    <p class="en">Personal Skill Customisation</p>
+  </div>
+  <p>Crea variantes personales en <code>~/.claude/skills/</code> (o <code>~/.claude/commands/</code>) con nombres distintos, para que tus compañeros no se vean afectados. Una skill personal con su propio nombre no reemplaza ni choca con la versión del equipo. Una skill personal con el mismo nombre reemplaza (<em>overrides</em>) la versión del equipo. Cuando existen las dos, <code>/release-check</code> ejecuta la personal para el desarrollador que la creó. Una desarrolladora de facturación que quiere un <code>/release-check</code> más detallado crea <code>/deep-release-check</code> ahí.</p>
+
+  <article class="entry tone-ok" id="ej-arbol">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Los archivos del equipo de facturación, de punta a punta</h3><p class="en">Árbol y SKILL.md ilustrativos; no probados en Claude Code</p></div>
+    <p>Así quedan en disco el repositorio (lo que viaja por git) y el home de la desarrolladora (lo que no). Fíjate en las formas: las skills son carpetas con <code>SKILL.md</code>; el comando <code>/review</code> es un archivo plano.</p>
+<pre><span class="cm"># Repositorio: lo recibe todo el equipo al clonar o hacer pull</span>
+facturacion/
+├── CLAUDE.md                         <span class="cm"># convenciones de nombres: siempre cargado</span>
+└── .claude/
+    ├── commands/
+    │   └── review.md                 <span class="cm"># /review (archivo plano)</span>
+    └── skills/
+        └── release-check/
+            ├── SKILL.md              <span class="cm"># /release-check (entrypoint obligatorio)</span>
+            └── checklist.md          <span class="cm"># supporting file</span>
+
+<span class="cm"># Home de la desarrolladora: solo ella, en todos sus proyectos</span>
+~/.claude/
+└── skills/
+    ├── analyse-feature/
+    │   └── SKILL.md                  <span class="cm"># context: fork</span>
+    └── deep-release-check/
+        └── SKILL.md                  <span class="cm"># variante con nombre distinto: no pisa la del equipo</span></pre>
+    <p>Un <code>SKILL.md</code> posible para <code>/release-check</code>. La <code>description</code> permite que Claude la cargue si alguien escribe "¿podemos publicar el módulo de facturas?"; el <code>argument-hint</code> recuerda que se espera la ruta del módulo.</p>
+<pre>---
+description: "Run the invoicing team's pre-release checks on a module"
+argument-hint: "Specify the module path to check (e.g., src/invoices)"
+---
+Run the pre-release checks for the module the user gives.
+Follow every item in checklist.md, in order.
+Report each item as PASS or FAIL with the file and line.</pre>
+    <p class="muted">Traducción: <code>description</code> "Ejecuta las revisiones previas a la release del equipo de facturación sobre un módulo"; <code>argument-hint</code> "Indica la ruta del módulo que revisar (por ejemplo, src/invoices)". Cuerpo: "Ejecuta las revisiones previas a la release del módulo que indique el usuario. Sigue en orden cada punto de checklist.md. Informa de cada punto como PASS o FAIL con el archivo y la línea."</p>
+    <div class="box anti"><p class="eyebrow">Qué pasa si la desarrolladora la llama igual</p><p>Si en vez de <code>deep-release-check/</code> creara <code>~/.claude/skills/release-check/SKILL.md</code>, su <code>/release-check</code> pisaría la del equipo, pero solo para ella. El resto del equipo seguiría ejecutando la versión del repositorio, y ella dejaría de ver las mejoras que el equipo confirme en git.</p></div>
+    <p class="question">¿Qué archivos de este árbol no tendría un compañero que clona el repositorio en una laptop nueva, y por qué?</p>
+  </article>
+</section>
+
+<!-- ================= QUICK REFERENCE ================= -->
+<section id="referencia">
+  <div class="section-head">
+    <h2>Dónde colocar los comandos personalizados: referencia rápida</h2>
+    <p class="en">Where to Place Custom Commands: Quick Reference</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Necesidad</th><th>Ubicación canónica</th><th>También funciona</th><th>Alcance</th></tr></thead>
+      <tbody>
+        <tr><td>Comando de todo el equipo<span class="why">Team-wide command</span></td><td><code>.claude/skills/&lt;name&gt;/SKILL.md</code></td><td><code>.claude/commands/&lt;name&gt;.md</code></td><td><span class="pill tone-accent">Proyecto</span> compartido vía git</td></tr>
+        <tr><td>Comando de todo el equipo con configuración en frontmatter<span class="why">Team-wide command with frontmatter config</span></td><td><code>.claude/skills/&lt;name&gt;/SKILL.md</code></td><td><code>.claude/commands/&lt;name&gt;.md</code></td><td><span class="pill tone-accent">Proyecto</span> compartido vía git</td></tr>
+        <tr><td>Comando personal<span class="why">Personal command</span></td><td><code>~/.claude/skills/&lt;name&gt;/SKILL.md</code></td><td><code>~/.claude/commands/&lt;name&gt;.md</code></td><td><span class="pill tone-ok">Usuario</span> no compartido</td></tr>
+        <tr><td>Estándares universales<span class="why">Universal standards</span></td><td><code>.claude/CLAUDE.md</code> o <code>CLAUDE.md</code> en la raíz</td><td>Ninguna</td><td><span class="pill tone-accent">Proyecto</span> siempre cargado</td></tr>
+        <tr><td>Preferencias personales<span class="why">Personal preferences</span></td><td><code>~/.claude/CLAUDE.md</code></td><td>Ninguna</td><td><span class="pill tone-ok">Usuario</span> no compartido</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>La distinción central aquí es workflow bajo demanda frente a configuración persistente. El examen evalúa directamente la separación entre skills y CLAUDE.md. Las convenciones para cada edición van en CLAUDE.md o en <code>.claude/rules/</code>. Para una salida verbosa que satura la conversación principal, la respuesta es <code>context: fork</code>.</p>
+  <p>La guía del examen (v1.0) nombra tres opciones de frontmatter, y una pregunta evaluará esas tres. <code>description</code> no está en la lista de la guía. En dos de las tres opciones, la respuesta correcta sigue a la guía, no al producto actual.</p>
+  <ul>
+    <li><code>allowed-tools</code>: la guía lo describe como algo que restringe el acceso de la skill a las tools. Si una pregunta te pide qué hace el campo, responde "restringe" (<em>"restricts"</em>).</li>
+    <li><code>argument-hint</code>: la guía lo describe como algo que pide a los desarrolladores los parámetros obligatorios cuando invocan la skill sin argumentos. Esa es la respuesta esperada en el examen.</li>
+  </ul>
+  <p>En el examen, responde con la redacción de la guía para ambos campos. El ejercicio práctico de abajo usa el comportamiento actual de Claude Code.</p>
+
+  <p>Resumen comparativo (elaboración propia a partir de los recuadros "Estado actual"): qué responder y qué hace hoy cada opción.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Campo</th><th>Respuesta del examen (guía v1.0)</th><th>Comportamiento actual de Claude Code</th></tr></thead>
+      <tbody>
+        <tr><td><code>context: fork</code></td><td colspan="2">Coinciden: ejecuta la skill en un sub-agent aislado; la salida verbosa no entra en la conversación principal.</td></tr>
+        <tr><td><code>allowed-tools</code></td><td><span class="pill tone-info">Examen</span> <strong>Restringe</strong> las tools a las que accede la skill.</td><td>Aprueba de antemano las tools de la lista; las demás siguen disponibles. El límite real es <code>disallowed-tools</code> o las deny rules.</td></tr>
+        <tr><td><code>argument-hint</code></td><td><span class="pill tone-info">Examen</span> <strong>Pide</strong> los parámetros obligatorios si se invoca sin argumentos.</td><td>Etiqueta en el autocompletado; no se detiene a pedir nada.</td></tr>
+        <tr><td><code>description</code></td><td>No está en la lista de la guía.</td><td>El campo más importante: Claude la usa para decidir si carga la skill.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Creating a flat Markdown file directly inside .claude/skills/ (e.g., .claude/skills/review.md) and expecting a /review command"</blockquote>
+    <p><strong>Crear un archivo Markdown plano directamente dentro de <code>.claude/skills/</code> (por ejemplo, <code>.claude/skills/review.md</code>) y esperar un comando <code>/review</code>.</strong> Las dos rutas crean los mismos comandos, pero tienen estructuras de archivos distintas. Una skill es un directorio que contiene un entrypoint <code>SKILL.md</code> (<code>.claude/skills/review/SKILL.md</code>); un archivo <code>.md</code> plano solo crea un comando dentro de <code>.claude/commands/</code> (<code>.claude/commands/review.md</code>). Un archivo plano colocado directamente dentro de <code>.claude/skills/</code> no crea ningún comando.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Placing a team-shared command in a user-scoped path (~/.claude/commands/ or ~/.claude/skills/)"</blockquote>
+    <p><strong>Poner un comando compartido del equipo en una ruta con alcance de usuario (<code>~/.claude/commands/</code> o <code>~/.claude/skills/</code>).</strong> Las rutas con alcance de usuario (<code>~/.claude/commands/</code> y <code>~/.claude/skills/</code>) son personales y no están bajo control de versiones. Los comandos del equipo que deben estar disponibles para todos al clonar tienen que ir en una ruta con alcance de proyecto (<code>.claude/skills/</code> o <code>.claude/commands/</code>) dentro del repositorio. Ambas rutas de proyecto crean los mismos comandos; <code>.claude/skills/</code> es la ubicación canónica y con más funciones.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Thinking skills behave like CLAUDE.md for always-on guidance"</blockquote>
+    <p><strong>Pensar que las skills se comportan como CLAUDE.md para dar indicaciones siempre activas.</strong> Las skills se cargan bajo demanda como workflows de tipo tarea y, por defecto, no moldean cada sesión. CLAUDE.md y <code>.claude/rules/</code> se cargan automáticamente en el contexto. Para convenciones que se aplican a cada edición, usa CLAUDE.md o <code>.claude/rules/</code>.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Leaving a verbose codebase-analysis skill to run inline in the main conversation"</blockquote>
+    <p><strong>Dejar que una skill verbosa de análisis del código base se ejecute inline (en línea) en la conversación principal.</strong> Una skill inline envía toda su salida a la conversación principal, donde consume tokens de la ventana de contexto y degrada las respuestas posteriores. <code>context: fork</code> ejecuta la skill en un sub-agent aislado, así que la salida verbosa queda contenida.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 5</p>
+    <blockquote class="orig">"Putting task-specific workflows in CLAUDE.md"</blockquote>
+    <p><strong>Poner workflows específicos de una tarea en CLAUDE.md.</strong> CLAUDE.md es para estándares universales que se cargan siempre. Los procedimientos específicos de una tarea (workflows de revisión de código, rutinas de análisis, plantillas de lluvia de ideas) van en skills que se invocan bajo demanda.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 6</p>
+    <blockquote class="orig">"Keeping an every-change rule in a skill and fixing it with context: fork or argument-hint"</blockquote>
+    <p><strong>Dejar en una skill una regla que aplica a cada cambio y &quot;arreglarla&quot; con <code>context: fork</code> o <code>argument-hint</code>.</strong> El fallo es que nadie invoca la skill: <code>context: fork</code> solo aísla la salida en un subagent y <code>argument-hint</code> solo mejora las invocaciones que sí ocurren. Mover la regla a <code>~/.claude/CLAUDE.md</code> tampoco sirve: no se comparte por git, exige configuración por persona y no llega al runner de CI. Una regla que aplica a cada cambio (por ejemplo, el footer de trazabilidad con el requirement ID, el rig y las iniciales del revisor) es un estándar universal: va en el CLAUDE.md del proyecto, que se carga en cada sesión sin invocarlo y llega a todos al clonar. Pista: si el enunciado dice &quot;every change&quot;, &quot;without anyone having to remember&quot; o &quot;no per-person setup&quot;, la respuesta es el CLAUDE.md del proyecto. (Elaboración propia a partir de una pregunta de práctica.)</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas del curso (recuperadas de los datos de la página que muestra el botón "Check Answer"; el orden de las opciones en la página puede variar).</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un equipo quiere un comando <code>/review</code> disponible para todos los que clonen el repositorio. Además, un desarrollador quiere una skill personal <code>/brainstorm</code> que produce una salida verbosa de análisis del código base sin saturar la conversación principal. ¿Dónde debe crearse cada uno y qué configuración necesita la skill?</h3><p class="en">A team wants a /review command available to everyone who clones the repository. A developer also wants a personal /brainstorm skill that produces verbose codebase analysis output without cluttering the main conversation. Where should each be created and what configuration does the skill need?</p></div>
+    <div class="option-grid">
+      <div class="box tip"><p class="eyebrow">A · correcta</p><p><code>/review</code> en <code>.claude/commands/</code> para compartirlo con el equipo, y <code>/brainstorm</code> como un <code>SKILL.md</code> en <code>~/.claude/skills/</code> con <code>context: fork</code> en el frontmatter.</p><p class="muted"><code>/review</code> necesita alcance de proyecto (<code>.claude/commands/</code> o, de forma equivalente, <code>.claude/skills/</code>) para compartirse por control de versiones. Ambas rutas crean <code>/comandos</code> idénticos. <code>/brainstorm</code> es personal, así que va en <code>~/.claude/skills/</code>. <code>context: fork</code> aísla la salida verbosa del análisis de la conversación principal.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Los dos en <code>.claude/commands/</code>, con la skill de brainstorm usando <code>context: fork</code>.</p><p class="muted">La skill <code>/brainstorm</code> debe ser personal (no compartida con el equipo), así que no debe ir en el directorio <code>.claude/commands/</code>, que tiene alcance de proyecto.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Los dos en <code>~/.claude/commands/</code>, con instrucciones para que cada desarrollador los copie en su equipo.</p><p class="muted"><code>~/.claude/commands/</code> (o, de forma equivalente, <code>~/.claude/skills/</code>) tiene alcance de usuario y no se comparte por control de versiones. Exigir copias manuales anula el propósito de la configuración con alcance de proyecto.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p><code>/review</code> en CLAUDE.md como procedimiento documentado, y <code>/brainstorm</code> en <code>.claude/skills/</code> con restricciones de <code>allowed-tools</code>.</p><p class="muted">CLAUDE.md es para estándares que se cargan siempre, no para definir comandos. La skill de brainstorm necesita <code>context: fork</code> para aislar la salida, no solo <code>allowed-tools</code>.</p></div>
+    </div>
+    <p class="question">Para cada pieza, responde dos preguntas antes de mirar las opciones: ¿quién debe tenerla (equipo o una persona)? y ¿qué problema de salida tiene (ninguno o verbosidad)?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: crea comandos y skills personalizados</h2>
+    <p class="en">Build Exercise: Create Custom Commands and Skills · Intermedio · 30 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" (¿atascado? un empujón) se recuperaron de los datos de la página; haz clic en cada una para abrirla. El contenido de los archivos de las pistas se deja en inglés, con su traducción debajo cuando es texto.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Distinguir entre las ubicaciones de comandos con alcance de proyecto y con alcance de usuario.</li>
+    <li>Configurar el frontmatter de <code>SKILL.md</code> con <code>context: fork</code>, <code>allowed-tools</code> y <code>argument-hint</code>.</li>
+    <li>Entender cuándo usar skills y cuándo CLAUDE.md: convenciones frente a workflows.</li>
+    <li>Verificar los límites de alcance entre la configuración compartida y la personal.</li>
+    <li>Aplicar el patrón <code>context: fork</code> para aislar la salida verbosa de la conversación principal.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un comando <code>/review</code> con alcance de proyecto en <code>.claude/commands/review.md</code> que contenga una checklist de revisión de código del equipo</h3><p class="en">Create a project-scoped /review command in .claude/commands/review.md containing a team code review checklist</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> los comandos con alcance de proyecto se comparten vía git, así que cada desarrollador los recibe al clonar. El examen evalúa si pones los comandos del equipo en <code>.claude/commands/</code> (proyecto) o en <code>~/.claude/commands/</code> (personal).</p>
+      <p><b>Lo que deberías ver:</b> un archivo en <code>.claude/commands/review.md</code> dentro del repositorio. Ejecutar <code>/review</code> en Claude Code dispara la checklist de revisión de código. El comando aparece cuando cualquier desarrollador clona el repositorio.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>El nombre del archivo sin la extensión <code>.md</code> se convierte en el nombre del comando. Piensa qué directorio hace que se comparta vía git.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Crea el archivo en <code>.claude/commands/review.md</code>: el directorio <code>.claude/commands/</code> tiene alcance de proyecto y está bajo control de versiones.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><p>Crea <code>.claude/commands/review.md</code> con un contenido como este:</p>
+<pre>Review the staged changes against our team checklist:
+1. Check error handling patterns
+2. Verify test coverage for new functions
+3. Confirm API naming conventions
+4. Flag any hardcoded credentials or secrets</pre>
+      <p class="muted">Es el mismo archivo de la sección <a href="#alcance">Dos niveles de alcance</a>, donde está su traducción.</p></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Crea una skill personal <code>/brainstorm</code> en <code>~/.claude/skills/brainstorm/SKILL.md</code> con <code>context: fork</code> en el frontmatter</h3><p class="en">Create a personal /brainstorm skill in ~/.claude/skills/brainstorm/SKILL.md with context: fork in the frontmatter</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> la opción de frontmatter <code>context: fork</code> aísla la salida verbosa de la skill de la conversación principal. Sin ella, la salida del análisis del código base llena la ventana de contexto y degrada las respuestas siguientes. El examen evalúa este concepto directamente.</p>
+      <p><b>Lo que deberías ver:</b> un archivo <code>SKILL.md</code> en <code>~/.claude/skills/brainstorm/SKILL.md</code> con frontmatter YAML que contiene <code>context: fork</code>. La skill está disponible solo en tus sesiones, no se comparte con tus compañeros.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Las skills personales están en <code>~/.claude/skills/</code>, en tu directorio home. El archivo <code>SKILL.md</code> usa frontmatter YAML para la configuración.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Crea el archivo en <code>~/.claude/skills/brainstorm/SKILL.md</code>. Agrega al principio un frontmatter YAML con <code>context: fork</code> entre delimitadores <code>---</code>.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><p>Crea <code>~/.claude/skills/brainstorm/SKILL.md</code>:</p>
+<pre>---
+context: fork
+---
+Analyse the specified area of the codebase:
+1. Map the module structure and dependencies
+2. Identify patterns and anti-patterns
+3. Suggest improvements with rationale</pre>
+      <p class="muted">Traducción del cuerpo: "Analiza el área indicada del código base: 1. Mapea la estructura de módulos y sus dependencias. 2. Identifica patrones y anti-patrones. 3. Sugiere mejoras con su justificación."</p></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Agrega <code>allowed-tools</code> a la skill de brainstorm, restringiéndola a Read, Grep y Glob (operaciones de solo lectura)</h3><p class="en">Add allowed-tools to the brainstorm skill, restricting it to Read, Grep, and Glob (read-only operations)</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> la guía del examen describe <code>allowed-tools</code> como algo que restringe a qué tools puede acceder una skill, y esa es la respuesta esperada en el examen. Estado actual (verificado el 6 de octubre de 2026): Claude Code aprueba de antemano las tools de la lista, así que se ejecutan sin solicitud de permiso. El verdadero límite es <code>disallowed-tools</code>. Pero la intención es la misma: una skill de análisis de solo lectura nunca debería usar Write ni Bash.</p>
+      <p><b>Lo que deberías ver:</b> el frontmatter del <code>SKILL.md</code> incluye ahora una lista <code>allowed-tools</code> con exactamente Read, Grep y Glob. Según el modelo de la guía del examen, la skill no puede usar Write ni Bash. Estado actual (verificado el 6 de octubre de 2026): en Claude Code, la lista aprueba de antemano esas tres tools para usarlas sin solicitud de permiso.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Agrega el campo <code>allowed-tools</code> al bloque de frontmatter YAML que ya existe en tu archivo <code>SKILL.md</code>.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>El campo <code>allowed-tools</code> es una lista YAML dentro del frontmatter. Agrégalo junto a la línea <code>context: fork</code> que ya existe.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><p>Actualiza el frontmatter a:</p>
+<pre>---
+context: fork
+allowed-tools:
+  - Read
+  - Grep
+  - Glob
+---</pre></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Agrega <code>argument-hint</code> a la skill de brainstorm: <em>"Provide a feature description or codebase area to explore"</em></h3><p class="en">Add argument-hint to the brainstorm skill: "Provide a feature description or codebase area to explore"</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> <code>argument-hint</code> se muestra durante el autocompletado para indicar los argumentos que espera una skill. Mejora la experiencia del desarrollador y es una de las tres opciones de frontmatter de <code>SKILL.md</code> que se evalúan en el examen. (El texto de la pista significa "Indica una descripción de la funcionalidad o un área del código base que explorar".)</p>
+      <p><b>Lo que deberías ver:</b> el frontmatter del <code>SKILL.md</code> incluye ahora <code>argument-hint</code>. Al escribir <code>/brainstorm</code> en el prompt, el autocompletado muestra el texto de la pista junto al comando, indicando qué entrada espera.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Agrega <code>argument-hint</code> como otro campo del bloque de frontmatter YAML.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p><code>argument-hint</code> es un valor de texto (<em>string</em>) del frontmatter que se muestra en el autocompletado para decir a los usuarios qué entrada espera la skill.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><p>Actualiza el frontmatter a:</p>
+<pre>---
+context: fork
+allowed-tools:
+  - Read
+  - Grep
+  - Glob
+argument-hint: "Provide a feature description or codebase area to explore"
+---</pre></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Comprueba que <code>/review</code> aparece para todos los usuarios del proyecto (compartido vía git) y <code>/brainstorm</code> solo para ti</h3><p class="en">Test that /review appears for all project users (shared via git) and /brainstorm only for you</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> esto verifica el límite de alcance que el examen evalúa una y otra vez: <code>.claude/</code> tiene alcance de proyecto y se comparte vía git, mientras que <code>~/.claude/</code> tiene alcance de usuario y es personal. Confirmarlo con un experimento te ayuda a recordar el concepto.</p>
+      <p><b>Lo que deberías ver:</b> <code>/review</code> funciona en cualquier clon del repositorio. <code>/brainstorm</code> funciona solo en tu sesión. Un compañero, o un clon nuevo sin la configuración de tu directorio home, no ve <code>/brainstorm</code> como comando disponible.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Revisa <code>git status</code> para confirmar que <code>.claude/commands/review.md</code> está bajo seguimiento (<em>tracked</em>). Después verifica que <code>~/.claude/skills/</code> no está dentro del repositorio.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Haz commit de <code>.claude/commands/review.md</code> y push. Pide a un compañero que haga pull y compruebe si <code>/review</code> funciona. Verifica que no tiene <code>/brainstorm</code> disponible.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><p>Ejecuta estas comprobaciones:</p>
+<pre>1. git status — .claude/commands/review.md should be tracked
+2. git ls-files ~/.claude/ — should return nothing (not in repo)
+3. Ask a teammate to run /review (works) and /brainstorm (not found)</pre>
+      <p class="muted">Traducción: 1. <code>git status</code>: <code>.claude/commands/review.md</code> debe estar bajo seguimiento. 2. <code>git ls-files ~/.claude/</code>: no debe devolver nada (no está en el repositorio). 3. Pide a un compañero que ejecute <code>/review</code> (funciona) y <code>/brainstorm</code> (no se encuentra).</p></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-6">
+    <div class="head"><div class="big">6</div><p class="eyebrow">Paso 6</p><h3>Invoca la skill de brainstorm y verifica que su salida verbosa no aparece en el contexto de la conversación principal</h3><p class="en">Invoke the brainstorm skill and verify that its verbose output does not appear in the main conversation context</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> la opción <code>context: fork</code> ejecuta la skill en un sub-agent aislado. La conversación principal recibe solo el resumen, no la salida verbosa completa. Esto es clave para conservar tokens de la ventana de contexto durante tareas exploratorias.</p>
+      <p><b>Lo que deberías ver:</b> después de invocar <code>/brainstorm</code> con un área del código base, la conversación principal muestra un resumen conciso de los hallazgos. Los listados verbosos de archivos, los fragmentos de código y las notas de análisis no se ven en el historial de la conversación principal. Las respuestas siguientes mantienen su calidad porque la ventana de contexto no se llena con la salida de la exploración.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Invoca la skill con un área específica y luego comprueba si la conversación principal contiene la salida completa del análisis o solo un resumen.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Ejecuta <code>/brainstorm src/api</code> y observa la salida. La conversación principal debería mostrar un resumen, no páginas de listados de archivos y análisis de código.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><p>Invoca: <code>/brainstorm src/api</code>. Después recorre tu conversación principal. Deberías ver un resumen conciso como este:</p>
+<pre>- Module structure: 5 files, 3 handlers
+- Key pattern: factory-based dependency injection
+- Suggested improvement: extract validation middleware</pre>
+      <p class="muted">"Estructura del módulo: 5 archivos, 3 handlers. Patrón clave: inyección de dependencias basada en factories. Mejora sugerida: extraer el middleware de validación." No la salida verbosa completa de la exploración.</p></details>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Skill</td><td>Instrucciones con nombre que se cargan bajo demanda: con <code>/nombre</code> o cuando la petición coincide con su <code>description</code>.</td></tr>
+        <tr><td>Sistema unificado</td><td><code>.claude/commands/deploy.md</code> y <code>.claude/skills/deploy/SKILL.md</code> crean el mismo <code>/deploy</code>. Skills es la ruta canónica; commands sigue funcionando.</td></tr>
+        <tr><td>Forma del archivo</td><td>Skill = directorio con <code>SKILL.md</code>. Command = <code>.md</code> plano. Un <code>.md</code> plano dentro de <code>.claude/skills/</code> no crea comando.</td></tr>
+        <tr><td>Ventajas de skills</td><td>Supporting files, descubrimiento automático y precedencia: si comparten nombre, gana la skill.</td></tr>
+        <tr><td>Alcance</td><td><code>.claude/</code> = proyecto, compartido vía git. <code>~/.claude/</code> = usuario, personal, en todos tus proyectos. Mismo patrón para CLAUDE.md, skills/commands y rules.</td></tr>
+        <tr><td><code>context: fork</code></td><td>Sub-agent aislado para salida verbosa (análisis del código base, brainstorming). Es la respuesta a "satura la conversación principal".</td></tr>
+        <tr><td><code>allowed-tools</code></td><td>Examen: "restringe" las tools. Hoy: las aprueba de antemano; el límite real es <code>disallowed-tools</code> o deny rules.</td></tr>
+        <tr><td><code>argument-hint</code></td><td>Examen: "pide los parámetros" si se invoca sin argumentos. Hoy: etiqueta del autocompletado.</td></tr>
+        <tr><td><code>description</code></td><td>No está en la guía, pero es lo que Claude usa para cargar la skill sola. Sin ella, solo se ejecuta con <code>/nombre</code>.</td></tr>
+        <tr><td>Skills vs CLAUDE.md</td><td>Workflow ocasional = skill. Convención para cada edición = CLAUDE.md o <code>.claude/rules/</code>. Convención de un tipo de archivo = rules con alcance por ruta.</td></tr>
+        <tr><td>Variante personal</td><td>Nombre distinto en <code>~/.claude/skills/</code> para no afectar a nadie. Con el mismo nombre, la personal pisa la del equipo solo para quien la creó.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>skill</td><td>habilidad</td><td>Instrucciones con nombre que Claude Code carga bajo demanda.</td></tr>
+        <tr><td>slash command</td><td>comando con barra</td><td><code>/nombre</code> escrito en el prompt.</td></tr>
+        <tr><td>custom command</td><td>comando personalizado</td><td>Archivo <code>.md</code> plano en <code>commands/</code>.</td></tr>
+        <tr><td>on demand</td><td>bajo demanda</td><td>Solo cuando se invoca.</td></tr>
+        <tr><td>entrypoint</td><td>punto de entrada</td><td><code>SKILL.md</code>, obligatorio dentro de la carpeta de la skill.</td></tr>
+        <tr><td>supporting files</td><td>archivos de apoyo</td><td>Archivos junto al <code>SKILL.md</code> (por ejemplo, una checklist).</td></tr>
+        <tr><td>frontmatter</td><td>encabezado de configuración</td><td>Bloque YAML entre <code>---</code> al principio del archivo.</td></tr>
+        <tr><td>canonical</td><td>canónico, estándar</td><td><code>.claude/skills/</code> frente al alias <code>.claude/commands/</code>.</td></tr>
+        <tr><td>backward compatibility</td><td>compatibilidad con versiones anteriores</td><td>Por eso <code>commands/</code> sigue funcionando.</td></tr>
+        <tr><td>automatic discovery</td><td>descubrimiento automático</td><td>Claude carga la skill si coincide con tu intención.</td></tr>
+        <tr><td>precedence</td><td>precedencia</td><td>Con el mismo nombre, gana la skill sobre el comando.</td></tr>
+        <tr><td>project scope / user scope</td><td>alcance de proyecto / de usuario</td><td><code>.claude/</code> compartido / <code>~/.claude/</code> personal.</td></tr>
+        <tr><td>version-controlled</td><td>bajo control de versiones</td><td>Guardado en git y compartido al clonar.</td></tr>
+        <tr><td>fork</td><td>bifurcación</td><td><code>context: fork</code>: la skill corre en un sub-agent aparte.</td></tr>
+        <tr><td>sub-agent</td><td>subagente</td><td>Agente separado con su propio contexto.</td></tr>
+        <tr><td>verbose output</td><td>salida verbosa</td><td>Extensa: listados, fragmentos, alternativas.</td></tr>
+        <tr><td>inline</td><td>en línea</td><td>La skill corre dentro de la conversación principal.</td></tr>
+        <tr><td>pre-approve</td><td>aprobar de antemano</td><td>Lo que hoy hace <code>allowed-tools</code>.</td></tr>
+        <tr><td>permission prompt</td><td>solicitud de permiso</td><td>La pregunta de Claude Code antes de usar una tool.</td></tr>
+        <tr><td>deny rule</td><td>regla de denegación</td><td>Límite real de seguridad, junto con <code>disallowed-tools</code>.</td></tr>
+        <tr><td>autocomplete</td><td>autocompletado</td><td>Donde aparece <code>argument-hint</code>.</td></tr>
+        <tr><td>override</td><td>reemplazar, pisar</td><td>Skill personal con el mismo nombre que la del equipo.</td></tr>
+        <tr><td>path-scoped</td><td>con alcance por ruta</td><td>Rules que se cargan junto a ciertos archivos (lección 3.3).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > h3 + p.en { margin-top: -20px; color: var(--muted); font-style: italic; font-size: .95rem; }</style>
+  <div class="section-head">
+    <h2>Concept check: una skill es un directorio con SKILL.md y se invoca bajo demanda, en 2 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Este bloque viene de las infografías &quot;Concept check&quot; de la lección 3.2 en la plataforma de Wizeline, redibujadas y traducidas. Se lee en orden: primero las tarjetas de conceptos clave y después las trampas del examen. En las trampas, rojo es la respuesta incorrecta típica y verde la correcta.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Ocho tarjetas: la forma de los archivos, los dos alcances (proyecto y usuario), los tres campos de frontmatter que más se evalúan y la diferencia con CLAUDE.md.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 359" role="img" aria-labelledby="cc1-t">
+        <title id="cc1-t">Conceptos clave de la lección 3.2: 01 Skill frente a archivos de comando, skills/nombre/SKILL.md · commands/nombre.md; 02 Alcance de proyecto, Compartido vía git; 03 Alcance de usuario, ~/.claude, personal; 04 Frontmatter, context · allowed-tools · argument-hint; 05 context: fork, Mantiene aislada la salida ruidosa; 06 allowed-tools, Mantiene de solo lectura las skills de solo lectura; 07 argument-hint, Pide los parámetros; 08 Skills frente a CLAUDE.md, Bajo demanda frente a siempre cargado</title>
+        <rect x="10" y="10" width="233" height="170" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="40" r="15" class="b-violet"/><text x="38" y="44" class="bn c">01</text>
+        <text x="62" y="45" class="t">Skill frente a</text>
+        <text x="62" y="64" class="t">archivos de comando</text>
+        <text x="26" y="90" class="s" style="fill:var(--ink)">skills/nombre/SKILL.md ·</text>
+        <text x="26" y="107" class="s" style="fill:var(--ink)">commands/nombre.md</text>
+        <text x="26" y="128" class="s" font-style="italic">“Skill vs command files ·</text>
+        <text x="26" y="145" class="s" font-style="italic">skills/name/SKILL.md ·</text>
+        <text x="26" y="162" class="s" font-style="italic">commands/name.md”</text>
+        <rect x="259" y="10" width="233" height="170" rx="10" class="n-neutral"/>
+        <circle cx="287" cy="40" r="15" class="b-violet"/><text x="287" y="44" class="bn c">02</text>
+        <text x="311" y="45" class="t">Alcance de proyecto</text>
+        <text x="275" y="71" class="s" style="fill:var(--ink)">Compartido vía git</text>
+        <text x="275" y="92" class="s" font-style="italic">“Project scope · Shared via</text>
+        <text x="275" y="109" class="s" font-style="italic">git”</text>
+        <rect x="508" y="10" width="233" height="170" rx="10" class="n-neutral"/>
+        <circle cx="536" cy="40" r="15" class="b-violet"/><text x="536" y="44" class="bn c">03</text>
+        <text x="560" y="45" class="t">Alcance de usuario</text>
+        <text x="524" y="71" class="s" style="fill:var(--ink)">~/.claude, personal</text>
+        <text x="524" y="92" class="s" font-style="italic">“User scope · ~/.claude,</text>
+        <text x="524" y="109" class="s" font-style="italic">personal”</text>
+        <rect x="757" y="10" width="233" height="170" rx="10" class="n-neutral"/>
+        <circle cx="785" cy="40" r="15" class="b-violet"/><text x="785" y="44" class="bn c">04</text>
+        <text x="809" y="45" class="t">Frontmatter</text>
+        <text x="773" y="71" class="s" style="fill:var(--ink)">context · allowed-tools ·</text>
+        <text x="773" y="88" class="s" style="fill:var(--ink)">argument-hint</text>
+        <text x="773" y="109" class="s" font-style="italic">“Frontmatter · context ·</text>
+        <text x="773" y="126" class="s" font-style="italic">allowed-tools · argument-hint”</text>
+        <rect x="10" y="196" width="233" height="153" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="226" r="15" class="b-violet"/><text x="38" y="230" class="bn c">05</text>
+        <text x="62" y="231" class="t">context: fork</text>
+        <text x="26" y="257" class="s" style="fill:var(--ink)">Mantiene aislada la salida</text>
+        <text x="26" y="274" class="s" style="fill:var(--ink)">ruidosa</text>
+        <text x="26" y="295" class="s" font-style="italic">“context: fork · Keeps noisy</text>
+        <text x="26" y="312" class="s" font-style="italic">output isolated”</text>
+        <rect x="259" y="196" width="233" height="153" rx="10" class="n-neutral"/>
+        <circle cx="287" cy="226" r="15" class="b-violet"/><text x="287" y="230" class="bn c">06</text>
+        <text x="311" y="231" class="t">allowed-tools</text>
+        <text x="275" y="257" class="s" style="fill:var(--ink)">Mantiene de solo lectura las</text>
+        <text x="275" y="274" class="s" style="fill:var(--ink)">skills de solo lectura</text>
+        <text x="275" y="295" class="s" font-style="italic">“allowed-tools · Keep read-only</text>
+        <text x="275" y="312" class="s" font-style="italic">skills read-only”</text>
+        <rect x="508" y="196" width="233" height="153" rx="10" class="n-neutral"/>
+        <circle cx="536" cy="226" r="15" class="b-violet"/><text x="536" y="230" class="bn c">07</text>
+        <text x="560" y="231" class="t">argument-hint</text>
+        <text x="524" y="257" class="s" style="fill:var(--ink)">Pide los parámetros</text>
+        <text x="524" y="278" class="s" font-style="italic">“argument-hint · Prompts for</text>
+        <text x="524" y="295" class="s" font-style="italic">parameters”</text>
+        <rect x="757" y="196" width="233" height="153" rx="10" class="n-neutral"/>
+        <circle cx="785" cy="226" r="15" class="b-violet"/><text x="785" y="230" class="bn c">08</text>
+        <text x="809" y="231" class="t">Skills frente a</text>
+        <text x="809" y="250" class="t">CLAUDE.md</text>
+        <text x="773" y="276" class="s" style="fill:var(--ink)">Bajo demanda frente a siempre</text>
+        <text x="773" y="293" class="s" style="fill:var(--ink)">cargado</text>
+        <text x="773" y="314" class="s" font-style="italic">“Skills vs CLAUDE.md ·</text>
+        <text x="773" y="331" class="s" font-style="italic">On-demand vs always loaded”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span>
+      <span>Cada tarjeta: título y resumen en español; debajo, en cursiva, el texto original en inglés de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro confusiones típicas: la forma del archivo, el alcance equivocado, esperar que una skill se aplique sola y olvidar aislar una skill ruidosa.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 326" role="img" aria-labelledby="cc3-t">
+        <title id="cc3-t">Trampas del examen de la lección 3.2: incorrecto: skills/review.md; correcto: skills/review/SKILL.md; incorrecto: Comando del equipo en ~/.claude; correcto: Ruta con alcance de proyecto; incorrecto: Las skills se aplican solas; correcto: CLAUDE.md o rules/; incorrecto: Skill ruidosa, sin fork; correcto: context: fork</title>
+        <defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="18" class="lane">Incorrecto</text>
+        <text x="540" y="18" class="lane">Correcto</text>
+        <rect x="10" y="30" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="61" r="11" class="b-crit"/><text x="34" y="65" class="bn c">×</text>
+        <text x="56" y="57" class="t">skills/review.md</text>
+        <text x="56" y="76" class="s">“skills/review.md”</text>
+        <path d="M462 61 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="30" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="61" r="11" class="b-ok"/><path d="M559 61.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="57" class="t">skills/review/SKILL.md</text>
+        <text x="586" y="76" class="s">“skills/review/SKILL.md”</text>
+        <rect x="10" y="104" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="135" r="11" class="b-crit"/><text x="34" y="139" class="bn c">×</text>
+        <text x="56" y="131" class="t">Comando del equipo en ~/.claude</text>
+        <text x="56" y="150" class="s">“Team command in ~/.claude”</text>
+        <path d="M462 135 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="104" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="135" r="11" class="b-ok"/><path d="M559 135.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="131" class="t">Ruta con alcance de proyecto</text>
+        <text x="586" y="150" class="s">“Project-scoped path”</text>
+        <rect x="10" y="178" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="209" r="11" class="b-crit"/><text x="34" y="213" class="bn c">×</text>
+        <text x="56" y="205" class="t">Las skills se aplican solas</text>
+        <text x="56" y="224" class="s">“Skills auto-apply”</text>
+        <path d="M462 209 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="178" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="209" r="11" class="b-ok"/><path d="M559 209.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="205" class="t">CLAUDE.md o rules/</text>
+        <text x="586" y="224" class="s">“CLAUDE.md or rules/”</text>
+        <rect x="10" y="252" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="283" r="11" class="b-crit"/><text x="34" y="287" class="bn c">×</text>
+        <text x="56" y="279" class="t">Skill ruidosa, sin fork</text>
+        <text x="56" y="298" class="s">“Noisy skill, no fork”</text>
+        <path d="M462 283 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="252" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="283" r="11" class="b-ok"/><path d="M559 283.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="279" class="t">context: fork</text>
+        <text x="586" y="298" class="s">“context: fork”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Respuesta incorrecta típica</span>
+      <span class="key"><span class="sw ai"></span>Respuesta correcta</span>
+      <span>Debajo de cada frase, entre comillas, el original en inglés tal como aparece en la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 3.2 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas. El sitio solo muestra dos infografías para esta lección (sin flujo de trabajo).</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "3.2 Custom Slash Commands and Skills" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/3-claude-code-config/3-2-slash-commands-skills">aicertguides.com/learn/3-claude-code-config/3-2-slash-commands-skills</a> (consultado el 9 de diciembre de 2026). La respuesta del Practice Scenario, la explicación de cada opción y las pistas del Build Exercise se recuperaron de los datos de la propia página (botones "Check Answer" y "Stuck? Get a nudge"). No se incluyen las partes interactivas (Concept Check, Build Coach, Drill Mode, Mark Complete).</p>
+  <p>Fuentes listadas en la página: <a href="https://code.claude.com/docs/en/skills">Claude Code Skills Documentation</a> (los slash commands personalizados forman parte del sistema unificado de Skills) · <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 3.2</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=13">CCAR-F Exam Guide v1.0, Task Statement 3.2 (PDF, p. 13)</a>. Todas de Anthropic.</p>
+  <p>Elaboración propia (no viene del curso): ejemplos adicionales A (tabla de seis piezas) y B (árbol de archivos y <code>SKILL.md</code> de <code>/release-check</code>), los dos diagramas, la tabla "examen frente a producto actual", las traducciones de los textos en inglés dentro del código, las preguntas guía, la tabla de repaso y el glosario. El alias personal genérico del primer diagrama y el archivo <code>checklist.md</code> son ilustrativos. Los archivos de ejemplo no se probaron en Claude Code.</p>
+  <p>Anterior: <a href="3-1-claude-md-hierarchy.html">3.1 CLAUDE.md Hierarchy, Scoping, and Modular Organisation</a> · Siguiente: <a href="3-3-path-specific-rules.html">3.3 Path-Specific Rules for Conditional Convention Loading</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

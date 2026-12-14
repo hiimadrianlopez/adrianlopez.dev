@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apuntes CCAR-F · 5 dominios, 30 lecciones</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="assets/doc-design.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="index.html">CCAR-F</a>
+  <a class="here" href="#">Portada</a>
+  <a href="#mapa">Mapa</a>
+  <a href="#dominios">Dominios y lecciones</a>
+  <a href="#repaso-final">Repaso final</a>
+  <a href="#practica">Práctica tipo examen</a>
+  <a href="pruebas/index.html">Pruebas de práctica</a>
+  <a href="1-agentic-architecture/1-1-agentic-loops.html">1.1 Agentic Loops</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Apuntes de estudio · certificación CCAR-F · actualizado el 9 de diciembre de 2026</p>
+  <h1>Cinco dominios, treinta lecciones: todo empieza por el loop agéntico</h1>
+  <p class="lede">Apuntes en español del curso de preparación para el examen CCAR-F, que está en inglés. Cada lección es una traducción fiel y completa del original, con los títulos y las trampas del examen también en inglés para reconocerlos en las preguntas, más ejemplos propios, una tabla de repaso y un glosario.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Empieza por la 1.1</b><span>El loop agéntico y <code>stop_reason</code> son la base de todo el Dominio 1.</span></div>
+    <div class="verdict"><b>Traducción fiel, no resumen</b><span>Mismo orden y contenido que el curso; lo añadido va marcado como elaboración propia.</span></div>
+    <div class="verdict info"><b>Bilingüe donde importa</b><span>Términos técnicos, títulos y trampas del examen conservan el inglés original.</span></div>
+  </div>
+  <div class="progress" role="group" aria-label="Avance">
+    <div class="progress-bar"><span style="width: 100.0%"></span></div>
+    <p><b>30 de 30 lecciones listas</b> · curso completo traducido al español</p>
+  </div>
+</header>
+
+<section id="mapa">
+  <div class="section-head">
+    <h2>El examen se reparte en cinco dominios</h2>
+    <p>De izquierda a derecha, los cinco dominios del curso con su número de lecciones. Borde continuo: dominio con lecciones listas; borde punteado: todavía sin lecciones.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1090 230" role="img" aria-labelledby="mp-t">
+        <title id="mp-t">CCAR-F se divide en cinco dominios: Agentic Architecture and Orchestration (7 lecciones), Tool Design and MCP Integration (5), Claude Code Configuration and Workflows (6), Prompt Engineering and Structured Output (6), Context Management and Reliability (6)</title>
+        <rect x="425" y="10" width="240" height="50" rx="8" class="n-human"/>
+        <text x="545" y="42" class="t-lg c">CCAR-F · 30 lecciones</text>
+        <path d="M545 60 V85 H112 V108" class="e"/>
+        <path d="M545 85 H328 V108" class="e"/>
+        <path d="M545 85 V108" class="e"/>
+        <path d="M545 85 H760 V108" class="e"/>
+        <path d="M545 85 H976 V108" class="e"/>
+
+        <rect x="10" y="110" width="204" height="100" rx="8" class="n-art"/>
+        <circle cx="10" cy="110" r="12" class="b-acc"/><text x="10" y="114" class="bn c">1</text>
+        <text x="112" y="142" class="t c">Agentic Architecture</text><text x="112" y="162" class="t c">&amp; Orchestration</text>
+        <text x="112" y="190" class="s c">7 lecciones · completo</text>
+
+        <rect x="226" y="110" width="204" height="100" rx="8" class="n-ai"/>
+        <circle cx="226" cy="110" r="12" class="b-ok"/><text x="226" y="114" class="bn c">2</text>
+        <text x="328" y="142" class="t c">Tool Design &amp;</text><text x="328" y="162" class="t c">MCP Integration</text>
+        <text x="328" y="190" class="s c">5 lecciones · completo</text>
+
+        <rect x="442" y="110" width="206" height="100" rx="8" class="n-violet"/>
+        <circle cx="442" cy="110" r="12" class="b-violet"/><text x="442" y="114" class="bn c">3</text>
+        <text x="545" y="142" class="t c">Claude Code</text><text x="545" y="162" class="t c">Configuration &amp; Workflows</text>
+        <text x="545" y="190" class="s c">6 lecciones · completo</text>
+
+        <rect x="658" y="110" width="204" height="100" rx="8" class="n-info"/>
+        <circle cx="658" cy="110" r="12" class="b-info"/><text x="658" y="114" class="bn c">4</text>
+        <text x="760" y="142" class="t c">Prompt Engineering</text><text x="760" y="162" class="t c">&amp; Structured Output</text>
+        <text x="760" y="190" class="s c">6 lecciones · completo</text>
+
+        <rect x="874" y="110" width="204" height="100" rx="8" class="n-gate"/>
+        <circle cx="874" cy="110" r="12" class="b-warn"/><text x="874" y="114" class="bn c">5</text>
+        <text x="976" y="142" class="t c">Context Management</text><text x="976" y="162" class="t c">&amp; Reliability</text>
+        <text x="976" y="190" class="s c">6 lecciones · completo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Dominio 1</span>
+      <span class="key"><span class="sw ai"></span>Dominio 2</span>
+      <span class="key"><span class="sw violet"></span>Dominio 3</span>
+      <span class="key"><span class="sw info"></span>Dominio 4</span>
+      <span class="key"><span class="sw gate"></span>Dominio 5</span>
+      <span class="key"><span class="sw dash"></span>Sin lecciones listas</span>
+      <span>Los nombres de los dominios se dejan en inglés, como en el examen.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="dominios">
+  <div class="section-head">
+    <h2>Dominios y lecciones</h2>
+    <p>Una tarjeta por dominio. Cada lección abre su página traducida.</p>
+    <div class="study-time"><span class="extra-tag">Material adicional</span><span>La etiqueta violeta de cada lección indica <b>tiempo de lectura · tiempo para completarla</b> (lectura + Concept check + Practice Scenario + Build Exercise). Al final de cada dominio está su <b>Quick reference</b>, el overview con pestañas.</span></div>
+  </div>
+  <div class="layers three">
+    <article class="layer tone-accent" id="d1">
+      <p class="eyebrow">Dominio 1</p>
+      <h3>Agentic Architecture &amp; Orchestration</h3>
+      <ul class="lesson-list">
+        <li><a href="1-agentic-architecture/1-1-agentic-loops.html">1.1 Agentic Loops</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">22 min · 70 min</span></li>
+        <li><a href="1-agentic-architecture/1-2-orchestration-patterns.html">1.2 Multi-Agent Orchestration</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">31 min · 75 min</span></li>
+        <li><a href="1-agentic-architecture/1-3-subagent-invocation-context.html">1.3 Subagent Invocation and Context Passing</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">35 min · 80 min</span></li>
+        <li><a href="1-agentic-architecture/1-4-workflow-enforcement-handoff.html">1.4 Workflow Enforcement and Handoff</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">34 min · 80 min</span></li>
+        <li><a href="1-agentic-architecture/1-5-agent-sdk-hooks.html">1.5 Agent SDK Hooks</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">33 min · 80 min</span></li>
+        <li><a href="1-agentic-architecture/1-6-task-decomposition.html">1.6 Task Decomposition Strategies</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">31 min · 75 min</span></li>
+        <li><a href="1-agentic-architecture/1-7-session-state-resumption.html">1.7 Session State and Resumption</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">33 min · 80 min</span></li>
+        <li><a href="1-agentic-architecture/1-quick-reference.html">Quick reference del Dominio 1</a> <span class="pill tone-violet">overview</span></li>
+      </ul>
+      <p class="foot">Carpeta <code>1-agentic-architecture/</code> · 7 de 7 listas</p>
+    </article>
+    <article class="layer tone-ok" id="d2">
+      <p class="eyebrow">Dominio 2</p>
+      <h3>Tool Design &amp; MCP Integration</h3>
+      <ul class="lesson-list">
+        <li><a href="2-tool-design-mcp/2-1-tool-schema-design.html">2.1 Tool Interface Design</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">30 min · 75 min</span></li>
+        <li><a href="2-tool-design-mcp/2-2-structured-error-responses.html">2.2 Structured Error Responses</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">37 min · 85 min</span></li>
+        <li><a href="2-tool-design-mcp/2-3-tool-distribution-choice.html">2.3 Tool Distribution &amp; Tool Choice</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">37 min · 85 min</span></li>
+        <li><a href="2-tool-design-mcp/2-4-mcp-server-integration.html">2.4 MCP Server Integration</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">30 min · 75 min</span></li>
+        <li><a href="2-tool-design-mcp/2-5-built-in-tools.html">2.5 Built-in Tools</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">35 min · 80 min</span></li>
+        <li><a href="2-tool-design-mcp/2-quick-reference.html">Quick reference del Dominio 2</a> <span class="pill tone-violet">overview</span></li>
+      </ul>
+      <p class="foot">Carpeta <code>2-tool-design-mcp/</code> · 5 de 5 listas</p>
+    </article>
+    <article class="layer tone-violet" id="d3">
+      <p class="eyebrow">Dominio 3</p>
+      <h3>Claude Code Configuration &amp; Workflows</h3>
+      <ul class="lesson-list">
+        <li><a href="3-claude-code-config/3-1-claude-md-hierarchy.html">3.1 CLAUDE.md Hierarchy, Scoping, and Modular Organisation</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">35 min · 80 min</span></li>
+        <li><a href="3-claude-code-config/3-2-slash-commands-skills.html">3.2 Custom Slash Commands and Skills</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">33 min · 75 min</span></li>
+        <li><a href="3-claude-code-config/3-3-path-specific-rules.html">3.3 Path-Specific Rules for Conditional Convention Loading</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">27 min · 70 min</span></li>
+        <li><a href="3-claude-code-config/3-4-plan-mode-execution.html">3.4 Plan Mode vs Direct Execution</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">29 min · 75 min</span></li>
+        <li><a href="3-claude-code-config/3-5-iterative-refinement.html">3.5 Iterative Refinement Techniques</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">27 min · 75 min</span></li>
+        <li><a href="3-claude-code-config/3-6-cicd-integration.html">3.6 CI/CD Integration</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">44 min · 90 min</span></li>
+        <li><a href="3-claude-code-config/3-quick-reference.html">Quick reference del Dominio 3</a> <span class="pill tone-violet">overview</span></li>
+      </ul>
+      <p class="foot">Carpeta <code>3-claude-code-config/</code> · 6 de 6 listas</p>
+    </article>
+    <article class="layer tone-info" id="d4">
+      <p class="eyebrow">Dominio 4</p>
+      <h3>Prompt Engineering &amp; Structured Output</h3>
+      <ul class="lesson-list">
+        <li><a href="4-prompt-engineering/4-1-system-prompts.html">4.1 System Prompts with Explicit Criteria</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">23 min · 70 min</span></li>
+        <li><a href="4-prompt-engineering/4-2-few-shot-prompting.html">4.2 Few-Shot Prompting</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">25 min · 70 min</span></li>
+        <li><a href="4-prompt-engineering/4-3-structured-output.html">4.3 Structured Output with Tool Use</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">26 min · 70 min</span></li>
+        <li><a href="4-prompt-engineering/4-4-validation-retry-loops.html">4.4 Validation, Retry, and Feedback Loops</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">26 min · 70 min</span></li>
+        <li><a href="4-prompt-engineering/4-5-batch-processing.html">4.5 Batch Processing Strategies</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">28 min · 75 min</span></li>
+        <li><a href="4-prompt-engineering/4-6-multi-pass-review.html">4.6 Multi-Instance and Multi-Pass Review</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">28 min · 75 min</span></li>
+        <li><a href="4-prompt-engineering/4-quick-reference.html">Quick reference del Dominio 4</a> <span class="pill tone-violet">overview</span></li>
+      </ul>
+      <p class="foot">Carpeta <code>4-prompt-engineering/</code> · 6 de 6 listas</p>
+    </article>
+    <article class="layer" id="d5" style="--c: var(--warn)">
+      <p class="eyebrow">Dominio 5</p>
+      <h3>Context Management &amp; Reliability</h3>
+      <ul class="lesson-list">
+        <li><a href="5-context-management/5-1-context-window-management.html">5.1 Context Window Management</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">33 min · 80 min</span></li>
+        <li><a href="5-context-management/5-2-escalation-ambiguity.html">5.2 Escalation &amp; Ambiguity Resolution</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">32 min · 80 min</span></li>
+        <li><a href="5-context-management/5-3-error-propagation.html">5.3 Error Propagation in Multi-Agent Systems</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">30 min · 75 min</span></li>
+        <li><a href="5-context-management/5-4-codebase-exploration.html">5.4 Codebase Exploration &amp; Context Degradation</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">33 min · 80 min</span></li>
+        <li><a href="5-context-management/5-5-human-review-calibration.html">5.5 Human Review &amp; Confidence Calibration</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">35 min · 80 min</span></li>
+        <li><a href="5-context-management/5-6-information-provenance.html">5.6 Information Provenance &amp; Multi-Source Synthesis</a> <span class="pill ok">lista</span> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">30 min · 75 min</span></li>
+        <li><a href="5-context-management/5-quick-reference.html">Quick reference del Dominio 5</a> <span class="pill tone-violet">overview</span></li>
+      </ul>
+      <p class="foot">Carpeta <code>5-context-management/</code> · 6 de 6 listas</p>
+    </article>
+    <article class="layer" id="como-estudiar" style="--c: var(--muted)">
+      <p class="eyebrow">Cómo usar estos apuntes</p>
+      <h3>Una página por lección, siempre con la misma estructura</h3>
+      <ul>
+        <li>Traducción completa en el orden del curso, con el título original en inglés debajo de cada sección.</li>
+        <li>Trampas del examen y respuestas incorrectas comunes en cajas rojas, con la frase original.</li>
+        <li>Al final: escenario de práctica, ejercicio, tabla de repaso y glosario inglés-español.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section id="repaso-final">
+  <div class="section-head">
+    <h2>Repaso final: las trampas, los Concept check y tus errores frecuentes en tres páginas</h2>
+    <p>Para leer al final, antes del examen. Las dos primeras van por dominio y lección, con enlace a cada lección completa; la tercera parte de tus errores en las pruebas de práctica.</p>
+  </div>
+  <div class="layers three">
+    <a class="layer" href="trampas-examen.html" style="--c: var(--crit)">
+      <p class="eyebrow">Trampas del examen</p>
+      <h3>131 trampas con su respuesta correcta</h3>
+      <ul>
+        <li>Las trampas de cada lección y su respuesta incorrecta común, con la frase original en inglés.</li>
+        <li>Trampas que abarcan todo el dominio, tomadas de las quick reference.</li>
+        <li>Tabla final de patrones que se repiten entre dominios.</li>
+      </ul>
+      <p class="foot">Abre <code>trampas-examen.html</code></p>
+    </a>
+    <a class="layer tone-accent" href="concept-check.html">
+      <p class="eyebrow">Concept check</p>
+      <h3>Conceptos clave, flujos y trampas de las 30 lecciones</h3>
+      <ul>
+        <li>180 conceptos clave, 25 flujos de trabajo con diagrama y 186 trampas del examen con su motivo y lo correcto.</li>
+        <li>Tabla de repaso con una idea por lección.</li>
+      </ul>
+      <p class="foot">Abre <code>concept-check.html</code></p>
+    </a>
+    <a class="layer tone-violet" href="puntos-clave.html">
+      <p class="eyebrow">Puntos clave</p>
+      <h3>Puntos clave y errores que ya cometiste</h3>
+      <ul>
+        <li>16 errores de CertSafari con instinto equivocado, regla correcta, por qué y lección.</li>
+        <li>13 estructuras de código y el campo que decide cada pregunta.</li>
+        <li>Reglas por dominio, palabras clave del enunciado y orden de repaso.</li>
+      </ul>
+      <p class="foot">Abre <code>puntos-clave.html</code></p>
+    </a>
+  </div>
+</section>
+
+<section id="practica">
+  <div class="section-head">
+    <h2>Practica con 215 preguntas tipo examen, en inglés y con el español a un clic</h2>
+    <p>Un banco de preguntas por dominio, una app para practicar en el navegador y un reporte de revisión del curso contra la guía oficial (<i>Exam Guide</i> v1.0, Anthropic, julio de 2026).</p>
+  </div>
+  <div class="layers two">
+    <a class="layer tone-accent" href="practica/index.html">
+      <p class="eyebrow">App de práctica</p>
+      <h3>15 preguntas al azar por dominio</h3>
+      <ul>
+        <li>215 preguntas en total, en inglés como el examen; el español aparece con un clic o la tecla T.</li>
+        <li>Modo Práctica (respuesta y explicación tras cada pregunta) y modo Examen (con reloj).</li>
+        <li>Simulacro de 60 preguntas en 120 minutos y repaso de las falladas.</li>
+      </ul>
+      <p class="foot">Abre <code>practica/index.html</code> en el navegador</p>
+    </a>
+    <a class="layer" href="practica/revision-curso.html" style="--c: var(--crit)">
+      <p class="eyebrow">Revisión del curso</p>
+      <h3>Veinte frases de los apuntes contradicen la guía</h3>
+      <ul>
+        <li>35 errores en los apuntes (2 altos, 18 medios, 15 bajos) y 16 huecos parciales frente a la Exam Guide v1.0.</li>
+        <li>El banco se contestó a ciegas: 215 de 215; se corrigieron 15 preguntas.</li>
+        <li>Las lecciones no se modificaron: el banco ya sigue a la guía donde los apuntes se apartan.</li>
+      </ul>
+      <p class="foot">Léelo antes del simulacro</p>
+    </a>
+  </div>
+  <p class="muted">Registro de pruebas externas (errores comentados y plan de repaso): <a href="pruebas/index.html">Pruebas de práctica</a>.</p>
+</section>
+
+<footer>
+  <p>Fuente: curso de preparación CCAR-F en <a href="https://aicertguides.com/learn">aicertguides.com/learn</a> (índice de 30 lecciones, consultado el 9 de diciembre de 2026). Títulos de lecciones y dominios tomados del mapa del proyecto, en inglés como en el curso.</p>
+  <p>Estilos: <code>assets/doc-design.css</code>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

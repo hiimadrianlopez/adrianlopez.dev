@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3.5 Técnicas de refinamiento iterativo (Iterative Refinement Techniques) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas plegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; margin-top: 8px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] summary { margin-bottom: 6px; }
+  details.hint p { margin: 6px 0 0; }
+  .entry dl.see { margin: 0; display: grid; gap: 8px; }
+  .entry dl.see dt { font-weight: 600; }
+  .entry dl.see dd { margin: 0; }
+  /* Código dentro de tarjetas de dos columnas: ajustar líneas largas */
+  .layer pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">3.5 Iterative Refinement</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#jerarquia">Jerarquía</a>
+  <a href="#feedback">Batch o secuencial</a>
+  <a href="#prosa-ejemplos">Prosa a ejemplos</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="3-4-plan-mode-execution.html">Anterior: 3.4</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="3-6-cicd-integration.html">Siguiente: 3.6</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 3 · Lección 3.5 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Si la prosa se interpreta distinto cada vez, muestra dos o tres ejemplos; si los arreglos se afectan, envíalos juntos</h1>
+  <p class="en">Iterative Refinement Techniques</p>
+  <p class="lede">El primer resultado de Claude Code rara vez es el final. El refinamiento iterativo lo guía hasta el resultado correcto en varias rondas con cinco técnicas que no son intercambiables: cada una es la más eficaz en una situación distinta, y el examen pregunta cuál se usa primero. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con la explicación de cada opción y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Interpretación inconsistente: ejemplos</b><span>2-3 pares de input/output exactos. Más prosa, aunque sea más precisa, sigue dependiendo de la interpretación.</span></div>
+    <div class="verdict"><b>Tests para lo complejo, entrevista para lo desconocido</b><span>Un FAIL "Expected X, got Y" tiene un solo significado. Las preguntas de Claude revelan lo que no sabías que faltaba.</span></div>
+    <div class="verdict warn"><b>Arreglos que interactúan: un solo mensaje</b><span>Los independientes, de uno en uno. Mezclarlos confunde al modelo; separarlos rompe la coherencia.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>27 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>El <strong>refinamiento iterativo</strong> (<em>iterative refinement</em>) es la práctica de guiar a Claude Code hasta el resultado correcto a lo largo de varias rondas, porque el primer resultado rara vez es el final. Usa cinco técnicas:</p>
+  <ul>
+    <li><strong>Ejemplos concretos de input/output</strong> (<em>concrete input/output examples</em>): muestran el input exacto (la entrada) y el output exacto esperado (la salida).</li>
+    <li><strong>Iteración guiada por tests</strong> (<em>test-driven iteration</em>): comparte con Claude Code los fallos de los tests.</li>
+    <li><strong>El patrón de entrevista</strong> (<em>the interview pattern</em>): hace que Claude pregunte antes de implementar.</li>
+    <li><strong>Feedback en lote</strong> (<em>batch feedback</em>): envía varios arreglos en un solo mensaje.</li>
+    <li><strong>Feedback secuencial</strong> (<em>sequential feedback</em>): envía los arreglos de uno en uno.</li>
+  </ul>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una empresa de reservas de viajes. Su equipo de ingeniería usa Claude Code en su API de reservas (<em>booking API</em>). Cada una de las situaciones siguientes ocurre allí.</p>
+</section>
+
+<!-- ================= TECHNIQUE HIERARCHY ================= -->
+<section id="jerarquia">
+  <div class="section-head">
+    <h2>La jerarquía de técnicas</h2>
+    <p class="en">The Technique Hierarchy</p>
+    <p>Las técnicas no son intercambiables. Cada una es la más eficaz para una situación distinta. El diagrama (elaboración propia, a partir de la tabla "In the exam") resume qué técnica usar primero: arriba, cómo comunicar la tarea; abajo, cómo entregar el feedback cuando hay varios problemas.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 470" role="img" aria-labelledby="jq-t">
+        <title id="jq-t">Qué técnica usar primero: prosa interpretada distinto cada vez lleva a ejemplos concretos; transformación compleja con muchos edge cases lleva a iteración guiada por tests; dominio desconocido lleva al patrón de entrevista; varios problemas que se afectan entre sí van en un solo mensaje, y los independientes, de uno en uno</title>
+        <defs>
+          <marker id="jq-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="jq-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="jq-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+
+        <text x="10" y="24" class="lane">Comunicar la tarea · situación</text>
+        <text x="560" y="24" class="lane">Técnica que se usa primero</text>
+
+        <!-- Fila 1 -->
+        <rect x="10" y="40" width="470" height="56" rx="8" class="n-human"/>
+        <text x="245" y="63" class="t c">La prosa se interpreta distinto cada vez</text>
+        <text x="245" y="82" class="s c">tú conoces la transformación exacta (envolver en Result)</text>
+        <path d="M480 68 H558" class="e-acc" marker-end="url(#jq-aa)"/>
+        <rect x="560" y="40" width="510" height="56" rx="8" class="n-info"/>
+        <text x="815" y="63" class="t c">Ejemplos concretos de input/output</text>
+        <text x="815" y="82" class="s c">2-3 pares antes/después; el modelo generaliza el patrón</text>
+        <circle cx="560" cy="40" r="12" class="b-acc"/><text x="560" y="44" class="bn c">1</text>
+
+        <!-- Fila 2 -->
+        <rect x="10" y="112" width="470" height="56" rx="8" class="n-human"/>
+        <text x="245" y="135" class="t c">Transformación compleja con muchos edge cases</text>
+        <text x="245" y="154" class="s c">migrar los registros de reservas a un formato nuevo</text>
+        <path d="M480 140 H558" class="e-acc" marker-end="url(#jq-aa)"/>
+        <rect x="560" y="112" width="510" height="56" rx="8" class="n-info"/>
+        <text x="815" y="135" class="t c">Iteración guiada por tests</text>
+        <text x="815" y="154" class="s c">tests primero; compartir cada FAIL: "Expected X, got Y"</text>
+        <circle cx="560" cy="112" r="12" class="b-acc"/><text x="560" y="116" class="bn c">2</text>
+
+        <!-- Fila 3 -->
+        <rect x="10" y="184" width="470" height="56" rx="8" class="n-human"/>
+        <text x="245" y="207" class="t c">Trabajas en un dominio que no conoces</text>
+        <text x="245" y="226" class="s c">el desarrollador nunca construyó una caché</text>
+        <path d="M480 212 H558" class="e-acc" marker-end="url(#jq-aa)"/>
+        <rect x="560" y="184" width="510" height="56" rx="8" class="n-info"/>
+        <text x="815" y="207" class="t c">Patrón de entrevista</text>
+        <text x="815" y="226" class="s c">Claude pregunta antes de implementar: invalidación, TTL, fallos</text>
+        <circle cx="560" cy="184" r="12" class="b-acc"/><text x="560" y="188" class="bn c">3</text>
+
+        <path d="M10 266 H1070" class="e-dash"/>
+
+        <text x="10" y="294" class="lane">Entregar el feedback · varios problemas</text>
+
+        <rect x="10" y="322" width="230" height="56" rx="8" class="n-human"/>
+        <text x="125" y="345" class="t c">Varios problemas</text>
+        <text x="125" y="364" class="s c">en el resultado de Claude Code</text>
+        <path d="M240 350 H278" class="e" marker-end="url(#jq-a)"/>
+
+        <polygon points="380,304 480,350 380,396 280,350" class="n-gate"/>
+        <text x="380" y="346" class="t c">¿Se afectan</text>
+        <text x="380" y="364" class="t c">entre sí?</text>
+
+        <path d="M480 350 H558" class="e-acc" marker-end="url(#jq-aa)"/>
+        <text x="519" y="340" class="flow-acc c">sí</text>
+        <rect x="560" y="322" width="510" height="56" rx="8" class="n-ai"/>
+        <text x="815" y="345" class="t c">Batch: todos en un solo mensaje</text>
+        <text x="815" y="364" class="s c">código de error + logging + tipos del SDK, vistos a la vez</text>
+
+        <path d="M380 396 V430 H558" class="e-ok" marker-end="url(#jq-ao)"/>
+        <text x="392" y="420" class="flow-acc">no</text>
+        <rect x="560" y="402" width="510" height="56" rx="8" class="n-art"/>
+        <text x="815" y="425" class="t c">Secuencial: un arreglo por vez</text>
+        <text x="815" y="444" class="s c">camelCase, esperar el resultado, luego 2 espacios</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Situación</span>
+      <span class="key"><span class="sw info"></span>Técnica para comunicar la tarea</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw ai"></span>Feedback en lote (batch)</span>
+      <span class="key"><span class="sw art"></span>Feedback secuencial</span>
+      <span>Los números siguen el orden del curso. Los casos son los de la empresa de reservas de la lección.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-accent" id="t1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Técnica 1 · la más eficaz ante una interpretación inconsistente</p><h3>Ejemplos concretos de input/output</h3><p class="en">Concrete input/output examples (most effective for inconsistent interpretation)</p></div>
+    <p>Son la forma más eficaz de comunicar una transformación esperada cuando una descripción en prosa se interpreta de manera inconsistente. Un desarrollador del equipo describe un cambio de código en prosa, y Claude Code lo aplica de forma distinta cada vez. El cambio envuelve cada tipo de retorno (<em>return type</em>) en un tipo <code>Result</code>, un tipo que contiene o bien los datos o bien un error. Una prosa más precisa sigue dependiendo de la interpretación, así que más prosa no resolverá este problema. Proporciona 2-3 ejemplos que muestren el input exacto y el output exacto esperado:</p>
+<pre><span class="cm">Input:</span>
+  getUserData(userId: string): Promise&lt;UserData&gt;
+
+<span class="cm">Expected output:</span>
+  getUserData(userId: string): Promise&lt;Result&lt;UserData, ApiError&gt;&gt;</pre>
+<pre><span class="cm">Input:</span>
+  fetchBookings(customerId: string): Promise&lt;Booking[]&gt;
+
+<span class="cm">Expected output:</span>
+  fetchBookings(customerId: string): Promise&lt;Result&lt;Booking[], ApiError&gt;&gt;</pre>
+    <p>El modelo generaliza a partir de ejemplos de forma más fiable que a partir de cualquier descripción en prosa. Dos o tres ejemplos fijan el patrón, y el modelo aplica el patrón a casos nuevos. Es la primera técnica que hay que usar cuando la interpretación es inconsistente.</p>
+  </article>
+
+  <article class="entry tone-accent" id="t2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Técnica 2 · la más eficaz para transformaciones complejas</p><h3>Iteración guiada por tests</h3><p class="en">Test-driven iteration (most effective for complex transformations)</p></div>
+    <p>Escribe los tests primero. Los tests definen el comportamiento esperado. Cubren:</p>
+    <ul>
+      <li><strong>Happy path</strong> (el camino feliz: la transformación estándar esperada).</li>
+      <li><strong>Edge cases</strong> (casos límite: valores <code>null</code>, inputs vacíos, condiciones de frontera o <em>boundary conditions</em>).</li>
+      <li><strong>Requisitos de rendimiento</strong> (<em>performance requirements</em>), si aplican.</li>
+    </ul>
+    <p>El desarrollador escribe los tests antes de migrar los registros de reservas antiguos a un formato nuevo. Después comparte los fallos con Claude Code. Cada fallo es feedback concreto y no ambiguo: "Expected X, got Y" ("se esperaba X, se obtuvo Y") tiene un solo significado. El fallo de abajo le dice a Claude Code exactamente qué arreglar, sin ninguna explicación en prosa:</p>
+<pre><span class="bad">FAIL: testMigrationHandlesNullValues</span>
+  Expected: null preserved in output JSON
+  Actual: null replaced with empty string ""</pre>
+    <p class="muted">Traducción: "Esperado: <code>null</code> conservado en el JSON de salida. Obtenido: <code>null</code> reemplazado por la cadena vacía <code>""</code>".</p>
+  </article>
+
+  <article class="entry tone-accent" id="t3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Técnica 3 · la más eficaz en dominios desconocidos</p><h3>Patrón de entrevista</h3><p class="en">Interview pattern (most effective for unfamiliar domains)</p></div>
+    <p>En un dominio en el que no tienes experiencia, haz que Claude pregunte antes de implementar. Las preguntas revelan consideraciones que de otro modo pasarías por alto. El desarrollador nunca ha construido una caché, y la API de reservas necesita una. Una caché (<em>cache</em>) guarda resultados recientes para reutilizarlos. En lugar de prescribir una solución:</p>
+    <div class="cols">
+      <div class="box before"><p class="eyebrow">Prescribir una solución</p><p>"Build me a caching layer for the API"</p><p class="muted">"Constrúyeme una capa de caché para la API".</p></div>
+      <div class="box ex"><p class="eyebrow">Usar el patrón de entrevista</p><p>"I need a caching layer for the API. Before implementing, ask me questions about the requirements, edge cases, and constraints I should consider."</p><p class="muted">"Necesito una capa de caché para la API. Antes de implementar, hazme preguntas sobre los requisitos, los edge cases y las restricciones que debería considerar".</p></div>
+    </div>
+    <p>Claude podría preguntar por las estrategias de <strong>invalidación de caché</strong> (<em>cache invalidation strategies</em>), las políticas de <strong>TTL</strong> (<em>time to live</em>, el tiempo de vida de una entrada), los requisitos de consistencia (<em>consistency requirements</em>) y los modos de fallo (<em>failure modes</em>). La invalidación de caché elimina de la caché las entradas desactualizadas. Un experto sabría que debe abordar estos temas, y el desarrollador podría pasarlos por alto.</p>
+  </article>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>El patrón de entrevista es para dominios desconocidos, donde el desarrollador podría pasar por alto consideraciones. Los ejemplos concretos de input/output son para cuando el desarrollador conoce la transformación exacta pero el modelo la interpreta de forma inconsistente. No confundas las dos técnicas. Resuelven problemas distintos.</p></div>
+</section>
+
+<!-- ================= BATCH VS SEQUENTIAL ================= -->
+<section id="feedback">
+  <div class="section-head">
+    <h2>Feedback en lote frente a feedback secuencial</h2>
+    <p class="en">Batch vs Sequential Feedback</p>
+    <p>Cómo entregas el feedback depende de si los arreglos interactúan entre sí.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-accent">
+      <p class="eyebrow">Un solo mensaje (batch)</p>
+      <h3>Cuando los arreglos interactúan entre sí</h3>
+      <p class="en">Single message (batch) when fixes interact with each other</p>
+      <p>Supón que cambiar el patrón de manejo de errores de la API de reservas también afecta a su formato de logging (el registro de eventos) y a la estructura de sus respuestas. Envía los tres cambios en un solo mensaje. El modelo necesita ver todas las restricciones que interactúan a la vez para producir un arreglo coherente:</p>
+<pre>Three changes needed (they interact with each other):
+1. Error responses must include an error code field
+2. Logging must include the error code in structured format
+3. The client SDK type definitions must reflect the new error code field</pre>
+      <p class="muted">"Se necesitan tres cambios (interactúan entre sí): 1. Las respuestas de error deben incluir un campo de código de error. 2. El logging debe incluir el código de error en formato estructurado. 3. Las definiciones de tipos del SDK cliente deben reflejar el nuevo campo de código de error".</p>
+      <p>El <strong>SDK cliente</strong> (<em>client SDK</em>) es la biblioteca que otros programas usan para llamar a la API.</p>
+    </article>
+    <article class="layer tone-accent">
+      <p class="eyebrow">Iteración secuencial</p>
+      <h3>Cuando los problemas son independientes</h3>
+      <p class="en">Sequential iteration when issues are independent</p>
+      <p>Si un problema de convención de nombres y un problema de indentación no se afectan entre sí, arréglalos de uno en uno. Agrupar problemas independientes puede confundir al modelo sobre qué feedback se aplica a qué parte del código.</p>
+<pre><span class="cm">First iteration:</span> "Fix the function naming — use camelCase throughout"
+<span class="cm">[Wait for result]</span>
+<span class="cm">Second iteration:</span> "Now update the indentation to use 2 spaces"</pre>
+      <p class="muted">Primera iteración: "Corrige los nombres de las funciones: usa camelCase en todo el código". [Esperar el resultado]. Segunda iteración: "Ahora actualiza la indentación para usar 2 espacios".</p>
+    </article>
+  </div>
+
+  <article class="entry tone-ok" id="ej-batch">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Qué sale mal si los tres cambios de errores se envían por separado</h3><p class="en">Nombres de campos y valores ilustrativos; muestra el mecanismo de la Trampa 2</p></div>
+    <p>El mismo cambio de la API de reservas, pero en tres mensajes. Cada arreglo se hace sin ver los otros dos, así que cada uno elige su propia forma del código de error, y cada arreglo apunta a un estado que el siguiente vuelve a cambiar.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Mensaje</th><th>Lo que se pidió</th><th>Lo que Claude Code produce (ilustrativo)</th><th>Problema</th></tr></thead>
+        <tbody>
+          <tr><td class="n"><span class="num">1</span></td><td>"Las respuestas de error deben incluir un código de error"</td><td><code>{ "error": "Room unavailable", "code": 409 }</code></td><td>Elige un número HTTP y lo llama <code>code</code>.</td></tr>
+          <tr><td class="n"><span class="num">2</span></td><td>"El logging debe incluir el código de error en formato estructurado"</td><td><code>{"level":"error","error_code":"ROOM_UNAVAILABLE"}</code></td><td>Inventa un código de texto y otro nombre de campo: el log ya no coincide con la respuesta.</td></tr>
+          <tr><td class="n"><span class="num">3</span></td><td>"Los tipos del SDK deben reflejar el nuevo campo"</td><td><code>errorCode: string</code></td><td>Tercer nombre y otro tipo: el SDK no puede leer el <code>code: 409</code> de la respuesta real.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>En un solo mensaje, Claude Code ve que los tres cambios comparten la misma estructura de error y elige una sola forma, por ejemplo <code>errorCode: "ROOM_UNAVAILABLE"</code>, que usa igual en la respuesta, en el log y en los tipos del SDK. El nombrado en camelCase y la indentación, en cambio, no comparten nada: por eso esos sí van de uno en uno.</p>
+    <p class="question">Antes de enviar varios arreglos, ¿cambia alguno algo que otro arreglo necesita leer o producir? Si la respuesta es sí, van juntos.</p>
+  </article>
+</section>
+
+<!-- ================= PROSE TO EXAMPLES ================= -->
+<section id="prosa-ejemplos">
+  <div class="section-head">
+    <h2>Pasar de la prosa a los ejemplos</h2>
+    <p class="en">Switching From Prose to Examples</p>
+    <p>Cuando las descripciones en prosa producen resultados inconsistentes, cambia a ejemplos en cuatro pasos. El diagrama se lee de izquierda a derecha; la flecha de abajo vuelve a verificar después de agregar ejemplos de edge cases.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 190" role="img" aria-labelledby="pe-t">
+        <title id="pe-t">Cuatro pasos para pasar de la prosa a los ejemplos: observar la inconsistencia, cambiar a 2-3 ejemplos, verificar la generalización en un caso nuevo y, si faltan edge cases, agregar ejemplos de edge cases y volver a verificar</title>
+        <defs>
+          <marker id="pe-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="pe-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">De la prosa a los ejemplos</text>
+
+        <rect x="10" y="44" width="230" height="64" rx="8" class="n-human"/>
+        <text x="125" y="70" class="t c">Observar la inconsistencia</text>
+        <text x="125" y="90" class="s c">misma prosa, resultado distinto</text>
+        <circle cx="10" cy="44" r="12" class="b-warn"/><text x="10" y="48" class="bn c">1</text>
+
+        <rect x="280" y="44" width="230" height="64" rx="8" class="n-info"/>
+        <text x="395" y="70" class="t c">Cambiar a ejemplos</text>
+        <text x="395" y="90" class="s c">2-3 pares antes/después</text>
+        <circle cx="280" cy="44" r="12" class="b-info"/><text x="280" y="48" class="bn c">2</text>
+
+        <rect x="550" y="44" width="230" height="64" rx="8" class="n-violet"/>
+        <text x="665" y="70" class="t c">Verificar la generalización</text>
+        <text x="665" y="90" class="s c">probar en un caso nuevo</text>
+        <circle cx="550" cy="44" r="12" class="b-violet"/><text x="550" y="48" class="bn c">3</text>
+
+        <rect x="820" y="44" width="250" height="64" rx="8" class="n-ai"/>
+        <text x="945" y="70" class="t c">Agregar ejemplos de edge cases</text>
+        <text x="945" y="90" class="s c">solo si se le escapan</text>
+        <circle cx="820" cy="44" r="12" class="b-ok"/><text x="820" y="48" class="bn c">4</text>
+
+        <path d="M240 76 H278" class="e" marker-end="url(#pe-a)"/>
+        <path d="M510 76 H548" class="e" marker-end="url(#pe-a)"/>
+        <path d="M780 76 H818" class="e-ok" marker-end="url(#pe-ao)"/>
+        <path d="M945 108 V150 H665 V110" class="e-ok" marker-end="url(#pe-ao)"/>
+        <text x="805" y="170" class="flow c">volver a verificar con un caso nuevo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Síntoma</span>
+      <span class="key"><span class="sw info"></span>Ejemplos estándar</span>
+      <span class="key"><span class="sw violet"></span>Verificación</span>
+      <span class="key"><span class="sw ai"></span>Ejemplos de edge cases</span>
+      <span>Si el paso 3 sale bien, no hace falta el paso 4: con 2-3 ejemplos bien elegidos basta.</span>
+    </figcaption>
+  </figure>
+  <ol class="steps">
+    <li><strong>Observar la inconsistencia</strong> (<em>observe inconsistency</em>): el desarrollador describe una transformación, y Claude Code la hace de forma distinta cada vez.</li>
+    <li><strong>Cambiar a ejemplos</strong> (<em>switch to examples</em>): proporcionar 2-3 pares concretos antes/después que muestren la transformación exacta.</li>
+    <li><strong>Verificar la generalización</strong> (<em>verify generalisation</em>): probar en un caso nuevo para confirmar que el modelo generaliza el patrón correctamente.</li>
+    <li><strong>Agregar ejemplos de edge cases si hace falta</strong> (<em>add edge case examples if needed</em>): si el modelo maneja el caso estándar pero se le escapan los edge cases, agregar ejemplos que muestren específicamente cómo manejar los edge cases.</li>
+  </ol>
+  <p>Dos o tres ejemplos bien elegidos que cubran el caso estándar y el edge case principal son suficientes. El modelo generaliza el patrón, así que no necesita todos los casos posibles.</p>
+
+  <article class="entry tone-ok" id="ej-edge">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Los pasos 3 y 4 con el tipo <code>Result</code> de la API de reservas</h3><p class="en">Firmas de función ilustrativas; continúa los dos ejemplos del curso</p></div>
+    <p><strong>Paso 3, verificar en un caso nuevo.</strong> Con los dos ejemplos del curso (<code>getUserData</code> y <code>fetchBookings</code>) se pide aplicar el patrón a una función que no aparece en ellos. El resultado esperado envuelve también <code>void</code>:</p>
+<pre><span class="cm">Caso nuevo:</span>
+  deleteAccount(accountId: string): Promise&lt;void&gt;
+<span class="cm">Resultado correcto: el patrón generalizó</span>
+  deleteAccount(accountId: string): Promise&lt;Result&lt;void, ApiError&gt;&gt;</pre>
+    <p><strong>Paso 4, cuando se escapa un edge case.</strong> Supón que el código ya tiene una función que devuelve un <code>Result</code> y Claude Code la envuelve otra vez:</p>
+<pre><span class="cm">Ya migrada:</span>
+  cancelBooking(bookingId: string): Promise&lt;Result&lt;void, ApiError&gt;&gt;
+<span class="bad">Resultado incorrecto: doble envoltura</span>
+  cancelBooking(bookingId: string): Promise&lt;Result&lt;Result&lt;void, ApiError&gt;, ApiError&gt;&gt;</pre>
+    <p>No hace falta reescribir la prosa ni añadir diez ejemplos más: basta un tercer ejemplo que muestre justamente ese edge case.</p>
+<pre><span class="cm">Input:</span>
+  cancelBooking(bookingId: string): Promise&lt;Result&lt;void, ApiError&gt;&gt;
+<span class="ok">Expected output: (sin cambios, ya devuelve Result)</span>
+  cancelBooking(bookingId: string): Promise&lt;Result&lt;void, ApiError&gt;&gt;</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Son tres ejemplos en total: dos del caso estándar y uno del edge case principal. Es exactamente lo que pide el curso: "el caso estándar y el edge case principal", no todos los casos posibles.</p></div>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen comprueba qué técnica usas primero en cada situación. La respuesta que el examen marca como correcta sigue esta tabla:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Situación</th><th>Técnica</th></tr></thead>
+      <tbody>
+        <tr><td>Una descripción en prosa interpretada de forma distinta cada vez<span class="why">Prose description interpreted differently each time</span></td><td><span class="pill tone-accent">Ejemplos concretos de input/output</span><span class="why">Concrete input/output examples</span></td></tr>
+        <tr><td>Transformación compleja con muchos edge cases<span class="why">Complex transformation with many edge cases</span></td><td><span class="pill tone-accent">Iteración guiada por tests</span><span class="why">Test-driven iteration</span></td></tr>
+        <tr><td>Trabajar en un dominio desconocido<span class="why">Working in an unfamiliar domain</span></td><td><span class="pill tone-accent">Patrón de entrevista</span><span class="why">Interview pattern</span></td></tr>
+        <tr><td>Varios problemas que se afectan entre sí<span class="why">Multiple issues that affect each other</span></td><td><span class="pill tone-accent">Feedback en lote (un mensaje)</span><span class="why">Batch feedback (one message)</span></td></tr>
+        <tr><td>Varios problemas independientes<span class="why">Multiple independent issues</span></td><td><span class="pill tone-accent">Feedback secuencial</span><span class="why">Sequential feedback</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Estas técnicas pertenecen al Dominio 3, <em>Claude Code Configuration &amp; Workflows</em> (configuración y flujos de trabajo de Claude Code). El artículo explicativo de la certificación de Claude Code (<em>Claude Code certification explainer</em>) compara cuánto evalúa Claude Code cada uno de los cuatro exámenes de Anthropic.</p>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Choosing to refine prose descriptions when the model interprets them inconsistently"</blockquote>
+    <p><strong>Elegir refinar las descripciones en prosa cuando el modelo las interpreta de forma inconsistente.</strong> Una prosa más precisa sigue dependiendo de la interpretación, así que los resultados inconsistentes continúan. Cuando Claude Code malinterpreta una transformación conocida, 2-3 ejemplos concretos de input/output muestran el patrón directamente.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Sending interacting fixes to Claude one message at a time"</blockquote>
+    <p><strong>Enviar a Claude los arreglos que interactúan de uno en uno, en mensajes separados.</strong> Los arreglos que interactúan necesitan verse juntos. Si los envías por separado, un arreglo apunta a un estado que el siguiente arreglo cambia. Pon los problemas que interactúan en un solo mensaje detallado, y arregla los independientes de forma secuencial.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Using the interview pattern when the developer already knows the exact transformation"</blockquote>
+    <p><strong>Usar el patrón de entrevista cuando el desarrollador ya conoce la transformación exacta.</strong> Las preguntas de la entrevista revelan consideraciones que el desarrollador no ha previsto, y aquí no hay ninguna que revelar. Los ejemplos concretos de input/output arreglan una transformación conocida que se está malinterpretando.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Bundling fixes because they are small, touch every row or sit in the same report layout"</blockquote>
+    <p><strong>Agrupar arreglos porque son pequeños, tocan todas las filas o están en el mismo layout.</strong> Ninguno de esos rasgos es interacción. La prueba es la dependencia: dos arreglos interactúan si uno cambia aquello contra lo que el otro trabaja, de modo que aplicado solo deja al otro roto o incoherente. Ejemplo: pasar la escala de severidad de tres a cinco niveles y el umbral de paging que compara contra esa escala van juntos; el error ortográfico de un encabezado, los timestamps en hora local y el ordenamiento por rig se pueden arreglar y verificar cada uno sin los demás, así que van de uno en uno. Mezclar independientes en un mensaje produce patches enredados (<em>tangled</em>) que se rechazan. Pista: si la pregunta menciona que un mensaje combinado anterior produjo un patch enredado, te está pidiendo separar los independientes. (Elaboración propia a partir de una pregunta de práctica.)</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta y explicación de cada opción traducidas del curso: vienen de los datos de la propia página (los que muestra el botón "Check Answer"). El orden de las letras puede variar respecto a la página; identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un desarrollador describe en prosa una transformación de código. Claude Code la interpreta de forma distinta cada vez y produce resultados inconsistentes. El desarrollador sabe con precisión cómo debe quedar el código terminado y quiere el arreglo más rápido. ¿Qué técnica debería probar primero?</h3><p class="en">A developer describes a code transformation in prose. Claude Code interprets it differently each time, producing inconsistent results. The developer knows precisely what the finished code should look like and wants the quickest fix. What technique should the developer try first?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Reescribir la descripción en prosa con un lenguaje más preciso y terminología técnica.</p><p class="muted">Una prosa más precisa sigue dependiendo de cómo interpreta el modelo el lenguaje natural. Si la interpretación es inconsistente, más prosa no resolverá la causa de fondo.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Escribir primero una suite de tests e iterar compartiendo los fallos de los tests.</p><p class="muted">La iteración guiada por tests es eficaz pero más pesada, y el escenario pide el arreglo más rápido. Los ejemplos concretos son el primer paso más rápido cuando el problema es la interpretación inconsistente de una transformación conocida.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Proporcionar 2-3 ejemplos concretos de input/output que muestren exactamente la transformación antes y después.</p><p class="muted">Los ejemplos concretos eliminan la ambigüedad de interpretación. El modelo generaliza a partir de ejemplos de forma más fiable que a partir de descripciones. Es la técnica documentada de primera línea para la interpretación inconsistente.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Usar el patrón de entrevista para que Claude haga preguntas aclaratorias antes de implementar.</p><p class="muted">El patrón de entrevista es mejor para dominios desconocidos, donde el desarrollador podría pasar por alto consideraciones. La pregunta dice que el desarrollador sabe con precisión cómo debe quedar el código transformado, así que no hay nada que las preguntas puedan sacar a la luz, y los ejemplos son el arreglo directo.</p></div>
+    </div>
+    <p class="question">¿Qué tres datos del enunciado descartan B y D? (pista: "sabe con precisión", "más rápido", "interpreta distinto cada vez")</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: practica las técnicas de refinamiento iterativo</h2>
+    <p class="en">Build Exercise: Practice Iterative Refinement Techniques · Principiante · 30 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón) vienen de los datos de la página; ábrelas solo si las necesitas. El código de las pistas se deja en inglés, como en el original.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué aprenderás</p><ul>
+      <li>Aplicar la jerarquía de técnicas: ejemplos concretos antes que prosa ante una interpretación inconsistente.</li>
+      <li>Usar la iteración guiada por tests para dar feedback no ambiguo a través de los fallos de los tests.</li>
+      <li>Usar el patrón de entrevista en dominios desconocidos para revelar requisitos ocultos.</li>
+      <li>Distinguir cuándo enviar el feedback en lote y cuándo iterar de forma secuencial según la interdependencia de los problemas.</li>
+      <li>Reconocer que 2-3 ejemplos bien elegidos bastan para generalizar un patrón.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Describir una transformación en prosa y ejecutarla tres veces.</li>
+        <li>Dar 2-3 ejemplos de input/output de la misma transformación y ejecutarla tres veces.</li>
+        <li>Escribir una suite de tests e iterar compartiendo los fallos.</li>
+        <li>Usar el patrón de entrevista en una tarea fuera de tu experiencia.</li>
+        <li>Enviar tres problemas interdependientes en un solo mensaje.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Describe una transformación de código en prosa y ejecútala tres veces, anotando cómo varía la interpretación entre ejecuciones</h3><p class="en">Describe a code transformation in prose and run it three times, noting how interpretation varies across runs</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Esto demuestra el problema central que resuelven los ejemplos concretos. Las descripciones en prosa dependen de la interpretación, y la interpretación varía entre ejecuciones. Observar esta inconsistencia de primera mano muestra por qué conviene cambiar a ejemplos.</dd>
+      <dt>Qué deberías ver</dt><dd>Tres resultados distintos a partir de la misma descripción en prosa. Las variaciones pueden ser sutiles (nombres distintos, manejo distinto de los edge cases) o importantes (enfoques estructurales distintos). Esto prueba que la prosa sola produce resultados inconsistentes.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Elige una transformación que tenga cierta ambigüedad en cómo podría aplicarse. Ejecuta exactamente el mismo prompt tres veces.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Prueba una transformación como: "Wrap all function return types in a Result type" ("envuelve en un tipo Result todos los tipos de retorno de las funciones"). Ejecútala tres veces sobre la misma función y compara la consistencia de los resultados.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Use this prompt three times:
+"Refactor getUserData to wrap the return type in a Result type for error handling."
+Compare: Does each run produce the same Result shape? The same error type? The same parameter handling?</pre>
+      <p>Usa este prompt tres veces: "Refactoriza <code>getUserData</code> para envolver el tipo de retorno en un tipo <code>Result</code> para el manejo de errores". Compara: ¿cada ejecución produce la misma forma de <code>Result</code>? ¿El mismo tipo de error? ¿El mismo manejo de los parámetros?</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Proporciona 2-3 ejemplos concretos de input/output de la misma transformación y ejecútala tres veces; compara la consistencia</h3><p class="en">Provide 2-3 concrete input/output examples of the same transformation and run it three times — compare the consistency</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Los ejemplos concretos son la primera técnica documentada que hay que probar ante una interpretación inconsistente. El modelo generaliza a partir de ejemplos de forma más fiable que a partir de la prosa. Este paso demuestra experimentalmente la diferencia de eficacia.</dd>
+      <dt>Qué deberías ver</dt><dd>Tres resultados consistentes entre sí y que siguen el patrón fijado por los ejemplos. La variación observada en el paso de solo prosa desaparece o se reduce de forma drástica.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Toma la misma transformación del paso 1, pero esta vez da ejemplos explícitos de antes/después en lugar de una descripción en prosa.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Muestra 2-3 pares concretos de input/output. El modelo debería generalizar el patrón y aplicarlo de forma consistente a casos nuevos.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Provide examples like:
+Input: getUserData(userId: string): Promise&lt;UserData&gt;
+Output: getUserData(userId: string): Promise&lt;Result&lt;UserData, ApiError&gt;&gt;
+
+Input: fetchBookings(customerId: string): Promise&lt;Booking[]&gt;
+Output: fetchBookings(customerId: string): Promise&lt;Result&lt;Booking[], ApiError&gt;&gt;
+
+Now apply this pattern to: deleteAccount(accountId: string): Promise&lt;void&gt;
+Run three times — the outputs should be consistent.</pre>
+      <p>Da ejemplos como los de arriba y luego pide: "Ahora aplica este patrón a <code>deleteAccount(accountId: string): Promise&lt;void&gt;</code>". Ejecútalo tres veces: los resultados deberían ser consistentes.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Escribe una suite de tests para una función con happy path, edge cases y casos de error, y luego itera compartiendo los fallos de los tests con Claude Code</h3><p class="en">Write a test suite for a function with happy path, edge cases, and error cases, then iterate by sharing test failures with Claude Code</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La iteración guiada por tests es la técnica más eficaz para transformaciones complejas. Los fallos de los tests dan feedback no ambiguo: "Expected X, got Y" tiene un solo significado. Esta técnica complementa a los ejemplos en escenarios más complejos.</dd>
+      <dt>Qué deberías ver</dt><dd>Después de compartir los fallos de los tests, Claude Code hace arreglos dirigidos que atacan las aserciones concretas que fallan. Cada iteración reduce el número de tests que fallan. El ciclo de feedback es más rápido y más preciso que las correcciones en prosa.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Escribe primero los tests que definen el comportamiento esperado; luego pide a Claude que implemente la función y devuélvele cualquier fallo.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Cubre tres categorías: happy path (un input estándar produce el output esperado), edge cases (valores <code>null</code>, vacíos o de frontera) y casos de error (input inválido, datos que faltan).</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Write tests like:
+test("formats date correctly", () =&gt; {
+  expect(formatDate("2024-01-15")).toBe("15 January 2024");
+});
+test("handles null input", () =&gt; {
+  expect(formatDate(null)).toBe("Unknown date");
+});
+test("rejects invalid date", () =&gt; {
+  expect(() =&gt; formatDate("not-a-date")).toThrow("Invalid date format");
+});
+Share any FAIL output directly with Claude Code for targeted fixes.</pre>
+      <p>Escribe tests como estos: uno que formatea una fecha correctamente, uno que maneja un input <code>null</code> y uno que rechaza una fecha inválida. Comparte cualquier salida FAIL directamente con Claude Code para obtener arreglos dirigidos.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Usa el patrón de entrevista en una tarea fuera de tu experiencia: pide a Claude que te haga preguntas antes de implementar y anota qué consideraciones aparecen</h3><p class="en">Use the interview pattern for a task outside your expertise — ask Claude to pose questions before implementing and note what considerations appear</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El patrón de entrevista es para dominios desconocidos, donde podrías pasar por alto requisitos importantes. Revela consideraciones que un experto sabría abordar. El examen comprueba si sabes distinguirlo de la técnica de los ejemplos: resuelven problemas distintos.</dd>
+      <dt>Qué deberías ver</dt><dd>Claude hace entre 5 y 10 preguntas dirigidas sobre requisitos, edge cases y restricciones que no habías considerado. Las preguntas revelan consideraciones como estrategias de invalidación de caché, requisitos de consistencia, modos de fallo o implicaciones de seguridad que se habrían pasado por alto.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Elige una tarea de un dominio en el que no tengas experiencia profunda. En lugar de prescribir una solución, pide a Claude que primero te pregunte a ti.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Plantea tu petición así: "I need X. Before implementing, ask me questions about requirements, edge cases, and constraints I should consider." ("Necesito X. Antes de implementar, hazme preguntas sobre los requisitos, los edge cases y las restricciones que debería considerar").</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Try: "I need a caching layer for the API. Before implementing, ask me questions about the requirements, edge cases, and constraints I should consider."
+Expected questions might include:
+- What is the cache invalidation strategy?
+- What consistency model is required?
+- What happens on cache failure — fail open or fail closed?
+- What is the TTL policy?</pre>
+      <p>Preguntas esperables: ¿cuál es la estrategia de invalidación de caché? ¿Qué modelo de consistencia se requiere? ¿Qué pasa si falla la caché: <em>fail open</em> (seguir sin caché) o <em>fail closed</em> (rechazar la petición)? ¿Cuál es la política de TTL?</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Practica el envío en lote: da a Claude tres problemas interdependientes en un solo mensaje y observa si el arreglo es coherente en los tres</h3><p class="en">Practice batching: give Claude three interdependent issues in one message and observe whether the fix is coherent across all three</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Cuando los problemas interactúan, agruparlos en un solo mensaje permite al modelo ver todas las restricciones a la vez. Arreglar de forma secuencial problemas interdependientes hace que el modelo arregle uno de una manera que choca con los demás. El examen evalúa esta distinción.</dd>
+      <dt>Qué deberías ver</dt><dd>Un solo arreglo coherente que resuelve los tres problemas interdependientes de forma consistente. La forma de la respuesta de error, el formato de logging y las definiciones de tipos coinciden entre sí. Compáralo con arreglarlos de forma secuencial, donde cada arreglo podría chocar con el siguiente.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Elige tres cambios en los que arreglar uno afecte a los otros. Dalos los tres en un solo mensaje.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Buenos ejemplos: cambios en la forma de la respuesta de error, en el formato de logging y en los tipos del SDK cliente, donde los tres deben coincidir en la estructura del error.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Provide in one message:
+Three changes needed (they interact):
+1. Error responses must include an errorCode field
+2. Logging must include errorCode in structured JSON format
+3. The client SDK TypeScript types must reflect the new errorCode field
+
+All three share the same error structure, so they must be fixed together.</pre>
+      <p>En un solo mensaje: "Se necesitan tres cambios (interactúan): 1. Las respuestas de error deben incluir un campo <code>errorCode</code>. 2. El logging debe incluir <code>errorCode</code> en formato JSON estructurado. 3. Los tipos TypeScript del SDK cliente deben reflejar el nuevo campo <code>errorCode</code>. Los tres comparten la misma estructura de error, así que deben arreglarse juntos".</p>
+    </details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Refinamiento iterativo</td><td>Guiar a Claude Code en varias rondas; el primer resultado rara vez es el final. Cinco técnicas, no intercambiables.</td></tr>
+        <tr><td>Ejemplos concretos de input/output</td><td>Primera técnica cuando la prosa se interpreta distinto cada vez y tú conoces la transformación exacta. 2-3 pares antes/después; el modelo generaliza mejor desde ejemplos que desde prosa.</td></tr>
+        <tr><td>Más prosa</td><td>Nunca es la respuesta a la interpretación inconsistente: una prosa más precisa sigue dependiendo de la interpretación.</td></tr>
+        <tr><td>Iteración guiada por tests</td><td>Transformaciones complejas con muchos edge cases. Tests primero (happy path, edge cases, rendimiento si aplica); cada FAIL "Expected X, got Y" tiene un solo significado. Eficaz pero más pesada que los ejemplos.</td></tr>
+        <tr><td>Patrón de entrevista</td><td>Dominio desconocido: Claude pregunta antes de implementar y revela consideraciones que pasarías por alto (invalidación, TTL, consistencia, modos de fallo). No sirve si ya conoces la transformación exacta.</td></tr>
+        <tr><td>Feedback en lote</td><td>Arreglos que interactúan: un solo mensaje detallado, para que el modelo vea todas las restricciones a la vez.</td></tr>
+        <tr><td>Feedback secuencial</td><td>Problemas independientes (nombres, indentación): uno por vez, esperando el resultado. Agruparlos confunde qué feedback va con qué parte del código.</td></tr>
+        <tr><td>Prueba de interacción</td><td>Interactúan si uno depende del resultado del otro (escala de severidad + umbral que la usa). Tamaño, alcance (todas las filas) o ubicación (mismo layout) no cuentan.</td></tr>
+        <tr><td>De prosa a ejemplos</td><td>Observar la inconsistencia, cambiar a 2-3 ejemplos, verificar en un caso nuevo, agregar ejemplos de edge cases solo si hace falta.</td></tr>
+        <tr><td>Cuántos ejemplos</td><td>2-3 bien elegidos (caso estándar + edge case principal). No hacen falta todos los casos posibles.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>iterative refinement</td><td>refinamiento iterativo</td><td>Llegar al resultado correcto en varias rondas.</td></tr>
+        <tr><td>concrete input/output examples</td><td>ejemplos concretos de entrada/salida</td><td>Pares antes/después exactos.</td></tr>
+        <tr><td>test-driven iteration</td><td>iteración guiada por tests</td><td>Tests primero; compartir los fallos.</td></tr>
+        <tr><td>interview pattern</td><td>patrón de entrevista</td><td>Claude pregunta antes de implementar.</td></tr>
+        <tr><td>batch feedback</td><td>feedback en lote</td><td>Varios arreglos en un mensaje.</td></tr>
+        <tr><td>sequential feedback / iteration</td><td>feedback / iteración secuencial</td><td>Un arreglo por vez.</td></tr>
+        <tr><td>prose description</td><td>descripción en prosa</td><td>Explicar la tarea con palabras, sin ejemplos.</td></tr>
+        <tr><td>inconsistent interpretation</td><td>interpretación inconsistente</td><td>Mismo pedido, resultado distinto cada vez.</td></tr>
+        <tr><td>generalise</td><td>generalizar</td><td>Aplicar el patrón de los ejemplos a casos nuevos.</td></tr>
+        <tr><td>return type / Result type</td><td>tipo de retorno / tipo Result</td><td><code>Result</code> contiene los datos o un error.</td></tr>
+        <tr><td>happy path</td><td>camino feliz</td><td>El caso estándar esperado.</td></tr>
+        <tr><td>edge case</td><td>caso límite</td><td><code>null</code>, vacío, condiciones de frontera.</td></tr>
+        <tr><td>boundary condition</td><td>condición de frontera</td><td>Valores en el borde del rango válido.</td></tr>
+        <tr><td>test failure / FAIL</td><td>fallo de test</td><td>"Expected X, got Y": feedback no ambiguo.</td></tr>
+        <tr><td>unfamiliar domain</td><td>dominio desconocido</td><td>Área en la que no tienes experiencia.</td></tr>
+        <tr><td>cache / caching layer</td><td>caché / capa de caché</td><td>Guarda resultados recientes para reutilizarlos.</td></tr>
+        <tr><td>cache invalidation</td><td>invalidación de caché</td><td>Eliminar entradas desactualizadas.</td></tr>
+        <tr><td>TTL (time to live)</td><td>tiempo de vida</td><td>Cuánto dura una entrada en la caché.</td></tr>
+        <tr><td>failure mode</td><td>modo de fallo</td><td>Qué pasa cuando algo falla (fail open / fail closed).</td></tr>
+        <tr><td>client SDK</td><td>SDK cliente</td><td>Biblioteca que otros programas usan para llamar a la API.</td></tr>
+        <tr><td>structured logging</td><td>logging estructurado</td><td>Registro en un formato con campos, como JSON.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > h3 + p.en { margin-top: -20px; color: var(--muted); font-style: italic; font-size: .95rem; }</style>
+  <div class="section-head">
+    <h2>Concept check: cada tipo de problema tiene su técnica de refinamiento, en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Este bloque viene de las infografías &quot;Concept check&quot; de la lección 3.5 en la plataforma de Wizeline, redibujadas y traducidas. Se lee en orden: primero las tarjetas de conceptos clave, luego el flujo de trabajo y al final las trampas del examen. En las trampas, rojo es la respuesta incorrecta típica y verde la correcta.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Cinco técnicas de refinamiento: ejemplos de entrada y salida, iteración guiada por tests, interview pattern, lote frente a secuencia, y ejemplos antes que prosa; y, como elaboración propia, la prueba para decidir si dos arreglos interactúan.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 426" role="img" aria-labelledby="cc1-t">
+        <title id="cc1-t">Conceptos clave de la lección 3.5: 01 Ejemplos de entrada/salida, 2–3 pares de antes/después; 02 Iteración guiada por tests, “Esperaba X, obtuve Y”; 03 Interview pattern, Claude pregunta primero, en dominios nuevos; 04 Lote frente a secuencia, Si interactúan → un solo mensaje; 05 Ejemplos antes que prosa, Cambia cuando los resultados varían; 06 (elaboración propia) ¿Interactúan? La prueba, interactúan si uno depende del resultado del otro; tamaño, alcance o ubicación no son prueba</title>
+        <rect x="10" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="40" r="15" class="b-violet"/><text x="38" y="44" class="bn c">01</text>
+        <text x="62" y="45" class="t">Ejemplos de entrada/salida</text>
+        <text x="26" y="71" class="s" style="fill:var(--ink)">2–3 pares de antes/después</text>
+        <text x="26" y="92" class="s" font-style="italic">“Input/output examples · 2–3 before/after</text>
+        <text x="26" y="109" class="s" font-style="italic">pairs”</text>
+        <rect x="342" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="370" cy="40" r="15" class="b-violet"/><text x="370" y="44" class="bn c">02</text>
+        <text x="394" y="45" class="t">Iteración guiada por tests</text>
+        <text x="358" y="71" class="s" style="fill:var(--ink)">“Esperaba X, obtuve Y”</text>
+        <text x="358" y="92" class="s" font-style="italic">“Test-driven iteration · ‘Expected X, got Y’”</text>
+        <rect x="674" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="702" cy="40" r="15" class="b-violet"/><text x="702" y="44" class="bn c">03</text>
+        <text x="726" y="45" class="t">Interview pattern</text>
+        <text x="690" y="71" class="s" style="fill:var(--ink)">Claude pregunta primero, en dominios nuevos</text>
+        <text x="690" y="92" class="s" font-style="italic">“Interview pattern · Claude asks first, in</text>
+        <text x="690" y="109" class="s" font-style="italic">new domains”</text>
+        <rect x="176" y="146" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="204" cy="176" r="15" class="b-violet"/><text x="204" y="180" class="bn c">04</text>
+        <text x="228" y="181" class="t">Lote frente a secuencia</text>
+        <text x="192" y="207" class="s" style="fill:var(--ink)">Si interactúan → un solo mensaje</text>
+        <text x="192" y="228" class="s" font-style="italic">“Batch vs sequential · Interacting → one</text>
+        <text x="192" y="245" class="s" font-style="italic">message”</text>
+        <rect x="508" y="146" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="536" cy="176" r="15" class="b-violet"/><text x="536" y="180" class="bn c">05</text>
+        <text x="560" y="181" class="t">Ejemplos antes que prosa</text>
+        <text x="524" y="207" class="s" style="fill:var(--ink)">Cambia cuando los resultados varían</text>
+        <text x="524" y="228" class="s" font-style="italic">“Examples over prose · Switch when results</text>
+        <text x="524" y="245" class="s" font-style="italic">vary”</text>
+        <rect x="10" y="282" width="980" height="134" rx="10" class="n-art"/>
+        <circle cx="38" cy="312" r="15" class="b-acc"/><text x="38" y="316" class="bn c">06</text>
+        <text x="62" y="317" class="t">¿Interactúan? La prueba</text>
+        <text x="26" y="343" class="s" style="fill:var(--ink)">Interactúan si uno depende del resultado del otro: arreglado solo, uno queda roto o incoherente.</text>
+        <text x="26" y="364" class="s" style="fill:var(--ink)">No es prueba: que sea pequeño, que toque muchas filas o que esté en la misma pantalla.</text>
+        <text x="26" y="389" class="s" font-style="italic">“Elaboración propia · ej.: escala de severidad 3→5 + umbral de paging que la usa”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span>
+      <span class="key"><span class="sw art"></span>Elaboración propia (tarjeta 06)</span>
+      <span>Cada tarjeta: título y resumen en español; debajo, en cursiva, el texto original en inglés de la infografía. La tarjeta 06 no viene de la infografía: es elaboración propia a partir de una pregunta de práctica.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo parte de una salida que no es la esperada y diagnostica el tipo de problema; cada tipo lleva a una técnica distinta.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 330" role="img" aria-labelledby="cc2-t">
+        <title id="cc2-t">Flujo de diagnóstico de la lección 3.5: cuando la salida no es correcta se pregunta cuál es el problema; si es inconsistente se dan 2 o 3 ejemplos de entrada y salida, si es una transformación compleja se escriben los tests primero y se comparten los fallos, si es un dominio desconocido se usa el interview pattern y si son varios problemas se agrupan en lote los que interactúan y se corrigen uno por uno los independientes</title>
+        <defs>
+          <marker id="cc2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="140" width="170" height="54" rx="8" class="n-human"/>
+        <text x="95" y="172" class="t c">Salida incorrecta</text>
+        <rect x="215" y="140" width="200" height="54" rx="8" class="n-gate"/>
+        <text x="315" y="172" class="t c">¿Cuál es el problema?</text>
+        <path d="M180 167 H213" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M415 167 H445" class="e"/>
+        <path d="M445 40 V295" class="e"/>
+
+        <rect x="475" y="15" width="220" height="50" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="585" y="45" class="t c">Inconsistente</text>
+        <rect x="475" y="100" width="220" height="50" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="585" y="130" class="t c">Transformación compleja</text>
+        <rect x="475" y="185" width="220" height="50" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="585" y="215" class="t c">Dominio desconocido</text>
+        <rect x="475" y="270" width="220" height="50" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="585" y="300" class="t c">Varios problemas</text>
+        <path d="M445 40 H473" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M445 125 H473" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M445 210 H473" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M445 295 H473" class="e" marker-end="url(#cc2-a)"/>
+
+        <rect x="740" y="12" width="250" height="56" rx="8" class="n-ai"/>
+        <text x="865" y="45" class="t c">2–3 ejemplos de entrada/salida</text>
+        <rect x="740" y="97" width="250" height="56" rx="8" class="n-ai"/>
+        <text x="865" y="121" class="t c">Tests primero,</text><text x="865" y="140" class="t c">comparte los fallos</text>
+        <rect x="740" y="182" width="250" height="56" rx="8" class="n-ai"/>
+        <text x="865" y="215" class="t c">Interview pattern</text>
+        <rect x="740" y="267" width="250" height="56" rx="8" class="n-ai"/>
+        <text x="865" y="291" class="t c">Si interactúan: en lote</text><text x="865" y="310" class="s c">independientes: uno por uno</text>
+        <path d="M695 40 H738" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M695 125 H738" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M695 210 H738" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M695 295 H738" class="e" marker-end="url(#cc2-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Síntoma</span>
+      <span class="key"><span class="sw gate"></span>Diagnóstico</span>
+      <span class="key"><span class="sw dash"></span>Tipo de problema</span>
+      <span class="key"><span class="sw ai"></span>Técnica que corresponde</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro errores típicos: más prosa en lugar de ejemplos, invertir lote y secuencia, y usar la entrevista para algo que se arregla con ejemplos.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 326" role="img" aria-labelledby="cc3-t">
+        <title id="cc3-t">Trampas del examen de la lección 3.5: incorrecto: Prosa más detallada; correcto: Ejemplos concretos; incorrecto: Correcciones que interactúan, una por una; correcto: Agruparlas en lote; incorrecto: Correcciones independientes en lote; correcto: Corregir en secuencia; incorrecto: Entrevista para la inconsistencia; correcto: Ejemplos; la entrevista es para los vacíos</title>
+        <defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="18" class="lane">Incorrecto</text>
+        <text x="540" y="18" class="lane">Correcto</text>
+        <rect x="10" y="30" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="61" r="11" class="b-crit"/><text x="34" y="65" class="bn c">×</text>
+        <text x="56" y="57" class="t">Prosa más detallada</text>
+        <text x="56" y="76" class="s">“More detailed prose”</text>
+        <path d="M462 61 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="30" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="61" r="11" class="b-ok"/><path d="M559 61.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="57" class="t">Ejemplos concretos</text>
+        <text x="586" y="76" class="s">“Concrete examples”</text>
+        <rect x="10" y="104" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="135" r="11" class="b-crit"/><text x="34" y="139" class="bn c">×</text>
+        <text x="56" y="131" class="t">Correcciones que interactúan, una por una</text>
+        <text x="56" y="150" class="s">“Interacting fixes, one by one”</text>
+        <path d="M462 135 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="104" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="135" r="11" class="b-ok"/><path d="M559 135.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="131" class="t">Agruparlas en lote</text>
+        <text x="586" y="150" class="s">“Batch them”</text>
+        <rect x="10" y="178" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="209" r="11" class="b-crit"/><text x="34" y="213" class="bn c">×</text>
+        <text x="56" y="205" class="t">Correcciones independientes en lote</text>
+        <text x="56" y="224" class="s">“Independent fixes batched”</text>
+        <path d="M462 209 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="178" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="209" r="11" class="b-ok"/><path d="M559 209.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="205" class="t">Corregir en secuencia</text>
+        <text x="586" y="224" class="s">“Fix sequentially”</text>
+        <rect x="10" y="252" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="283" r="11" class="b-crit"/><text x="34" y="287" class="bn c">×</text>
+        <text x="56" y="279" class="t">Entrevista para la inconsistencia</text>
+        <text x="56" y="298" class="s">“Interview for inconsistency”</text>
+        <path d="M462 283 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="252" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="283" r="11" class="b-ok"/><path d="M559 283.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="279" class="t">Ejemplos; la entrevista es para los vacíos</text>
+        <text x="586" y="298" class="s">“Examples; interview is for gaps”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Respuesta incorrecta típica</span>
+      <span class="key"><span class="sw ai"></span>Respuesta correcta</span>
+      <span>Debajo de cada frase, entre comillas, el original en inglés tal como aparece en la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 3.5 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "3.5 Iterative Refinement Techniques" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/3-claude-code-config/3-5-iterative-refinement">aicertguides.com/learn/3-claude-code-config/3-5-iterative-refinement</a> (consultado el 9 de diciembre de 2026). La respuesta y las explicaciones del Practice Scenario y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos incrustados en la página, no del texto visible. Los widgets interactivos de la página (Concept Check, Build Coach, Drill Mode) no se pudieron usar.</p>
+  <p>Fuentes listadas en la página: <a href="https://code.claude.com/docs/en/best-practices">Claude Code Iterative Development Documentation</a> · <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 3.5</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=14">CCAR-F Exam Guide v1.0: Task Statement 3.5</a>. La lección menciona un "Claude Code certification explainer" sin enlace; no se incluye URL.</p>
+  <p>Elaboración propia (no viene del curso): los dos diagramas, los ejemplos adicionales A (tres mensajes separados con nombres de campo inventados) y B (<code>deleteAccount</code> y el edge case de doble envoltura con <code>cancelBooking</code>), las traducciones de los textos de código, las preguntas guía, la tabla de repaso y el glosario. Las salidas de Claude Code de los ejemplos son ilustrativas, no se ejecutaron.</p>
+  <p>Anterior: <a href="3-4-plan-mode-execution.html">3.4 Plan Mode vs Direct Execution</a> · Siguiente: <a href="3-6-cicd-integration.html">3.6 CI/CD Integration</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

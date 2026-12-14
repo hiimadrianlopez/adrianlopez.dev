@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-DLC · Las tres fases</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../../assets/ai-dlc.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../../index.html">AI-DLC</a>
+  <a href="../index.html">01 · Principios</a>
+  <a href="../principios/principles.html">1.1 Principios</a>
+  <a class="here" href="fases.html">1.2 Fases</a>
+  <a href="../conceptos/conceptos-clave.html">1.3 Conceptos</a>
+  <a href="../recorrido/recorrido-peluqueria.html">1.4 Recorrido</a>
+  <a href="#vista">Vista general</a>
+  <a href="#inception">Inception</a>
+  <a href="#construction">Construction</a>
+  <a href="#operations">Operations</a>
+  <a href="#comparativa">Comparativa</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Curso AWS AI-DLC · Módulo 1 · Lección 1.2 · Fases · 7 de diciembre de 2026</p>
+  <h1>Las tres fases: Inception, Construction y Operations</h1>
+  <p class="lede">AI-DLC organiza el trabajo en tres fases. Inception decide qué se construye y por qué; Construction decide cómo y lo construye; Operations lo pone en producción y lo mantiene sano. En las tres se repite el mismo patrón: la IA pregunta, propone y genera; el equipo aclara, valida y aprueba antes de avanzar.</p>
+  <div class="verdicts">
+    <div class="verdict info"><b>Inception · qué y por qué</b><span>De una intención de negocio a historias, criterios y unidades de trabajo.</span></div>
+    <div class="verdict" style="border-top-color:var(--violet)"><b>Construction · cómo</b><span>Dominio, diseño, código y pruebas, en bolts de horas o días.</span></div>
+    <div class="verdict"><b>Operations · en producción</b><span>Infraestructura, despliegue y monitoreo; lo aprendido vuelve como nueva intención.</span></div>
+  </div>
+</header>
+
+<!-- ===================================================== VISTA GENERAL -->
+<section id="vista">
+  <div class="section-head">
+    <h2>Vista general</h2>
+    <p>De arriba abajo: qué recibe cada fase, qué hace la IA, qué decide el equipo y qué queda escrito al salir. La salida de una fase es la entrada de la siguiente.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1110 480" role="img" aria-labelledby="vg-t">
+        <title id="vg-t">Entradas, trabajo de la IA, decisiones del equipo y salidas de las tres fases</title>
+        <defs>
+          <marker id="vg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="vg-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="130" y="94" width="975" height="64" rx="8" class="z"/>
+        <rect x="130" y="172" width="975" height="72" rx="8" class="z"/>
+        <rect x="130" y="258" width="975" height="72" rx="8" class="z"/>
+        <rect x="130" y="344" width="975" height="72" rx="8" class="z"/>
+        <text x="10" y="131" class="lane">Entrada</text>
+        <text x="10" y="213" class="lane">La IA</text>
+        <text x="10" y="299" class="lane">El equipo</text>
+        <text x="10" y="385" class="lane">Salida</text>
+
+        <!-- cabeceras -->
+        <rect x="145" y="14" width="290" height="64" rx="8" class="n-info"/>
+        <text x="290" y="42" class="t-lg c">Inception</text><text x="290" y="64" class="s c">¿qué construimos y por qué?</text>
+        <rect x="475" y="14" width="290" height="64" rx="8" class="n-violet"/>
+        <text x="620" y="42" class="t-lg c">Construction</text><text x="620" y="64" class="s c">¿cómo lo construimos?</text>
+        <rect x="805" y="14" width="290" height="64" rx="8" class="n-ai"/>
+        <text x="950" y="42" class="t-lg c">Operations</text><text x="950" y="64" class="s c">¿cómo lo desplegamos y operamos?</text>
+
+        <!-- Inception -->
+        <rect x="165" y="104" width="250" height="44" rx="8" class="n-neutral"/>
+        <text x="290" y="131" class="s c" style="fill:var(--ink)">intención de negocio + contexto existente</text>
+        <rect x="165" y="182" width="250" height="52" rx="8" class="n-ai"/>
+        <text x="290" y="204" class="s c" style="fill:var(--ink)">pregunta, analiza requisitos,</text><text x="290" y="221" class="s c" style="fill:var(--ink)">escribe historias, divide en units</text>
+        <rect x="165" y="268" width="250" height="52" rx="8" class="n-gate"/>
+        <text x="290" y="290" class="t c">Mob Elaboration</text><text x="290" y="308" class="s c">aclara reglas y aprueba el alcance</text>
+        <rect x="165" y="354" width="250" height="52" rx="8" class="n-art"/>
+        <text x="290" y="376" class="s c" style="fill:var(--ink)">historias · criterios de aceptación</text><text x="290" y="393" class="s c" style="fill:var(--ink)">units of work · plan</text>
+
+        <!-- Construction -->
+        <rect x="495" y="104" width="250" height="44" rx="8" class="n-neutral"/>
+        <text x="620" y="131" class="s c" style="fill:var(--ink)">units con historias y criterios</text>
+        <rect x="495" y="182" width="250" height="52" rx="8" class="n-ai"/>
+        <text x="620" y="204" class="s c" style="fill:var(--ink)">modela el dominio, diseña,</text><text x="620" y="221" class="s c" style="fill:var(--ink)">genera código y pruebas</text>
+        <rect x="495" y="268" width="250" height="52" rx="8" class="n-gate"/>
+        <text x="620" y="290" class="t c">Mob Construction</text><text x="620" y="308" class="s c">valida diseño y revisa código</text>
+        <rect x="495" y="354" width="250" height="52" rx="8" class="n-art"/>
+        <text x="620" y="376" class="s c" style="fill:var(--ink)">modelo de dominio · diseño lógico</text><text x="620" y="393" class="s c" style="fill:var(--ink)">código · pruebas que pasan</text>
+
+        <!-- Operations -->
+        <rect x="825" y="104" width="250" height="44" rx="8" class="n-neutral"/>
+        <text x="950" y="131" class="s c" style="fill:var(--ink)">código probado + diseño de infraestructura</text>
+        <rect x="825" y="182" width="250" height="52" rx="8" class="n-ai"/>
+        <text x="950" y="204" class="s c" style="fill:var(--ink)">genera IaC y pipelines, despliega,</text><text x="950" y="221" class="s c" style="fill:var(--ink)">vigila métricas y ayuda a diagnosticar</text>
+        <rect x="825" y="268" width="250" height="52" rx="8" class="n-gate"/>
+        <text x="950" y="290" class="t c">Supervisión del equipo</text><text x="950" y="308" class="s c">aprueba despliegues y decide en incidentes</text>
+        <rect x="825" y="354" width="250" height="52" rx="8" class="n-art"/>
+        <text x="950" y="376" class="s c" style="fill:var(--ink)">sistema en producción · alarmas</text><text x="950" y="393" class="s c" style="fill:var(--ink)">métricas · aprendizajes</text>
+
+        <!-- flechas verticales -->
+        <path d="M290 148 V180" class="e" marker-end="url(#vg-a)"/><path d="M290 234 V266" class="e" marker-end="url(#vg-a)"/><path d="M290 320 V352" class="e" marker-end="url(#vg-a)"/>
+        <path d="M620 148 V180" class="e" marker-end="url(#vg-a)"/><path d="M620 234 V266" class="e" marker-end="url(#vg-a)"/><path d="M620 320 V352" class="e" marker-end="url(#vg-a)"/>
+        <path d="M950 148 V180" class="e" marker-end="url(#vg-a)"/><path d="M950 234 V266" class="e" marker-end="url(#vg-a)"/><path d="M950 320 V352" class="e" marker-end="url(#vg-a)"/>
+        <!-- salida → entrada siguiente -->
+        <path d="M415 380 C455 380 455 126 493 126" class="e-acc" marker-end="url(#vg-aa)"/>
+        <path d="M745 380 C785 380 785 126 823 126" class="e-acc" marker-end="url(#vg-aa)"/>
+        <!-- feedback -->
+        <path d="M950 406 V444 H290 V408" class="e-dash" marker-end="url(#vg-a)"/>
+        <text x="620" y="466" class="flow c">lo aprendido en producción (errores, uso real, nuevas necesidades) se convierte en una nueva intención</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Lo que recibe</span>
+      <span class="key"><span class="sw ai"></span>Trabajo de la IA</span>
+      <span class="key"><span class="sw gate"></span>Validación del equipo</span>
+      <span class="key"><span class="sw art"></span>Artefactos que quedan en el repositorio</span>
+    </figcaption>
+  </figure>
+
+  <div class="box note">
+    <p class="eyebrow">El patrón dentro de cada etapa</p>
+    <p>En cualquier etapa de cualquier fase: la IA hace preguntas y escribe un plan; el equipo responde y aprueba; la IA genera el artefacto; el equipo lo revisa. Nada avanza sin esa aprobación, y todo queda escrito para que la siguiente etapa (o la siguiente sesión) tenga el contexto. Es el <a href="../principios/principles.html#conversacion">patrón de conversación invertida</a> aplicado paso a paso.</p>
+  </div>
+</section>
+
+<!-- ===================================================== INCEPTION -->
+<section id="inception">
+<article class="entry tone-info">
+  <div class="head"><div class="big">I</div><p class="eyebrow">Fase 1</p><h3>Inception: qué se construye y por qué</h3><p class="en">Del objetivo de negocio a unidades de trabajo listas para construir</p></div>
+  <p>Inception convierte una intención de negocio en algo construible. La IA analiza la intención, detecta lo que falta definir y pregunta; con las respuestas escribe requisitos, historias de usuario con criterios de aceptación y una división del trabajo en <a href="../conceptos/conceptos-clave.html#unit">units of work</a>. El ritual central es <b>Mob Elaboration</b>: negocio, producto, desarrollo y QA validan juntos, en una sola sesión, lo que la IA propone, en lugar de semanas de refinamiento por separado.</p>
+  <div class="cols">
+    <div class="layer" style="--c:var(--ok)">
+      <p class="eyebrow">Qué hace la IA</p>
+      <ul>
+        <li>Revisa el contexto: ¿proyecto nuevo o código existente?</li>
+        <li>Detecta ambigüedades y pregunta antes de suponer.</li>
+        <li>Redacta requisitos, historias y criterios de aceptación.</li>
+        <li>Propone qué etapas hacen falta según la complejidad.</li>
+        <li>Divide el trabajo en units que pueden avanzar en paralelo.</li>
+      </ul>
+    </div>
+    <div class="layer" style="--c:var(--warn)">
+      <p class="eyebrow">Qué decide el equipo</p>
+      <ul>
+        <li>Responde las preguntas con las reglas reales del negocio.</li>
+        <li>Corrige historias o criterios que no reflejan lo que se necesita.</li>
+        <li>Acepta o ajusta el alcance y el plan de etapas.</li>
+        <li>Aprueba la división en units antes de pasar a Construction.</li>
+      </ul>
+    </div>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 200" role="img" aria-labelledby="in-t">
+        <title id="in-t">Etapas de Inception</title>
+        <defs><marker id="in-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="24" class="lane">Etapas de Inception</text>
+        <rect x="10" y="44" width="140" height="62" rx="8" class="n-info"/>
+        <text x="80" y="70" class="t c">Entorno</text><text x="80" y="90" class="s c">¿nuevo o existente?</text>
+        <rect x="162" y="44" width="140" height="62" rx="8" class="n-info" style="stroke-dasharray:5 4"/>
+        <text x="232" y="70" class="t c">Ingeniería inversa</text><text x="232" y="90" class="s c">solo si hay código</text>
+        <rect x="314" y="44" width="140" height="62" rx="8" class="n-info"/>
+        <text x="384" y="70" class="t c">Requisitos</text><text x="384" y="90" class="s c">preguntas y análisis</text>
+        <rect x="466" y="44" width="140" height="62" rx="8" class="n-info" style="stroke-dasharray:5 4"/>
+        <text x="536" y="70" class="t c">Historias</text><text x="536" y="90" class="s c">y criterios</text>
+        <rect x="618" y="44" width="140" height="62" rx="8" class="n-info"/>
+        <text x="688" y="70" class="t c">Plan de trabajo</text><text x="688" y="90" class="s c">qué etapas aplicar</text>
+        <rect x="770" y="44" width="140" height="62" rx="8" class="n-info" style="stroke-dasharray:5 4"/>
+        <text x="840" y="70" class="t c">Diseño de la app</text><text x="840" y="90" class="s c">componentes</text>
+        <rect x="922" y="44" width="148" height="62" rx="8" class="n-art"/>
+        <text x="996" y="70" class="t c">Units of Work</text><text x="996" y="90" class="s c">listas para construir</text>
+        <path d="M150 75 H160" class="e" marker-end="url(#in-a)"/><path d="M302 75 H312" class="e" marker-end="url(#in-a)"/>
+        <path d="M454 75 H464" class="e" marker-end="url(#in-a)"/><path d="M606 75 H616" class="e" marker-end="url(#in-a)"/>
+        <path d="M758 75 H768" class="e" marker-end="url(#in-a)"/><path d="M910 75 H920" class="e" marker-end="url(#in-a)"/>
+        <circle cx="384" cy="124" r="8" class="b-warn"/><circle cx="536" cy="124" r="8" class="b-warn"/>
+        <circle cx="688" cy="124" r="8" class="b-warn"/><circle cx="996" cy="124" r="8" class="b-warn"/>
+        <text x="10" y="160" class="s">Cada etapa termina con un documento y una aprobación humana (punto amarillo en las principales). Las de borde punteado se ejecutan solo si el caso lo requiere:</text>
+        <text x="10" y="178" class="s">un cambio pequeño puede saltarse historias y diseño; un sistema existente necesita primero ingeniería inversa.</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Etapa</span>
+      <span class="key"><span class="sw dash"></span>Etapa condicional</span>
+      <span class="key"><span class="num warn" style="width:14px;height:14px"></span>Aprobación humana</span>
+      <span>Nombres basados en el repositorio <code>aidlc-workflows</code> de AWS Labs; conviene contrastarlos con la versión vigente.</span>
+    </figcaption>
+  </figure>
+  <div class="layers three">
+    <div class="layer muted"><p class="eyebrow">Entra</p><ul><li>Intención de negocio</li><li>Contexto: código existente, restricciones, usuarios</li></ul></div>
+    <div class="layer tone-accent"><p class="eyebrow">Sale</p><ul><li>Requisitos e historias con criterios de aceptación</li><li>Units of work y su orden</li><li>Preguntas abiertas registradas</li></ul></div>
+    <div class="layer tone-ok"><p class="eyebrow">Termina cuando</p><ul><li>Cada historia tiene criterios comprobables</li><li>Las units son independientes y entendidas</li><li>El equipo aprobó alcance y plan</li></ul></div>
+  </div>
+  <div class="box ex"><p class="eyebrow">Peluquería</p><p>Intención: «que mis clientes reserven citas en línea». La IA pregunta si el cliente elige peluquero, cuánto dura cada servicio, si se puede cancelar el mismo día y qué pasa si dos personas piden el mismo horario. Con las respuestas, propone tres units: <b>Reservas</b>, <b>Pagos y anticipos</b> y <b>Recordatorios</b>, y deja escritas las historias con sus criterios.</p></div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Saltarse Inception "porque la IA programa rápido": se construye pronto, pero sobre suposiciones que nadie validó.</p></div>
+  <p class="question">¿Tenemos claro qué construir, por qué, y cómo sabremos que está bien?</p>
+</article>
+</section>
+
+<!-- ===================================================== CONSTRUCTION -->
+<section id="construction">
+<article class="entry tone-violet">
+  <div class="head"><div class="big">C</div><p class="eyebrow">Fase 2</p><h3>Construction: cómo se construye</h3><p class="en">De cada unit a código probado, en bolts cortos</p></div>
+  <p>Construction toma cada unit y la lleva a código funcionando. Primero se diseña: modelo de dominio y reglas del negocio, requisitos no funcionales (rendimiento, seguridad, disponibilidad) y el diseño lógico e infraestructura donde correrá. Después la IA genera el código y las pruebas siguiendo un plan aprobado. El ritual es <b>Mob Construction</b>: el equipo valida en tiempo real cada decisión de diseño y revisa el código. El trabajo avanza en <a href="../conceptos/conceptos-clave.html#bolt">bolts</a> de horas o días.</p>
+  <div class="cols">
+    <div class="layer" style="--c:var(--ok)">
+      <p class="eyebrow">Qué hace la IA</p>
+      <ul>
+        <li>Propone el modelo de dominio: entidades, reglas, eventos.</li>
+        <li>Pregunta por requisitos no funcionales y propone patrones.</li>
+        <li>Escribe un plan de código antes de generarlo.</li>
+        <li>Genera código y pruebas (unitarias, de integración, de aceptación).</li>
+        <li>Ejecuta las pruebas y corrige lo que falle.</li>
+      </ul>
+    </div>
+    <div class="layer" style="--c:var(--warn)">
+      <p class="eyebrow">Qué decide el equipo</p>
+      <ul>
+        <li>Valida que el modelo respete las reglas del negocio.</li>
+        <li>Elige entre alternativas técnicas (servicios, patrones).</li>
+        <li>Revisa el código y que las pruebas prueben lo correcto.</li>
+        <li>Decide cuándo un bolt está terminado.</li>
+      </ul>
+    </div>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 270" role="img" aria-labelledby="cn-t">
+        <title id="cn-t">Etapas de Construction, repetidas por cada unit</title>
+        <defs>
+          <marker id="cn-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="cn-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Etapas de Construction</text>
+        <rect x="10" y="50" width="830" height="150" rx="10" class="z-acc"/>
+        <text x="26" y="72" class="zone-label" style="fill:var(--accent)">Por cada unit de trabajo</text>
+        <rect x="26" y="88" width="148" height="62" rx="8" class="n-violet"/>
+        <text x="100" y="114" class="t c">Diseño funcional</text><text x="100" y="134" class="s c">dominio y reglas</text>
+        <rect x="190" y="88" width="148" height="62" rx="8" class="n-violet" style="stroke-dasharray:5 4"/>
+        <text x="264" y="114" class="t c">No funcionales</text><text x="264" y="134" class="s c">rendimiento, seguridad</text>
+        <rect x="354" y="88" width="148" height="62" rx="8" class="n-violet" style="stroke-dasharray:5 4"/>
+        <text x="428" y="114" class="t c">Diseño NFR</text><text x="428" y="134" class="s c">patrones para cumplirlos</text>
+        <rect x="518" y="88" width="148" height="62" rx="8" class="n-violet" style="stroke-dasharray:5 4"/>
+        <text x="592" y="114" class="t c">Infraestructura</text><text x="592" y="134" class="s c">dónde y cómo corre</text>
+        <rect x="682" y="88" width="148" height="62" rx="8" class="n-ai"/>
+        <text x="756" y="114" class="t c">Código</text><text x="756" y="134" class="s c">plan, luego generación</text>
+        <rect x="880" y="88" width="190" height="62" rx="8" class="n-art"/>
+        <text x="975" y="114" class="t c">Construir y probar</text><text x="975" y="134" class="s c">todas las units juntas</text>
+        <path d="M174 119 H188" class="e" marker-end="url(#cn-a)"/><path d="M338 119 H352" class="e" marker-end="url(#cn-a)"/>
+        <path d="M502 119 H516" class="e" marker-end="url(#cn-a)"/><path d="M666 119 H680" class="e" marker-end="url(#cn-a)"/>
+        <path d="M840 119 H878" class="e-acc" marker-end="url(#cn-aa)"/>
+        <path d="M756 150 V172 H100 V152" class="e-dash" marker-end="url(#cn-a)"/>
+        <text x="428" y="190" class="flow c">siguiente unit (o siguiente bolt)</text>
+        <circle cx="100" cy="88" r="8" class="b-warn"/><circle cx="592" cy="88" r="8" class="b-warn"/>
+        <circle cx="756" cy="88" r="8" class="b-warn"/><circle cx="975" cy="88" r="8" class="b-warn"/>
+        <text x="10" y="232" class="s">El diseño funcional y el código siempre aplican; las etapas punteadas dependen de la unit. Una pantalla interna puede no necesitar diseño de rendimiento;</text>
+        <text x="10" y="250" class="s">un módulo de pagos sí necesita seguridad, infraestructura y revisión experta.</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Diseño</span>
+      <span class="key"><span class="sw ai"></span>Generación de código</span>
+      <span class="key"><span class="sw art"></span>Integración y pruebas</span>
+      <span class="key"><span class="sw dash"></span>Condicional</span>
+      <span class="key"><span class="num warn" style="width:14px;height:14px"></span>Aprobación humana</span>
+    </figcaption>
+  </figure>
+  <div class="layers three">
+    <div class="layer muted"><p class="eyebrow">Entra</p><ul><li>Units con historias y criterios</li><li>Restricciones técnicas conocidas</li></ul></div>
+    <div class="layer tone-accent"><p class="eyebrow">Sale</p><ul><li>Modelo de dominio y diseño lógico</li><li>Código y pruebas automatizadas</li><li>Decisiones de diseño registradas</li></ul></div>
+    <div class="layer tone-ok"><p class="eyebrow">Termina cuando</p><ul><li>Todas las pruebas pasan</li><li>Cada criterio de aceptación tiene su prueba</li><li>El equipo revisó y aprobó el código</li></ul></div>
+  </div>
+  <div class="box ex"><p class="eyebrow">Peluquería</p><p>Unit <b>Reservas</b>: el modelo muestra que una cita ocupa tiempo de un peluquero y que dos citas pueden superponerse (tinte 10:00–11:30 contra corte 11:00). Se escribe el escenario como prueba, la IA genera el calendario y el dueño, al probarlo, agrega la regla de 15 min de limpieza tras un tinte. Un bolt corto lo ajusta antes de empezar con pagos.</p></div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Generar todo el código de golpe y revisarlo al final. Sin diseño previo ni bolts cortos, los errores de reglas se descubren cuando ya hay muchas piezas que dependen de ellos.</p></div>
+  <p class="question">¿Está bien diseñado, hace lo que el negocio necesita y lo podemos demostrar con pruebas?</p>
+</article>
+</section>
+
+<!-- ===================================================== OPERATIONS -->
+<section id="operations">
+<article class="entry tone-ok">
+  <div class="head"><div class="big">O</div><p class="eyebrow">Fase 3</p><h3>Operations: desplegar y mantener sano el sistema</h3><p class="en">De código probado a un servicio en producción que se vigila y mejora</p></div>
+  <p>Operations lleva lo construido a producción y lo mantiene funcionando. La IA usa el contexto acumulado en las fases anteriores (requisitos, diseño, infraestructura) para generar la infraestructura como código, los pipelines de despliegue y la configuración de monitoreo, y ayuda a diagnosticar incidentes. El equipo supervisa: aprueba despliegues, define qué es "sano" y toma las decisiones cuando algo falla. Lo aprendido en producción vuelve a Inception como nueva intención.</p>
+  <div class="cols">
+    <div class="layer" style="--c:var(--ok)">
+      <p class="eyebrow">Qué hace la IA</p>
+      <ul>
+        <li>Genera infraestructura como código y pipelines de CI/CD.</li>
+        <li>Prepara el despliegue y su plan de reversa.</li>
+        <li>Propone métricas, alarmas y paneles.</li>
+        <li>Analiza registros y métricas para sugerir causas de un incidente.</li>
+      </ul>
+    </div>
+    <div class="layer" style="--c:var(--warn)">
+      <p class="eyebrow">Qué decide el equipo</p>
+      <ul>
+        <li>Aprueba cada despliegue a producción.</li>
+        <li>Define umbrales: qué es normal y qué merece una alerta.</li>
+        <li>Decide qué hacer en un incidente (revertir, corregir, esperar).</li>
+        <li>Convierte lo aprendido en nuevas intenciones.</li>
+      </ul>
+    </div>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 230" role="img" aria-labelledby="op-t">
+        <title id="op-t">Ciclo de Operations: infraestructura, pipeline, despliegue, observabilidad, incidentes y feedback</title>
+        <defs>
+          <marker id="op-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="op-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Ciclo de Operations</text>
+        <rect x="10" y="44" width="150" height="62" rx="8" class="n-ai"/>
+        <text x="85" y="70" class="t c">IaC</text><text x="85" y="90" class="s c">infra como código</text>
+        <rect x="190" y="44" width="150" height="62" rx="8" class="n-ai"/>
+        <text x="265" y="70" class="t c">Pipeline</text><text x="265" y="90" class="s c">construir, probar, publicar</text>
+        <polygon points="440,40 505,75 440,110 375,75" class="n-gate"/>
+        <text x="440" y="72" class="t c">Aprueba</text><text x="440" y="89" class="s c">despliegue</text>
+        <rect x="540" y="44" width="150" height="62" rx="8" class="n-ai"/>
+        <text x="615" y="70" class="t c">Despliegue</text><text x="615" y="90" class="s c">con plan de reversa</text>
+        <rect x="720" y="44" width="150" height="62" rx="8" class="n-ai"/>
+        <text x="795" y="70" class="t c">Observabilidad</text><text x="795" y="90" class="s c">métricas y alarmas</text>
+        <rect x="900" y="44" width="170" height="62" rx="8" class="n-art"/>
+        <text x="985" y="70" class="t c">Nueva intención</text><text x="985" y="90" class="s c">vuelve a Inception</text>
+        <rect x="720" y="146" width="150" height="62" rx="8" class="n-crit"/>
+        <text x="795" y="172" class="t c">Incidente</text><text x="795" y="192" class="s c">la IA sugiere causas</text>
+        <polygon points="580,130 675,177 580,224 485,177" class="n-gate"/>
+        <text x="580" y="174" class="t c">Decide</text><text x="580" y="191" class="s c">revertir o corregir</text>
+        <path d="M160 75 H188" class="e" marker-end="url(#op-a)"/><path d="M340 75 H373" class="e" marker-end="url(#op-a)"/>
+        <path d="M505 75 H538" class="e" marker-end="url(#op-a)"/><path d="M690 75 H718" class="e" marker-end="url(#op-a)"/>
+        <path d="M870 75 H898" class="e" marker-end="url(#op-a)"/>
+        <path d="M795 106 V144" class="e-crit" marker-end="url(#op-c)"/>
+        <path d="M720 177 H677" class="e" marker-end="url(#op-a)"/>
+        <path d="M485 177 H265 V108" class="e-dash" marker-end="url(#op-a)"/>
+        <text x="375" y="170" class="flow c">corrección: nuevo ciclo</text>
+        <text x="810" y="128" class="flow-crit">alarma</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Trabajo de la IA</span>
+      <span class="key"><span class="sw gate"></span>Decisión humana</span>
+      <span class="key"><span class="sw crit"></span>Incidente</span>
+      <span class="key"><span class="sw art"></span>Salida hacia una nueva intención</span>
+      <span>En el material público, Operations está descrita con menos detalle que las otras dos fases; completar con lo que muestre el curso.</span>
+    </figcaption>
+  </figure>
+  <div class="layers three">
+    <div class="layer muted"><p class="eyebrow">Entra</p><ul><li>Código probado</li><li>Diseño de infraestructura</li><li>Requisitos no funcionales</li></ul></div>
+    <div class="layer tone-accent"><p class="eyebrow">Sale</p><ul><li>Sistema en producción</li><li>Alarmas, paneles y runbooks</li><li>Aprendizajes y nuevas intenciones</li></ul></div>
+    <div class="layer tone-ok"><p class="eyebrow">Se sostiene cuando</p><ul><li>Desplegar es repetible y reversible</li><li>Las alarmas avisan antes que los clientes</li><li>Cada incidente deja una mejora</li></ul></div>
+  </div>
+  <div class="box ex"><p class="eyebrow">Peluquería</p><p>La IA genera la infraestructura y el pipeline; el dueño aprueba publicar el viernes por la tarde, fuera del horario fuerte. Una alarma avisa que los recordatorios por mensaje fallan para algunos números; la IA revisa los registros y sugiere que el formato del número es el problema; el equipo decide corregir y desplegar. Del uso real surge una nueva intención: «permitir lista de espera cuando no hay horarios».</p></div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Dejar que la IA despliegue a producción sin aprobación ni plan de reversa, o tratar Operations como "lo que pasa después" en lugar de una fuente de nuevas intenciones.</p></div>
+  <p class="question">¿Podemos desplegar con confianza, enterarnos antes que el cliente cuando algo falla y aprender de ello?</p>
+</article>
+</section>
+
+<!-- ===================================================== COMPARATIVA -->
+<section id="comparativa">
+  <div class="section-head">
+    <h2>Las tres fases lado a lado</h2>
+    <p>Resumen para repasar. Los principios que más pesan en cada fase están detallados en <a href="../principios/principles.html#ciclo">la página de principios</a>.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th></th><th>Inception</th><th>Construction</th><th>Operations</th></tr></thead>
+      <tbody>
+        <tr><td><b>Pregunta</b></td><td>¿Qué y por qué?</td><td>¿Cómo?</td><td>¿Cómo lo desplegamos y operamos?</td></tr>
+        <tr><td><b>Ritual</b></td><td>Mob Elaboration</td><td>Mob Construction</td><td>Supervisión del equipo</td></tr>
+        <tr><td><b>Participan</b></td><td>Negocio, producto, desarrollo, QA</td><td>Desarrollo, arquitectura, QA</td><td>Desarrollo, operación, seguridad</td></tr>
+        <tr><td><b>Entra</b></td><td>Intención y contexto</td><td>Units con historias y criterios</td><td>Código probado y diseño de infraestructura</td></tr>
+        <tr><td><b>Sale</b></td><td>Historias, criterios, units, plan</td><td>Dominio, diseño, código, pruebas</td><td>Sistema en producción, alarmas, aprendizajes</td></tr>
+        <tr><td><b>Riesgo si se salta</b></td><td>Construir sobre suposiciones</td><td>Código que corre pero incumple reglas</td><td>Despliegues frágiles y fallas que descubre el cliente</td></tr>
+        <tr><td><b>Principios clave</b></td><td><span class="pill tone-ok">2</span> <span class="pill tone-violet">3</span> <span class="pill tone-ok">5</span> <span class="pill tone-accent">9</span></td><td><span class="pill tone-violet">3</span> <span class="pill tone-ok">4</span> <span class="pill tone-info">7</span> <span class="pill tone-accent">8</span></td><td><span class="pill tone-ok">4</span> <span class="pill tone-accent">8</span> <span class="pill tone-accent">1</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Navegación entre módulos">
+  <a class="prev" href="../principios/principles.html"><span class="dir">Anterior</span><span class="ttl">1.1 · Los 9 principios</span></a>
+  <a class="home" href="../../index.html"><span class="dir">AI-DLC</span><span class="ttl">Todos los módulos</span></a>
+  <a class="next" href="../conceptos/conceptos-clave.html"><span class="dir">Siguiente</span><span class="ttl">1.3 · Conceptos clave</span></a>
+</nav>
+
+<footer>
+  <p>Fuentes: documento de definición de AI-DLC de AWS (fases, Mob Elaboration, Mob Construction, units y bolts) y repositorio <code>aidlc-workflows</code> de AWS Labs (nombres de etapas). Verifica los nombres de etapas con la versión vigente del repositorio y con el curso.</p>
+  <p>Ejemplos de la peluquería, criterios de salida, anti-patrones y diagramas: elaboración propia para estudio.</p>
+  <p>Siguiente: <a href="../conceptos/conceptos-clave.html">conceptos clave</a> · <a href="../recorrido/recorrido-peluqueria.html">recorrido completo con la peluquería</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

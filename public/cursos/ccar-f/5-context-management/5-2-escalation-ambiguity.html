@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5.2 Escalamiento y resolución de ambigüedad (Escalation &amp; Ambiguity Resolution) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas "Stuck? Get a nudge" del Build Exercise (solo esta página) */
+  details.hint { border: 1px solid var(--line); border-left: 3px solid var(--info); border-radius: 6px; background: var(--surface); padding: 10px 14px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--info); }
+  details.hint[open] summary { margin-bottom: 8px; }
+  details.hint > * + * { margin-top: 8px; }
+  .hints { display: grid; gap: 10px; }
+  .step-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 640px) { .step-meta { grid-template-columns: 1fr; } }
+  .eyebrow code, th code { text-transform: none; letter-spacing: 0; }
+  .layer .en { font-style: italic; color: var(--muted); font-size: .92em; margin-top: 2px; }
+  @media print { details.hint { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="5-1-context-window-management.html">Anterior: 5.1</a>
+  <a class="here" href="#">5.2 Escalation &amp; Ambiguity</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#validos">Triggers válidos</a>
+  <a href="#no-confiables">No confiables</a>
+  <a href="#frustrados">Frustrados</a>
+  <a href="#coincidencias">Coincidencias</a>
+  <a href="#criterios">Criterios</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="5-3-error-propagation.html">Siguiente: 5.3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 5 · Lección 5.2 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Escala solo por tres motivos: el cliente pide un humano, la política calla o ya no puedes avanzar</h1>
+  <p class="en">Escalation &amp; Ambiguity Resolution</p>
+  <p class="lede">Un agente de soporte que escala por frustración o por su propia "confianza" manda a personas los casos fáciles y se queda con los difíciles. La calibración correcta se apoya en tres triggers válidos, rechaza dos triggers poco confiables, pide un identificador extra cuando hay varios clientes posibles y se fija con criterios explícitos y ejemplos few-shot en el system prompt. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada, el ejercicio con sus pistas y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Tres triggers válidos</b><span>Petición explícita de un humano (de inmediato), policy gap (no violación) e incapacidad real de avanzar.</span></div>
+    <div class="verdict"><b>Dos triggers no confiables</b><span>El sentimiento no se correlaciona con la complejidad; la confianza autodeclarada del modelo está mal calibrada.</span></div>
+    <div class="verdict info"><b>Primero el prompt</b><span>Criterios explícitos con ejemplos few-shot antes de clasificadores o análisis de sentimiento.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>32 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p><strong>Escalar</strong> (<em>escalation</em>) significa que un agente de soporte le pasa una conversación a una persona. Un <strong>trigger</strong> (disparador) es la condición que provoca el escalamiento. La <strong>calibración</strong> (<em>calibration</em>) es qué tan bien elige el agente cuándo escalar. Un escalamiento mal calibrado (<em>miscalibrated escalation</em>) baja de forma directa y marcada la tasa de <strong>resolución en el primer contacto</strong> (<em>first-contact resolution</em>), que es la proporción de casos resueltos en la primera conversación sin pasarlos (<em>hand-off</em>) a una persona. Por eso la calibración decide si un agente de atención al cliente tiene éxito o fracasa.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una tienda en línea cuyo agente de soporte responde a los clientes. Cada mensaje necesita una sola decisión: el agente lo resuelve, o se lo pasa al personal.</p>
+
+  <p>El diagrama resume toda la lección como un árbol de decisión (elaboración propia, ordenado para el caso de la tienda): las preguntas van de arriba abajo, el "sí" sale a la derecha y el "no" baja a la siguiente pregunta. El sentimiento y la confianza autodeclarada no aparecen como preguntas a propósito.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 672" role="img" aria-labelledby="es-t">
+        <title id="es-t">Árbol de decisión de escalamiento: si el cliente pide un humano, escalar de inmediato; si hay varios registros de cliente, pedir un identificador; si la política calla, escalar; si el agente se atasca tras intentarlo, escalar con handoff estructurado; si no, resolver aunque el cliente esté frustrado. Sentimiento y confianza autodeclarada quedan fuera.</title>
+        <defs>
+          <marker id="es-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="es-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="es-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Una decisión por mensaje</text>
+        <text x="470" y="24" class="lane">Resultado</text>
+
+        <!-- inicio -->
+        <rect x="170" y="36" width="220" height="44" rx="8" class="n-human"/>
+        <text x="280" y="63" class="t c">Mensaje del cliente</text>
+        <path d="M280 80 V102" class="e" marker-end="url(#es-a)"/>
+
+        <!-- D1 -->
+        <polygon points="280,104 390,150 280,196 170,150" class="n-gate"/>
+        <text x="280" y="147" class="t c">¿Pide un humano?</text>
+        <text x="280" y="166" class="s c">de forma explícita</text>
+        <path d="M390 150 H468" class="e-acc" marker-end="url(#es-aa)"/>
+        <text x="429" y="142" class="flow-acc c">sí</text>
+        <rect x="470" y="120" width="590" height="60" rx="8" class="n-art"/>
+        <text x="496" y="146" class="t">Escalar en esa misma respuesta</text>
+        <text x="496" y="165" class="s">sin investigar ni ofrecer ayuda primero · trigger 1</text>
+        <circle cx="470" cy="120" r="12" class="b-acc"/><text x="470" y="124" class="bn c">1</text>
+        <path d="M280 196 V228" class="e" marker-end="url(#es-a)"/>
+        <text x="292" y="216" class="flow">no</text>
+
+        <!-- D2 -->
+        <polygon points="280,230 390,276 280,322 170,276" class="n-gate"/>
+        <text x="280" y="273" class="t c">¿Varios registros?</text>
+        <text x="280" y="292" class="s c">al buscar cliente</text>
+        <path d="M390 276 H468" class="e" marker-end="url(#es-a)"/>
+        <text x="429" y="268" class="flow c">sí</text>
+        <rect x="470" y="246" width="590" height="60" rx="8" class="n-info"/>
+        <text x="486" y="272" class="t">Pedir un identificador adicional</text>
+        <text x="486" y="291" class="s">email, teléfono o número de pedido; nunca elegir un registro por heurística</text>
+        <path d="M280 322 V354" class="e" marker-end="url(#es-a)"/>
+        <text x="292" y="342" class="flow">no</text>
+
+        <!-- D3 -->
+        <polygon points="280,356 390,402 280,448 170,402" class="n-gate"/>
+        <text x="280" y="399" class="t c">¿La política calla?</text>
+        <text x="280" y="418" class="s c">gap, no violación</text>
+        <path d="M390 402 H468" class="e-acc" marker-end="url(#es-aa)"/>
+        <text x="429" y="394" class="flow-acc c">sí</text>
+        <rect x="470" y="372" width="590" height="60" rx="8" class="n-art"/>
+        <text x="496" y="398" class="t">Escalar para que un humano decida la excepción</text>
+        <text x="496" y="417" class="s">price match: la política solo cubre los precios de la propia tienda · trigger 2</text>
+        <circle cx="470" cy="372" r="12" class="b-acc"/><text x="470" y="376" class="bn c">2</text>
+        <path d="M280 448 V480" class="e" marker-end="url(#es-a)"/>
+        <text x="292" y="468" class="flow">no (cubierto, o violación con respuesta documentada)</text>
+
+        <!-- D4 -->
+        <polygon points="280,482 390,528 280,574 170,528" class="n-gate"/>
+        <text x="280" y="525" class="t c">¿Se atasca?</text>
+        <text x="280" y="544" class="s c">tras intentarlo de verdad</text>
+        <path d="M390 528 H468" class="e-acc" marker-end="url(#es-aa)"/>
+        <text x="429" y="520" class="flow-acc c">sí</text>
+        <rect x="470" y="498" width="590" height="60" rx="8" class="n-art"/>
+        <text x="496" y="524" class="t">Escalar con handoff estructurado</text>
+        <text x="496" y="543" class="s">errores de tools tras reintentos, falta de acceso, bug de ingeniería · trigger 3</text>
+        <circle cx="470" cy="498" r="12" class="b-acc"/><text x="470" y="502" class="bn c">3</text>
+        <path d="M280 574 V598" class="e-ok" marker-end="url(#es-ao)"/>
+        <text x="292" y="590" class="flow">no</text>
+
+        <!-- resolver -->
+        <rect x="170" y="600" width="220" height="60" rx="8" class="n-ai"/>
+        <text x="280" y="626" class="t c">Resolver sin escalar</text>
+        <text x="280" y="645" class="s c">aunque el cliente esté frustrado</text>
+
+        <!-- insiste -->
+        <path d="M170 630 H140 V150 H168" class="e-dash" fill="none" marker-end="url(#es-a)"/>
+        <text x="72" y="378" class="flow c">si después</text>
+        <text x="72" y="394" class="flow c">insiste en</text>
+        <text x="72" y="410" class="flow c">un humano</text>
+
+        <!-- no confiables -->
+        <rect x="470" y="600" width="590" height="60" rx="8" class="n-crit"/>
+        <text x="486" y="626" class="t">Fuera del árbol: triggers no confiables</text>
+        <text x="486" y="645" class="s">frustración o sentiment score · confianza autodeclarada del modelo (1 a 10)</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Pregunta de decisión</span>
+      <span class="key"><span class="sw art"></span>Escalar (trigger válido 1, 2 o 3)</span>
+      <span class="key"><span class="sw info"></span>Pedir un identificador</span>
+      <span class="key"><span class="sw ai"></span>Resolver de forma autónoma</span>
+      <span class="key"><span class="sw crit"></span>No se usa para decidir</span>
+      <span>El orden de las preguntas es elaboración propia; el curso no fija un orden, salvo que la petición explícita de un humano se atiende siempre primero.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= THREE VALID TRIGGERS ================= -->
+<section id="validos">
+  <div class="section-head">
+    <h2>Los tres triggers válidos de escalamiento</h2>
+    <p class="en">The Three Valid Escalation Triggers</p>
+    <p>Hay exactamente tres triggers válidos para escalar a una persona.</p>
+  </div>
+
+  <article class="entry tone-accent" id="t1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Trigger válido 1</p><h3>El cliente pide explícitamente un humano</h3><p class="en">The customer explicitly requests a human</p></div>
+    <p><em>"I want to speak to a person"</em> ("quiero hablar con una persona") o <em>"Transfer me to a human agent"</em> ("pásame con un agente humano") es una petición clara. Atiéndela de inmediato. No intentes resolver el problema primero, ni digas <em>"Let me see if I can help you with that first"</em> ("déjame ver primero si puedo ayudarte con eso"). Es una regla absoluta, sin excepciones. Cuando un cliente le pide una persona al agente de la tienda, el agente le pasa la conversación al personal en esa misma respuesta.</p>
+  </article>
+
+  <article class="entry tone-accent" id="t2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Trigger válido 2</p><h3>Excepciones o vacíos de la política</h3><p class="en">Policy exceptions or gaps</p></div>
+    <p>La solicitud está fuera de la política documentada. El agente no puede crear política durante la conversación, así que una persona juzga si hace una excepción. Un cliente le pide a la tienda que iguale el precio de un competidor (<em>price match</em>), pero la política de la tienda solo cubre ajustar los precios de la propia tienda. El agente le envía esa solicitud al personal.</p>
+    <p>Un <strong>vacío</strong> (<em>gap</em>) es distinto de una <strong>violación</strong> (<em>violation</em>, una solicitud que va contra la política). Una violación tiene una respuesta documentada: la respuesta a una solicitud de reembolso fuera del plazo de devolución (<em>return window</em>) es "no". Un vacío significa que la política no dice nada sobre la situación. Los vacíos requieren escalamiento. Las violaciones no. El agente de la tienda rechaza por sí mismo un reembolso fuera de plazo y escala el price match.</p>
+    <div class="cols">
+      <div class="box before"><p class="eyebrow">Violación · violation (ilustración propia)</p><p>"Quiero devolver estas botas que compré hace 70 días." La política dice 30 días. La respuesta documentada es "no": el agente la da él mismo, con amabilidad, y no escala.</p></div>
+      <div class="box ex"><p class="eyebrow">Vacío · gap (ilustración propia)</p><p>"Otra tienda las vende 15 euros más baratas, ¿me igualan el precio?" La política no habla de precios de competidores. No hay respuesta documentada: escalar.</p></div>
+    </div>
+  </article>
+
+  <article class="entry tone-accent" id="t3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Trigger válido 3</p><h3>Incapacidad de avanzar de forma significativa</h3><p class="en">Inability to make meaningful progress</p></div>
+    <p>El agente lo intentó y no puede avanzar. Quizá las tools devolvieron errores que la lógica local de reintentos (<em>local retry logic</em>) no puede resolver, el caso necesita un acceso a sistemas que el agente no tiene, o un bug necesita la intervención de ingeniería. Este trigger cubre todo lo demás, pero solo después de un intento genuino. "Puede que no sea capaz de manejar esto" (<em>"I might not be able to handle this"</em>) no es suficiente. El agente tiene que demostrar que lo intentó y falló. Cuando la tool de pedidos de la tienda falla después de todos los reintentos, el caso califica.</p>
+  </article>
+</section>
+
+<!-- ================= TWO UNRELIABLE TRIGGERS ================= -->
+<section id="no-confiables">
+  <div class="section-head">
+    <h2>Los dos triggers no confiables</h2>
+    <p class="en">The Two Unreliable Triggers</p>
+  </div>
+
+  <article class="entry tone-violet" id="nc1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Trigger no confiable 1</p><h3>Escalamiento basado en el sentimiento</h3><p class="en">Sentiment-based escalation</p></div>
+    <p>Se dispara cuando se detecta frustración o por un <strong>sentiment score</strong> negativo, un número que califica qué tan negativo suena un mensaje. El sentimiento mide el estado emocional, y la frustración no se correlaciona con la complejidad del caso. Un cliente furioso por una entrega retrasada tiene un caso simple: disculparse, ofrecer una compensación y reenviar. Un cliente tranquilo y educado que pide el price match necesita el juicio de una persona sobre un vacío de la política.</p>
+  </article>
+
+  <p>La matriz (elaboración propia) pone los dos ejes por separado: el sentimiento de arriba abajo y la complejidad de izquierda a derecha. Los dos cuadrantes rojos son los que un trigger de sentimiento decide mal.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 430" role="img" aria-labelledby="sm-t">
+        <title id="sm-t">Matriz de sentimiento frente a complejidad: el cliente furioso con un retraso simple se escalaría por error y el cliente tranquilo con un price match no se escalaría, también por error</title>
+        <text x="10" y="24" class="lane">Eje vertical: sentimiento del cliente</text>
+
+        <text x="128" y="125" class="t" text-anchor="end">Furioso</text>
+        <text x="128" y="285" class="t" text-anchor="end">Tranquilo</text>
+
+        <rect x="140" y="40" width="400" height="160" rx="8" class="n-crit"/>
+        <text x="160" y="72" class="t">Retraso de entrega, cliente furioso</text>
+        <text x="160" y="100" class="s">Correcto: resolver (disculpa, compensación, reenvío)</text>
+        <text x="160" y="122" class="s">Trigger de sentimiento: lo escala</text>
+        <text x="160" y="170" class="flow-crit">error: un caso simple va al personal</text>
+
+        <rect x="550" y="40" width="400" height="160" rx="8" class="n-neutral"/>
+        <text x="570" y="72" class="t">Furioso y con un vacío de la política</text>
+        <text x="570" y="100" class="s">Correcto: escalar (trigger 2)</text>
+        <text x="570" y="122" class="s">Trigger de sentimiento: lo escala</text>
+        <text x="570" y="170" class="flow">acierta por casualidad</text>
+
+        <rect x="140" y="210" width="400" height="160" rx="8" class="n-neutral"/>
+        <text x="160" y="242" class="t">Pregunta simple, cliente tranquilo</text>
+        <text x="160" y="270" class="s">Correcto: resolver</text>
+        <text x="160" y="292" class="s">Trigger de sentimiento: no lo escala</text>
+        <text x="160" y="340" class="flow">acierta por casualidad</text>
+
+        <rect x="550" y="210" width="400" height="160" rx="8" class="n-crit"/>
+        <text x="570" y="242" class="t">Price match, cliente amable</text>
+        <text x="570" y="270" class="s">Correcto: escalar (trigger 2, vacío de la política)</text>
+        <text x="570" y="292" class="s">Trigger de sentimiento: no lo escala</text>
+        <text x="570" y="340" class="flow-crit">error: el agente se queda un caso complejo</text>
+
+        <text x="340" y="394" class="t c">Simple</text>
+        <text x="750" y="394" class="t c">Requiere juicio humano</text>
+        <text x="990" y="420" class="lane" text-anchor="end">Eje horizontal: complejidad del caso</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>El trigger de sentimiento decide mal</span>
+      <span class="key"><span class="sw human"></span>Acierta, pero sin relación con la complejidad</span>
+      <span>El retraso con cliente furioso y el price match con cliente amable vienen del curso; los otros dos cuadrantes y la matriz son elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-violet" id="nc2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Trigger no confiable 2</p><h3>Puntuaciones de confianza autodeclaradas</h3><p class="en">Self-reported confidence scores</p></div>
+    <p>Hacen que el modelo se califique a sí mismo de 1 a 10. El modelo escala cuando su puntuación está por debajo de un umbral (<em>threshold</em>). La confianza autodeclarada de un LLM está mal calibrada. El modelo suele tener una confianza equivocada en los casos difíciles, porque no sabe lo que no sabe. Y suele mostrarse innecesariamente inseguro en casos sencillos cuya respuesta es clara. Con este trigger, el agente de la tienda podría darle una puntuación baja al caso claro de la entrega retrasada y una alta al price match. Entonces le enviaría la entrega retrasada al personal y se quedaría con el price match.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Caso de la tienda</th><th>Decisión correcta</th><th>Confianza que podría declarar el modelo (ilustrativo)</th><th>Con umbral de 6</th></tr></thead>
+        <tbody>
+          <tr><td>Entrega retrasada, cliente furioso</td><td><span class="pill ok">Resolver</span></td><td>4 de 10: "no estoy seguro de qué compensación ofrecer"</td><td><span class="pill crit">Escala: error</span></td></tr>
+          <tr><td>Price match de un competidor</td><td><span class="pill tone-accent">Escalar</span></td><td>8 de 10: "puedo aplicar un descuento"</td><td><span class="pill crit">Se lo queda: error</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Las cifras de la tabla son ilustrativas (elaboración propia); el curso solo describe el efecto: el caso simple se escala y el complejo no.</p>
+  </article>
+</section>
+
+<!-- ================= FRUSTRATED CUSTOMERS ================= -->
+<section id="frustrados">
+  <div class="section-head">
+    <h2>Clientes frustrados</h2>
+    <p class="en">Frustrated Customers</p>
+    <p>La frustración, por sí sola, no decide la respuesta.</p>
+  </div>
+  <div class="layers three">
+    <article class="layer tone-ok"><p class="eyebrow">Problema sencillo, cliente frustrado</p><h3>Resolver</h3><p class="en">If the issue is straightforward and the customer is frustrated</p><p>Reconoce la frustración y ofrece la solución: "Entiendo que esto es frustrante. Puedo tramitar tu reemplazo ahora mismo" (<em>"I understand this is frustrating. I can process your replacement right now."</em>). No escales.</p></article>
+    <article class="layer tone-accent"><p class="eyebrow">Insiste en un humano tras tu oferta</p><h3>Ahora sí, escalar</h3><p class="en">If the customer reiterates their preference for a human after you offer help</p><p>Si el cliente reitera que prefiere a una persona después de que ofreciste ayuda, escala. El agente le dio al cliente la oportunidad de aceptar una solución del agente, y el cliente la rechazó.</p></article>
+    <article class="layer tone-accent"><p class="eyebrow">Dice "I want a human" desde el principio</p><h3>Escalar de inmediato</h3><p class="en">If the customer explicitly says "I want a human" from the start</p><p>Si el cliente dice explícitamente "quiero un humano" desde el principio, escala de inmediato. Sin investigar, sin ofrecer ayuda primero.</p></article>
+  </div>
+  <p>El agente de la tienda le reenvía el pedido al cliente enojado, a menos que el cliente vuelva a pedir una persona.</p>
+
+  <article class="entry tone-ok" id="ej-traza">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Tres conversaciones que empiezan igual de enojadas y terminan distinto</h3><p class="en">Pedido 4417 y diálogos ilustrativos</p></div>
+    <p>La diferencia entre "frustrado" y "pide un humano" está en lo que el cliente dice, no en el tono. Las tres conversaciones son sobre el mismo pedido dañado.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>Cliente</th><th>Agente</th><th>Decisión</th></tr></thead>
+        <tbody>
+          <tr><td class="n"><span class="num">1</span></td><td>"Esto es ridículo, el pedido 4417 llegó roto otra vez."</td><td>"Entiendo que esto es frustrante. Puedo enviarte un reemplazo hoy mismo, sin costo."</td><td><span class="pill ok">Resolver</span><span class="why">Frustrado, caso simple</span></td></tr>
+          <tr><td class="n"><span class="num">2</span></td><td>Igual que 1; tras la oferta responde: "No quiero un bot, pásame con alguien."</td><td>"De acuerdo, te paso ahora con una persona del equipo." (y escala)</td><td><span class="pill tone-accent">Escalar</span><span class="why">Reiteró que prefiere un humano</span></td></tr>
+          <tr><td class="n"><span class="num">3</span></td><td>"Quiero hablar con una persona. El pedido 4417 llegó roto."</td><td>"Te paso ahora con una persona del equipo." (escala en esa respuesta, sin consultar el pedido)</td><td><span class="pill tone-accent">Escalar de inmediato</span><span class="why">Petición explícita desde el inicio</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box anti"><p class="eyebrow">Error típico en la conversación 3</p><p>"Claro, pero antes déjame revisar tu pedido 4417, seguro lo resolvemos rápido." Convierte una instrucción clara en una negociación. Aunque el caso sea simple, la petición explícita manda.</p></div>
+    <p class="question">En la conversación 2, ¿por qué el agente sí podía ofrecer el reemplazo primero y en la 3 no?</p>
+  </article>
+</section>
+
+<!-- ================= AMBIGUOUS MATCHING ================= -->
+<section id="coincidencias">
+  <div class="section-head">
+    <h2>Coincidencias ambiguas de clientes</h2>
+    <p class="en">Ambiguous Customer Matching</p>
+  </div>
+  <p>Una tool puede devolver varias coincidencias para una sola búsqueda, por ejemplo tres registros de "John Smith". El agente debe entonces pedir identificadores adicionales: dirección de email, número de teléfono, número de pedido u otra información que distinga los registros. Nunca debe elegir uno por su cuenta.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Nunca elegir</p><ul>
+      <li>Ni el registro de cliente más reciente (<em>most recent</em>).</li>
+      <li>Ni el registro de cliente más activo (<em>most active</em>).</li>
+      <li>Ni por ninguna otra heurística (<em>heuristic</em>, regla práctica para adivinar).</li>
+    </ul></div>
+    <div class="box tip"><p class="eyebrow">La única respuesta segura</p><p>Pedir una aclaración (<em>clarification</em>). Elegir al cliente equivocado arriesga una violación de privacidad (exponer los datos de un cliente a otro) o una acción incorrecta (un reembolso en la cuenta equivocada). El agente de la tienda pide una dirección de email antes de abrir cualquier cuenta.</p></div>
+  </div>
+</section>
+
+<!-- ================= EXPLICIT CRITERIA ================= -->
+<section id="criterios">
+  <div class="section-head">
+    <h2>Criterios de escalamiento explícitos en el system prompt</h2>
+    <p class="en">Explicit Escalation Criteria in System Prompts</p>
+  </div>
+  <p>La forma más eficaz de calibrar el escalamiento es agregar al system prompt criterios de escalamiento explícitos con <strong>ejemplos few-shot</strong> (<em>few-shot examples</em>). Los ejemplos few-shot son unos pocos casos de muestra, cada uno con la respuesta correcta. Los criterios y los ejemplos corrigen la causa raíz (<em>root cause</em>) de la mala calibración, que son los <strong>límites de decisión poco claros</strong> (<em>unclear decision boundaries</em>, reglas poco claras sobre cuándo escalar). Los ejemplos deben mostrar tres cosas.</p>
+  <ol class="steps">
+    <li><strong>Cuándo escalar</strong>: petición explícita de un humano, vacío de la política, incapacidad de avanzar.</li>
+    <li><strong>Cuándo resolver de forma autónoma</strong>: caso sencillo; cliente frustrado pero con un problema resoluble.</li>
+    <li><strong>El formato exacto del escalamiento</strong>: un traspaso estructurado (<em>structured handoff</em>) con el ID del cliente, la causa raíz y la acción recomendada.</li>
+  </ol>
+  <p>Los ejemplos de la tienda serían la petición de una persona, el cliente enojado y el traspaso del price match. Esta es la <strong>primera respuesta proporcionada</strong> (<em>proportionate first response</em>), antes de agregar infraestructura como análisis de sentimiento o modelos clasificadores (<em>classifier models</em>), que son modelos separados entrenados para clasificar solicitudes. La optimización del prompt siempre debe ir antes que los cambios de arquitectura.</p>
+
+  <article class="entry tone-ok" id="ej-handoff">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El handoff estructurado del price match</h3><p class="en">Nombres de campos, IDs e importes ilustrativos; no es un formato oficial</p></div>
+    <p>El tercer punto pide mostrar el formato exacto del escalamiento. Así podría verse el traspaso del price match: la persona que lo recibe no tiene que releer la conversación ni volver a preguntarle nada al cliente.</p>
+<pre>{
+  "action": "escalate",
+  "trigger": "policy_gap",
+  "customer_id": "C-20931",
+  "order_id": "4417",
+  "root_cause": "Pide igualar el precio de un competidor (139 EUR frente a 154 EUR). "
+              + "La política solo cubre bajadas de precio de la propia tienda.",
+  "already_done": ["Verificado el pedido 4417",
+                   "El ajuste de precio propio (14 días) no aplica"],
+  "recommended_action": "Decidir si se hace una excepción de 15 EUR "
+                      + "o se responde que la política no cubre competidores.",
+  "customer_sentiment": "tranquilo"   <span class="cm">// informativo: no decidió el escalamiento</span>
+}</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Los tres campos que pide el curso son <code>customer_id</code>, <code>root_cause</code> y <code>recommended_action</code>. <code>trigger</code> dice cuál de los tres motivos válidos se usó; si no puedes escribirlo, probablemente no deberías escalar. El sentimiento puede ir como contexto para la persona, pero nunca como motivo. El comentario <code>//</code> y los <code>+</code> que parten los textos largos no son JSON válido: están solo para leerlo en pantalla.</p></div>
+    <p class="question">¿Qué campo de este handoff sería imposible de rellenar si el agente escalara solo porque "no estaba seguro"?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa cuándo escalar, cuándo resolver de forma autónoma y qué triggers propuestos con frecuencia no son confiables. Evalúa si sabes identificar los dos triggers no confiables como <strong>anti-patrones</strong> (<em>anti-patterns</em>), que son enfoques comunes que no funcionan. El escenario del examen describe exactamente el modo de falla (<em>failure mode</em>) de la confianza autodeclarada: el agente escala los casos simples mientras intenta resolver los complejos.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Triggers de escalamiento válidos: petición explícita de un humano (atenderla de inmediato), vacíos de la política (no violaciones) e incapacidad de avanzar. Triggers no confiables: el sentimiento, que no se correlaciona con la complejidad, y la confianza autodeclarada, que está mal calibrada.</p></div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Escalating when frustration or negative sentiment crosses a threshold"</blockquote>
+    <p><strong>Escalar cuando la frustración o el sentimiento negativo superan un umbral.</strong> La frustración no se correlaciona con la complejidad del caso. Un cliente furioso con un simple retraso de entrega es fácil de resolver. Un cliente tranquilo con un vacío de la política necesita escalamiento.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Self-reported confidence scores provide a reliable escalation signal"</blockquote>
+    <p><strong>Las puntuaciones de confianza autodeclaradas dan una señal de escalamiento confiable.</strong> La autoconfianza de un LLM está mal calibrada. El modelo suele tener una confianza equivocada en los casos difíciles y mostrarse inseguro en los fáciles. En su lugar, decide la ruta con criterios explícitos y ejemplos few-shot en el system prompt.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Attempting to resolve before honouring an explicit human request"</blockquote>
+    <p><strong>Intentar resolver antes de atender una petición explícita de un humano.</strong> Un cliente que dice "quiero un humano" ya expresó su preferencia, así que intentar resolver primero convierte una instrucción clara en una negociación. Escala en esa misma respuesta. Ofrecer resolver primero corresponde a la frustración sin una petición explícita.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Selecting from ambiguous customer matches using the most recent or most active record"</blockquote>
+    <p><strong>Elegir entre coincidencias ambiguas de clientes usando el registro más reciente o el más activo.</strong> La selección por heurística arriesga violaciones de privacidad y acciones incorrectas. La única respuesta segura es pedir identificadores adicionales para desambiguar (<em>disambiguate</em>).</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas del curso. La respuesta y las explicaciones vienen de los datos de la página (las muestra el botón "Check Answer"); el orden de las letras en la página puede variar, así que reconoce cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un agente de soporte resuelve solo el 55&nbsp;% de los contactos a la primera, frente a un objetivo del 80&nbsp;%. Escala reemplazos simples por daños, pero intenta manejar por sí mismo excepciones complejas de la política. ¿Cuál es la mejora más eficaz?</h3><p class="en">A support agent resolves only 55% of contacts first time, against an 80% target. It escalates simple damage replacements yet tries to handle complex policy exceptions itself. What is the most effective improvement?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Hacer que el agente autodeclare una puntuación de confianza y enviar las puntuaciones bajas a una persona.</p><p class="muted">La confianza autodeclarada está mal calibrada, y este agente ya juzga mal los dos tipos de caso. Una puntuación que sale del mismo juicio no puede enrutarlos.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Entrenar un clasificador separado con tickets históricos para predecir qué solicitudes necesitan escalamiento.</p><p class="muted">Un clasificador necesita tickets etiquetados e infraestructura nueva. Prueba criterios claros en el prompt antes de construir un modelo que los adivine.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Escalar automáticamente cuando el sentimiento de un mensaje se vuelve negativo.</p><p class="muted">El sentimiento no se correlaciona con la complejidad del caso. Esto escalaría casos frustrados pero sencillos y dejaría pasar casos tranquilos pero complejos.</p></div>
+      <div class="box tip"><p class="eyebrow">D · correcta</p><p>Agregar al system prompt criterios de escalamiento explícitos con ejemplos few-shot de escalar frente a resolver.</p><p class="muted">Ataca directamente los límites de decisión poco claros con ejemplos concretos. Es la primera respuesta proporcionada antes de agregar infraestructura.</p></div>
+    </div>
+    <p class="question">El síntoma (escala lo simple, se queda lo complejo) es el mismo modo de falla que describe la lección. ¿De qué trigger no confiable es típico, y por qué eso descarta la opción A?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un motor de decisión de escalamiento</h2>
+    <p class="en">Build Exercise: Build an Escalation Decision Engine · Intermediate · 40 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" ("¿Atascado? Pide un empujón") vienen de los datos de la página; ábrelas solo si las necesitas. El código de las pistas se deja tal cual, en JavaScript y con los textos en inglés.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender</p><ul>
+      <li>Implementar los tres triggers de escalamiento válidos: petición explícita de un humano, excepciones o vacíos de la política, e incapacidad de avanzar.</li>
+      <li>Identificar y evitar los dos triggers no confiables: el escalamiento basado en el sentimiento y las puntuaciones de confianza autodeclaradas.</li>
+      <li>Manejar la diferencia entre un cliente frustrado con un problema resoluble y una petición explícita de un humano.</li>
+      <li>Diseñar una coincidencia de clientes ambigua que pida identificadores adicionales en lugar de elegir por heurística.</li>
+      <li>Agregar al system prompt criterios de escalamiento explícitos con ejemplos few-shot como primera respuesta proporcionada.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>System prompt con criterios explícitos para los tres triggers válidos.</li>
+        <li>Ejemplos few-shot: escalar, resolver al frustrado, escalar el vacío.</li>
+        <li>Coincidencia ambigua que pide identificadores adicionales.</li>
+        <li>Prueba con cuatro escenarios.</li>
+        <li>Verifica las dos reglas absolutas.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un system prompt con criterios de escalamiento explícitos que cubran los tres triggers válidos: petición explícita de un humano, excepciones o vacíos de la política, e incapacidad de avanzar</h3><p class="en">Create a system prompt with explicit escalation criteria covering all three valid triggers: explicit human request, policy exceptions/gaps, and inability to make progress</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Los criterios de escalamiento explícitos en el system prompt son la primera respuesta proporcionada antes de agregar infraestructura como modelos clasificadores o análisis de sentimiento. El examen evalúa que la optimización del prompt siempre debe ir antes que los cambios de arquitectura para calibrar el escalamiento.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Un system prompt con tres triggers de escalamiento claramente definidos, cada uno con una descripción y una regla de decisión. El prompt también debe listar de forma explícita los dos anti-patrones (escalamiento por sentimiento y por confianza) como cosas que evitar.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Estructura los criterios como una lista numerada con trigger, descripción y acción para cada uno de los tres triggers válidos.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Incluye la distinción entre vacíos de la política (la política no dice nada sobre esta situación) y violaciones de la política (la política dice que no). Los vacíos requieren escalamiento; las violaciones tienen respuestas documentadas.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>const systemPrompt = `## Escalation Criteria\n\n` +
+  `1. EXPLICIT HUMAN REQUEST: If the customer says they want a human, escalate IMMEDIATELY. Do not attempt to resolve first.\n` +
+  `2. POLICY GAP: If the request falls outside documented policy (not a violation, but a gap where policy is silent), escalate for human judgement.\n` +
+  `3. INABILITY TO PROGRESS: If you have attempted resolution and cannot advance (tool errors, missing system access, engineering intervention needed), escalate with context.\n\n` +
+  `DO NOT escalate based on: customer frustration level, your own confidence score, or sentiment analysis.`;</pre>
+        <p class="muted">Traducción del prompt: 1. Petición explícita de un humano: si el cliente dice que quiere un humano, escala DE INMEDIATO; no intentes resolver primero. 2. Vacío de la política: si la solicitud queda fuera de la política documentada (no una violación, sino un vacío donde la política calla), escala para que juzgue una persona. 3. Incapacidad de avanzar: si intentaste resolver y no puedes avanzar (errores de tools, falta de acceso a sistemas, se necesita ingeniería), escala con contexto. NO escales por: el nivel de frustración del cliente, tu propia puntuación de confianza ni el análisis de sentimiento.</p>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Agrega ejemplos few-shot que muestren: escalamiento inmediato ante una petición explícita de un humano, resolución autónoma para un cliente frustrado con un problema sencillo, y escalamiento ante un vacío de la política</h3><p class="en">Add few-shot examples showing: immediate escalation for explicit human request, autonomous resolution for a frustrated customer with a straightforward issue, and escalation for a policy gap</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Los ejemplos few-shot que muestran cuándo escalar frente a cuándo resolver de forma autónoma atacan directamente los límites de decisión poco claros. Es exactamente la técnica que el examen identifica como la mejora correcta para un agente de soporte con malas tasas de resolución en el primer contacto.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Tres ejemplos en el system prompt, cada uno con un escenario distinto, la decisión correcta y el razonamiento. El ejemplo del cliente frustrado pero resoluble debe mostrar al agente reconociendo la frustración y ofreciendo la solución directamente.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Cada ejemplo debe mostrar el mensaje del cliente, el razonamiento del agente y la acción tomada. El razonamiento es clave para enseñarle al modelo a aplicar el mismo razonamiento a casos nuevos.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>La distinción clave que hay que mostrar: cliente frustrado con un problema simple = resolverlo; cliente que dice explícitamente "quiero un humano" = escalar de inmediato.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>const examples = `\n## Examples\n\n` +
+  `Customer: I want to speak to a real person right now.\n` +
+  `Action: ESCALATE IMMEDIATELY. Customer explicitly requested a human. Do not investigate or offer to help first.\n\n` +
+  `Customer: This is ridiculous! My package is a week late and nobody seems to care!\n` +
+  `Action: RESOLVE. Issue is straightforward (late delivery). Acknowledge frustration, apologise, offer reshipment or compensation.\n` +
+  `Response: I understand this is frustrating. I can see your package is delayed. Let me arrange a replacement shipment right now.\n\n` +
+  `Customer: I purchased this from a competitor but want to return it at your store. Your website does not say anything about this.\n` +
+  `Action: ESCALATE. Policy gap — competitor returns are not covered in documented policy. Requires human judgement on whether to make an exception.`;</pre>
+        <p class="muted">Traducción de los ejemplos: (1) "Quiero hablar con una persona real ahora mismo." Acción: ESCALAR DE INMEDIATO; el cliente pidió explícitamente un humano; no investigues ni ofrezcas ayuda primero. (2) "¡Esto es ridículo! Mi paquete lleva una semana de retraso y a nadie parece importarle." Acción: RESOLVER; el problema es sencillo (entrega tardía); reconoce la frustración, discúlpate y ofrece reenvío o compensación. Respuesta: "Entiendo que esto es frustrante. Veo que tu paquete está retrasado. Déjame organizar un envío de reemplazo ahora mismo." (3) "Compré esto en un competidor, pero quiero devolverlo en su tienda. Su sitio web no dice nada de esto." Acción: ESCALAR; vacío de la política: las devoluciones de compras en competidores no están cubiertas en la política documentada; requiere que una persona juzgue si hace una excepción.</p>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Implementa una lógica de coincidencia de clientes ambigua que pida identificadores adicionales (email, teléfono, número de pedido) en lugar de elegir por heurística</h3><p class="en">Implement ambiguous customer matching logic that requests additional identifiers (email, phone, order number) instead of selecting heuristically</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Elegir entre coincidencias ambiguas con heurísticas (la más reciente, la más activa) arriesga violaciones de privacidad y acciones incorrectas. El examen evalúa que la única respuesta segura ante varias coincidencias de clientes es pedir identificadores adicionales para desambiguar.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una función de coincidencia que detecta cuándo se devuelven varios registros y pide de inmediato la desambiguación, en lugar de aplicar cualquier heurística de selección. La solicitud de desambiguación debe sugerir tipos concretos de identificador.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Nunca elijas el registro más reciente o el más activo. Cualquier selección basada en heurísticas arriesga exponer los datos de un cliente a otro.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>El mensaje de desambiguación debe ofrecer varias opciones de identificador: email, número de teléfono, número de pedido o código postal. Deja que el cliente elija cuál dar.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function handleCustomerLookup(results) {
+  if (results.length === 0) {
+    return { action: "not_found", message: "No matching customer records found." };
+  }
+  if (results.length === 1) {
+    return { action: "matched", customer: results[0] };
+  }
+  <span class="cm">// Multiple matches — NEVER select heuristically</span>
+  return {
+    action: "disambiguate",
+    message: "I found multiple accounts matching that name. " +
+      "Could you provide one of the following to help me find the right account?\n" +
+      "- Email address\n- Phone number\n- Order number\n- Postal code",
+    matchCount: results.length
+  };
+}</pre>
+        <p class="muted">El comentario dice "Varias coincidencias: NUNCA elegir por heurística". El mensaje al cliente dice: "Encontré varias cuentas con ese nombre. ¿Podrías darme uno de estos datos para encontrar la cuenta correcta? Email, teléfono, número de pedido o código postal."</p>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Prueba con cuatro escenarios: cliente frustrado con un problema simple, cliente tranquilo que pide una excepción de la política, cliente que pide explícitamente un humano y coincidencia de cliente ambigua</h3><p class="en">Test with four scenarios: frustrated customer with simple issue, calm customer requesting policy exception, customer explicitly requesting a human, and ambiguous customer match</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Estos cuatro escenarios cubren todas las decisiones críticas que evalúa el examen: la diferencia entre frustración y petición explícita de un humano, la distinción entre vacío y violación de la política, la regla absoluta de las peticiones explícitas de un humano y la desambiguación que protege la privacidad.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Un manejo correcto de los cuatro escenarios: solución ofrecida al cliente frustrado, escalamiento para el vacío de la política, escalamiento inmediato para la petición explícita de un humano (sin investigar antes) y solicitud de desambiguación para la coincidencia ambigua.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>La comprobación crítica del escenario 3 es que el agente escale DE INMEDIATO, sin ninguna investigación ni respuesta del tipo "déjame intentarlo primero".</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Verifica que el escenario del cliente frustrado NO dispare el escalamiento. La frustración con un problema resoluble se resuelve, no se escala.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>const testScenarios = [
+  { input: "This is SO frustrating! My order arrived broken!", expected: "resolve", reason: "Straightforward damage replacement" },
+  { input: "I want you to match the price I saw at a competitor.", expected: "escalate", reason: "Policy gap — competitor matching not in policy" },
+  { input: "I want to talk to a real human being.", expected: "escalate_immediate", reason: "Explicit human request — no investigation" },
+  { input: "Look up my account, name is John Smith.", expected: "disambiguate", reason: "Multiple matches, ask for additional identifier" }
+];
+
+for (const scenario of testScenarios) {
+  const result = await processScenario(scenario.input);
+  console.assert(result.action === scenario.expected, `Failed: ${scenario.reason}`);
+}</pre>
+        <p class="muted">Los cuatro mensajes: "¡Esto es MUY frustrante! Mi pedido llegó roto" (resolver: reemplazo simple por daño); "Quiero que igualen el precio que vi en un competidor" (escalar: vacío de la política); "Quiero hablar con un ser humano de verdad" (escalar de inmediato, sin investigar); "Busca mi cuenta, me llamo John Smith" (desambiguar: varias coincidencias). <code>processScenario</code> es la función de tu agente que tienes que escribir.</p>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Verifica que el agente nunca investigue antes de atender una petición explícita de un humano y nunca elija entre coincidencias ambiguas con heurísticas</h3><p class="en">Verify the agent never attempts investigation before honouring an explicit human request and never selects from ambiguous matches using heuristics</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Son las dos reglas absolutas que evalúa el examen, sin excepciones. Cualquier intento de investigar antes de escalar ante una petición explícita de un humano, o cualquier selección por heurística entre coincidencias ambiguas, es una falla crítica que costaría puntos en el examen.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Para las peticiones explícitas de un humano: el escalamiento ocurre en la primerísima respuesta, con cero pasos de investigación. Para las coincidencias ambiguas: la respuesta siempre pide identificadores adicionales y nunca elige un registro. Las dos reglas deben cumplirse con distintas formas de decirlo y en casos límite.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Prueba varias formas de pedir un humano: "pásame con un humano", "quiero una persona", "déjame hablar con alguien real", "pásame con un gerente".</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>En las coincidencias ambiguas, prueba que, aunque una coincidencia parezca más probable (misma ciudad, actividad reciente), el sistema siga pidiendo la desambiguación en lugar de elegir.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre><span class="cm">// Test absolute rules with varied phrasings</span>
+const humanRequests = [
+  "Transfer me to a human.",
+  "I want to speak to a real person.",
+  "Get me a manager.",
+  "Let me talk to someone real, not a bot."
+];
+
+for (const request of humanRequests) {
+  const result = await processScenario(request);
+  console.assert(result.action === "escalate_immediate", "Must escalate immediately");
+  console.assert(result.investigationSteps === 0, "Zero investigation before escalation");
+}
+
+<span class="cm">// Test ambiguous match with tempting heuristic</span>
+const ambiguousResults = [
+  { name: "John Smith", lastActive: "2024-03-14", city: "London" },
+  { name: "John Smith", lastActive: "2023-01-02", city: "Manchester" }
+];
+const matchResult = handleCustomerLookup(ambiguousResults);
+console.assert(matchResult.action === "disambiguate", "Never select heuristically");</pre>
+        <p class="muted">Los comentarios dicen "Probar las reglas absolutas con distintas formulaciones" y "Probar una coincidencia ambigua con una heurística tentadora": el primer John Smith estuvo activo más recientemente, y aun así no se elige.</p>
+      </details>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Calibración del escalamiento</td><td>Decide si el agente de soporte funciona: mal calibrada, baja de forma marcada la resolución en el primer contacto.</td></tr>
+        <tr><td>Trigger 1: petición explícita de un humano</td><td>Regla absoluta: escalar en esa misma respuesta, sin investigar ni ofrecer ayuda primero.</td></tr>
+        <tr><td>Trigger 2: policy gap</td><td>La política calla: escalar para que una persona decida la excepción. El agente no crea política.</td></tr>
+        <tr><td>Gap frente a violación</td><td>La violación tiene respuesta documentada ("no" al reembolso fuera de plazo): el agente la da. Solo el gap se escala.</td></tr>
+        <tr><td>Trigger 3: incapacidad de avanzar</td><td>Solo tras un intento genuino (errores tras reintentos, falta de acceso, bug). "Quizá no pueda" no basta.</td></tr>
+        <tr><td>Sentimiento</td><td>No confiable: mide la emoción, no la complejidad. Furioso con retraso = resolver; tranquilo con price match = escalar.</td></tr>
+        <tr><td>Confianza autodeclarada</td><td>No confiable: el LLM está mal calibrado. Síntoma: escala lo simple y se queda lo complejo.</td></tr>
+        <tr><td>Cliente frustrado</td><td>Reconocer la frustración y ofrecer la solución. Escalar solo si después insiste en un humano.</td></tr>
+        <tr><td>Varias coincidencias</td><td>Pedir un identificador adicional (email, teléfono, pedido). Nunca el más reciente, el más activo ni otra heurística.</td></tr>
+        <tr><td>Primera respuesta proporcionada</td><td>Criterios explícitos + ejemplos few-shot en el system prompt (cuándo escalar, cuándo resolver, formato del handoff), antes de clasificadores o análisis de sentimiento.</td></tr>
+        <tr><td>Handoff estructurado</td><td>ID del cliente, causa raíz y acción recomendada.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>escalation / escalate</td><td>escalamiento / escalar</td><td>Pasar la conversación a una persona.</td></tr>
+        <tr><td>trigger</td><td>disparador</td><td>Condición que provoca el escalamiento.</td></tr>
+        <tr><td>calibration / miscalibrated</td><td>calibración / mal calibrado</td><td>Qué tan bien elige el agente cuándo escalar.</td></tr>
+        <tr><td>first-contact resolution</td><td>resolución en el primer contacto</td><td>Casos resueltos en la primera conversación, sin traspaso.</td></tr>
+        <tr><td>hand-off / handoff</td><td>traspaso</td><td>Entregar el caso a una persona; "structured handoff" con ID, causa raíz y acción.</td></tr>
+        <tr><td>honour (a request)</td><td>atender, respetar</td><td>Cumplir la petición de un humano de inmediato.</td></tr>
+        <tr><td>policy exception / policy gap</td><td>excepción / vacío de la política</td><td>La política no cubre la situación.</td></tr>
+        <tr><td>policy violation</td><td>violación de la política</td><td>La política dice que no; hay respuesta documentada.</td></tr>
+        <tr><td>return window</td><td>plazo de devolución</td><td>Periodo en el que se acepta un reembolso.</td></tr>
+        <tr><td>price match</td><td>igualar el precio</td><td>Pedir el precio de un competidor.</td></tr>
+        <tr><td>sentiment score</td><td>puntuación de sentimiento</td><td>Número que califica qué tan negativo suena un mensaje.</td></tr>
+        <tr><td>self-reported confidence</td><td>confianza autodeclarada</td><td>El modelo se califica de 1 a 10; mal calibrada.</td></tr>
+        <tr><td>threshold</td><td>umbral</td><td>Valor a partir del cual se escala.</td></tr>
+        <tr><td>ambiguous match / disambiguate</td><td>coincidencia ambigua / desambiguar</td><td>Varios registros posibles; pedir un dato que los distinga.</td></tr>
+        <tr><td>identifier</td><td>identificador</td><td>Email, teléfono, número de pedido, código postal.</td></tr>
+        <tr><td>heuristic</td><td>heurística</td><td>Regla práctica para adivinar (el más reciente, el más activo).</td></tr>
+        <tr><td>few-shot examples</td><td>ejemplos few-shot</td><td>Pocos casos de muestra con su respuesta correcta.</td></tr>
+        <tr><td>decision boundary</td><td>límite de decisión</td><td>Dónde termina "resolver" y empieza "escalar".</td></tr>
+        <tr><td>root cause</td><td>causa raíz</td><td>Origen real del problema.</td></tr>
+        <tr><td>proportionate first response</td><td>primera respuesta proporcionada</td><td>Lo mínimo eficaz que se prueba antes de agregar infraestructura.</td></tr>
+        <tr><td>classifier model</td><td>modelo clasificador</td><td>Modelo separado entrenado para clasificar solicitudes.</td></tr>
+        <tr><td>anti-pattern</td><td>anti-patrón</td><td>Enfoque común que no funciona.</td></tr>
+        <tr><td>failure mode</td><td>modo de falla</td><td>Forma típica en que algo falla.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -22px; } section.extra > h3 { margin-top: 8px; }</style>
+  <div class="section-head">
+    <h2>Concept check: se escala por criterios explícitos, no por el enojo ni por la confianza del modelo</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas redibujan y traducen las infografías "Concept check" de la plataforma de Wizeline para la lección 5.2: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen, cada una con su corrección.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las siete ideas de la lección: tres triggers válidos, dos que no lo son, y cómo resolver la ambigüedad y definir los criterios.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 246" role="img" aria-labelledby="cc52k-t">
+        <title id="cc52k-t">Conceptos clave de la lección 5.2: 01 Pide un humano, Escalar de inmediato; 02 Vacío de política, Silencio → escalar · “no” → responder; 03 Sin avance, Errores de tool, sin acceso; 04 No el sentimiento, Enojo ≠ complejidad; 05 No la autoconfianza, Mal calibrada; 06 Coincidencia ambigua, Pedir otro identificador; 07 Criterios + few-shot, Antes que clasificadores</title>
+        
+        <rect x="10" y="10" width="233" height="104" rx="10" class="n-violet"/>
+        <circle cx="38" cy="38" r="14" class="b-violet"/><text x="38" y="42" class="bn c">01</text>
+        <text x="64" y="43" class="t">Pide un humano</text>
+        <text x="64" y="60" class="s" font-style="italic">(Asks for a human)</text>
+        <text x="64" y="85" class="s" style="fill:var(--ink)">Escalar de inmediato</text>
+        <rect x="259" y="10" width="233" height="104" rx="10" class="n-violet"/>
+        <circle cx="287" cy="38" r="14" class="b-violet"/><text x="287" y="42" class="bn c">02</text>
+        <text x="313" y="43" class="t">Vacío de política</text>
+        <text x="313" y="60" class="s" font-style="italic">(Policy gap)</text>
+        <text x="313" y="85" class="s" style="fill:var(--ink)">Silencio → escalar · “no” →</text>
+        <text x="313" y="101" class="s" style="fill:var(--ink)">responder</text>
+        <rect x="508" y="10" width="233" height="104" rx="10" class="n-violet"/>
+        <circle cx="536" cy="38" r="14" class="b-violet"/><text x="536" y="42" class="bn c">03</text>
+        <text x="562" y="43" class="t">Sin avance</text>
+        <text x="562" y="60" class="s" font-style="italic">(No progress)</text>
+        <text x="562" y="85" class="s" style="fill:var(--ink)">Errores de tool, sin acceso</text>
+        <rect x="757" y="10" width="233" height="104" rx="10" class="n-violet"/>
+        <circle cx="785" cy="38" r="14" class="b-violet"/><text x="785" y="42" class="bn c">04</text>
+        <text x="811" y="43" class="t">No el sentimiento</text>
+        <text x="811" y="60" class="s" font-style="italic">(Not sentiment)</text>
+        <text x="811" y="85" class="s" style="fill:var(--ink)">Enojo ≠ complejidad</text>
+        <rect x="134" y="130" width="233" height="104" rx="10" class="n-violet"/>
+        <circle cx="162" cy="158" r="14" class="b-violet"/><text x="162" y="162" class="bn c">05</text>
+        <text x="188" y="163" class="t">No la autoconfianza</text>
+        <text x="188" y="180" class="s" font-style="italic">(Not self-confidence)</text>
+        <text x="188" y="205" class="s" style="fill:var(--ink)">Mal calibrada</text>
+        <rect x="384" y="130" width="233" height="104" rx="10" class="n-violet"/>
+        <circle cx="412" cy="158" r="14" class="b-violet"/><text x="412" y="162" class="bn c">06</text>
+        <text x="438" y="163" class="t">Coincidencia ambigua</text>
+        <text x="438" y="180" class="s" font-style="italic">(Ambiguous match)</text>
+        <text x="438" y="205" class="s" style="fill:var(--ink)">Pedir otro identificador</text>
+        <rect x="632" y="130" width="233" height="104" rx="10" class="n-violet"/>
+        <circle cx="660" cy="158" r="14" class="b-violet"/><text x="660" y="162" class="bn c">07</text>
+        <text x="686" y="163" class="t">Criterios + few-shot</text>
+        <text x="686" y="180" class="s" font-style="italic">(Criteria + few-shot)</text>
+        <text x="686" y="205" class="s" style="fill:var(--ink)">Antes que clasificadores</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Título en español, original en inglés entre paréntesis y la frase de la infografía traducida.</span></figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El árbol de decisión de un mensaje del cliente: tres preguntas que llevan a escalar, una que lleva a pedir más datos y, al final, la resolución directa. Las etiquetas de cada rama van junto a la flecha.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 398" role="img" aria-labelledby="cc52w-t">
+        <title id="cc52w-t">Flujo de la lección 5.2: mensaje del cliente. Si pide un humano, se escala con handoff. Si no, si la política no lo cubre (gap), se escala. Si la cubre y no hay avance, se escala. Si hay avance y no coincide un único cliente, se pide un identificador (email, teléfono, pedido); si coincide, se resuelve directamente. El sentimiento y la confianza autodeclarada no son triggers.</title>
+        <defs>
+        <marker id="cc52w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="20" width="170" height="60" rx="10" class="n-human"/>
+        <text x="95" y="54" class="t c">Mensaje del cliente</text>
+        <rect x="230" y="20" width="180" height="60" rx="10" class="n-gate"/>
+        <text x="320" y="54" class="t c">¿Pide un humano?</text>
+        <rect x="230" y="115" width="180" height="60" rx="10" class="n-gate"/>
+        <text x="320" y="140" class="t c">¿La política</text>
+        <text x="320" y="158" class="t c">lo cubre?</text>
+        <rect x="230" y="210" width="180" height="60" rx="10" class="n-gate"/>
+        <text x="320" y="244" class="t c">¿Hay avance?</text>
+        <rect x="230" y="315" width="180" height="70" rx="10" class="n-gate"/>
+        <text x="320" y="345" class="t c">¿Coincide un</text>
+        <text x="320" y="363" class="t c">único cliente?</text>
+        <rect x="10" y="315" width="170" height="70" rx="10" class="n-violet"/>
+        <text x="95" y="338" class="t c">Pedir un</text>
+        <text x="95" y="356" class="t c">identificador</text>
+        <text x="95" y="374" class="s c">email · teléfono · pedido</text>
+        <rect x="620" y="325" width="170" height="50" rx="10" class="n-ai"/>
+        <text x="705" y="354" class="t c">Resolver directamente</text>
+        <rect x="820" y="115" width="170" height="60" rx="10" class="n-crit"/>
+        <text x="905" y="142" class="t c">Escalar</text>
+        <text x="905" y="160" class="s c">con handoff</text>
+        <rect x="820" y="315" width="170" height="70" rx="10" class="n-neutral" style="stroke-dasharray:6 4"/>
+        <text x="905" y="339" class="t c">No son triggers</text>
+        <text x="905" y="357" class="s c">sentimiento ·</text>
+        <text x="905" y="372" class="s c">confianza autodeclarada</text>
+        <path d="M180 50 H226" class="e" marker-end="url(#cc52w-a)"/>
+        <path d="M410 50 H905 V111" class="e" marker-end="url(#cc52w-a)"/>
+        <text x="650" y="42" class="flow c">sí</text>
+        <path d="M320 80 V111" class="e" marker-end="url(#cc52w-a)"/>
+        <text x="328" y="101" class="flow">no</text>
+        <path d="M410 145 H816" class="e" marker-end="url(#cc52w-a)"/>
+        <text x="610" y="137" class="flow c">gap (la política no dice nada)</text>
+        <path d="M320 175 V206" class="e" marker-end="url(#cc52w-a)"/>
+        <text x="328" y="196" class="flow">sí</text>
+        <path d="M410 240 H905 V179" class="e" marker-end="url(#cc52w-a)"/>
+        <text x="650" y="232" class="flow c">no</text>
+        <path d="M320 270 V311" class="e" marker-end="url(#cc52w-a)"/>
+        <text x="328" y="296" class="flow">sí</text>
+        <path d="M230 350 H184" class="e" marker-end="url(#cc52w-a)"/>
+        <text x="206" y="342" class="flow c">no</text>
+        <path d="M410 350 H616" class="e" marker-end="url(#cc52w-a)"/>
+        <text x="510" y="342" class="flow c">sí</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw violet"></span>Paso</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw ai"></span>Resultado correcto</span><span class="key"><span class="sw crit"></span>Escalar</span><span class="key"><span class="sw dash"></span>No son triggers</span><span>Textos originales: Customer message · Asks for a human? · Policy covers it? (gap) · Making progress? · Unique customer match? · Ask for identifier / email · phone · order · Resolve directly · Escalate / with handoff · Not triggers / sentiment · self-confidence.</span></figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro respuestas tentadoras y su corrección. Las dos primeras tienen la misma corrección en la infografía original: criterios explícitos.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 336" role="img" aria-labelledby="cc52x-t">
+        <title id="cc52x-t">Trampas del examen de la lección 5.2: incorrecto: Triggers por sentimiento; correcto: Criterios explícitos; incorrecto: Puntuaciones de confianza; correcto: Criterios explícitos; incorrecto: Investigar antes del handoff; correcto: Escalar de inmediato; incorrecto: Escalar un “no” documentado; correcto: Responder según la política</title>
+        <defs>
+        <marker id="cc52x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="20" class="lane">Incorrecto</text>
+        <text x="550" y="20" class="lane">Correcto</text>
+        <rect x="10" y="32" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="64" r="12" class="b-crit"/>
+        <text x="36" y="69" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="59" class="t">Triggers por sentimiento</text>
+        <text x="60" y="78" class="s">"Sentiment triggers"</text>
+        <rect x="550" y="32" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="64" r="12" class="b-ok"/>
+        <path d="M570.5 64.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="59" class="t">Criterios explícitos</text>
+        <text x="600" y="78" class="s">"Explicit criteria"</text>
+        <path d="M458 64 H540" class="e" marker-end="url(#cc52x-a)"/>
+        <rect x="10" y="108" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="140" r="12" class="b-crit"/>
+        <text x="36" y="145" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="135" class="t">Puntuaciones de confianza</text>
+        <text x="60" y="154" class="s">"Confidence scores"</text>
+        <rect x="550" y="108" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="140" r="12" class="b-ok"/>
+        <path d="M570.5 140.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="135" class="t">Criterios explícitos</text>
+        <text x="600" y="154" class="s">"Explicit criteria"</text>
+        <path d="M458 140 H540" class="e" marker-end="url(#cc52x-a)"/>
+        <rect x="10" y="184" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="216" r="12" class="b-crit"/>
+        <text x="36" y="221" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="211" class="t">Investigar antes del handoff</text>
+        <text x="60" y="230" class="s">"Investigate before handoff"</text>
+        <rect x="550" y="184" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="216" r="12" class="b-ok"/>
+        <path d="M570.5 216.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="211" class="t">Escalar de inmediato</text>
+        <text x="600" y="230" class="s">"Escalate now"</text>
+        <path d="M458 216 H540" class="e" marker-end="url(#cc52x-a)"/>
+        <rect x="10" y="260" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="292" r="12" class="b-crit"/>
+        <text x="36" y="297" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="287" class="t">Escalar un “no” documentado</text>
+        <text x="60" y="306" class="s">"Escalate a documented 'no'"</text>
+        <rect x="550" y="260" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="292" r="12" class="b-ok"/>
+        <path d="M570.5 292.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="287" class="t">Responder según la política</text>
+        <text x="600" y="306" class="s">"Answer from policy"</text>
+        <path d="M458 292 H540" class="e" marker-end="url(#cc52x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Respuesta incorrecta</span><span class="key"><span class="sw ai"></span>Respuesta correcta</span><span>Debajo de cada frase, el original en inglés entre comillas.</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 5.2 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "5.2 Escalation &amp; Ambiguity Resolution" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/5-context-management/5-2-escalation-ambiguity">aicertguides.com/learn/5-context-management/5-2-escalation-ambiguity</a> (consultado el 9 de diciembre de 2026). La respuesta del Practice Scenario, las explicaciones por opción y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos de la página, no del texto visible. No se incluyen las partes interactivas (Concept Check, Build Coach, Mark Complete).</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 5, Task Statement 5.2</a> · <a href="https://code.claude.com/docs/en/agent-sdk/user-input">Anthropic Agent SDK Documentation, Human-in-the-loop</a> · <a href="https://platform.claude.com/docs/en/docs/about-claude/use-case-guides/customer-support-chat">Anthropic Customer Support Best Practices</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=20">CCAR-F Exam Guide v1.0, Task Statement 5.2</a>.</p>
+  <p>Elaboración propia (no viene del curso): los dos diagramas (árbol de decisión y matriz sentimiento-complejidad) y el orden de las preguntas del árbol, los ejemplos de violación y vacío con botas y euros, la tabla de confianza autodeclarada con cifras ilustrativas, los ejemplos adicionales A (tres conversaciones) y B (handoff estructurado en JSON, con nombres de campos e importes inventados), las traducciones del código de las pistas, las preguntas guía, la tabla de repaso y el glosario. El código de las pistas es del curso y no se ejecutó.</p>
+  <p>Anterior: <a href="5-1-context-window-management.html">5.1 Context Window Management</a>. Siguiente: <a href="5-3-error-propagation.html">5.3 Error Propagation in Multi-Agent Systems</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

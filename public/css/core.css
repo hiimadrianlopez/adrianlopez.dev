@@ -1,0 +1,165 @@
+/* adrianlopez.dev · base común de TODAS las páginas
+   (CV, aprendiendo, acceso, 404, proyectos y cursos).
+   Fuentes, colores, escala tipográfica, barra superior y pie.
+   Cambiar un valor aquí lo cambia en todo el sitio. */
+
+/* ---------- fuentes (variables, latin + latin-ext, servidas desde el propio sitio) ---------- */
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url(/fonts/source-serif-4-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url(/fonts/source-serif-4-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url(/fonts/source-sans-3-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url(/fonts/source-sans-3-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap;
+  src: url(/fonts/jetbrains-mono-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap;
+  src: url(/fonts/jetbrains-mono-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* respaldo con métricas ajustadas: el texto no "salta" mientras carga la fuente */
+@font-face { font-family: "Source Serif 4 Fallback"; src: local("Times New Roman"); ascent-override: 87.87%; descent-override: 28.41%; line-gap-override: 0%; size-adjust: 117.91%; }
+@font-face { font-family: "Source Sans 3 Fallback"; src: local("Arial"); ascent-override: 109.21%; descent-override: 42.66%; line-gap-override: 0%; size-adjust: 93.76%; }
+@font-face { font-family: "JetBrains Mono Fallback"; src: local("Arial"); ascent-override: 75.79%; descent-override: 22.29%; line-gap-override: 0%; size-adjust: 134.59%; }
+
+/* ---------- tokens ---------- */
+/* Colores: paleta del runbook DMS (claro por defecto, oscuro automático).
+   Tipografía y ancho: los del doc-designer (~/.claude/doc-designer/assets/doc-design.css). */
+:root {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --zone: #f2f1ed;
+  --ink: #1d2125;
+  --ink-strong: #0f1214;
+  --muted: #5d6670;
+  --faint: #868e96;
+  --line: #e2e0da;
+  --line-strong: #c4c1b9;
+  --accent: #1f5f8b;   --accent-bg: #e8f0f7;
+  --ok: #2e7d4f;       --ok-bg: #e8f4ec;
+  --warn: #a15c00;     --warn-bg: #fdf3e2;
+  --err: #b3261e;      --err-bg: #fbe9e7;
+  --bar-bg: rgba(251, 250, 247, .92);
+  --select: #d6e4f0;
+
+  --font-display: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;
+  --font-body: "Source Sans 3", "Source Sans 3 Fallback", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, Menlo, Consolas, monospace;
+
+  /* escala tipográfica única (doc-designer) */
+  --fs-body: 16px;                        /* texto */
+  --lh-body: 1.55;
+  --fs-h1: clamp(2rem, 4.4vw, 2.9rem);    /* título de página */
+  --fs-h2: 1.6rem;                        /* título de sección */
+  --fs-h3: 1.15rem;                       /* título de bloque */
+  --fs-h4: 1rem;
+  --fs-lede: 1.15rem;                     /* entrada / subtítulo */
+  --fs-small: .9rem;                      /* barra superior, navegación */
+  --fs-note: .88rem;                      /* notas, figcaption */
+  --fs-label: .78rem;                     /* etiquetas en mayúsculas (eyebrow) */
+  --fs-mono: .85em;                       /* código en línea */
+  --fs-pre: .85rem;                       /* bloques de código */
+  --fs-table: .95rem;
+  --fs-th: .76rem;
+  --fs-tag: .78rem;                       /* pills y etiquetas de tecnología */
+  --fs-foot: .88rem;                      /* pie */
+
+  /* medidas: 1120px de contenedor (1088px de contenido + 16px por lado) */
+  --measure: 1088px;
+  --pad: 16px;
+  --bar-h: 48px;                          /* alto de la barra superior */
+  --radius: 6px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15181b; --surface: #1d2125; --zone: #24292e;
+    --ink: #e6e4df; --ink-strong: #ffffff; --muted: #9aa3ac; --faint: #6f7881;
+    --line: #343a40; --line-strong: #4d555d;
+    --accent: #7db4dc; --accent-bg: #1c2a36; --ok: #7cc79a; --ok-bg: #1d2e24;
+    --warn: #e3a857; --warn-bg: #33291a; --err: #f08b84; --err-bg: #3a2220;
+    --bar-bg: rgba(21, 24, 27, .92); --select: #2b4357;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15181b; --surface: #1d2125; --zone: #24292e;
+  --ink: #e6e4df; --ink-strong: #ffffff; --muted: #9aa3ac; --faint: #6f7881;
+  --line: #343a40; --line-strong: #4d555d;
+  --accent: #7db4dc; --accent-bg: #1c2a36; --ok: #7cc79a; --ok-bg: #1d2e24;
+  --warn: #e3a857; --warn-bg: #33291a; --err: #f08b84; --err-bg: #3a2220;
+  --bar-bg: rgba(21, 24, 27, .92); --select: #2b4357;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--select); color: var(--ink-strong); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- barra superior (la misma en todas las páginas) ----------
+   Igual que la navegación de los apuntes (nav.top del doc-designer): ocupa todo el
+   ancho de la ventana, la línea inferior va de lado a lado, se queda fija al hacer
+   scroll y su contenido se alinea con el contenedor de 1120px. */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  min-height: var(--bar-h);
+  padding: 8px max(var(--pad), calc((100% - var(--measure)) / 2));
+  background: var(--bar-bg);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+.topbar a { text-decoration: none; color: var(--muted); }
+.topbar a:hover { color: var(--ink-strong); }
+.topbar .brand { color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: 1rem; }
+.topbar nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
+.topbar .page-link { color: var(--ink); }
+.topbar a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-color: currentColor; }
+.topbar .restricted { display: inline-flex; align-items: center; gap: 5px; }
+.topbar .restricted svg { color: var(--faint); }
+.topbar .lang { border: 1px solid var(--line); padding: 0 8px; border-radius: var(--radius); color: var(--ink); }
+.topbar .page-link:hover, .topbar a[aria-current="page"] { color: var(--accent); }
+.topbar button.link {
+  font: inherit; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer;
+}
+.topbar button.link:hover { color: var(--ink-strong); }
+
+/* ---------- pie (el mismo en todas las páginas) ---------- */
+.footer {
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  max-width: calc(var(--measure) + 2 * var(--pad)); margin: 0 auto;
+  padding: 24px var(--pad) 48px; border-top: 1px solid var(--line);
+  color: var(--faint); font-family: var(--font-body); font-size: var(--fs-foot); line-height: 1.6;
+}
+
+.topbar nav a { white-space: nowrap; }
+/* el lema del menú es largo: en pantallas chicas se oculta la marca y el menú se desliza de lado */
+@media (max-width: 760px) {
+  .topbar .brand { display: none; }
+  .topbar { justify-content: flex-start; }
+  .topbar nav { gap: 14px; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+  .topbar nav::-webkit-scrollbar { display: none; }
+}
+@media print {
+  .topbar, .footer { display: none; }
+  body { background: #fff; color: #000; }
+}

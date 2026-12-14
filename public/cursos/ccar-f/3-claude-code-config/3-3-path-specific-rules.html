@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3.3 Reglas por ruta (Path-Specific Rules) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas plegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; margin-top: 8px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] summary { margin-bottom: 6px; }
+  details.hint p { margin: 6px 0 0; }
+  .entry dl.see { margin: 0; display: grid; gap: 8px; }
+  .entry dl.see dt { font-weight: 600; }
+  .entry dl.see dd { margin: 0; }
+  /* Rutas y arrays largos en títulos: que partan en pantallas estrechas */
+  .entry .head > * { min-width: 0; }
+  .entry h3 code, .entry .en, .verdict code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">3.3 Path-Specific Rules</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#funcionamiento">Cómo funcionan</a>
+  <a href="#globs">Globs</a>
+  <a href="#por-que-no">Por qué no CLAUDE.md</a>
+  <a href="#ejemplos">Ejemplos</a>
+  <a href="#cuando">Cuándo usar</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="3-2-slash-commands-skills.html">Anterior: 3.2</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="3-4-plan-mode-execution.html">Siguiente: 3.4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 3 · Lección 3.3 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Un tipo de archivo repartido en muchas carpetas se resuelve con una regla de <code>.claude/rules/</code> y un glob</h1>
+  <p class="en">Path-Specific Rules for Conditional Convention Loading</p>
+  <p class="lede">El CLAUDE.md raíz se carga en todas las sesiones y un CLAUDE.md de carpeta solo cubre su carpeta. Una regla por ruta (<em>path-specific rule</em>) carga sus convenciones solo cuando trabajas con archivos que coinciden con sus patrones glob, estén donde estén. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con la explicación de cada opción y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Tests junto al código en 50+ carpetas</b><span>La respuesta del examen es siempre una regla en <code>.claude/rules/</code> con <code>paths: ["**/*.test.tsx", "**/*.test.ts"]</code>.</span></div>
+    <div class="verdict"><b>Carga condicional = menos tokens</b><span>Las convenciones de Terraform no ocupan contexto mientras alguien arregla un botón del checkout.</span></div>
+    <div class="verdict warn"><b>Rules no son skills</b><span>Una regla se queda en contexto como guía para cada edición; una skill es un flujo de trabajo que se carga bajo demanda.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>27 min</b></span><span>Tiempo para completar la lección: <b>70 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>El <strong>CLAUDE.md raíz</strong> (<em>root CLAUDE.md</em>) se carga en cada sesión. Un <strong>CLAUDE.md de carpeta</strong> (<em>directory-level CLAUDE.md</em>) se aplica a los archivos de esa única carpeta. Una <strong>regla por ruta</strong> (<em>path-specific rule</em>) carga sus convenciones solo cuando editas archivos que coinciden con sus <strong>patrones glob</strong> (<em>glob patterns</em>: patrones que describen un conjunto de rutas de archivos). Una regla por ruta cubre un caso que ninguno de los dos CLAUDE.md resuelve bien: un tipo de archivo que está repartido en muchas carpetas.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: el equipo de ingeniería de una tienda en línea. Su repositorio contiene la web de la tienda, una API y archivos de Terraform. <strong>Terraform</strong> describe servidores y otra infraestructura como código. Los archivos de test están junto a los archivos fuente, en muchas carpetas.</p>
+</section>
+
+<!-- ================= HOW THEY WORK ================= -->
+<section id="funcionamiento">
+  <div class="section-head">
+    <h2>Cómo funcionan las reglas por ruta</h2>
+    <p class="en">How Path-Specific Rules Work</p>
+  </div>
+  <p>Los archivos de reglas están en <code>.claude/rules/</code>. Cada archivo de reglas empieza con un <strong>frontmatter YAML</strong> (un bloque de configuración escrito en YAML) cuyo campo <code>paths</code> enumera patrones glob. Las reglas se cargan solo cuando editas un archivo que coincide.</p>
+<pre><span class="cm">---</span>
+<span class="ok">paths: ["terraform/**/*"]</span>
+<span class="cm">---</span>
+# Terraform Conventions
+
+- Use snake_case for all resource names
+- Tag every resource with environment and team labels
+- Never hardcode AMI IDs — use data sources
+- All modules must have a variables.tf, outputs.tf, and README.md</pre>
+  <p class="muted">Traducción del bloque: "Convenciones de Terraform. Usa snake_case en todos los nombres de recursos. Etiqueta cada recurso con las etiquetas de entorno y equipo. Nunca escribas AMI IDs fijos en el código: usa data sources. Todos los módulos deben tener un variables.tf, un outputs.tf y un README.md".</p>
+  <p>Un <strong>AMI ID</strong> identifica una imagen de servidor en Amazon Web Services. Edita un archivo que coincide con <code>terraform/**/*</code> y estas reglas se cargan automáticamente. Edita un componente de React o un handler (manejador) de la API y no se cargan. Las convenciones de Terraform de la tienda quedan fuera del contexto mientras un desarrollador edita la página del checkout.</p>
+
+  <p>El diagrama muestra qué se carga según el archivo que Claude toca. Arriba, lo que está siempre en contexto; a la izquierda, archivos del repositorio de la tienda; a la derecha, tres reglas con sus <code>paths</code>. Una flecha significa "este archivo coincide con este patrón y carga esta regla".</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 440" role="img" aria-labelledby="pr-t">
+        <title id="pr-t">El CLAUDE.md raíz se carga siempre. Cada archivo que Claude toca carga solo las reglas de .claude/rules/ cuyos paths coinciden: Button.test.tsx carga testing.md; auth.test.ts carga testing.md y api-conventions.md; auth.ts carga api-conventions.md; main.tf carga terraform.md; Checkout.tsx no carga ninguna regla</title>
+        <defs>
+          <marker id="pr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="22" class="lane">Al iniciar la sesión: siempre en contexto</text>
+        <rect x="10" y="32" width="1060" height="44" rx="8" class="n-neutral"/>
+        <text x="30" y="59" class="t">CLAUDE.md raíz</text>
+        <text x="160" y="59" class="s">estándares de todo el equipo · se carga en cada sesión, edites lo que edites</text>
+
+        <text x="10" y="112" class="lane">Archivo que Claude lee o edita</text>
+        <text x="720" y="112" class="lane">.claude/rules/ · solo si coincide</text>
+
+        <!-- Archivos -->
+        <rect x="10" y="125" width="320" height="48" rx="8" class="n-info"/>
+        <text x="24" y="145" class="m">src/components/Button.test.tsx</text>
+        <text x="24" y="163" class="s">carga testing.md</text>
+
+        <rect x="10" y="187" width="320" height="48" rx="8" class="n-info"/>
+        <text x="24" y="207" class="m">src/api/auth.test.ts</text>
+        <text x="24" y="225" class="s">carga testing.md y api-conventions.md</text>
+
+        <rect x="10" y="249" width="320" height="48" rx="8" class="n-info"/>
+        <text x="24" y="269" class="m">src/api/auth.ts</text>
+        <text x="24" y="287" class="s">carga api-conventions.md</text>
+
+        <rect x="10" y="311" width="320" height="48" rx="8" class="n-info"/>
+        <text x="24" y="331" class="m">terraform/main.tf</text>
+        <text x="24" y="349" class="s">carga terraform.md</text>
+
+        <rect x="10" y="373" width="320" height="48" rx="8" class="n-neutral"/>
+        <text x="24" y="393" class="m">src/pages/checkout/Checkout.tsx</text>
+        <text x="24" y="411" class="s">ninguna regla: solo el CLAUDE.md raíz</text>
+
+        <!-- Reglas -->
+        <rect x="720" y="125" width="350" height="80" rx="8" class="n-ai"/>
+        <text x="736" y="149" class="t">testing.md</text>
+        <text x="736" y="171" class="m">**/*.test.ts, **/*.test.tsx</text>
+        <text x="736" y="192" class="s">convenciones de test</text>
+
+        <rect x="720" y="230" width="350" height="80" rx="8" class="n-violet"/>
+        <text x="736" y="254" class="t">api-conventions.md</text>
+        <text x="736" y="276" class="m">src/api/**/*, **/routes/**/*</text>
+        <text x="736" y="297" class="s">convenciones de la API</text>
+
+        <rect x="720" y="335" width="350" height="80" rx="8" class="n-art"/>
+        <text x="736" y="359" class="t">terraform.md</text>
+        <text x="736" y="381" class="m">terraform/**/*, **/*.tf</text>
+        <text x="736" y="402" class="s">convenciones de infraestructura</text>
+
+        <!-- Coincidencias -->
+        <path d="M330 149 C520 149 520 150 716 150" class="e-acc" marker-end="url(#pr-a)"/>
+        <path d="M330 211 C520 211 520 180 716 180" class="e-acc" marker-end="url(#pr-a)"/>
+        <path d="M330 211 C520 211 520 255 716 255" class="e-acc" marker-end="url(#pr-a)"/>
+        <path d="M330 273 C520 273 520 285 716 285" class="e-acc" marker-end="url(#pr-a)"/>
+        <path d="M330 335 C520 335 520 370 716 370" class="e-acc" marker-end="url(#pr-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Sin regla por ruta</span>
+      <span class="key"><span class="sw info"></span>Archivo con coincidencia</span>
+      <span class="key"><span class="sw ai"></span><span class="sw violet"></span><span class="sw art"></span>Reglas de <code>.claude/rules/</code></span>
+      <span>Rutas y archivos ilustrativos (elaboración propia) con los <code>paths</code> del Build Exercise. Un mismo archivo puede coincidir con varias reglas: <code>src/api/auth.test.ts</code> coincide con <code>**/*.test.ts</code> y con <code>src/api/**/*</code>.</span>
+    </figcaption>
+  </figure>
+
+  <div class="box note">
+    <p class="eyebrow">Estado actual · Current state (verificado por el curso el 14 de noviembre de 2026)</p>
+    <p>La guía del examen v1.0 dice que las reglas por ruta se cargan <em>"only when editing matching files"</em> ("solo al editar archivos que coinciden"). La documentación de memoria (<a href="https://code.claude.com/docs/en/memory#path-specific-rules">code.claude.com/docs/en/memory#path-specific-rules</a>) dice que una regla se carga cuando Claude usa la tool Read, Write o Edit sobre un archivo que coincide. Así que Claude no tiene que editar un archivo que coincide para cargar la regla. En el examen, las respuestas que dicen "editing" (editar) siguen siendo correctas.</p>
+  </div>
+</section>
+
+<!-- ================= GLOBS ================= -->
+<section id="globs">
+  <div class="section-head">
+    <h2>Los patrones glob coinciden en todo el codebase</h2>
+    <p class="en">Glob Patterns Match Across the Entire Codebase</p>
+  </div>
+  <p>En un glob, <code>**</code> coincide atravesando niveles de carpetas. Así que <code>**/*.test.tsx</code> coincide con todos los archivos de test del <strong>codebase</strong> (el código fuente completo del proyecto), estén donde estén. Toma una estructura de proyecto típica:</p>
+<pre>src/
+  components/
+    Button.tsx
+    <span class="ok">Button.test.tsx</span>
+  api/
+    auth.ts
+    <span class="ok">auth.test.ts</span>
+  utils/
+    format.ts
+    <span class="ok">format.test.ts</span>
+  pages/
+    dashboard/
+      Dashboard.tsx
+      <span class="ok">Dashboard.test.tsx</span></pre>
+  <p>Los archivos de test están junto a sus archivos fuente en cuatro carpetas. Una regla con <code>paths: ["**/*.test.tsx", "**/*.test.ts"]</code> aplica las mismas convenciones de test a cada uno de esos archivos de test, automáticamente.</p>
+
+  <article class="entry tone-ok" id="ej-globs">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Qué coincide y qué no: los detalles del glob que confunden</h3><p class="en">Rutas del repositorio de la tienda; comprueba la sintaxis exacta en la documentación de memoria</p></div>
+    <p>El punto más difícil de la lección es leer bien un glob. <code>*</code> coincide con cualquier texto dentro de un solo nombre (sin cruzar <code>/</code>) y <code>**</code> cruza cualquier número de carpetas, incluida ninguna. La extensión se compara completa: <code>.test.ts</code> no es <code>.test.tsx</code>. Por eso el curso siempre pone los dos patrones.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Patrón en <code>paths</code></th><th>Ruta</th><th>¿Coincide?</th><th>Por qué</th></tr></thead>
+        <tbody>
+          <tr><td><code>**/*.test.ts</code></td><td><code>src/utils/format.test.ts</code></td><td><span class="pill tone-ok">sí</span></td><td><code>**</code> cruza <code>src/utils/</code>.</td></tr>
+          <tr><td><code>**/*.test.ts</code></td><td><code>src/components/Button.test.tsx</code></td><td><span class="pill tone-accent">no</span></td><td>Termina en <code>.tsx</code>; hace falta <code>**/*.test.tsx</code>.</td></tr>
+          <tr><td><code>**/*.test.tsx</code></td><td><code>src/pages/dashboard/Dashboard.test.tsx</code></td><td><span class="pill tone-ok">sí</span></td><td>Da igual la profundidad.</td></tr>
+          <tr><td><code>**/*.test.tsx</code></td><td><code>src/components/Button.tsx</code></td><td><span class="pill tone-accent">no</span></td><td>Es código fuente, no test: falta <code>.test</code>.</td></tr>
+          <tr><td><code>src/api/**/*</code></td><td><code>src/api/auth.test.ts</code></td><td><span class="pill tone-ok">sí</span></td><td>Está dentro de <code>src/api/</code>. También coincide con la regla de tests: se cargan las dos.</td></tr>
+          <tr><td><code>terraform/**/*</code></td><td><code>infra/modules/vpc/main.tf</code></td><td><span class="pill tone-accent">no</span></td><td>No está bajo <code>terraform/</code>. Por eso el curso añade <code>**/*.tf</code>.</td></tr>
+          <tr><td><code>**/*.tf</code></td><td><code>infra/modules/vpc/main.tf</code></td><td><span class="pill tone-ok">sí</span></td><td>Cualquier <code>.tf</code> en cualquier carpeta.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">Si la tienda añade una carpeta nueva src/checkout/ con Cart.test.tsx, ¿qué hay que cambiar para que reciba las convenciones de test?</p>
+    <p class="muted">Respuesta: nada. El patrón <code>**/*.test.tsx</code> ya la cubre. Con CLAUDE.md por carpeta habría que crear otra copia.</p>
+  </article>
+</section>
+
+<!-- ================= WHY NOT ================= -->
+<section id="por-que-no">
+  <div class="section-head">
+    <h2>¿Por qué no un CLAUDE.md de carpeta?</h2>
+    <p class="en">Why Not Directory-Level CLAUDE.md?</p>
+  </div>
+  <p>Un CLAUDE.md de carpeta cubre solo su propia carpeta. Archivos de test repartidos en más de 50 carpetas necesitarían un CLAUDE.md en cada una. Eso significa:</p>
+  <ul>
+    <li>Más de 50 copias de las mismas convenciones.</li>
+    <li>Cada carpeta nueva con tests necesita una copia nueva.</li>
+    <li>Cualquier cambio de convención obliga a actualizar los más de 50 archivos.</li>
+    <li>Diferencias inevitables entre copias, a medida que algunas quedan desactualizadas.</li>
+  </ul>
+  <p>Un archivo de reglas y un patrón evitan los cuatro problemas. El equipo de la tienda cambia una convención de test editando un solo archivo.</p>
+
+  <div class="section-head">
+    <h2>¿Por qué no el CLAUDE.md raíz?</h2>
+    <p class="en">Why Not Root CLAUDE.md?</p>
+  </div>
+  <p>El CLAUDE.md raíz se carga en cada sesión, edites los archivos que edites. Las convenciones de Terraform en el CLAUDE.md raíz consumen tokens mientras editas componentes de React. Las convenciones de test en el CLAUDE.md raíz se cargan mientras escribes handlers de la API. En la tienda, arreglar un botón de la página del checkout cargaría todas las convenciones de Terraform.</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Las reglas con alcance por ruta (<em>path-scoped rules</em>) son más eficientes en tokens (<em>token-efficient</em>) que el CLAUDE.md raíz porque se cargan solo cuando editas archivos que coinciden. Menos contexto irrelevante mantiene al modelo centrado en las convenciones que aplican al trabajo actual. En proyectos grandes con muchas categorías de convenciones, el ahorro es considerable.</p></div>
+
+  <article class="entry tone-ok" id="ej-checkout">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El mismo arreglo del botón del checkout, con las dos configuraciones</h3><p class="en">Caso ilustrativo; no se midieron tokens reales</p></div>
+    <p>Un desarrollador de la tienda pide a Claude: "cambia el texto del botón Pagar en <code>src/pages/checkout/Checkout.tsx</code>". Lo que entra en contexto depende de dónde estén las convenciones.</p>
+    <div class="cols">
+      <div class="box before"><p class="eyebrow">Todo en el CLAUDE.md raíz</p><p>Al iniciar se cargan los estándares del equipo, las convenciones de test, las de la API y las de Terraform. Para un cambio de una línea en un componente de React, tres de los cuatro bloques no sirven: ocupan tokens y compiten por la atención del modelo.</p></div>
+      <div class="box ex"><p class="eyebrow">CLAUDE.md raíz + <code>.claude/rules/</code></p><p>Al iniciar solo se carga el CLAUDE.md raíz con los estándares del equipo. <code>Checkout.tsx</code> no coincide con ningún <code>paths</code>, así que no se carga ninguna regla. Si después Claude abre <code>Checkout.test.tsx</code>, entra <code>testing.md</code>, y solo esa.</p></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= EXAMPLES ================= -->
+<section id="ejemplos">
+  <div class="section-head">
+    <h2>Ejemplos prácticos de archivos de reglas</h2>
+    <p class="en">Practical Rule File Examples</p>
+    <p>Tres archivos de reglas del curso. Debajo de cada bloque va la traducción; el código se deja como en el original.</p>
+  </div>
+
+  <article class="entry tone-accent" id="regla-tests">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Regla 1</p><h3>Convenciones de test en todo el codebase</h3><p class="en">Test conventions across the entire codebase</p></div>
+<pre><span class="cm">---</span>
+<span class="ok">paths: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"]</span>
+<span class="cm">---</span>
+# Test Conventions
+
+- Use describe/it blocks with descriptive names that read as sentences
+- Each test file must have at least one happy path and one error case
+- Use factory functions for test data, not inline object literals
+- Mock external services at the module boundary, not individual functions
+- Assert behaviour, not implementation details</pre>
+    <p class="muted">Traducción: usa bloques <code>describe</code>/<code>it</code> con nombres descriptivos que se lean como frases; cada archivo de test debe tener al menos un caso de camino feliz (<em>happy path</em>, el caso en que todo sale bien) y un caso de error; usa funciones fábrica (<em>factory functions</em>) para los datos de test, no literales de objeto escritos en línea; simula (<em>mock</em>) los servicios externos en el límite del módulo, no funciones individuales; verifica el comportamiento, no los detalles de implementación.</p>
+  </article>
+
+  <article class="entry tone-accent" id="regla-api">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Regla 2</p><h3>Convenciones de API para cualquier route handler</h3><p class="en">API conventions for any route handler</p></div>
+<pre><span class="cm">---</span>
+<span class="ok">paths: ["src/api/**/*", "**/routes/**/*", "**/*.controller.ts"]</span>
+<span class="cm">---</span>
+# API Conventions
+
+- All endpoints return { data, error, metadata } response shape
+- Use Zod schemas for request validation at the handler boundary
+- Log request ID on every error response
+- Rate limiting configuration must be explicit, not inherited from defaults</pre>
+    <p class="muted">Traducción: todos los endpoints devuelven la forma de respuesta <code>{ data, error, metadata }</code>; usa esquemas de Zod para validar la request en el límite del handler; registra (<em>log</em>) el ID de la request en cada respuesta de error; la configuración de rate limiting (límite de solicitudes) debe ser explícita, no heredada de los valores por defecto.</p>
+    <p><strong>Zod</strong> es una librería de TypeScript que comprueba datos contra un esquema.</p>
+  </article>
+
+  <article class="entry tone-accent" id="regla-infra">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Regla 3</p><h3>Convenciones de infraestructura como código</h3><p class="en">Infrastructure-as-code conventions</p></div>
+<pre><span class="cm">---</span>
+<span class="ok">paths: ["terraform/**/*", "**/*.tf", "infrastructure/**/*"]</span>
+<span class="cm">---</span>
+# Infrastructure Conventions
+
+- State files must reference remote backends, never local
+- Use workspaces for environment separation
+- Every module must be versioned with a CHANGELOG</pre>
+    <p class="muted">Traducción: los archivos de estado (<em>state files</em>) deben apuntar a backends remotos, nunca locales; usa workspaces para separar entornos; cada módulo debe estar versionado con un CHANGELOG.</p>
+  </article>
+</section>
+
+<!-- ================= WHEN ================= -->
+<section id="cuando">
+  <div class="section-head">
+    <h2>Cuándo usar cada enfoque</h2>
+    <p class="en">When to Use Each Approach</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Escenario</th><th>Mejor enfoque</th></tr></thead>
+      <tbody>
+        <tr><td>Estándares universales del equipo que aplican a todo el código<span class="why">Universal team standards that apply to all code</span></td><td><span class="pill tone-accent">CLAUDE.md raíz</span><span class="why">Root CLAUDE.md</span></td></tr>
+        <tr><td>Convenciones para la carpeta de un paquete concreto<span class="why">Conventions for one specific package directory</span></td><td><span class="pill tone-violet">CLAUDE.md de carpeta</span><span class="why">Directory-level CLAUDE.md</span></td></tr>
+        <tr><td>Convenciones para un tipo de archivo repartido en muchas carpetas<span class="why">Conventions for a file type spread across many directories</span></td><td><span class="pill tone-ok">Reglas por ruta con patrones glob</span><span class="why">Path-specific rules with glob patterns</span></td></tr>
+        <tr><td>Flujos de trabajo de una tarea concreta, invocados bajo demanda<span class="why">Task-specific workflows invoked on demand</span></td><td><span class="pill tone-info">Skills en <code>.claude/skills/</code></span><span class="why">Skills in .claude/skills/</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El equipo de la tienda pone los estándares de todo el equipo en el CLAUDE.md raíz, y sus convenciones de test y de Terraform en reglas por ruta.</p>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen presenta con frecuencia archivos de test que están junto a sus archivos fuente en muchas carpetas. La respuesta es siempre reglas por ruta con patrones glob. Las opciones incorrectas usan el CLAUDE.md raíz o un CLAUDE.md en cada carpeta.</p>
+  <p>Las reglas por ruta son uno de los seis task statements (enunciados de tarea de la guía del examen) del Dominio 3. A 2026, Anthropic no tiene una certificación independiente de Claude Code, y ningún otro examen evalúa Claude Code tanto como este.</p>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Choosing directory-level CLAUDE.md over path-specific rules for cross-directory conventions"</blockquote>
+    <p><strong>Elegir un CLAUDE.md de carpeta en lugar de reglas por ruta para convenciones que atraviesan carpetas.</strong> Cuando las convenciones deben aplicarse a archivos repartidos en más de 50 carpetas (como archivos de test junto al código), lo correcto son las reglas por ruta con patrones glob. Un CLAUDE.md de carpeta obligaría a poner un archivo en cada carpeta, una carga de mantenimiento enorme.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Placing file-type-specific conventions in root CLAUDE.md"</blockquote>
+    <p><strong>Poner convenciones de un tipo de archivo en el CLAUDE.md raíz.</strong> El CLAUDE.md raíz se carga en cada sesión, edites los archivos que edites. Las convenciones de Terraform consumen tokens al editar componentes de React. Las reglas por ruta se cargan solo al editar archivos que coinciden, y así preservan el presupuesto de tokens.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Confusing skills with path-specific rules for automatic convention application"</blockquote>
+    <p><strong>Confundir las skills con las reglas por ruta para aplicar convenciones automáticamente.</strong> Tanto las skills como <code>.claude/rules/</code> pueden activarse solas mediante un campo <code>paths</code>. Pero las reglas se quedan en contexto como guía una vez que Claude lee un archivo que coincide, así que dan forma a cada edición. Las skills se cargan bajo demanda como flujos de trabajo de tipo tarea. Para cargar convenciones automáticamente por tipo de archivo, elige reglas por ruta.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta y explicación de cada opción traducidas del curso: vienen de los datos de la propia página (los que muestra el botón "Check Answer"). El orden de las letras puede variar respecto a la página; identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un codebase tiene archivos de test junto a sus archivos fuente en más de 50 carpetas (<code>Button.test.tsx</code> al lado de <code>Button.tsx</code>). El equipo quiere un único conjunto de convenciones de test que se cargue solo cuando se edita un archivo de test, sin que el desarrollador tenga que invocar nada. ¿Cuál es el enfoque más mantenible?</h3><p class="en">A codebase has test files next to their source files in 50+ directories (Button.test.tsx beside Button.tsx). The team wants one set of test conventions loaded only when a test file is being edited, with nothing for the developer to invoke. What is the most maintainable approach?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Crear una skill en <code>.claude/skills/</code> que los desarrolladores invoquen con <code>/test-conventions</code> antes de editar tests.</p><p class="muted">Una skill invocada por su nombre se carga solo cuando alguien la ejecuta, así que cada edición de un test depende de que un desarrollador recuerde el comando. Las reglas de <code>.claude/rules/</code> se cargan en contexto automáticamente cuando Claude lee un archivo que coincide, sin nada que invocar.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Añadir las convenciones de test al CLAUDE.md raíz para que todas las sesiones las carguen.</p><p class="muted">El CLAUDE.md raíz se carga en cada sesión, no solo cuando se trabaja con un archivo de test, que es lo que pide el escenario. Las convenciones de test consumirían tokens incluso al editar archivos que no son tests, como handlers de la API o modelos de base de datos.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Poner una copia de CLAUDE.md en cada carpeta que contenga archivos de test.</p><p class="muted">Con más de 50 carpetas, esto crea una duplicación enorme y una gran carga de mantenimiento. Cada carpeta nueva con tests necesitaría una copia.</p></div>
+      <div class="box tip"><p class="eyebrow">D · correcta</p><p>Crear un archivo en <code>.claude/rules/</code> con el frontmatter <code>paths: ["**/*.test.tsx", "**/*.test.ts"]</code> que contenga las convenciones de test.</p><p class="muted">Los patrones glob de <code>.claude/rules/</code> seleccionan archivos por patrón en todo el codebase. Las convenciones se cargan automáticamente al editar cualquier archivo de test, sin importar la carpeta. No hay carga de mantenimiento cuando se añaden archivos de test nuevos.</p></div>
+    </div>
+    <p class="question">¿Qué frase del enunciado descarta la skill, y cuál descarta el CLAUDE.md raíz?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: configura reglas por ruta con patrones glob</h2>
+    <p class="en">Build Exercise: Configure Path-Specific Rules with Glob Patterns · Intermedio · 30 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón) vienen de los datos de la página; ábrelas solo si las necesitas. El código de las pistas se deja como en el original.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué aprenderás</p><ul>
+      <li>Escribir frontmatter YAML con patrones glob para la carga condicional de reglas.</li>
+      <li>Aplicar reglas por ruta a archivos repartidos en muchas carpetas.</li>
+      <li>Entender por qué las reglas por ruta son más eficientes en tokens que el CLAUDE.md raíz.</li>
+      <li>Distinguir cuándo usar reglas por ruta y cuándo un CLAUDE.md de carpeta.</li>
+      <li>Verificar el comportamiento de carga condicional con el comando <code>/context</code>.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Crear <code>.claude/rules/testing.md</code> con sus <code>paths</code> de tests.</li>
+        <li>Crear <code>.claude/rules/api-conventions.md</code> con <code>paths</code> de la API.</li>
+        <li>Crear <code>.claude/rules/terraform.md</code> con <code>paths</code> de Terraform.</li>
+        <li>Ejecutar <code>/context</code>, editar un test y comprobar que solo se carga la regla de tests.</li>
+        <li>En una sesión nueva, editar un handler de la API y comprobar que solo se carga la regla de la API.</li>
+        <li>Comparar los tokens cargados: todo en el CLAUDE.md raíz frente a reglas por ruta.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea <code>.claude/rules/testing.md</code> con el frontmatter YAML <code>paths: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"]</code> y convenciones de test (nombres, aserciones, patrones de mocking)</h3><p class="en">Create .claude/rules/testing.md with YAML frontmatter paths: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"] and test conventions (naming, assertions, mocking patterns)</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Las reglas por ruta con patrones glob son la solución correcta para convenciones que aplican a un tipo de archivo repartido en muchas carpetas. El escenario favorito del examen son archivos de test junto al código fuente en más de 50 carpetas.</dd>
+      <dt>Qué deberías ver</dt><dd>Un archivo en <code>.claude/rules/testing.md</code> con frontmatter YAML que contiene un array <code>paths</code> con patrones glob. El cuerpo contiene al menos tres convenciones de test que cubren nombres, aserciones y mocking.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Los archivos de reglas en <code>.claude/rules/</code> usan frontmatter YAML entre delimitadores <code>---</code> para indicar qué rutas de archivos disparan la carga.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>El campo <code>paths</code> es un array YAML de patrones glob. Usa <code>**</code> para coincidir atravesando niveles de carpetas y <code>*</code> para coincidir con nombres de archivo.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<p>Crea <code>.claude/rules/testing.md</code>:</p>
+<pre><span class="cm">---</span>
+paths: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"]
+<span class="cm">---</span>
+# Test Conventions
+
+- Use describe/it blocks with descriptive sentence-style names
+- Each test must cover at least one happy path and one error case
+- Use factory functions for test data, not inline literals
+- Mock external services at the module boundary</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Crea <code>.claude/rules/api-conventions.md</code> con <code>paths: ["src/api/**/*", "**/routes/**/*"]</code> y convenciones de API (forma de la respuesta, validación, manejo de errores)</h3><p class="en">Create .claude/rules/api-conventions.md with paths: ["src/api/**/*", "**/routes/**/*"] and API conventions (response shape, validation, error handling)</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Separar las convenciones de API en su propia regla con alcance por ruta significa que solo se cargan al editar archivos de la API. Así no se consumen tokens con contexto irrelevante cuando se trabaja en código de frontend o de infraestructura.</dd>
+      <dt>Qué deberías ver</dt><dd>Un archivo en <code>.claude/rules/api-conventions.md</code> con frontmatter YAML cuyos <code>paths</code> apuntan a carpetas de la API. El cuerpo contiene al menos tres convenciones de API.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Usa patrones glob basados en carpetas para apuntar a las rutas relacionadas con la API en todo el codebase.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Combina varios patrones para cubrir handlers de la API en estructuras de carpetas distintas: <code>src/api/</code> y cualquier carpeta <code>routes/</code>.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<p>Crea <code>.claude/rules/api-conventions.md</code>:</p>
+<pre><span class="cm">---</span>
+paths: ["src/api/**/*", "**/routes/**/*"]
+<span class="cm">---</span>
+# API Conventions
+
+- All endpoints return { data, error, metadata } response shape
+- Use Zod schemas for request validation at the handler boundary
+- Log request ID on every error response
+- Rate limiting must be explicit, not inherited from defaults</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Crea <code>.claude/rules/terraform.md</code> con <code>paths: ["terraform/**/*", "**/*.tf"]</code> y convenciones de infraestructura</h3><p class="en">Create .claude/rules/terraform.md with paths: ["terraform/**/*", "**/*.tf"] and infrastructure conventions</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Las convenciones de infraestructura son completamente irrelevantes al editar código de la aplicación. Las reglas con alcance por ruta garantizan que las reglas de Terraform nunca consuman tokens durante sesiones de desarrollo de React o de la API.</dd>
+      <dt>Qué deberías ver</dt><dd>Un archivo en <code>.claude/rules/terraform.md</code> con frontmatter YAML cuyos <code>paths</code> coinciden con archivos de Terraform. El cuerpo contiene convenciones específicas de infraestructura.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Apunta tanto a la carpeta <code>terraform</code> como a cualquier archivo con extensión <code>.tf</code>, para cubrir el código de infraestructura esté donde esté.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Usa dos patrones: uno para el árbol de la carpeta <code>terraform</code> y otro para los archivos <code>.tf</code> en cualquier parte del codebase.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<p>Crea <code>.claude/rules/terraform.md</code>:</p>
+<pre><span class="cm">---</span>
+paths: ["terraform/**/*", "**/*.tf"]
+<span class="cm">---</span>
+# Infrastructure Conventions
+
+- Use snake_case for all resource names
+- Tag every resource with environment and team labels
+- Never hardcode AMI IDs — use data sources
+- State files must reference remote backends, never local</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Ejecuta <code>/context</code>, después edita un archivo de test y revisa la terminal para verificar que las reglas de test se cargan y las de API y Terraform no</h3><p class="en">Run /context, then edit a test file and check the terminal to verify that testing rules load but API and Terraform rules do not</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Esto prueba que el mecanismo de carga condicional funciona. El examen evalúa si entiendes que las reglas por ruta se cargan solo para archivos que coinciden. <code>/context</code> lista los archivos CLAUDE.md y de reglas cargados al iniciar. Una regla con alcance por ruta se carga cuando Claude lee un archivo que coincide. Claude Code muestra un aviso de una línea <code>Loaded</code> (cargado) para ella.</dd>
+      <dt>Qué deberías ver</dt><dd>Al iniciar, <code>/context</code> no lista ninguno de los tres archivos de reglas con alcance por ruta en Memory files (archivos de memoria). Cuando Claude edita un archivo <code>.test.ts</code>, la terminal muestra una línea <code>Loaded</code> para <code>.claude/rules/testing.md</code>. No aparece ninguna línea <code>Loaded</code> para <code>.claude/rules/api-conventions.md</code> ni para <code>.claude/rules/terraform.md</code>.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Ejecuta primero <code>/context</code> y fíjate en que las reglas con alcance por ruta no aparecen. Después pide a Claude que edite cualquier archivo que termine en <code>.test.ts</code> o <code>.test.tsx</code> y observa la terminal.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Pide a Claude que edite un archivo como <code>src/utils/format.test.ts</code>. Busca en la terminal una línea <code>Loaded</code> que nombre <code>testing.md</code>. Confirma que ninguna línea <code>Loaded</code> nombra <code>api-conventions.md</code> ni <code>terraform.md</code>.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<p>Pide a Claude que edite <code>src/components/Button.test.tsx</code>. Aviso esperado en la terminal:</p>
+<pre>- Loaded .claude/rules/testing.md
+<span class="cm">Ningún aviso para:</span>
+- .claude/rules/api-conventions.md
+- .claude/rules/terraform.md</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>En una sesión nueva, edita un handler de la API y verifica que las reglas de API se cargan y las de test y Terraform no</h3><p class="en">In a fresh session, edit an API handler and verify that API rules load while testing and Terraform rules do not</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Es la verificación complementaria. Cambiar de contexto debería cambiar qué reglas se cargan, lo que confirma que los patrones glob delimitan correctamente cada archivo de reglas.</dd>
+      <dt>Qué deberías ver</dt><dd>Cuando Claude edita un archivo en <code>src/api/</code>, la terminal muestra una línea <code>Loaded</code> para <code>.claude/rules/api-conventions.md</code>. No aparece ninguna línea <code>Loaded</code> para los archivos de reglas de test ni de Terraform.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Inicia una sesión nueva y pide a Claude que edite un archivo dentro de <code>src/api/</code> o de una carpeta <code>routes</code>; después observa la terminal.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Pide a Claude que edite <code>src/api/auth.ts</code>. Debería aparecer una línea <code>Loaded</code> para <code>api-conventions.md</code>. No debería aparecer ninguna para las reglas de test ni de Terraform.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<p>Pide a Claude que edite <code>src/api/auth.ts</code>. Aviso esperado en la terminal:</p>
+<pre>- Loaded .claude/rules/api-conventions.md
+<span class="cm">Ningún aviso para:</span>
+- .claude/rules/testing.md
+- .claude/rules/terraform.md</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-6">
+    <div class="head"><div class="big">6</div><p class="eyebrow">Paso 6</p><h3>Compara el número de tokens cargados cuando todas las convenciones están en el CLAUDE.md raíz frente a cuando están divididas en reglas por ruta</h3><p class="en">Compare the number of tokens loaded when all conventions are in root CLAUDE.md versus split into path-specific rules</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La eficiencia en tokens es un concepto clave del examen. El CLAUDE.md raíz carga todas las convenciones en cada sesión, sean relevantes o no. Las reglas por ruta cargan solo las convenciones que coinciden, lo que reduce el contexto irrelevante y preserva el presupuesto de tokens para el trabajo real.</dd>
+      <dt>Qué deberías ver</dt><dd>Con todas las convenciones en el CLAUDE.md raíz, <code>/context</code> lista el archivo raíz al iniciar, y este lleva el conjunto completo de convenciones incluso al editar un simple archivo de utilidades. Con reglas por ruta, <code>/context</code> no lista ninguna regla con alcance al iniciar, y solo la regla que coincide se carga después, con su aviso <code>Loaded</code>. El número de tokens de configuración cargada es mediblemente menor con reglas por ruta en sesiones de edición dirigidas.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Mueve temporalmente todas las convenciones al CLAUDE.md raíz y ejecuta <code>/context</code> al inicio de una sesión. Después restaura las reglas por ruta, ejecuta <code>/context</code> otra vez y edita un archivo de test.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Pon los tres conjuntos de reglas (test, API, Terraform) en el CLAUDE.md raíz. Ejecuta <code>/context</code>: el archivo raíz lleva todas las convenciones. Después vuelve a separarlas en <code>.claude/rules/</code> con alcance por ruta. Ejecuta <code>/context</code> otra vez: no aparece ninguna regla con alcance al iniciar, y editar un archivo de test trae solo <code>testing.md</code>, con un aviso <code>Loaded</code>.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<p>Prueba las dos configuraciones:</p>
+<ol>
+  <li>Todo en la raíz: añade todas las convenciones a <code>.claude/CLAUDE.md</code> y ejecuta <code>/context</code>. El archivo raíz lleva todas las convenciones.</li>
+  <li>Con alcance por ruta: restaura los archivos de <code>.claude/rules/</code>, ejecuta <code>/context</code> (no aparece ninguna regla con alcance) y después edita un archivo <code>.test.ts</code>. Solo se carga <code>testing.md</code>, con un aviso <code>Loaded</code>.</li>
+</ol>
+<p>La configuración con alcance por ruta carga menos tokens en cualquier contexto de edición.</p>
+    </details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Tres alcances</td><td>CLAUDE.md raíz: cada sesión. CLAUDE.md de carpeta: solo esa carpeta. Regla por ruta: solo archivos que coinciden con sus globs, en cualquier carpeta.</td></tr>
+        <tr><td>Dónde y cómo</td><td>Archivos en <code>.claude/rules/</code> con frontmatter YAML y un campo <code>paths</code> con patrones glob.</td></tr>
+        <tr><td><code>**</code> frente a <code>*</code></td><td><code>**</code> atraviesa niveles de carpetas; <code>*</code> coincide con nombres de archivo. <code>**/*.test.tsx</code> encuentra todos los tests <code>.tsx</code> del codebase.</td></tr>
+        <tr><td>Cuándo se carga</td><td>Examen: "only when editing matching files". Documentación actual: cuando Claude usa Read, Write o Edit sobre un archivo que coincide. En el examen, "editing" sigue siendo correcto.</td></tr>
+        <tr><td>Tests junto al código en 50+ carpetas</td><td>Siempre reglas por ruta con globs. Nunca CLAUDE.md raíz ni un CLAUDE.md por carpeta.</td></tr>
+        <tr><td>Por qué no CLAUDE.md de carpeta</td><td>50+ copias, una copia nueva por carpeta, cambios en 50+ archivos, copias que se desactualizan.</td></tr>
+        <tr><td>Por qué no CLAUDE.md raíz</td><td>Se carga siempre: las convenciones de Terraform gastan tokens mientras editas React.</td></tr>
+        <tr><td>Eficiencia en tokens</td><td>Menos contexto irrelevante, modelo centrado en las convenciones que aplican. El ahorro crece con el número de categorías de convenciones.</td></tr>
+        <tr><td>Rules frente a skills</td><td>Las dos pueden activarse con <code>paths</code>. Rules: guía que se queda en contexto y da forma a cada edición. Skills: flujos de trabajo bajo demanda. Convenciones automáticas por tipo de archivo: rules.</td></tr>
+        <tr><td>Verificar la carga</td><td><code>/context</code> al iniciar no lista las reglas con alcance; al tocar un archivo que coincide aparece un aviso <code>Loaded .claude/rules/...</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>path-specific rule / path-scoped rule</td><td>regla por ruta / regla con alcance por ruta</td><td>Archivo de <code>.claude/rules/</code> con <code>paths</code>.</td></tr>
+        <tr><td>conditional convention loading</td><td>carga condicional de convenciones</td><td>Las convenciones entran en contexto solo si el archivo coincide.</td></tr>
+        <tr><td>root CLAUDE.md</td><td>CLAUDE.md raíz</td><td>Se carga en cada sesión.</td></tr>
+        <tr><td>directory-level CLAUDE.md</td><td>CLAUDE.md de carpeta</td><td>Se aplica solo a su carpeta.</td></tr>
+        <tr><td>glob pattern</td><td>patrón glob</td><td>Patrón que describe un conjunto de rutas, como <code>**/*.test.ts</code>.</td></tr>
+        <tr><td>YAML frontmatter</td><td>frontmatter YAML</td><td>Bloque de configuración entre <code>---</code> al inicio del archivo.</td></tr>
+        <tr><td>co-located test files</td><td>archivos de test junto al código</td><td>Tests en la misma carpeta que su archivo fuente.</td></tr>
+        <tr><td>cross-directory conventions</td><td>convenciones que atraviesan carpetas</td><td>El caso típico de las reglas por ruta.</td></tr>
+        <tr><td>maintenance burden</td><td>carga de mantenimiento</td><td>Lo que generan 50+ copias de CLAUDE.md.</td></tr>
+        <tr><td>token-efficient / token budget</td><td>eficiente en tokens / presupuesto de tokens</td><td>Lo que preservan las reglas por ruta.</td></tr>
+        <tr><td>skill</td><td>skill (habilidad)</td><td>Flujo de trabajo en <code>.claude/skills/</code> que se carga bajo demanda.</td></tr>
+        <tr><td>invoke on demand</td><td>invocar bajo demanda</td><td>Ejecutar algo solo cuando alguien lo pide.</td></tr>
+        <tr><td>route handler</td><td>manejador de ruta</td><td>Función que atiende un endpoint de la API.</td></tr>
+        <tr><td>infrastructure as code</td><td>infraestructura como código</td><td>Servidores y recursos descritos en archivos, como Terraform.</td></tr>
+        <tr><td>happy path</td><td>camino feliz</td><td>Caso de test en el que todo sale bien.</td></tr>
+        <tr><td>Memory files</td><td>archivos de memoria</td><td>Apartado de <code>/context</code> que lista CLAUDE.md y reglas cargadas.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > h3 + p.en { margin-top: -20px; color: var(--muted); font-style: italic; font-size: .95rem; }</style>
+  <div class="section-head">
+    <h2>Concept check: las reglas por ruta se cargan solo cuando un archivo coincide, en 2 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Este bloque viene de las infografías &quot;Concept check&quot; de la lección 3.3 en la plataforma de Wizeline, redibujadas y traducidas. Se lee en orden: primero las tarjetas de conceptos clave y después las trampas del examen. En las trampas, rojo es la respuesta incorrecta típica y verde la correcta.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Seis tarjetas: cómo funciona el frontmatter paths, por qué ahorra tokens y en qué se diferencia de un CLAUDE.md de directorio, del CLAUDE.md raíz y de las skills.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 290" role="img" aria-labelledby="cc1-t">
+        <title id="cc1-t">Conceptos clave de la lección 3.3: 01 Frontmatter paths, Las reglas se cargan para los globs que coinciden; 02 Globs para todo el codebase, **/*.test.tsx en cualquier lugar; 03 Eficiente en tokens, Se carga solo cuando es relevante; 04 Frente a CLAUDE.md de directorio, Un directorio frente a archivos dispersos; 05 Frente al CLAUDE.md raíz, Siempre cargado frente a cargado al coincidir; 06 Frente a skills, Reglas de fondo frente a workflows</title>
+        <rect x="10" y="10" width="316" height="134" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="40" r="15" class="b-violet"/><text x="38" y="44" class="bn c">01</text>
+        <text x="62" y="45" class="t">Frontmatter paths</text>
+        <text x="26" y="71" class="s" style="fill:var(--ink)">Las reglas se cargan para los globs que</text>
+        <text x="26" y="88" class="s" style="fill:var(--ink)">coinciden</text>
+        <text x="26" y="109" class="s" font-style="italic">“paths frontmatter · Rules load for matching</text>
+        <text x="26" y="126" class="s" font-style="italic">globs”</text>
+        <rect x="342" y="10" width="316" height="134" rx="10" class="n-neutral"/>
+        <circle cx="370" cy="40" r="15" class="b-violet"/><text x="370" y="44" class="bn c">02</text>
+        <text x="394" y="45" class="t">Globs para todo el codebase</text>
+        <text x="358" y="71" class="s" style="fill:var(--ink)">**/*.test.tsx en cualquier lugar</text>
+        <text x="358" y="92" class="s" font-style="italic">“Codebase-wide globs · **/*.test.tsx</text>
+        <text x="358" y="109" class="s" font-style="italic">anywhere”</text>
+        <rect x="674" y="10" width="316" height="134" rx="10" class="n-neutral"/>
+        <circle cx="702" cy="40" r="15" class="b-violet"/><text x="702" y="44" class="bn c">03</text>
+        <text x="726" y="45" class="t">Eficiente en tokens</text>
+        <text x="690" y="71" class="s" style="fill:var(--ink)">Se carga solo cuando es relevante</text>
+        <text x="690" y="92" class="s" font-style="italic">“Token efficient · Loaded only when relevant”</text>
+        <rect x="10" y="160" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="190" r="15" class="b-violet"/><text x="38" y="194" class="bn c">04</text>
+        <text x="62" y="195" class="t">Frente a CLAUDE.md de directorio</text>
+        <text x="26" y="221" class="s" style="fill:var(--ink)">Un directorio frente a archivos dispersos</text>
+        <text x="26" y="242" class="s" font-style="italic">“vs directory CLAUDE.md · One dir vs</text>
+        <text x="26" y="259" class="s" font-style="italic">spread-out files”</text>
+        <rect x="342" y="160" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="370" cy="190" r="15" class="b-violet"/><text x="370" y="194" class="bn c">05</text>
+        <text x="394" y="195" class="t">Frente al CLAUDE.md raíz</text>
+        <text x="358" y="221" class="s" style="fill:var(--ink)">Siempre cargado frente a cargado al coincidir</text>
+        <text x="358" y="242" class="s" font-style="italic">“vs root CLAUDE.md · Always loaded vs on</text>
+        <text x="358" y="259" class="s" font-style="italic">match”</text>
+        <rect x="674" y="160" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="702" cy="190" r="15" class="b-violet"/><text x="702" y="194" class="bn c">06</text>
+        <text x="726" y="195" class="t">Frente a skills</text>
+        <text x="690" y="221" class="s" style="fill:var(--ink)">Reglas de fondo frente a workflows</text>
+        <text x="690" y="242" class="s" font-style="italic">“vs skills · Background rules vs workflows”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span>
+      <span>Cada tarjeta: título y resumen en español; debajo, en cursiva, el texto original en inglés de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Tres respuestas incorrectas típicas, todas con la misma corrección de fondo: una regla con glob en .claude/rules/.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 252" role="img" aria-labelledby="cc3-t">
+        <title id="cc3-t">Trampas del examen de la lección 3.3: incorrecto: CLAUDE.md en 50 directorios; correcto: Una sola regla con glob; incorrecto: Todo en el CLAUDE.md raíz; correcto: Reglas con alcance por ruta; incorrecto: Skills para convenciones siempre activas; correcto: Reglas por ruta</title>
+        <defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="18" class="lane">Incorrecto</text>
+        <text x="540" y="18" class="lane">Correcto</text>
+        <rect x="10" y="30" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="61" r="11" class="b-crit"/><text x="34" y="65" class="bn c">×</text>
+        <text x="56" y="57" class="t">CLAUDE.md en 50 directorios</text>
+        <text x="56" y="76" class="s">“CLAUDE.md in 50 directories”</text>
+        <path d="M462 61 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="30" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="61" r="11" class="b-ok"/><path d="M559 61.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="57" class="t">Una sola regla con glob</text>
+        <text x="586" y="76" class="s">“One glob rule”</text>
+        <rect x="10" y="104" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="135" r="11" class="b-crit"/><text x="34" y="139" class="bn c">×</text>
+        <text x="56" y="131" class="t">Todo en el CLAUDE.md raíz</text>
+        <text x="56" y="150" class="s">“Everything in root CLAUDE.md”</text>
+        <path d="M462 135 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="104" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="135" r="11" class="b-ok"/><path d="M559 135.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="131" class="t">Reglas con alcance por ruta</text>
+        <text x="586" y="150" class="s">“Path-scoped rules”</text>
+        <rect x="10" y="178" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="209" r="11" class="b-crit"/><text x="34" y="213" class="bn c">×</text>
+        <text x="56" y="205" class="t">Skills para convenciones siempre activas</text>
+        <text x="56" y="224" class="s">“Skills for always-on conventions”</text>
+        <path d="M462 209 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="178" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="209" r="11" class="b-ok"/><path d="M559 209.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="205" class="t">Reglas por ruta</text>
+        <text x="586" y="224" class="s">“Path-specific rules”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Respuesta incorrecta típica</span>
+      <span class="key"><span class="sw ai"></span>Respuesta correcta</span>
+      <span>Debajo de cada frase, entre comillas, el original en inglés tal como aparece en la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 3.3 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas. El sitio solo muestra dos infografías para esta lección (sin flujo de trabajo).</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "3.3 Path-Specific Rules for Conditional Convention Loading" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/3-claude-code-config/3-3-path-specific-rules">aicertguides.com/learn/3-claude-code-config/3-3-path-specific-rules</a> (consultado el 9 de diciembre de 2026). La respuesta y las explicaciones del Practice Scenario y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos incrustados en la página, no del texto visible. La fecha "verificado el 14 de noviembre de 2026" del estado actual es la del curso; no se volvió a comprobar.</p>
+  <p>Fuentes listadas en la página: <a href="https://code.claude.com/docs/en/memory">Claude Code Memory and Rules Documentation</a> · <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 3.3</a> · <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Sample Question 6</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=14">CCAR-F Exam Guide v1.0: Task Statement 3.3</a>.</p>
+  <p>Elaboración propia (no viene del curso): el diagrama (con rutas ilustrativas y el caso de un archivo que coincide con dos reglas), los ejemplos adicionales A (tabla de coincidencias de globs) y B (el arreglo del botón del checkout con las dos configuraciones), las traducciones de los bloques de reglas, el resumen de pasos del ejercicio, las preguntas guía, la tabla de repaso y el glosario. La semántica de <code>*</code> y <code>**</code> del ejemplo A es la habitual de los globs; contrástala con la documentación de memoria.</p>
+  <p>Anterior: <a href="3-2-slash-commands-skills.html">3.2 Custom Slash Commands and Skills</a> · Siguiente: <a href="3-4-plan-mode-execution.html">3.4 Plan Mode vs Direct Execution</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

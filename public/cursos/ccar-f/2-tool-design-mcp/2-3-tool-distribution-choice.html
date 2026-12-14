@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2.3 Distribución de tools y tool_choice (Tool Distribution &amp; Tool Choice) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas "Stuck? Get a nudge" plegables (estilo local de esta página) */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 10px 14px; }
+  details.hint > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] > summary { margin-bottom: 8px; }
+  details.hint p + pre, details.hint pre { margin-top: 8px; }
+  .hints { display: grid; gap: 8px; }
+  .kv { display: grid; gap: 6px; }
+  .kv p b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">2.3 Tool Distribution &amp; Tool Choice</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#sobrecarga">Sobrecarga</a>
+  <a href="#consolidar">Consolidar</a>
+  <a href="#restringir">Restringir</a>
+  <a href="#cross-role">Cross-role</a>
+  <a href="#tool-choice">tool_choice</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="2-2-structured-error-responses.html">Anterior: 2.2</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="2-4-mcp-server-integration.html">Siguiente: 2.4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 2 · Lección 2.3 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Un agente elige bien sus tools solo si tiene pocas y todas son de su rol</h1>
+  <p class="en">Tool Distribution &amp; Tool Choice</p>
+  <p class="lede">Cuántas tools tiene un agente decide qué tan bien elige la correcta. Por eso repartir las tools entre los agentes es una decisión de arquitectura: se divide por rol, se consolidan las variantes de un mismo trabajo, se restringen las tools genéricas y se da acceso directo y acotado a lo que otro rol hace con mucha frecuencia. El parámetro <code>tool_choice</code> completa el cuadro: decide si el modelo puede responder con texto, si debe llamar a alguna tool o si debe llamar a una en concreto. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Pocas tools y del rol</b><span>18 tools en un agente degradan la selección; la guía usa 4-5 por rol como ejemplo. Cuenta las tools antes de elegir el arreglo.</span></div>
+    <div class="verdict"><b>Consolidar y restringir no chocan</b><span>Consolidar reduce entre cuántas tools se elige; restringir reduce lo que alcanza cada tool. Ambas caben en el mismo sistema.</span></div>
+    <div class="verdict info"><b>tool_choice: auto, any, forzada</b><span><code>"auto"</code> permite texto, <code>"any"</code> garantiza una llamada, la selección forzada garantiza una tool concreta.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>37 min</b></span><span>Tiempo para completar la lección: <b>85 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Las <strong>tools</strong> de un agente son las funciones que puede llamar. La <strong>selección de tools</strong> (<em>tool selection</em>) es la elección que hace el modelo de qué tool llamar. La <strong>distribución de tools</strong> (<em>tool distribution</em>) es la elección de qué agente, dentro de un sistema multiagente, tiene qué tools. El número de tools que tiene un agente afecta directamente qué tan confiablemente selecciona la correcta. Por eso la distribución de tools es una decisión de arquitectura que determina si un sistema multiagente funciona en producción.</p>
+  <p>Esta lección usa un solo ejemplo de principio a fin, basado en el sistema de investigación multiagente de la guía del examen, que escribe reportes de investigación. Un agente de búsqueda web (<em>web search agent</em>) encuentra fuentes, un agente de análisis de documentos (<em>document analysis agent</em>) las lee, un agente de síntesis (<em>synthesis agent</em>) escribe el reporte y un coordinador (<em>coordinator</em>) pasa el trabajo entre ellos.</p>
+</section>
+
+<!-- ================= TOOL OVERLOAD ================= -->
+<section id="sobrecarga">
+  <div class="section-head">
+    <h2>El problema de la sobrecarga de tools</h2>
+    <p class="en">The Tool Overload Problem</p>
+    <p>El diagrama muestra el sistema de investigación con las tools repartidas por rol. Las flechas sólidas son la delegación normal del coordinador; la línea punteada es el camino de los casos complejos de verificación, que se explica en <a href="#cross-role">Tools cross-role acotadas</a>.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 420" role="img" aria-labelledby="td-t">
+        <title id="td-t">Sistema de investigación: un coordinador sin tools de dominio delega en tres agentes, cada uno con cuatro tools de su rol; el agente de síntesis tiene una tool verify_fact acotada para los casos simples y escala los complejos al coordinador</title>
+        <defs>
+          <marker id="td-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="td-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+
+        <!-- Coordinador -->
+        <rect x="340" y="36" width="400" height="80" rx="8" class="n-violet"/>
+        <text x="540" y="62" class="t c">Coordinador · coordinator</text>
+        <text x="540" y="82" class="s c">Agent (antes Task) · review_output · request_revision</text>
+        <text x="540" y="101" class="s c">sin tools de dominio</text>
+
+        <!-- Delegación -->
+        <path d="M400 116 V140 H180 V168" class="e" marker-end="url(#td-a)"/>
+        <text x="290" y="133" class="flow c">delega</text>
+        <path d="M540 116 V168" class="e" marker-end="url(#td-a)"/>
+        <path d="M680 116 V140 H880 V168" class="e" marker-end="url(#td-a)"/>
+        <!-- Escalado de casos complejos -->
+        <path d="M1010 168 V76 H742" class="e-dash" marker-end="url(#td-ac)"/>
+        <text x="876" y="66" class="flow-crit c">15% complejos: escalar (2-3 viajes)</text>
+
+        <!-- Columnas de agentes -->
+        <rect x="10" y="170" width="340" height="200" rx="10" class="z"/>
+        <text x="30" y="196" class="t">Búsqueda web</text><text x="30" y="214" class="s">Web Search · encuentra fuentes</text>
+        <rect x="370" y="170" width="340" height="200" rx="10" class="z"/>
+        <text x="390" y="196" class="t">Análisis de documentos</text><text x="390" y="214" class="s">Document Analysis · lee las fuentes</text>
+        <rect x="730" y="170" width="340" height="200" rx="10" class="z"/>
+        <text x="750" y="196" class="t">Síntesis</text><text x="750" y="214" class="s">Synthesis · escribe el reporte</text>
+
+        <!-- Web search chips -->
+        <rect x="30" y="226" width="300" height="28" rx="6" class="n-info"/><text x="44" y="245" class="m">search_web</text>
+        <rect x="30" y="262" width="300" height="28" rx="6" class="n-info"/><text x="44" y="281" class="m">fetch_page</text>
+        <rect x="30" y="298" width="300" height="28" rx="6" class="n-info"/><text x="44" y="317" class="m">extract_links</text>
+        <rect x="30" y="334" width="300" height="28" rx="6" class="n-info"/><text x="44" y="353" class="m">save_snippet</text>
+
+        <!-- Document analysis chips -->
+        <rect x="390" y="226" width="300" height="28" rx="6" class="n-ai"/><text x="404" y="245" class="m">extract_metadata</text>
+        <rect x="390" y="262" width="300" height="28" rx="6" class="n-ai"/><text x="404" y="281" class="m">extract_data_points</text>
+        <rect x="390" y="298" width="300" height="28" rx="6" class="n-ai"/><text x="404" y="317" class="m">summarize_content</text>
+        <rect x="390" y="334" width="300" height="28" rx="6" class="n-ai"/><text x="404" y="353" class="m">verify_claim</text>
+
+        <!-- Synthesis chips -->
+        <rect x="750" y="226" width="240" height="28" rx="6" class="n-violet"/><text x="764" y="245" class="m">compile_report</text>
+        <rect x="750" y="262" width="240" height="28" rx="6" class="n-art"/><text x="764" y="281" class="m">verify_fact (acotada)</text>
+        <rect x="750" y="298" width="240" height="28" rx="6" class="n-violet"/><text x="764" y="317" class="m">format_citation</text>
+        <rect x="750" y="334" width="240" height="28" rx="6" class="n-violet"/><text x="764" y="353" class="m">assess_coverage</text>
+        <text x="1030" y="272" class="flow-acc c">85%</text>
+        <text x="1030" y="288" class="flow-acc c">directo</text>
+
+        <text x="540" y="400" class="s c">Cada agente: solo las tools de su rol (la guía compara 4-5 por agente con 18 en uno solo)</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Coordinador / síntesis</span>
+      <span class="key"><span class="sw info"></span>Tools de búsqueda web</span>
+      <span class="key"><span class="sw ai"></span>Tools de análisis de documentos</span>
+      <span class="key"><span class="sw art"></span>Tool cross-role acotada</span>
+      <span class="key"><span class="sw dash"></span>Escalado de casos complejos</span>
+      <span>Porcentajes de la pregunta de muestra 9 de la guía.</span>
+    </figcaption>
+  </figure>
+
+  <p>Cuando le das 18 tools a un solo agente, el agente selecciona tools con menos confiabilidad. Cada tool adicional hace más compleja la decisión, así que la tasa de errores aumenta a medida que crece el conjunto de tools (<em>toolkit</em>). Mantén pequeño el conjunto de tools de cada agente y acotado (<em>scoped</em>) a su rol. En el sistema de investigación, cada agente tiene solo las pocas tools que su rol necesita.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Agente</th><th>Tools</th></tr></thead>
+      <tbody>
+        <tr><td>Web Search (búsqueda web)</td><td><code>search_web</code>, <code>fetch_page</code>, <code>extract_links</code>, <code>save_snippet</code></td></tr>
+        <tr><td>Document Analysis (análisis de documentos)</td><td><code>extract_metadata</code>, <code>extract_data_points</code>, <code>summarize_content</code>, <code>verify_claim</code></td></tr>
+        <tr><td>Synthesis (síntesis)</td><td><code>compile_report</code>, <code>verify_fact</code> (acotada), <code>format_citation</code>, <code>assess_coverage</code></td></tr>
+        <tr><td>Coordinator (coordinador)</td><td><code>Agent</code> (antes <code>Task</code>, se usa para crear subagents), <code>review_output</code>, <code>request_revision</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El coordinador no tiene él mismo ninguna tool específica de dominio.</p>
+  <p>La relevancia de las tools importa tanto como su número. Un agente que tiene tools fuera de su especialización tiende a usarlas mal. Por ejemplo, si el agente de síntesis tiene tools de búsqueda web, puede hacer sus propias búsquedas en lugar de escribir a partir de los hallazgos que recibió. Esas búsquedas extra duplican trabajo y desperdician contexto. Por la misma razón, el agente de búsqueda web no tiene tools de análisis de documentos. Cada agente recibe solo las tools que su rol definido necesita.</p>
+</section>
+
+<!-- ================= CONSOLIDATING ================= -->
+<section id="consolidar">
+  <div class="section-head">
+    <h2>Consolidar tools casi duplicadas</h2>
+    <p class="en">Consolidating Near-Duplicate Tools</p>
+    <p>El diagrama compara las 22 tools del servidor de estadísticas antes y después de consolidar: las 19 transformaciones pasan a ser valores de un <code>enum</code> dentro de una sola tool.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 290" role="img" aria-labelledby="cs-t">
+        <title id="cs-t">Antes: 3 tools de consulta y 19 transformaciones, 22 tools. Después: las 3 consultas y una sola tool transform_data con un enum de operaciones, 4 tools</title>
+        <defs>
+          <marker id="cs-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <!-- Antes -->
+        <rect x="10" y="36" width="480" height="240" rx="10" class="z"/>
+        <text x="26" y="62" class="zone-label">Antes · 22 tools</text>
+        <rect x="26" y="78" width="140" height="30" rx="6" class="n-info"/><text x="96" y="98" class="s c" style="fill:var(--ink)">consulta fuente 1</text>
+        <rect x="176" y="78" width="140" height="30" rx="6" class="n-info"/><text x="246" y="98" class="s c" style="fill:var(--ink)">consulta fuente 2</text>
+        <rect x="326" y="78" width="140" height="30" rx="6" class="n-info"/><text x="396" y="98" class="s c" style="fill:var(--ink)">consulta fuente 3</text>
+        <g>
+          <rect x="26" y="124" width="36" height="26" rx="5" class="n-neutral"/><rect x="70" y="124" width="36" height="26" rx="5" class="n-neutral"/><rect x="114" y="124" width="36" height="26" rx="5" class="n-neutral"/><rect x="158" y="124" width="36" height="26" rx="5" class="n-neutral"/><rect x="202" y="124" width="36" height="26" rx="5" class="n-neutral"/><rect x="246" y="124" width="36" height="26" rx="5" class="n-neutral"/><rect x="290" y="124" width="36" height="26" rx="5" class="n-neutral"/><rect x="334" y="124" width="36" height="26" rx="5" class="n-neutral"/><rect x="378" y="124" width="36" height="26" rx="5" class="n-neutral"/><rect x="422" y="124" width="36" height="26" rx="5" class="n-neutral"/>
+          <rect x="26" y="158" width="36" height="26" rx="5" class="n-neutral"/><rect x="70" y="158" width="36" height="26" rx="5" class="n-neutral"/><rect x="114" y="158" width="36" height="26" rx="5" class="n-neutral"/><rect x="158" y="158" width="36" height="26" rx="5" class="n-neutral"/><rect x="202" y="158" width="36" height="26" rx="5" class="n-neutral"/><rect x="246" y="158" width="36" height="26" rx="5" class="n-neutral"/><rect x="290" y="158" width="36" height="26" rx="5" class="n-neutral"/><rect x="334" y="158" width="36" height="26" rx="5" class="n-neutral"/><rect x="378" y="158" width="36" height="26" rx="5" class="n-neutral"/>
+        </g>
+        <text x="26" y="212" class="s">19 transformaciones: pivot_table, calculate_percentile,</text>
+        <text x="26" y="230" class="s">normalise_currency... todas con la misma forma:</text>
+        <text x="26" y="248" class="s">datos de entrada, una operación, datos de salida.</text>
+
+        <path d="M494 150 H566" class="e-acc" marker-end="url(#cs-aa)"/>
+        <text x="530" y="138" class="flow-acc c">consolidar</text>
+
+        <!-- Después -->
+        <rect x="570" y="36" width="500" height="240" rx="10" class="z"/>
+        <text x="586" y="62" class="zone-label">Después · 4 tools</text>
+        <rect x="586" y="78" width="150" height="30" rx="6" class="n-info"/><text x="661" y="98" class="s c" style="fill:var(--ink)">consulta fuente 1</text>
+        <rect x="746" y="78" width="150" height="30" rx="6" class="n-info"/><text x="821" y="98" class="s c" style="fill:var(--ink)">consulta fuente 2</text>
+        <rect x="906" y="78" width="150" height="30" rx="6" class="n-info"/><text x="981" y="98" class="s c" style="fill:var(--ink)">consulta fuente 3</text>
+        <rect x="586" y="124" width="470" height="136" rx="8" class="n-art"/>
+        <text x="602" y="150" class="t">transform_data</text>
+        <text x="602" y="170" class="s">transform_type: enum (el modelo elige el valor dentro de la llamada)</text>
+        <rect x="602" y="184" width="64" height="26" rx="5" class="n-neutral"/><text x="634" y="202" class="m c">pivot</text>
+        <rect x="674" y="184" width="100" height="26" rx="5" class="n-neutral"/><text x="724" y="202" class="m c">percentile</text>
+        <rect x="782" y="184" width="160" height="26" rx="5" class="n-neutral"/><text x="862" y="202" class="m c">normalise_currency</text>
+        <rect x="950" y="184" width="40" height="26" rx="5" class="n-neutral"/><text x="970" y="202" class="m c">...</text>
+        <text x="602" y="238" class="s">Misma capacidad, menos tools entre las que elegir.</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Tools de consulta (una por fuente)</span>
+      <span class="key"><span class="sw art"></span>Tool parametrizada</span>
+      <span>Los nombres "consulta fuente 1/2/3" son ilustrativos: la lección no nombra las tools de consulta.</span>
+    </figcaption>
+  </figure>
+
+  <p>Dividir las tools por rol es el arreglo equivocado cuando todas las tools hacen el mismo tipo de trabajo. Supón que el agente de análisis de documentos también se conecta a un servidor de estadísticas con 22 tools, para las cifras de sus fuentes. Tres son tools de consulta (<em>query tools</em>), una por cada fuente de datos. Las otras 19 son transformaciones, como <code>pivot_table</code>, <code>calculate_percentile</code> y <code>normalise_currency</code>. Si divides estas tools por rol, un agente de transformación recibe 19 tools. El agente de transformación tiene ahora el problema original: sigue sin poder elegir de forma confiable.</p>
+  <p>Las 19 transformaciones comparten una forma: datos de entrada, una operación, datos de salida. Así que combínalas en una sola tool cuyo parámetro nombra la operación:</p>
+<pre>{
+  "name": "transform_data",
+  "description": "Apply a transformation to a dataset. Use transform_type to select the operation.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "dataset": { "type": "string" },
+      "transform_type": {
+        "type": "string",
+        "enum": ["pivot", "percentile", "normalise_currency", "..."]
+      },
+      "options": { "type": "object" }
+    },
+    "required": ["dataset", "transform_type"]
+  }
+}</pre>
+  <p class="muted">La descripción dice: "Aplica una transformación a un conjunto de datos. Usa transform_type para seleccionar la operación".</p>
+  <p>Veintidós tools pasan a ser cuatro y no se pierde nada. Cada transformación es ahora un valor del <code>enum</code> que el modelo elige dentro de una sola llamada, no una tool que hay que encontrar entre diecinueve descripciones casi idénticas. El modelo selecciona con más precisión porque ahora elige entre menos tools. La capacidad sigue siendo la misma.</p>
+  <p>Para elegir el arreglo:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Las tools son...</th><th>El arreglo</th></tr></thead>
+      <tbody>
+        <tr><td>Pocas, manejables, pero dos de ellas se leen parecido<span class="why">Few enough to handle, but two of them read alike</span></td><td><span class="pill tone-violet">Afinar</span> Hacer más precisas las descripciones (Task Statement 2.1)</td></tr>
+        <tr><td>Trabajos distintos (consultar, transformar, exportar)<span class="why">Different jobs (query, transform, export)</span></td><td><span class="pill tone-info">Dividir</span> Dividir por rol, un conjunto pequeño cada uno (el ejemplo de la guía es 4-5, frente a 18)</td></tr>
+        <tr><td>Variaciones de un mismo trabajo, con la misma forma<span class="why">Variations on one job, sharing a shape</span></td><td><span class="pill tone-accent">Consolidar</span> Consolidar en una sola tool parametrizada</td></tr>
+        <tr><td>Hacen más de lo que el agente debería poder hacer<span class="why">Doing more than the agent should be able to do</span></td><td><span class="pill tone-ok">Restringir</span> Restringirlas (siguiente sección)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El Task Statement 2.1 enseña que la solución, cuando el modelo selecciona la tool equivocada, son descripciones más específicas. Ese arreglo es correcto cuando el conjunto de tools es lo bastante pequeño como para razonar sobre él. Si el agente de análisis de documentos tiene cuatro tools y elige <code>summarize_content</code> cuando necesitaba <code>extract_data_points</code>, eso es un problema de descripción. El mismo síntoma en un conjunto de 22 tools no es un problema de descripción. Con ese tamaño, ninguna calidad de descripción arregla la selección, y reescribir las 22 descripciones deja la decisión tan compleja como estaba. Cuenta las tools antes de elegir el arreglo.</p>
+  <p>Mover tools a un segundo servidor MCP no es un arreglo. Un cliente le da al modelo todas las tools de todos los servidores conectados como una sola lista plana. En Claude Code, el nombre del servidor aparece como prefijo en el nombre de cada tool, como en <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>. Así que 22 tools en dos servidores siguen siendo 22 tools.</p>
+</section>
+
+<!-- ================= CONSTRAINED ================= -->
+<section id="restringir">
+  <div class="section-head">
+    <h2>Reemplazar tools genéricas por alternativas restringidas</h2>
+    <p class="en">Replacing Generic Tools with Constrained Alternatives</p>
+  </div>
+  <p>Una tool <code>fetch_url</code> puede traer cualquier cosa desde cualquier lugar. Una tool <code>load_document</code> valida URLs de documentos y solo acepta esas. Darle a un subagent <code>load_document</code> en su lugar:</p>
+  <ul>
+    <li>Evita el mal uso (el agente no puede traer URLs arbitrarias).</li>
+    <li>Aclara el propósito de la tool (la descripción es específica, no genérica).</li>
+    <li>Reduce el riesgo de efectos secundarios no deseados (no se traen recursos que no son documentos).</li>
+  </ul>
+  <p>Darle al agente <code>load_document</code> aplica el <strong>mínimo privilegio</strong> (<em>least privilege</em>: cada componente recibe solo los permisos que necesita) al diseño de tools. Cada tool hace exactamente lo que el agente necesita y nada más. El agente de análisis de documentos solo necesita documentos, así que <code>load_document</code> es suficiente.</p>
+  <p>Consolidar tools reduce entre cuántas tools elige un agente. Restringir tools reduce lo que puede alcanzar cada tool. Combinar 19 transformaciones en <code>transform_data</code> no le da al agente capacidades nuevas, así que la consolidación no deshace el mínimo privilegio. Reemplazar <code>fetch_url</code> por <code>load_document</code> deja igual el número de tools y reduce lo que la tool puede alcanzar.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Consolidar · consolidate (resumen propio)</p><p>Cambia el <strong>número</strong> de tools: 22 pasan a 4. Lo que el agente puede hacer no cambia.</p></div>
+    <div class="box ex"><p class="eyebrow">Restringir · constrain (resumen propio)</p><p>Cambia el <strong>alcance</strong> de una tool: <code>fetch_url</code> pasa a <code>load_document</code>. El número de tools no cambia.</p></div>
+  </div>
+</section>
+
+<!-- ================= SCOPED CROSS-ROLE ================= -->
+<section id="cross-role">
+  <div class="section-head">
+    <h2>Tools cross-role acotadas</h2>
+    <p class="en">Scoped Cross-Role Tools</p>
+  </div>
+  <p>A veces un agente necesita acceso ocasional a una capacidad que pertenece a otro rol. El enfoque ingenuo enruta cada una de esas solicitudes a través del coordinador, que delega, espera el resultado y lo devuelve. Eso agrega 2-3 viajes de ida y vuelta (<em>round trips</em>) por solicitud y puede aumentar la latencia un 40% o más. Un round trip es un mensaje enviado y su respuesta recibida. Para consultas simples que tardan milisegundos, el round trip es un desperdicio.</p>
+  <p>Una <strong>tool cross-role acotada</strong> (<em>scoped cross-role tool</em>, una tool de otro rol con alcance limitado) es una versión restringida de la capacidad. El agente que necesita la capacidad recibe esta tool directamente. El agente la usa para solicitudes simples que ocurren con alta frecuencia. Los casos complejos siguen pasando por el coordinador. Esos casos necesitan varias fuentes, contrastar información (<em>cross-referencing</em>) o juicio real. El agente de síntesis revisa un dato simple, como una fecha o una cifra, en casi cada párrafo que escribe. Así que recibe una tool <code>verify_fact</code> acotada para consultas simples. Las verificaciones más difíciles siguen yendo a través del coordinador al agente de búsqueda web.</p>
+  <p>El input schema de la tool define el alcance. Si el schema omite un campo, el agente no puede hacer una solicitud con ese campo.</p>
+<pre>{
+  "name": "verify_fact",
+  "description": "Check one simple factual claim, such as a date, a figure or a name, against one source already collected. For claims that need new searches, several sources or judgement, ask the coordinator.",
+  <span class="ok">"strict": true,</span>
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "claim": { "type": "string" },
+      "source_id": { "type": "string", "pattern": "^SRC-[0-9]{4}$" }
+    },
+    "required": ["claim", "source_id"],
+    <span class="ok">"additionalProperties": false</span>
+  }
+}</pre>
+  <p class="muted">La descripción dice: "Revisa una afirmación factual simple, como una fecha, una cifra o un nombre, contra una fuente ya recopilada. Para afirmaciones que necesitan búsquedas nuevas, varias fuentes o juicio, pregunta al coordinador".</p>
+  <p>Este schema acepta una afirmación (<em>claim</em>) y un ID de fuente, y nada más. <code>additionalProperties: false</code> significa que una llamada no puede agregar ningún otro campo. No tiene query de búsqueda, ni campo de URL, ni lista de afirmaciones. Así que el agente de síntesis no puede usar la tool para hacer sus propias búsquedas. La descripción nombra lo que la tool no hace y adónde enviar esas solicitudes. Con <code>strict: true</code>, la API restringe los inputs de tools de Claude al schema, así que cada llamada contiene exactamente una afirmación y un ID de fuente en el formato correcto.</p>
+  <p>Construye el límite en la estructura del schema. El <strong>uso estricto de tools</strong> (<em>strict tool use</em>, la opción <code>strict: true</code>) admite <code>enum</code>, <code>pattern</code> y un <code>minItems</code> de array de 0 o 1. La API rechaza <code>maxItems</code>, <code>maxLength</code>, <code>minimum</code> y <code>maximum</code> con un error 400 cuando la API recibe el schema sin cambios. Un error 400 significa que la API rechazó la request. Así que "una afirmación por llamada" es un solo campo string, no un array con <code>maxItems: 1</code>. Un límite que el schema no puede expresar va en el código que ejecuta la tool. Un ejemplo es cuántas verificaciones puede hacer el agente para un reporte.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Con <code>strict: true</code> (según la lección)</th><th>Palabras clave</th><th>Dónde va el límite</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill tone-ok">Admitidas</span></td><td><code>enum</code>, <code>pattern</code>, <code>minItems</code> de 0 o 1</td><td>En la estructura del schema</td></tr>
+        <tr><td><span class="pill tone-accent">Error 400</span></td><td><code>maxItems</code>, <code>maxLength</code>, <code>minimum</code>, <code>maximum</code></td><td>Rediseñar el schema (un string en vez de un array) o poner el límite en el código de la tool</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <article class="entry tone-ok" id="ej-handler">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Dónde vive cada límite de <code>verify_fact</code></h3><p class="en">Python ilustrativo, no probado contra la API</p></div>
+    <p>El schema estricto ya garantiza la forma: una afirmación y un <code>source_id</code> con formato <code>SRC-0000</code>. Lo que el schema no puede expresar va en el handler (el código que ejecuta la tool): que la fuente ya esté recopilada y un tope de verificaciones por reporte. Cuando el handler rechaza, devuelve un error estructurado que le dice al agente que escale al coordinador (el formato de errores es el tema de la lección 2.2).</p>
+<pre><span class="cm"># NO VÁLIDO con strict: true: la API responde 400 por maxItems</span>
+<span class="bad">"claims": {"type": "array", "items": {"type": "string"}, "maxItems": 1}</span>
+<span class="cm"># VÁLIDO: "una afirmación por llamada" es un solo string</span>
+<span class="ok">"claim": {"type": "string"}</span></pre>
+<pre>MAX_CHECKS_PER_REPORT = 40          <span class="cm"># límite que el schema no puede expresar</span>
+checks_por_reporte: dict[str, int] = {}
+
+def handle_verify_fact(report_id: str, tool_input: dict,
+                       collected: dict[str, str]) -&gt; dict:
+    <span class="cm"># strict: true ya garantizó: claim (string) + source_id "SRC-0000", nada más</span>
+    n = checks_por_reporte.get(report_id, 0)
+    if n &gt;= MAX_CHECKS_PER_REPORT:
+        return {"is_error": True,
+                "content": "Límite de verificaciones del reporte alcanzado. "
+                           "Envía las restantes al coordinador."}
+    source = collected.get(tool_input["source_id"])
+    if source is None:                      <span class="cm"># fuente no recopilada: sería una búsqueda nueva</span>
+        return {"is_error": True,
+                "content": f"{tool_input['source_id']} no está entre las fuentes "
+                           "recopiladas. Para buscar fuentes nuevas, pide al coordinador."}
+    checks_por_reporte[report_id] = n + 1
+    return {"content": check_claim(tool_input["claim"], source)}   <span class="cm"># consulta simple</span></pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Hay tres capas: el schema limita la <strong>forma</strong> de la llamada (un claim, un ID), la descripción le dice al modelo <strong>cuándo no usarla</strong>, y el código impone los límites de <strong>negocio</strong> que el schema no admite. El 40 es un número inventado.</p></div>
+    <p class="question">Si quisieras permitir hasta tres afirmaciones por llamada, ¿por qué no sirve maxItems: 3 con strict: true y dónde pondrías ese límite?</p>
+  </article>
+</section>
+
+<!-- ================= TOOL_CHOICE ================= -->
+<section id="tool-choice">
+  <div class="section-head">
+    <h2>La configuración de <code>tool_choice</code></h2>
+    <p class="en">The tool_choice Configuration</p>
+    <p>Las tres tarjetas son los tres modos, de menos a más restrictivo.</p>
+  </div>
+  <p>El parámetro <code>tool_choice</code> controla cómo interactúa el modelo con las tools disponibles. Cada una de sus tres opciones tiene su propio trabajo.</p>
+  <div class="layers three">
+    <article class="layer tone-ok"><p class="eyebrow"><code>"auto"</code> (por defecto)</p>
+      <p>El modelo decide si llama a una tool o devuelve texto. Úsalo para la operación general, donde el modelo necesita flexibilidad para responder de forma conversacional cuando no corresponde llamar a una tool. El agente de síntesis encaja: llama a <code>verify_fact</code> cuando una afirmación necesita revisión y, si no, escribe texto.</p>
+<pre>{
+  "tool_choice": { "type": "auto" }
+}</pre>
+    </article>
+    <article class="layer tone-info"><p class="eyebrow"><code>"any"</code></p>
+      <p>El modelo debe llamar a una tool, pero elige cuál. Úsalo cuando necesitas salida estructurada garantizada de uno entre varios schemas. El modelo siempre produce una llamada a tool, nunca texto plano.</p>
+<pre>{
+  "tool_choice": { "type": "any" }
+}</pre>
+    </article>
+    <article class="layer tone-accent"><p class="eyebrow">Selección forzada · forced</p>
+      <p>El modelo debe llamar a una tool específica, por nombre. Úsalo para imponer un primer paso obligatorio: el modelo no puede saltarse ni reordenar la operación requerida.</p>
+<pre>{
+  "tool_choice": {
+    "type": "tool",
+    "name": "extract_metadata"
+  }
+}</pre>
+    </article>
+  </div>
+  <p>Los pipelines de extracción son el caso habitual de <code>"any"</code>. Digamos que el agente de análisis de documentos tiene un schema de extracción para cada tipo: artículos de investigación, artículos de noticias e informes gubernamentales, y el tipo de documento es desconocido. En una request que ofrece solo esas tres tools de extracción, <code>"any"</code> garantiza que el modelo elija un schema y produzca salida estructurada, no una respuesta conversacional.</p>
+  <p>La selección forzada impone el orden del workflow. Las tools de enriquecimiento (<em>enrichment tools</em>) agregan más detalle a los metadatos. Si el agente de análisis de documentos debe extraer los metadatos antes de que se ejecute cualquier tool de enriquecimiento, forzar <code>extract_metadata</code> garantiza ese orden. El modelo no puede ir directo al enriquecimiento. Cuando la llamada forzada termina, los turnos siguientes pueden usar <code>"auto"</code>.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Modo</th><th>¿Puede responder solo texto?</th><th>¿Quién elige la tool?</th><th>Caso en el sistema de investigación</th></tr></thead>
+      <tbody>
+        <tr><td><code>{"type": "auto"}</code></td><td>Sí</td><td>El modelo, si decide usar una</td><td>Síntesis: escribe y llama a <code>verify_fact</code> cuando hace falta</td></tr>
+        <tr><td><code>{"type": "any"}</code></td><td>No</td><td>El modelo, entre las ofrecidas</td><td>Extracción con tipo de documento desconocido (3 schemas)</td></tr>
+        <tr><td><code>{"type": "tool", "name": ...}</code></td><td>No</td><td>Tú, por nombre</td><td>Primer turno de análisis: <code>extract_metadata</code> obligatorio</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Tabla comparativa: elaboración propia a partir del texto de la sección.</p>
+
+  <div class="box note" id="estado-actual">
+    <p class="eyebrow">Estado actual · Current state</p>
+    <p>La guía del examen v1.0 nombra los tres modos y evalúa <code>"any"</code> y la selección forzada para esos trabajos. Estado actual (verificado el 14 de noviembre de 2026): la página <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use">define-tools</a> dice que Claude Fable 5.2, Mythos 5.2, Opus 5.5, Sonnet 5.5, Fable 5.1 y Mythos 5.1 rechazan <code>{"type": "any"}</code> y <code>{"type": "tool"}</code> con un error 400. El extended thinking manual (razonamiento extendido configurado a mano) rechaza ambos en cualquier modelo. En esos casos, la ruta documentada es <code>"auto"</code> con uso estricto de tools para inputs válidos según el schema. El prompt guía qué tool elige el modelo. El modelo <code>claude-sonnet-5</code> del código de esta lección no está en esa lista, así que el código funciona tal como está escrito. En el examen, responde con <code>"any"</code> y la selección forzada.</p>
+  </div>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>La guía compara 18 tools con 4-5 por agente. Esa comparación es una ilustración, no un límite estricto.</p>
+  <p>Los candidatos suelen elegir descripciones más precisas para un conjunto de tools demasiado grande para ese arreglo. Las descripciones más precisas arreglan un conjunto pequeño en el que dos tools se leen parecido. El examen también favorece preguntas sobre cómo la consolidación y la restricción parecen contradecirse. Ambas pueden ser correctas en el mismo sistema.</p>
+  <p>La pregunta de muestra 9 de la guía evalúa directamente las tools cross-role acotadas. En esa pregunta, el agente de síntesis envía cada verificación de datos a través del coordinador, y el 85% son consultas simples. La respuesta correcta es la tool <code>verify_fact</code> acotada de arriba. Las verificaciones complejas, el otro 15%, siguen yendo al agente de búsqueda web a través del coordinador. El razonamiento de la guía es el mínimo privilegio: el agente de síntesis recibe solo lo que necesita el caso del 85%.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Mantén pocas tools en cada agente y acotadas a su rol. Las tools cross-role acotadas permiten que las operaciones simples y de alta frecuencia eviten el round trip por el coordinador.</p></div>
+  <div class="box note"><p class="eyebrow">Estado actual · Current state</p><p>Estado actual (verificado el 6 de octubre de 2026): la <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">documentación de tool search</a> de Anthropic dice que la capacidad de Claude para elegir la tool correcta se degrada cuando superas entre 30 y 50 tools disponibles. En el examen, usa el planteamiento de la guía: 18 frente a 4-5.</p></div>
+
+  <article class="entry tone-ok" id="ej-casos">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Cinco síntomas, cinco arreglos: cuenta y clasifica antes de elegir</h3><p class="en">Casos ilustrativos sobre el mismo sistema de investigación</p></div>
+    <p>El concepto más difícil de la lección es elegir el arreglo correcto, porque el síntoma ("elige la tool equivocada") se parece en todos los casos. La pregunta que decide es doble: ¿cuántas tools hay? y ¿qué relación tienen entre sí?</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>Síntoma</th><th>Conteo y relación</th><th>Arreglo</th></tr></thead>
+        <tbody>
+          <tr><td class="n"><span class="num">1</span></td><td>Análisis de documentos llama a <code>summarize_content</code> cuando debía usar <code>extract_data_points</code>.</td><td>4 tools; dos se leen parecido.</td><td><span class="pill tone-violet">Afinar</span> descripciones (2.1)</td></tr>
+          <tr><td class="n"><span class="num">2</span></td><td>Un único agente con 18 tools busca, analiza y redacta, y se equivoca a menudo.</td><td>18 tools; trabajos distintos.</td><td><span class="pill tone-info">Dividir</span> por rol</td></tr>
+          <tr><td class="n"><span class="num">3</span></td><td>El agente elige mal entre <code>pivot_table</code>, <code>calculate_percentile</code> y otras 17.</td><td>19 tools; misma forma.</td><td><span class="pill tone-accent">Consolidar</span> en <code>transform_data</code></td></tr>
+          <tr><td class="n"><span class="num">4</span></td><td>Un subagent usa <code>fetch_url</code> para descargar una página de login.</td><td>Pocas tools; una alcanza demasiado.</td><td><span class="pill tone-ok">Restringir</span> con <code>load_document</code></td></tr>
+          <tr><td class="n"><span class="num">5</span></td><td>Alguien propone repartir las 22 tools de estadísticas en dos servidores MCP.</td><td>Siguen siendo 22 en una lista plana.</td><td>No es un arreglo: consolidar (caso 3)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">En el caso 1, si el agente tuviera 22 tools en lugar de 4, ¿seguiría siendo correcto reescribir las descripciones?</p>
+  </article>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Routing all simple verification requests through the coordinator when 85% are simple lookups"</blockquote>
+    <p><strong>Enrutar todas las solicitudes de verificación simples a través del coordinador cuando el 85% son consultas simples.</strong> Los round trips por el coordinador agregan 2-3 saltos extra por solicitud. Una tool <code>verify_fact</code> acotada en el agente de síntesis maneja directamente el 85% de casos simples y reduce la latencia hasta un 40%.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Using tool_choice 'auto' when structured output is required"</blockquote>
+    <p><strong>Usar <code>tool_choice</code> <code>'auto'</code> cuando se requiere salida estructurada.</strong> Con <code>'auto'</code>, el modelo puede devolver texto conversacional en lugar de llamar a una tool. La guía del examen dice que <code>'any'</code> garantiza una llamada a tool y la selección forzada garantiza una específica. La documentación actual (octubre de 2026) dice que algunos modelos rechazan ambas y remite a <code>'auto'</code> con uso estricto de tools.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Giving an agent 18 tools and expecting reliable selection"</blockquote>
+    <p><strong>Darle 18 tools a un agente y esperar una selección confiable.</strong> Cada tool adicional agrega complejidad a la decisión, así que la confiabilidad de la selección se degrada. Divide las tools por rol en conjuntos pequeños, como muestra el 18 frente a 4-5 de la guía. La documentación actual (octubre de 2026) sitúa el punto de degradación entre 30 y 50 tools.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Giving a subagent a generic fetch_url tool for loading documents"</blockquote>
+    <p><strong>Darle a un subagent una tool genérica <code>fetch_url</code> para cargar documentos.</strong> Las tools genéricas permiten el mal uso. Las alternativas restringidas (<code>load_document</code>, que solo valida URLs de documentos) imponen el principio de mínimo privilegio y aclaran el propósito de la tool.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas del curso (recuperadas de los datos de la página que muestra el botón "Check Answer"; el orden de las opciones en la página puede variar).</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un agente de síntesis devuelve con frecuencia el control al coordinador para verificaciones de datos simples, lo que agrega 2-3 round trips por tarea y un 40% de latencia. El análisis muestra que el 85% de las verificaciones son consultas simples. Ninguna afirmación puede llegar al reporte sin confirmar. ¿Cuál es la solución más eficaz?</h3><p class="en">A synthesis agent frequently returns control to the coordinator for simple fact verification, adding 2-3 round trips per task and 40% latency. Analysis shows 85% of verifications are simple lookups. No claim may reach the report unconfirmed. What is the most effective solution?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Aumentar el paralelismo del coordinador para que procese más rápido las solicitudes de verificación en cola y absorba los round trips extra.</p><p class="muted">Procesar más rápido no elimina los round trips innecesarios. La latencia viene del propio costo del enrutamiento, no de la velocidad del coordinador.</p></div>
+      <div class="box tip"><p class="eyebrow">B · correcta</p><p>Darle al agente de síntesis una tool <code>verify_fact</code> acotada para consultas simples y escalar al coordinador solo las verificaciones complejas.</p><p class="muted">Una tool cross-role acotada maneja directamente el 85% de casos simples y elimina la latencia de los round trips. Los casos complejos siguen pasando por el coordinador para manejarse como corresponde.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Agregar en el coordinador una caché de resultados de verificación para que las consultas repetidas regresen al instante y desaparezca la mayor parte de la latencia de los round trips.</p><p class="muted">La caché ayuda con consultas repetidas, pero no ataca el costo fundamental del round trip en las verificaciones que se hacen por primera vez, que son la mayoría.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Quitar por completo la verificación de datos del workflow de síntesis, lo que elimina tanto los round trips como la latencia que agregan.</p><p class="muted">Ninguna afirmación puede llegar al reporte sin confirmar, como dice la pregunta, así que quitar la verificación está descartado. El objetivo es que la verificación sea más rápida, no saltársela.</p></div>
+    </div>
+    <p class="question">¿Qué opción elimina el viaje por el coordinador en lugar de hacerlo más barato o más rápido?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: configura la distribución de tools en un sistema multiagente</h2>
+    <p class="en">Build Exercise: Configure Tool Distribution Across a Multi-Agent System · Intermedio · 45 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" (¿atascado? un empujón) se recuperaron de los datos de la página; haz clic en cada una para abrirla. El código de las pistas es TypeScript del curso y se deja en inglés.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Dar a cada rol de agente un conjunto pequeño y acotado de tools (el ejemplo de la guía es 4-5, no 18).</li>
+    <li>Implementar tools cross-role acotadas para evitar la latencia del round trip por el coordinador.</li>
+    <li>Configurar los modos de <code>tool_choice</code> (auto, any, forzada) para distintos requisitos de workflow.</li>
+    <li>Aplicar el diseño de tools con mínimo privilegio, reemplazando tools genéricas por alternativas restringidas.</li>
+    <li>Verificar que la distribución de tools evita el mal uso entre roles en sistemas multiagente.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Diseña tres roles de agente (búsqueda web, análisis de documentos, síntesis) y asigna a cada uno un conjunto pequeño de tools (el ejemplo de la guía es 4-5, frente a 18), acotado a su rol</h3><p class="en">Design three agent roles and assign each a small set of tools, scoped to its role</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> la sobrecarga de tools degrada la confiabilidad de la selección. El examen evalúa el principio de que cada agente recibe un conjunto pequeño de tools acotado a su rol específico, con 4-5 como ejemplo de la guía. Darle 18 tools a un solo agente es un anti-patrón conocido que causa enrutamiento equivocado.</p>
+      <p><b>Lo que deberías ver:</b> un objeto de configuración o una tabla que lista tres agentes, cada uno con un conjunto pequeño de tools (el ejemplo de la guía es 4-5, frente a 18). Ninguna tool aparece en más de un rol (salvo las tools cross-role acotadas que se agregan después). Los nombres de las tools indican con claridad su propósito y alcance.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Pregúntate por cada tool: ¿pertenece a búsqueda web, a análisis de documentos o a síntesis? Si una tool podría encajar en dos roles, probablemente hay que dividirla o acotarla.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Asigna tools a roles: Web Search recibe <code>search_web</code>, <code>fetch_page</code>, <code>extract_links</code>, <code>save_snippet</code>. Document Analysis recibe <code>extract_metadata</code>, <code>extract_data_points</code>, <code>summarise_content</code>, <code>verify_claim</code>. Synthesis recibe <code>compile_report</code>, <code>format_citation</code>, <code>assess_coverage</code>.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>const agentToolsets = {
+  webSearch: {
+    role: "Finds and retrieves web content",
+    tools: [
+      { name: "search_web", description: "Searches the web for a query and returns ranked results" },
+      { name: "fetch_page", description: "Fetches the full content of a web page by URL" },
+      { name: "extract_links", description: "Extracts all hyperlinks from a web page" },
+      { name: "save_snippet", description: "Saves a text snippet with source URL for later use" }
+    ]
+  },
+  documentAnalysis: {
+    role: "Analyses document structure and content",
+    tools: [
+      { name: "extract_metadata", description: "Extracts title, author, date, and document type" },
+      { name: "extract_data_points", description: "Extracts structured data fields (dates, amounts, names)" },
+      { name: "summarise_content", description: "Produces a concise summary of key arguments" },
+      { name: "verify_claim", description: "Checks if a claim is supported by the source document" }
+    ]
+  },
+  synthesis: {
+    role: "Compiles findings into reports",
+    tools: [
+      { name: "compile_report", description: "Assembles research findings into a structured report" },
+      { name: "format_citation", description: "Formats a source reference in the required citation style" },
+      { name: "assess_coverage", description: "Evaluates whether all research questions have been addressed" }
+    ]
+  }
+};</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Agrega al agente de síntesis una tool <code>verify_fact</code> acotada que maneje directamente las consultas simples</h3><p class="en">Add a scoped verify_fact tool to the synthesis agent that handles simple lookups directly</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> enrutar cada verificación de datos a través del coordinador agrega 2-3 round trips y hasta un 40% de latencia. El examen evalúa el patrón de tool cross-role acotada: darle al agente una versión restringida de una capacidad para el 85% de casos simples y enrutar al coordinador solo los casos complejos.</p>
+      <p><b>Lo que deberías ver:</b> una tool <code>verify_fact</code> agregada al conjunto de tools del agente de síntesis, con una descripción que la limita explícitamente a consultas simples de una sola fuente y que indica que las verificaciones complejas de varias fuentes deben escalarse al coordinador.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>La tool acotada debe tener límites claros: solo maneja consultas simples. Incluye en la descripción un límite explícito sobre cuándo escalar al coordinador en su lugar.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Define la tool con parámetros para la afirmación a verificar y la fuente contra la que revisarla. La descripción debe decir que maneja consultas simples de una sola fuente y no el contraste entre varias fuentes.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>// Add to synthesis agent tools
+const scopedVerifyFact = {
+  name: "verify_fact",
+  description: "Verifies a simple factual claim against a single source document. Use for quick checks during report compilation. For complex verifications requiring multiple sources or cross-referencing, escalate to the coordinator.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      claim: { type: "string", description: "The factual claim to verify" },
+      sourceId: { type: "string", description: "ID of the source document to check against" }
+    },
+    required: ["claim", "sourceId"]
+  }
+};
+agentToolsets.synthesis.tools.push(scopedVerifyFact);</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Configura la selección forzada de <code>tool_choice</code> en el agente de análisis de documentos para que <code>extract_metadata</code> se ejecute como primer paso obligatorio</h3><p class="en">Configure tool_choice forced selection on the document analysis agent to ensure extract_metadata runs as the mandatory first step</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> la selección forzada impone el orden del workflow. El examen evalúa tu conocimiento de los tres modos de <code>tool_choice</code>: <code>auto</code> deja que el modelo elija libremente, <code>any</code> garantiza una llamada a tool y la selección forzada garantiza la llamada a una tool específica. Esto evita que el modelo se salte pasos obligatorios.</p>
+      <p><b>Lo que deberías ver:</b> una configuración del agente de análisis de documentos en la que la primera llamada a la API usa <code>tool_choice</code> con <code>type: tool</code> y <code>name: extract_metadata</code>, y las llamadas siguientes cambian a <code>tool_choice: auto</code> para los pasos de análisis restantes.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>La selección forzada se aplica solo al primer turno. Cuando <code>extract_metadata</code> termina, cambia a <code>auto</code> para que el modelo pueda elegir la tool de análisis adecuada en los pasos siguientes.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Pon <code>tool_choice</code> en <code>{ type: "tool", name: "extract_metadata" }</code> para el primer mensaje y luego cámbialo a <code>{ type: "auto" }</code> en los mensajes siguientes del loop del agente.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>// First turn: forced selection
+const firstTurn = await client.messages.create({
+  model: "claude-sonnet-5",
+  max_tokens: 1024,
+  tools: agentToolsets.documentAnalysis.tools,
+  tool_choice: { type: "tool", name: "extract_metadata" },
+  messages: [{ role: "user", content: "Analyse this document: ..." }]
+});
+// Subsequent turns: auto selection
+const nextTurn = await client.messages.create({
+  model: "claude-sonnet-5",
+  max_tokens: 1024,
+  tools: agentToolsets.documentAnalysis.tools,
+  tool_choice: { type: "auto" },
+  messages: [...previousMessages]
+});</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Reemplaza una tool genérica <code>fetch_url</code> por una <code>load_document</code> restringida que solo valide URLs de documentos</h3><p class="en">Replace a generic fetch_url tool with a constrained load_document that validates document URLs only</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> esto aplica el principio de mínimo privilegio al diseño de tools. Una tool genérica <code>fetch_url</code> puede traer cualquier cosa desde cualquier lugar, lo que permite el mal uso. Una <code>load_document</code> restringida que valida URLs evita que el agente traiga recursos arbitrarios. El examen evalúa este patrón directamente.</p>
+      <p><b>Lo que deberías ver:</b> una definición de la tool <code>load_document</code> que incluye lógica de validación de URLs (revisa extensiones de archivo de documento o dominios de confianza) y rechaza las URLs que no son de documentos con un mensaje de error claro.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Piensa en qué hace que una URL sea de un documento: extensiones de archivo como .pdf, .docx, .md, o dominios de confianza específicos. La tool debe rechazar todo lo que esté fuera de esos patrones.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Implementa una función de validación de URLs que compare la URL con una lista de permitidos (<em>allowlist</em>) de patrones de documento. Devuelve un error estructurado si la URL no coincide.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>const loadDocument = {
+  name: "load_document",
+  description: "Loads a document from a validated URL. Only accepts URLs ending in .pdf, .docx, .md, .txt, or .html from trusted domains. Use instead of fetch_url for document retrieval.",
+  handler: async ({ url }: { url: string }) =&gt; {
+    const validExtensions = [".pdf", ".docx", ".md", ".txt", ".html"];
+    const trustedDomains = ["docs.internal.com", "wiki.company.com"];
+    const parsed = new URL(url);
+    const hasValidExt = validExtensions.some(ext =&gt; parsed.pathname.endsWith(ext));
+    const isTrusted = trustedDomains.includes(parsed.hostname);
+    if (!hasValidExt || !isTrusted) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: `Rejected: ${url} is not a valid document URL. Must be a document file from a trusted domain.` }]
+      };
+    }
+    // Fetch and return document content
+    return { content: [{ type: "text", text: `Document content from ${url}` }] };
+  }
+};</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Prueba con una consulta que requiera los tres agentes y verifica que no hay mal uso de tools entre roles</h3><p class="en">Test with a query that requires all three agents and verify that no cross-role tool misuse occurs</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> las pruebas de extremo a extremo validan que tu distribución de tools funciona en la práctica. El mal uso entre roles, como que el agente de síntesis haga sus propias búsquedas web en lugar de usar los resultados que recibió, es una falla común que el examen espera que evites con un acotamiento adecuado.</p>
+      <p><b>Lo que deberías ver:</b> un log de ejecución que muestra: el agente de búsqueda web usando solo sus tools, el agente de análisis de documentos empezando con <code>extract_metadata</code> (forzada) y el agente de síntesis usando <code>compile_report</code> más <code>verify_fact</code> para revisiones simples. Ningún agente llama a una tool fuera de su conjunto asignado.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Ejecuta una consulta como <em>"Research the latest MCP specification changes and compile a summary report"</em> ("investiga los últimos cambios de la especificación MCP y compila un reporte resumen"): de forma natural requiere los tres roles.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Registra cada llamada a tool con el nombre del agente y el nombre de la tool. Después de la ejecución, verifica que cada llamada vino del agente correcto. Cualquier llamada entre roles indica un problema de acotamiento.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>async function runMultiAgentQuery(query: string) {
+  const log: Array&lt;{ agent: string; tool: string }&gt; = [];
+  // Simulate coordinator dispatching to agents
+  for (const [agentName, config] of Object.entries(agentToolsets)) {
+    const response = await client.messages.create({
+      model: "claude-sonnet-5",
+      max_tokens: 1024,
+      tools: config.tools, // Only this agent's tools
+      messages: [{ role: "user", content: query }]
+    });
+    for (const block of response.content) {
+      if (block.type === "tool_use") {
+        log.push({ agent: agentName, tool: block.name });
+      }
+    }
+  }
+  // Verify no cross-role usage
+  for (const entry of log) {
+    const agentTools = agentToolsets[entry.agent].tools.map(t =&gt; t.name);
+    console.log(`${entry.agent}: ${entry.tool} — ${agentTools.includes(entry.tool) ? "VALID" : "CROSS-ROLE VIOLATION"}`);
+  }
+}</pre>
+      </details>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Tool selection / tool distribution</td><td>Selección: qué tool llama el modelo. Distribución: qué agente tiene qué tools. Es una decisión de arquitectura.</td></tr>
+        <tr><td>Sobrecarga de tools</td><td>18 tools en un agente degradan la selección. Pocas tools por agente, acotadas a su rol; 4-5 es una ilustración de la guía, no un límite estricto.</td></tr>
+        <tr><td>Relevancia</td><td>Tools fuera del rol se usan mal: síntesis con búsqueda web hace sus propias búsquedas, duplica trabajo y gasta contexto.</td></tr>
+        <tr><td>Coordinador</td><td>Sin tools de dominio: <code>Agent</code> (antes <code>Task</code>), <code>review_output</code>, <code>request_revision</code>.</td></tr>
+        <tr><td>Elegir el arreglo</td><td>Pocas y parecidas: afinar descripciones. Trabajos distintos: dividir por rol. Misma forma: consolidar. Alcance excesivo: restringir. Cuenta las tools primero.</td></tr>
+        <tr><td>Consolidar</td><td>19 transformaciones a <code>transform_data</code> con <code>enum</code>: 22 tools pasan a 4, misma capacidad.</td></tr>
+        <tr><td>Segundo servidor MCP</td><td>No es un arreglo: el cliente junta todas las tools en una lista plana (<code>mcp__&lt;server&gt;__&lt;tool&gt;</code>).</td></tr>
+        <tr><td>Restringir / mínimo privilegio</td><td><code>load_document</code> en vez de <code>fetch_url</code>: evita mal uso, aclara el propósito, reduce efectos secundarios.</td></tr>
+        <tr><td>Consolidar frente a restringir</td><td>No se contradicen: una reduce el número de tools, la otra el alcance de cada una. Ambas en el mismo sistema.</td></tr>
+        <tr><td>Scoped cross-role tool</td><td>Versión acotada de la capacidad de otro rol para lo simple y frecuente (85%); lo complejo (15%) sigue por el coordinador. Evita 2-3 round trips y hasta 40% de latencia.</td></tr>
+        <tr><td>Schema como límite</td><td>Lo que el schema omite no se puede pedir. <code>additionalProperties: false</code> + <code>strict: true</code>. Strict admite <code>enum</code>, <code>pattern</code>, <code>minItems</code> 0/1; <code>maxItems</code>, <code>maxLength</code>, <code>minimum</code>, <code>maximum</code> dan 400. Lo demás, en el código de la tool.</td></tr>
+        <tr><td><code>tool_choice</code></td><td><code>auto</code>: el modelo decide (puede dar texto). <code>any</code>: debe llamar a alguna tool (salida estructurada garantizada). Forzada: una tool concreta (primer paso obligatorio), luego <code>auto</code>.</td></tr>
+        <tr><td>Estado actual</td><td>Algunos modelos actuales rechazan <code>any</code> y forzada (400) y la ruta documentada es <code>auto</code> + strict; tool search sitúa la degradación en 30-50 tools. En el examen: <code>any</code>, forzada y 18 frente a 4-5.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>tool selection</td><td>selección de tools</td><td>Qué tool decide llamar el modelo.</td></tr>
+        <tr><td>tool distribution</td><td>distribución de tools</td><td>Qué agente tiene qué tools.</td></tr>
+        <tr><td>tool overload</td><td>sobrecarga de tools</td><td>Demasiadas tools en un agente; la selección se degrada.</td></tr>
+        <tr><td>toolkit / toolset</td><td>conjunto de tools</td><td>Las tools disponibles para un agente.</td></tr>
+        <tr><td>scoped</td><td>acotado</td><td>Limitado a un rol o a un alcance concreto.</td></tr>
+        <tr><td>coordinator</td><td>coordinador</td><td>Agente que reparte el trabajo; sin tools de dominio.</td></tr>
+        <tr><td>near-duplicate tools</td><td>tools casi duplicadas</td><td>Variaciones de un mismo trabajo con la misma forma.</td></tr>
+        <tr><td>consolidate</td><td>consolidar</td><td>Unir varias tools en una parametrizada.</td></tr>
+        <tr><td>parameterised tool</td><td>tool parametrizada</td><td>Un parámetro (por ejemplo, un <code>enum</code>) elige la operación.</td></tr>
+        <tr><td>constrained alternative</td><td>alternativa restringida</td><td>Tool que solo alcanza lo necesario (<code>load_document</code>).</td></tr>
+        <tr><td>least privilege</td><td>mínimo privilegio</td><td>Cada tool hace exactamente lo necesario y nada más.</td></tr>
+        <tr><td>scoped cross-role tool</td><td>tool cross-role acotada</td><td>Versión restringida de una capacidad de otro rol.</td></tr>
+        <tr><td>round trip</td><td>viaje de ida y vuelta</td><td>Un mensaje enviado y su respuesta recibida.</td></tr>
+        <tr><td>lookup</td><td>consulta</td><td>Comprobación simple y rápida (una fecha, una cifra).</td></tr>
+        <tr><td>cross-referencing</td><td>contrastar fuentes</td><td>Comparar información de varias fuentes.</td></tr>
+        <tr><td>input schema</td><td>schema de entrada</td><td>JSON Schema que define los inputs de la tool.</td></tr>
+        <tr><td>strict tool use</td><td>uso estricto de tools</td><td><code>strict: true</code>: los inputs siempre cumplen el schema.</td></tr>
+        <tr><td>tool_choice</td><td>elección de tool</td><td>Parámetro con <code>auto</code>, <code>any</code> y <code>tool</code> (forzada).</td></tr>
+        <tr><td>forced selection</td><td>selección forzada</td><td><code>{"type": "tool", "name": ...}</code>.</td></tr>
+        <tr><td>enrichment tools</td><td>tools de enriquecimiento</td><td>Agregan detalle a los metadatos ya extraídos.</td></tr>
+        <tr><td>extraction pipeline</td><td>pipeline de extracción</td><td>Proceso que convierte documentos en datos estructurados.</td></tr>
+        <tr><td>cross-role misuse</td><td>mal uso entre roles</td><td>Un agente usa tools que son de otro rol.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: pocas tools por rol y el tool_choice adecuado a cada caso</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas son las infografías "Concept check" de la lección 2.3 en la plataforma de Wizeline, redibujadas y traducidas: primero los conceptos clave, después el flujo de decisión y al final las trampas del examen con su corrección. El tono violeta marca este material adicional.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 6 tarjetas resumen la lección: cada una lleva el título traducido, el original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc1-t">
+<title id="cc1-t">Conceptos clave de la lección 2.3 Tool Distribution &amp; Tool Choice: 01 4–5 tools por agente; 02 Dividir o consolidar; 03 tool_choice; 04 Tools transversales acotadas; 05 Tools restringidas; 06 Alcance por rol</title>
+<rect x="0" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="30" cy="40" r="15" class="b-violet"/><text x="30" y="44" class="bn c">01</text>
+<text x="56" y="45" class="t">4–5 tools por agente</text>
+<text x="56" y="64" class="s" font-style="italic">4–5 tools per agent</text>
+<text x="20" y="94" class="s" style="fill:var(--ink)">La sobrecarga degrada la selección</text>
+<rect x="342" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="372" cy="40" r="15" class="b-violet"/><text x="372" y="44" class="bn c">02</text>
+<text x="398" y="45" class="t">Dividir o consolidar</text>
+<text x="398" y="64" class="s" font-style="italic">Split or consolidate</text>
+<text x="362" y="94" class="s" style="fill:var(--ink)">Trabajos distintos frente a una sola</text>
+<text x="362" y="112" class="s" style="fill:var(--ink)">tool parametrizada</text>
+<rect x="684" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="714" cy="40" r="15" class="b-violet"/><text x="714" y="44" class="bn c">03</text>
+<text x="740" y="45" class="t">tool_choice</text>
+<text x="740" y="64" class="s" font-style="italic">tool_choice</text>
+<text x="704" y="94" class="s" style="fill:var(--ink)">auto · any · forced tool (tool forzada)</text>
+<rect x="0" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="30" cy="180" r="15" class="b-violet"/><text x="30" y="184" class="bn c">04</text>
+<text x="56" y="185" class="t">Tools transversales acotadas</text>
+<text x="56" y="204" class="s" font-style="italic">Scoped cross-role tools</text>
+<text x="20" y="234" class="s" style="fill:var(--ink)">Lo simple (85 %) en local; lo complejo</text>
+<text x="20" y="252" class="s" style="fill:var(--ink)">(15 %) se enruta</text>
+<rect x="342" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="372" cy="180" r="15" class="b-violet"/><text x="372" y="184" class="bn c">05</text>
+<text x="398" y="185" class="t">Tools restringidas</text>
+<text x="398" y="204" class="s" font-style="italic">Constrained tools</text>
+<text x="362" y="234" class="s" style="fill:var(--ink)">load_document, no fetch_url</text>
+<rect x="684" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="714" cy="180" r="15" class="b-violet"/><text x="714" y="184" class="bn c">06</text>
+<text x="740" y="185" class="t">Alcance por rol</text>
+<text x="740" y="204" class="s" font-style="italic">Role-specific scoping</text>
+<text x="704" y="234" class="s" style="fill:var(--ink)">Cada agente recibe su propio kit</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Número de concepto</span>
+      <span>Títulos y frases traducidos de la infografía "Key concepts"; el texto en cursiva es el título original.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo tiene dos decisiones seguidas: primero cómo repartir un toolkit sobrecargado (dividir o consolidar) y después qué valor de tool_choice usar.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1100 440" role="img" aria-labelledby="cc2-t">
+<title id="cc2-t">Flujo de la lección 2.3: un agente con 18 o más tools. ¿Trabajos distintos? Sí: dividir por rol, 4–5 tools cada uno. Variantes: consolidar en una tool parametrizada. Después, ¿hay que llamar a una tool? No: auto, el modelo decide. Sí: any, salida estructurada garantizada. Esta en concreto: forced tool, primer paso obligatorio.</title>
+<defs><marker id="cc2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="201" width="160" height="58" rx="8" class="n-violet"/>
+<text x="90" y="227" class="t c">El agente tiene</text>
+<text x="90" y="245" class="t c">18+ tools</text>
+<rect x="200" y="206" width="170" height="48" rx="8" class="n-gate"/>
+<text x="285" y="236" class="t c">¿Trabajos distintos?</text>
+<rect x="430" y="50" width="200" height="59" rx="8" class="n-neutral"/>
+<text x="530" y="76" class="t c">Dividir por rol</text>
+<text x="530" y="96" class="s c">4–5 tools cada uno</text>
+<rect x="430" y="350" width="200" height="59" rx="8" class="n-neutral"/>
+<text x="530" y="376" class="t c">Consolidar</text>
+<text x="530" y="396" class="s c">una tool parametrizada</text>
+<rect x="680" y="201" width="170" height="58" rx="8" class="n-gate"/>
+<text x="765" y="227" class="t c">¿Hay que llamar</text>
+<text x="765" y="245" class="t c">a una tool?</text>
+<rect x="900" y="50" width="190" height="59" rx="8" class="n-ai"/>
+<text x="995" y="76" class="t c">auto</text>
+<text x="995" y="96" class="s c">el modelo decide</text>
+<rect x="900" y="192" width="190" height="75" rx="8" class="n-ai"/>
+<text x="995" y="218" class="t c">any</text>
+<text x="995" y="238" class="s c">salida estructurada</text>
+<text x="995" y="254" class="s c">garantizada</text>
+<rect x="900" y="350" width="190" height="59" rx="8" class="n-ai"/>
+<text x="995" y="376" class="t c">forced tool</text>
+<text x="995" y="396" class="s c">primer paso obligatorio</text>
+<path d="M170 230 L198 230" class="e" marker-end="url(#cc2-a)"/>
+<path d="M370 230 L400 230 L400 80 L428 80" class="e" marker-end="url(#cc2-a)"/>
+<path d="M370 230 L400 230 L400 380 L428 380" class="e" marker-end="url(#cc2-a)"/>
+<text x="392" y="159" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">sí</text>
+<text x="392" y="309" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">variantes</text>
+<path d="M630 80 L655 80 L655 230 L678 230" class="e" marker-end="url(#cc2-a)"/>
+<path d="M630 380 L655 380 L655 230 L678 230" class="e" marker-end="url(#cc2-a)"/>
+<path d="M850 230 L875 230 L875 80 L898 80" class="e" marker-end="url(#cc2-a)"/>
+<path d="M850 230 L875 230 L875 380 L898 380" class="e" marker-end="url(#cc2-a)"/>
+<text x="867" y="159" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">no</text>
+<text x="867" y="309" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">esta</text>
+<path d="M850 230 L898 230" class="e" marker-end="url(#cc2-a)"/>
+<text x="862" y="222" class="flow c" style="fill:var(--violet);font-weight:600">sí</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Punto de partida</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw human"></span>Reparto de tools</span>
+      <span class="key"><span class="sw ai"></span>Valor de tool_choice</span>
+      <span>Las etiquetas junto a las flechas son las ramas de cada decisión.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila va de la respuesta incorrecta (izquierda, en rojo) a la correcta (derecha, en verde). Debajo de cada frase está el original en inglés entre comillas, tal como aparece en la infografía.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 390" role="img" aria-labelledby="cc3-t">
+<title id="cc3-t">Trampas del examen de la lección 2.3 Tool Distribution &amp; Tool Choice: incorrecto: 18+ tools en un solo agente; correcto: Dividir por rol; incorrecto: Tools fuera del rol; correcto: Acotar a la especialización; incorrecto: Todo a través del coordinador; correcto: Tool local acotada; incorrecto: Tools genéricas; correcto: Alternativa restringida; incorrecto: “auto” para salida estructurada; correcto: “any” o forzada</title>
+<defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="6" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="38" r="11" class="b-crit"/><text x="36" y="42.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="34" class="t">18+ tools en un solo agente</text><text x="58" y="53" class="s">“18+ tools on one agent”</text>
+<path d="M462 38 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="6" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="38" r="11" class="b-ok"/><path d="M570.5 38.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="34" class="t">Dividir por rol</text><text x="598" y="53" class="s">“Split by role”</text>
+<rect x="10" y="82" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="114" r="11" class="b-crit"/><text x="36" y="118.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="110" class="t">Tools fuera del rol</text><text x="58" y="129" class="s">“Tools outside the role”</text>
+<path d="M462 114 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="82" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="114" r="11" class="b-ok"/><path d="M570.5 114.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="110" class="t">Acotar a la especialización</text><text x="598" y="129" class="s">“Scope to specialisation”</text>
+<rect x="10" y="158" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="190" r="11" class="b-crit"/><text x="36" y="194.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="186" class="t">Todo a través del coordinador</text><text x="58" y="205" class="s">“Everything via coordinator”</text>
+<path d="M462 190 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="158" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="190" r="11" class="b-ok"/><path d="M570.5 190.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="186" class="t">Tool local acotada</text><text x="598" y="205" class="s">“Scoped local tool”</text>
+<rect x="10" y="234" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="266" r="11" class="b-crit"/><text x="36" y="270.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="262" class="t">Tools genéricas</text><text x="58" y="281" class="s">“Generic tools”</text>
+<path d="M462 266 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="234" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="266" r="11" class="b-ok"/><path d="M570.5 266.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="262" class="t">Alternativa restringida</text><text x="598" y="281" class="s">“Constrained alternative”</text>
+<rect x="10" y="310" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="342" r="11" class="b-crit"/><text x="36" y="346.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="338" class="t">“auto” para salida estructurada</text><text x="58" y="357" class="s">“auto” for structured output</text>
+<path d="M462 342 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="310" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="342" r="11" class="b-ok"/><path d="M570.5 342.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="338" class="t">“any” o forzada</text><text x="598" y="357" class="s">“any” or forced</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 2.3 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "2.3 Tool Distribution &amp; Tool Choice" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/2-tool-design-mcp/2-3-tool-distribution-choice">aicertguides.com/learn/2-tool-design-mcp/2-3-tool-distribution-choice</a> (consultado el 9 de diciembre de 2026). La respuesta del Practice Scenario, la explicación de cada opción y las pistas del Build Exercise se recuperaron de los datos de la propia página (botones "Check Answer" y "Stuck? Get a nudge"). El curso escribe <code>summarize_content</code> en la tabla y <code>summarise_content</code> en el ejercicio; se respetó tal cual.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 2, Task Statement 2.3</a> · <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview">Tool use</a> · <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use">Define tools: Forcing tool use</a> · <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use">Strict tool use</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs#json-schema-limitations">Structured outputs: JSON Schema limitations</a> · <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK, Tool Configuration</a> · <a href="https://code.claude.com/docs/en/mcp">Connect Claude Code to tools via MCP</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=31">CCAR-F Exam Guide v1.0: Sample Question 9</a>.</p>
+  <p>Elaboración propia (no viene del curso): ejemplos adicionales A y B, los dos diagramas, la tabla comparativa de <code>tool_choice</code>, la tabla de palabras clave de strict, el resumen "consolidar frente a restringir", las preguntas guía, la tabla de repaso y el glosario. El código de Python del ejemplo A no se ejecutó contra la API.</p>
+  <p>Anterior: <a href="2-2-structured-error-responses.html">2.2 Structured Error Responses</a> · Siguiente: <a href="2-4-mcp-server-integration.html">2.4 MCP Server Integration</a> · <a href="../index.html">Índice del curso</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

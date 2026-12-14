@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Práctica tipo examen · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="../index.html">Portada del curso</a>
+  <a class="here" href="index.html">Práctica tipo examen</a>
+  <a href="revision-curso.html">Revisión del curso</a>
+</div></nav>
+
+<main id="app" class="wrap qz-wrap" aria-live="polite">
+  <noscript><div class="box anti"><p>Esta página necesita JavaScript para sortear y calificar las preguntas. Sin JavaScript puedes usar las notas <code>d1-preguntas.md</code> a <code>d5-preguntas.md</code>.</p></div></noscript>
+</main>
+
+<!-- Bancos de preguntas: uno por dominio (formato en banco/SCHEMA.md) -->
+<script src="banco/d1.js"></script>
+<script src="banco/d2.js"></script>
+<script src="banco/d3.js"></script>
+<script src="banco/d4.js"></script>
+<script src="banco/d5.js"></script>
+<script src="quiz.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

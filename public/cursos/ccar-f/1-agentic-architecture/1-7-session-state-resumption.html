@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.7 Estado de sesión y reanudación (Session State and Resumption) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas desplegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; }
+  details.hint + details.hint { margin-top: 8px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] summary { margin-bottom: 8px; }
+  details.hint pre { margin: 8px 0 0; }
+  .step-meta { display: grid; gap: 10px; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="1-6-task-decomposition.html">Anterior: 1.6</a>
+  <a class="here" href="#">1.7 Session State</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#opciones">Tres opciones</a>
+  <a href="#contexto-obsoleto">Contexto obsoleto</a>
+  <a href="#reanalisis">Re-análisis</a>
+  <a href="#matriz">Matriz</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="1-quick-reference.html">Quick reference</a>
+  <a href="../2-tool-design-mcp/2-1-tool-schema-design.html">Siguiente: 2.1</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 1 · Lección 1.7 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Si los archivos cambiaron, no reanudes: empieza de cero con un resumen</h1>
+  <p class="en">Session State and Resumption</p>
+  <p class="lede">Una sesión guarda en su historial cada tool result que el agente leyó. Cuando los archivos cambian, esos resultados quedan obsoletos y un <code>--resume</code> los trae de vuelta: el agente se contradice. Esta lección enseña a elegir entre continuar (<code>--resume</code>), bifurcar (<code>fork_session</code>) o empezar de cero con un resumen inyectado, y a re-analizar solo lo que cambió. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Tres opciones, tres propósitos</b><span><code>--resume</code> para continuar, <code>fork_session</code> para explorar alternativas, fresh start con resumen para resultados obsoletos.</span></div>
+    <div class="verdict"><b>Releer no borra lo viejo</b><span>Al reanudar y releer, los tool results obsoletos siguen en el historial y pueden seguir influyendo.</span></div>
+    <div class="verdict info"><b>Re-analiza solo lo que cambió</b><span>Si cambiaron 3 de 50 archivos, se releen esos 3; el resumen previo cubre el resto.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>33 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Una <strong>sesión</strong> (<em>session</em>) es una conversación con un agente a la que puedes volver. Su historial de conversación (<em>conversation history</em>) guarda el razonamiento del agente y cada tool result. Un <strong>tool result</strong> (resultado de tool) es la salida de una llamada a una tool, como el contenido de un archivo cuando el agente lo leyó. Las tareas de larga duración (<em>long-running tasks</em>) incluyen depurar un sistema complejo, revisar una base de código (<em>codebase</em>) grande e investigar durante varios días. En estas tareas, el historial se llena de tool results, análisis de archivos y cadenas de razonamiento. Una <strong>cadena de razonamiento</strong> (<em>reasoning chain</em>) es el razonamiento del agente sobre una pregunta, paso tras paso.</p>
+  <p>La <strong>gestión de sesiones</strong> (<em>session management</em>) determina cómo un agente mantiene la continuidad entre sesiones de trabajo. El Task Statement 1.7 trata de cómo gestionar ese estado acumulado: cuándo continuarlo, cuándo bifurcarlo (<em>branch</em>) y cuándo empezar de cero (<em>start fresh</em>). Un tool result está <strong>obsoleto</strong> (<em>stale</em>) cuando el archivo que describe cambió desde que el agente lo leyó.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: un desarrollador de una cadena hotelera que usa Claude Code para revisar el servicio de reservas de habitaciones de la cadena. Su base de código tiene 50 archivos. El primer día, el agente lee los archivos y encuentra tres bugs. Los tres están en los 3 archivos núcleo (<em>core files</em>), y la mayor parte del análisis del primer día depende de ellos. Durante la noche, el desarrollador corrige los bugs editando esos 3 archivos. El segundo día, el desarrollador quiere continuar.</p>
+</section>
+
+<!-- ================= THREE OPTIONS ================= -->
+<section id="opciones">
+  <div class="section-head">
+    <h2>Tres opciones de gestión de sesiones</h2>
+    <p class="en">Three Session Management Options</p>
+    <p>El Agent SDK y Claude Code te dan tres enfoques de gestión de sesiones. Cada uno cumple una función distinta. El diagrama (elaboración propia) resume cómo elegir: primero se pregunta si los tool results siguen vigentes; después, si quieres comparar alternativas.</p>
+  </div>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 300" role="img" aria-labelledby="op-t">
+        <title id="op-t">Árbol de decisión: si los tool results anteriores siguen vigentes y quieres comparar alternativas, fork_session; si siguen vigentes y no comparas, --resume; si están obsoletos o el historial está saturado, fresh start con resumen inyectado y re-análisis dirigido</title>
+        <defs>
+          <marker id="op-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="op-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="20" class="lane">Cómo elegir al volver a una sesión</text>
+
+        <rect x="10" y="40" width="170" height="60" rx="8" class="n-human"/>
+        <text x="95" y="66" class="t c">Vuelves al trabajo</text><text x="95" y="85" class="s c">historial acumulado</text>
+
+        <polygon points="330,25 450,70 330,115 210,70" class="n-gate"/>
+        <text x="330" y="66" class="t c">¿Los tool results</text><text x="330" y="84" class="t c">siguen vigentes?</text>
+
+        <polygon points="640,25 760,70 640,115 520,70" class="n-gate"/>
+        <text x="640" y="66" class="t c">¿Quieres comparar</text><text x="640" y="84" class="t c">alternativas?</text>
+
+        <rect x="850" y="40" width="220" height="60" rx="8" class="n-info"/>
+        <text x="960" y="66" class="t c">--resume</text><text x="960" y="85" class="s c">continuar donde paraste</text>
+
+        <rect x="520" y="200" width="240" height="60" rx="8" class="n-violet"/>
+        <text x="640" y="226" class="t c">fork_session</text><text x="640" y="245" class="s c">ramas desde una base común</text>
+
+        <rect x="160" y="200" width="340" height="60" rx="8" class="n-ai"/>
+        <text x="330" y="226" class="t c">Fresh start + resumen inyectado</text><text x="330" y="245" class="s c">y re-análisis dirigido de lo que cambió</text>
+
+        <path d="M180 70 H208" class="e" marker-end="url(#op-a)"/>
+        <path d="M450 70 H518" class="e" marker-end="url(#op-a)"/>
+        <text x="484" y="60" class="flow c">sí</text>
+        <path d="M760 70 H848" class="e" marker-end="url(#op-a)"/>
+        <text x="804" y="60" class="flow c">no</text>
+        <path d="M640 115 V198" class="e" marker-end="url(#op-a)"/>
+        <text x="652" y="162" class="flow">sí</text>
+        <path d="M330 115 V198" class="e-acc" marker-end="url(#op-aa)"/>
+        <text x="342" y="156" class="flow-acc">no: archivos cambiados</text>
+        <text x="342" y="172" class="flow-acc">o historial saturado</text>
+
+        <text x="330" y="286" class="s c">Día 2 del hotel: se editaron los 3 archivos núcleo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Pregunta de decisión</span>
+      <span class="key"><span class="sw info"></span>Continuar</span>
+      <span class="key"><span class="sw violet"></span>Explorar alternativas</span>
+      <span class="key"><span class="sw ai"></span>Empezar de cero sin tool results obsoletos</span>
+      <span>Diagrama de elaboración propia a partir de la lección. La rama terracota es la del desarrollador del hotel el día 2.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-accent" id="op-resume">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Opción 1</p><h3><code>--resume &lt;session-name&gt;</code>: continuar la misma sesión</h3><p class="en">Option 1: --resume &lt;session-name&gt;</p></div>
+    <p>Resume continúa una sesión específica con nombre desde el punto donde se detuvo. Restaura el historial de conversación completo, incluido cada tool result, cada análisis y cada línea de razonamiento. Úsalo cuando el contexto anterior siga siendo válido en su mayor parte. Los archivos no han cambiado de forma significativa desde la última sesión y quieres continuar exactamente desde donde te detuviste.</p>
+    <p>No reanudes cuando los tool results anteriores estén obsoletos. Esto ocurre cuando los archivos cambiaron desde la última sesión y mucho de lo que el historial dice sobre ellos ya no coincide con la base de código. Si la mayor parte del contexto sigue siendo válida, reanuda y dile al agente qué archivos cambiaron. De lo contrario aparece el <strong>problema del contexto obsoleto</strong> (<em>stale context problem</em>): el agente razona a partir de tool results que ya no reflejan los archivos actuales. Resume le serviría al desarrollador después de una noche en la que nadie cambió los archivos. Resume no sirve el día dos, porque la mayor parte del análisis del primer día se basaba en los 3 archivos núcleo, y esos archivos cambiaron.</p>
+    <div class="box note">
+      <p class="eyebrow">Estado actual · Current state: cómo reciben su nombre las sesiones</p>
+      <p><code>--resume</code> solo reanuda sesiones que ya existen. Acepta un ID o un nombre de sesión, o abre una lista interactiva donde eliges una sesión, pero nunca crea una sesión. Estado actual (verificado el 6 de octubre de 2026): a una sesión del CLI le pones nombre al iniciarla con <code>--name</code> / <code>-n</code>, o a mitad de sesión con <code>/rename</code>. Después la continúas con <code>claude --resume &lt;name&gt;</code>. También existe <code>-c</code> / <code>--continue</code>, que reanuda la conversación más reciente del directorio actual sin ponerle nombre a nada. (Fuente: la referencia del CLI de Claude Code.)</p>
+    </div>
+  </article>
+
+  <article class="entry tone-accent" id="op-fork">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Opción 2</p><h3><code>fork_session</code>: ramas independientes desde una base común</h3><p class="en">Option 2: fork_session</p></div>
+    <p>Fork crea una rama independiente a partir de una <strong>base de análisis compartida</strong> (<em>shared analysis baseline</em>). La base es el análisis que hay en la sesión hasta ese momento, y ambas ramas parten de ella. Después del fork, cada rama opera de forma independiente. Los cambios en una rama no afectan a la otra, y ninguna rama puede ver los resultados de la otra.</p>
+    <div class="box note">
+      <p class="eyebrow">Estado actual · Current state</p>
+      <p>Estado actual (verificado el 6 de octubre de 2026): en el SDK, <code>fork_session</code> se pone junto a <code>resume</code>, no en lugar de él. <code>resume</code> elige la sesión, y <code>fork_session: true</code> inicia una sesión nueva a partir de una copia de ese historial en lugar de agregar al final de él. El CLI combina <code>--fork-session</code> con <code>--resume</code> de la misma forma. (Fuente: la guía de sesiones del Agent SDK. La <a href="1-3-subagent-invocation-context.html#fork">lección 1.3</a> tiene la nota completa.)</p>
+    </div>
+    <p>Usa fork cuando terminaste un análisis inicial y quieres explorar enfoques divergentes desde ese punto de partida compartido. Por ejemplo, después del primer día el desarrollador podría hacer un fork para comparar dos estrategias de refactorización (<em>refactoring</em>, reestructurar el código sin cambiar lo que hace). Cada fork parte de la misma comprensión inicial y después sigue un enfoque distinto. Ninguna rama ve lo que concluye la otra. No hagas un fork cuando solo quieres continuar la misma línea de investigación. Fork sirve para divergir. Si no estás comparando alternativas, usa resume.</p>
+  </article>
+
+  <article class="entry tone-accent" id="op-fresh">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Opción 3</p><h3>Empezar de cero con un resumen inyectado</h3><p class="en">Option 3: Fresh start with summary injection</p></div>
+    <p>Inicia una sesión nueva e inyecta un resumen estructurado de los hallazgos de la sesión anterior en su contexto inicial. Esto es la <strong>inyección de resumen</strong> (<em>summary injection</em>). La sesión nueva no tiene tool results obsoletos. Solo tiene el resumen curado que tú le das. Empieza de cero cuando los tool results de la sesión anterior estén obsoletos porque cambiaron archivos, se actualizaron APIs o cambiaron dependencias. Empieza de cero también cuando el contexto se degradó durante una sesión larga. En ese caso, demasiados tool results irrelevantes saturan el historial. En ambos casos necesitas una sesión nueva sin tool results obsoletos ni irrelevantes, y necesitas conservar el conocimiento previo. Si el contexto anterior sigue siendo válido y quieres el historial de conversación completo, resume es más eficiente. Empezar de cero es la opción correcta para el desarrollador el día dos.</p>
+  </article>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Las tres opciones de gestión de sesiones cumplen tres propósitos distintos: <strong>resume</strong> para continuar, <strong>fork</strong> para la exploración divergente y <strong>fresh start con inyección de resumen</strong> para cuando los tool results anteriores están obsoletos.</p></div>
+</section>
+
+<!-- ================= STALE CONTEXT ================= -->
+<section id="contexto-obsoleto">
+  <div class="section-head">
+    <h2>El problema del contexto obsoleto</h2>
+    <p class="en">The Stale Context Problem</p>
+    <p>El diagrama (elaboración propia) muestra el historial de la sesión del hotel en tres momentos: el primer día, el segundo día con <code>--resume</code> y el segundo día con un fresh start. Las filas rojas son tool results obsoletos.</p>
+  </div>
+  <p>El problema del contexto obsoleto es el concepto central de este task statement. Ocurre cuando un agente reanuda una sesión después de que cambiaron el código u otros archivos. El agente entonces razona a partir de tool results en caché que ya no reflejan el estado actual de esos archivos. Los <strong>tool results en caché</strong> (<em>cached tool results</em>) son los tool results que el historial de conversación todavía guarda.</p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 365" role="img" aria-labelledby="st-t">
+        <title id="st-t">Historial de la sesión. Día 1: lectura de auth.ts, database.ts y api-routes.ts versión 1 y tres bugs encontrados. Día 2 con resume: los tres tool results versión 1 siguen en el historial junto a una relectura versión 2, y el agente da consejos contradictorios. Día 2 con fresh start: resumen estructurado y relectura de los tres archivos versión 2, consejo consistente.</title>
+        <text x="10" y="24" class="lane">Día 1 · sesión original</text>
+        <text x="370" y="24" class="lane">Día 2 · --resume</text>
+        <text x="730" y="24" class="lane">Día 2 · fresh start + resumen</text>
+
+        <!-- Día 1 -->
+        <rect x="10" y="40" width="340" height="34" rx="6" class="n-human"/>
+        <text x="24" y="62" class="t">user</text><text x="104" y="62" class="s">revisa el servicio de reservas</text>
+        <rect x="10" y="82" width="340" height="34" rx="6" class="n-ai"/>
+        <text x="24" y="104" class="t">tool result</text><text x="104" y="104" class="s">auth.ts v1 (con bug)</text>
+        <rect x="10" y="124" width="340" height="34" rx="6" class="n-ai"/>
+        <text x="24" y="146" class="t">tool result</text><text x="104" y="146" class="s">database.ts v1 (con bug)</text>
+        <rect x="10" y="166" width="340" height="34" rx="6" class="n-ai"/>
+        <text x="24" y="188" class="t">tool result</text><text x="104" y="188" class="s">api-routes.ts v1 (con bug)</text>
+        <rect x="10" y="208" width="340" height="34" rx="6" class="n-violet"/>
+        <text x="24" y="230" class="t">assistant</text><text x="104" y="230" class="s">encontré 3 bugs en estos archivos</text>
+        <rect x="10" y="300" width="340" height="56" rx="8" class="n-gate"/>
+        <text x="180" y="325" class="t c">Noche: el desarrollador corrige</text><text x="180" y="344" class="s c">auth.ts, database.ts y api-routes.ts</text>
+
+        <!-- Día 2 resume -->
+        <rect x="370" y="40" width="340" height="34" rx="6" class="n-human"/>
+        <text x="384" y="62" class="t">user</text><text x="464" y="62" class="s">revisa el servicio de reservas</text>
+        <rect x="370" y="82" width="340" height="34" rx="6" class="n-crit"/>
+        <text x="384" y="104" class="t">tool result</text><text x="464" y="104" class="s">auth.ts v1 · obsoleto</text>
+        <rect x="370" y="124" width="340" height="34" rx="6" class="n-crit"/>
+        <text x="384" y="146" class="t">tool result</text><text x="464" y="146" class="s">database.ts v1 · obsoleto</text>
+        <rect x="370" y="166" width="340" height="34" rx="6" class="n-crit"/>
+        <text x="384" y="188" class="t">tool result</text><text x="464" y="188" class="s">api-routes.ts v1 · obsoleto</text>
+        <rect x="370" y="208" width="340" height="34" rx="6" class="n-violet"/>
+        <text x="384" y="230" class="t">assistant</text><text x="464" y="230" class="s">encontré 3 bugs en estos archivos</text>
+        <rect x="370" y="250" width="340" height="34" rx="6" class="n-ai"/><rect x="370" y="250" width="5" height="34" class="b-acc"/>
+        <text x="384" y="272" class="t">tool result</text><text x="464" y="272" class="s">auth.ts v2 (relectura)</text>
+        <rect x="370" y="300" width="340" height="56" rx="8" class="n-crit"/>
+        <text x="540" y="325" class="t c">Consejos contradictorios</text><text x="540" y="344" class="s c">cita a veces v1 y a veces v2</text>
+
+        <!-- Día 2 fresh -->
+        <rect x="730" y="40" width="340" height="34" rx="6" class="n-human"/><rect x="730" y="40" width="5" height="34" class="b-acc"/>
+        <text x="744" y="62" class="t">user</text><text x="824" y="62" class="s">resumen + cambiaron estos 3</text>
+        <rect x="730" y="82" width="340" height="34" rx="6" class="n-ai"/><rect x="730" y="82" width="5" height="34" class="b-acc"/>
+        <text x="744" y="104" class="t">tool result</text><text x="824" y="104" class="s">auth.ts v2 (actual)</text>
+        <rect x="730" y="124" width="340" height="34" rx="6" class="n-ai"/><rect x="730" y="124" width="5" height="34" class="b-acc"/>
+        <text x="744" y="146" class="t">tool result</text><text x="824" y="146" class="s">database.ts v2 (actual)</text>
+        <rect x="730" y="166" width="340" height="34" rx="6" class="n-ai"/><rect x="730" y="166" width="5" height="34" class="b-acc"/>
+        <text x="744" y="188" class="t">tool result</text><text x="824" y="188" class="s">api-routes.ts v2 (actual)</text>
+        <rect x="730" y="300" width="340" height="56" rx="8" class="n-art"/>
+        <text x="900" y="325" class="t c">Consejo consistente</text><text x="900" y="344" class="s c">verifica las 3 correcciones</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Mensaje del desarrollador</span>
+      <span class="key"><span class="sw ai"></span>Tool result vigente</span>
+      <span class="key"><span class="sw crit"></span>Tool result obsoleto / resultado incoherente</span>
+      <span class="key"><span class="sw violet"></span>Razonamiento del agente</span>
+      <span>La barra terracota marca lo que se agregó ese día. Historial simplificado e ilustrativo.</span>
+    </figcaption>
+  </figure>
+
+  <p>Cuando reanudas una sesión, se restaura el historial de conversación completo, incluido cada tool result de la sesión anterior. Supón que el agente leyó un archivo en la sesión anterior y que ese archivo cambió desde entonces. El contenido viejo del archivo se queda en la conversación como tool result. El modelo razona a partir de ese dato obsoleto junto con cualquier dato nuevo, y los dos se contradicen. El síntoma son consejos contradictorios sobre los archivos que cambiaron. El agente recomienda cambios que ya se hicieron, o se refiere a código que ya no existe.</p>
+  <p>El día dos, el desarrollador reanuda la sesión y el agente recomienda corregir los tres bugs que el desarrollador corrigió durante la noche. Los tool results que muestran las versiones viejas de los 3 archivos siguen en el historial. Cuando el desarrollador pregunta por uno de esos archivos, el agente da respuestas contradictorias. A veces cita la versión vieja del tool result obsoleto, y a veces cita la versión nueva de una lectura reciente.</p>
+  <p>La solución obvia es reanudar y pedirle al agente que vuelva a leer los archivos que cambiaron. Esta solución es mejor que nada, pero los tool results obsoletos permanecen en el historial de conversación. El modelo todavía puede referirse a información vieja de antes en el contexto. Es más probable que lo haga en decisiones tangenciales (<em>tangential decisions</em>), las que no involucran directamente a los archivos que cambiaron.</p>
+  <p>La solución correcta es iniciar una sesión nueva con un resumen estructurado de los hallazgos anteriores. Especifica qué archivos cambiaron, para que el agente pueda hacer un re-análisis dirigido de esos archivos. La sesión nueva no tiene tool results obsoletos. El resumen inyectado conserva lo que la sesión anterior aprendió, sin los datos desactualizados. Para el desarrollador, la sesión nueva lee las versiones actuales de los 3 archivos, verifica las tres correcciones y da consejos consistentes.</p>
+
+  <article class="entry tone-ok" id="ej-tangencial">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Por qué releer no basta: una decisión tangencial</h3><p class="en">Números de mensaje, archivo <code>booking-service.ts</code> y bug concreto inventados para ilustrar</p></div>
+    <p>Este es el punto más difícil de la lección: si el agente ya releyó el archivo, ¿por qué se equivoca? Porque la relectura <strong>se agrega</strong> al historial; no reemplaza el tool result viejo. Supón que el bug de <code>database.ts</code> era que el pool de conexiones no se cerraba cuando había un error. El desarrollador reanuda la sesión el día 2:</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Mensaje</th><th>Contenido en el historial</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td class="n"><span class="num">4</span></td><td>tool result: <code>database.ts</code> v1, sin cerrar el pool en el error</td><td><span class="pill crit">obsoleto, pero sigue ahí</span></td></tr>
+          <tr><td class="n"><span class="num">5</span></td><td>assistant: "las funciones que llaman a la base deben compensar el pool sin cerrar"</td><td><span class="pill crit">conclusión basada en v1</span></td></tr>
+          <tr><td class="n"><span class="num">40</span></td><td>user: "Cambié database.ts, vuelve a leerlo"</td><td><span class="pill ok">vigente</span></td></tr>
+          <tr><td class="n"><span class="num">41</span></td><td>tool result: <code>database.ts</code> v2, con <code>try/finally</code> que libera la conexión</td><td><span class="pill ok">vigente</span></td></tr>
+          <tr><td class="n"><span class="num">43</span></td><td>user: "Revisa <code>booking-service.ts</code>"</td><td><span class="pill warn">decisión tangencial</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Si le preguntan directamente por <code>database.ts</code>, el agente probablemente usa el mensaje 41. Pero <code>booking-service.ts</code> no cambió, y la pregunta no menciona la base de datos: el agente puede apoyarse en la conclusión del mensaje 5 y recomendar "agregar un cierre manual del pool en <code>booking-service.ts</code>", un parche para un bug que ya no existe. En una sesión nueva, el mensaje 5 no estaría: el resumen diría "bug del pool en <code>database.ts</code>: corregido el día 1, verificar".</p>
+    <p class="question">Si los mensajes 4 y 41 describen el mismo archivo de forma distinta, ¿qué garantiza que el agente use siempre el 41? Nada: por eso la respuesta del examen es empezar de cero.</p>
+  </article>
+</section>
+
+<!-- ================= TARGETED RE-ANALYSIS ================= -->
+<section id="reanalisis">
+  <div class="section-head">
+    <h2>Re-análisis dirigido frente a re-exploración completa</h2>
+    <p class="en">Targeted Re-Analysis vs Full Re-Exploration</p>
+    <p>El diagrama (elaboración propia) muestra los 50 archivos del servicio de reservas: los 3 cambiados se releen; los 47 restantes los cubre el resumen.</p>
+  </div>
+  <p>Cuando los archivos cambiaron, el agente no necesita volver a analizarlo todo. Releer 50 archivos porque cambiaron 3 es tiempo perdido. El <strong>re-análisis dirigido</strong> (<em>targeted re-analysis</em>) consiste en decirle al agente qué archivos cambiaron y dejar que vuelva a analizar solo esos. El resumen de la sesión anterior cubre todo lo que no cambió.</p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 215" role="img" aria-labelledby="ra-t">
+        <title id="ra-t">Cincuenta archivos: 3 cambiados (auth.ts, database.ts, api-routes.ts) se releen y re-analizan; 47 sin cambios los cubre el resumen inyectado; ambos se combinan en el análisis final</title>
+        <defs>
+          <marker id="ra-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ra-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Servicio de reservas · 50 archivos</text>
+        <rect x="10" y="40" width="26" height="26" rx="4" class="n-art"/>
+        <rect x="42" y="40" width="26" height="26" rx="4" class="n-art"/>
+        <rect x="74" y="40" width="26" height="26" rx="4" class="n-art"/>
+        <rect x="106" y="40" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="138" y="40" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="170" y="40" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="202" y="40" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="234" y="40" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="266" y="40" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="298" y="40" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="10" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="42" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="74" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="106" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="138" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="170" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="202" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="234" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="266" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="298" y="72" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="10" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="42" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="74" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="106" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="138" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="170" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="202" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="234" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="266" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="298" y="104" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="10" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="42" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="74" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="106" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="138" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="170" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="202" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="234" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="266" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="298" y="136" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="10" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="42" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="74" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="106" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="138" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="170" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="202" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="234" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="266" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="298" y="168" width="26" height="26" rx="4" class="n-neutral"/>
+        <rect x="400" y="40" width="300" height="60" rx="8" class="n-neutral"/>
+        <text x="550" y="66" class="t c">47 archivos sin cambios</text><text x="550" y="85" class="s c">los cubre el resumen inyectado</text>
+        <circle cx="400" cy="40" r="12" class="b-info"/><text x="400" y="44" class="bn c">2</text>
+
+        <rect x="400" y="136" width="300" height="60" rx="8" class="n-art"/>
+        <text x="550" y="162" class="t c">3 archivos cambiados</text><text x="550" y="181" class="s c">auth.ts, database.ts, api-routes.ts</text>
+        <circle cx="400" cy="136" r="12" class="b-acc"/><text x="400" y="140" class="bn c">3</text>
+
+        <rect x="790" y="88" width="280" height="60" rx="8" class="n-ai"/>
+        <text x="930" y="114" class="t c">Análisis combinado</text><text x="930" y="133" class="s c">resumen previo + re-análisis fresco</text>
+        <circle cx="790" cy="88" r="12" class="b-ok"/><text x="790" y="92" class="bn c">4</text>
+
+        <path d="M330 70 H386" class="e" marker-end="url(#ra-a)"/>
+        <path d="M330 166 H386" class="e-acc" marker-end="url(#ra-aa)"/>
+        <path d="M700 70 H745 V108 H788" class="e" marker-end="url(#ra-a)"/>
+        <path d="M700 166 H745 V128 H788" class="e-acc" marker-end="url(#ra-aa)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Cambiado: se relee</span>
+      <span class="key"><span class="sw"></span>Sin cambios: lo cubre el resumen</span>
+      <span class="key"><span class="sw ai"></span>Resultado</span>
+      <span>Los números son los pasos de la lista de abajo; el paso 1 es iniciar la sesión nueva.</span>
+    </figcaption>
+  </figure>
+
+  <p>El día dos, el re-análisis dirigido del desarrollador se hace en cuatro pasos:</p>
+  <ol class="steps">
+    <li>Iniciar una sesión nueva.</li>
+    <li>Inyectar un resumen estructurado: <em>"Prior analysis found three bugs. All three have been fixed in these 3 files: auth.ts, database.ts and api-routes.ts. Re-analyse only these files to verify the fixes and check for any new issues the changes introduced."</em> ("El análisis anterior encontró tres bugs. Los tres se corrigieron en estos 3 archivos: auth.ts, database.ts y api-routes.ts. Vuelve a analizar solo estos archivos para verificar las correcciones y revisar si los cambios introdujeron problemas nuevos.")</li>
+    <li>El agente relee y vuelve a analizar solo los 3 archivos que cambiaron.</li>
+    <li>Combina el análisis fresco de los archivos cambiados con el resumen conservado de los archivos sin cambios.</li>
+  </ol>
+  <p>Esto es más rápido que la re-exploración completa (<em>full re-exploration</em>) y más confiable que reanudar con contexto obsoleto.</p>
+
+  <article class="entry tone-ok" id="ej-sdk">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Las tres opciones en el Agent SDK de Python</h3><p class="en">Código ilustrativo basado en el paquete <code>claude_agent_sdk</code>; no se ejecutó. Revisa nombres y firmas en la guía de sesiones del SDK</p></div>
+    <p>La lección explica que <code>resume</code> elige la sesión y que <code>fork_session</code> va junto a él. Así se ven las tres opciones lado a lado para el servicio de reservas. La diferencia está solo en las opciones y en el prompt.</p>
+<pre>from claude_agent_sdk import query, ClaudeAgentOptions
+
+<span class="cm"># Día 1: análisis inicial; guardamos el id de sesión del mensaje final</span>
+async for msg in query(prompt="Revisa el servicio de reservas en ./src",
+                       options=ClaudeAgentOptions()):
+    if hasattr(msg, "session_id"):
+        session_id = msg.session_id
+
+<span class="cm"># Opción 1 · resume: nadie tocó los archivos, seguir donde quedamos</span>
+<span class="ok">opts_resume = ClaudeAgentOptions(resume=session_id)</span>
+
+<span class="cm"># Opción 2 · fork: comparar dos refactorizaciones desde la misma base</span>
+<span class="cm"># (resume + fork_session, nunca fork_session solo)</span>
+<span class="ok">opts_fork_a = ClaudeAgentOptions(resume=session_id, fork_session=True)</span>
+<span class="ok">opts_fork_b = ClaudeAgentOptions(resume=session_id, fork_session=True)</span>
+
+<span class="cm"># Opción 3 · fresh start: se editaron los 3 archivos núcleo (día 2)</span>
+<span class="ok">opts_fresh = ClaudeAgentOptions()</span>               <span class="cm"># sin resume: sin tool results viejos</span>
+resumen = open("resumen-dia-1.md").read()        <span class="cm"># conclusiones, no contenido de archivos</span>
+prompt = (f"Resumen del análisis anterior:\n{resumen}\n\n"
+          "Cambiaron 3 archivos: auth.ts, database.ts, api-routes.ts. "
+          "Vuelve a analizar SOLO esos 3 para verificar las correcciones. "
+          "El análisis de los demás archivos sigue siendo válido.")
+
+<span class="bad">mal = ClaudeAgentOptions(resume=session_id)</span>        <span class="cm"># día 2 con resume: trae auth.ts v1</span></pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>La opción 3 no tiene <code>resume</code>: eso es lo que elimina los tool results obsoletos. El conocimiento previo entra solo por el prompt, como conclusiones. Y el prompt nombra los 3 archivos cambiados, para que el agente no relea los 50.</p></div>
+  </article>
+</section>
+
+<!-- ================= DECISION MATRIX ================= -->
+<section id="matriz">
+  <div class="section-head">
+    <h2>Cuándo usar cada opción: matriz de decisión</h2>
+    <p class="en">When to Use Each Option: Decision Matrix</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Escenario</th><th>Mejor opción</th><th>Razonamiento</th></tr></thead>
+      <tbody>
+        <tr><td>Continuar el trabajo de ayer, sin archivos cambiados<span class="why">Continuing work from yesterday, no files changed</span></td><td><span class="pill tone-info"><code>--resume</code></span></td><td>El contexto anterior es válido y el historial completo es útil.</td></tr>
+        <tr><td>Comparar dos enfoques de refactorización<span class="why">Comparing two refactoring approaches</span></td><td><span class="pill tone-violet"><code>fork_session</code></span></td><td>Exploración divergente desde una base compartida.</td></tr>
+        <tr><td>Reanudar después de modificar los 3 archivos núcleo de los que dependía la mayor parte del análisis anterior<span class="why">Resuming after modifying the 3 core files most of the earlier analysis relied on</span></td><td><span class="pill tone-ok">Fresh start + resumen</span></td><td>Los tool results obsoletos de los archivos modificados causarían contradicciones.</td></tr>
+        <tr><td>Sesión larga con el historial saturado<span class="why">Long session with cluttered history</span></td><td><span class="pill tone-ok">Fresh start + resumen</span></td><td>Un contexto degradado se beneficia de una base limpia.</td></tr>
+        <tr><td>Explorar una estrategia de testing frente a una de documentación<span class="why">Exploring a testing strategy vs a documentation strategy</span></td><td><span class="pill tone-violet"><code>fork_session</code></span></td><td>Dos enfoques independientes desde el mismo análisis.</td></tr>
+        <tr><td>Reanudar después de actualizar dependencias<span class="why">Resuming after dependency updates</span></td><td><span class="pill tone-ok">Fresh start + resumen</span></td><td>Puede que varios archivos hayan cambiado de forma indirecta.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">En esta tabla, los colores de las píldoras identifican la opción (azul resume, violeta fork, verde fresh start), no el origen del contenido: la tabla es traducción del curso.</p>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa si sabes elegir la opción correcta para cada escenario. Reanuda la sesión cuando el contexto anterior sigue siendo válido en su mayor parte. Empieza de cero con un resumen inyectado cuando los tool results anteriores están obsoletos. Una pregunta típica describe una sesión que se reanudó después de que cambiaron archivos, y un agente que da consejos contradictorios. La respuesta correcta es una sesión nueva con un resumen estructurado, más un re-análisis dirigido de los archivos cambiados. Iniciar una sesión nueva con un resumen estructurado es más confiable que reanudar con tool results obsoletos.</p>
+  <div class="box anti">
+    <p class="eyebrow">Trampa del examen · Exam Trap</p>
+    <p>El examen evalúa si reconoces que reanudar después de cambios en archivos puede causar contexto obsoleto. Reanudar sin más y pedirle al agente que relea los archivos cambiados no es la mejor respuesta. Los resultados obsoletos permanecen en el historial y todavía pueden influir en el razonamiento. Un fresh start con inyección de resumen es más confiable.</p>
+    <blockquote class="orig">"The exam tests whether you recognise that resuming after file changes can cause stale context. Simply resuming and asking the agent to re-read changed files is not the best answer. The stale results remain in history and can still influence reasoning. A fresh start with summary injection is more reliable."</blockquote>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Suggesting full re-exploration of a 50-file codebase when only 3 files changed"</blockquote>
+    <p><strong>Proponer una re-exploración completa de una base de código de 50 archivos cuando solo cambiaron 3.</strong> La re-exploración completa es un desperdicio. Informa al agente de los 3 archivos específicos que cambiaron para un re-análisis dirigido. El resumen anterior cubre todo lo demás.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Resuming a session when most of its earlier tool results describe files that have since changed"</blockquote>
+    <p><strong>Reanudar una sesión cuando la mayoría de sus tool results anteriores describen archivos que cambiaron desde entonces.</strong> El historial reanudado conserva el contenido viejo de los archivos, así que el agente razona a partir de resultados obsoletos y da consejos contradictorios. En su lugar, empieza de cero con un resumen estructurado. Si la mayor parte del contexto sigue siendo válida, reanuda y dile al agente qué archivos cambiaron.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Using fork_session to continue a single line of investigation"</blockquote>
+    <p><strong>Usar <code>fork_session</code> para continuar una sola línea de investigación.</strong> <code>fork_session</code> inicia una sesión nueva a partir de una copia del historial y deja la original sin cambios, así que un mismo trabajo queda repartido entre sesiones. Usa <code>--resume</code> para continuar la misma sesión, y <code>fork_session</code> para comparar enfoques divergentes a partir de ella.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Using fork_session to handle stale context after file changes"</blockquote>
+    <p><strong>Usar <code>fork_session</code> para resolver el contexto obsoleto después de cambios en archivos.</strong> <code>fork_session</code> se ramifica desde la sesión existente, que todavía contiene tool results obsoletos. El fork hereda el contexto obsoleto. Un fresh start con inyección de resumen es el enfoque correcto para datos obsoletos.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas de los datos de la propia página (no son elaboración propia). Las letras siguen el orden en que la página muestra las opciones; en el examen pueden cambiar, así que reconoce cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un desarrollador reanuda una sesión de Claude Code después de modificar 3 archivos en una base de código de 50. Los 3 archivos son los módulos núcleo, y la mayor parte del razonamiento anterior de la sesión se construyó sobre sus versiones viejas. El agente da consejos contradictorios sobre los archivos modificados porque razona a partir de tool results obsoletos. Los otros 47 archivos no se tocaron, y el desarrollador no tiene tiempo para que se vuelvan a leer todos. ¿Cuál es el enfoque correcto?</h3><p class="en">A developer resumes a Claude Code session after modifying 3 files in a 50-file codebase. The 3 files are the core modules, and most of the session's earlier reasoning was built on their old versions. The agent gives contradictory advice about the modified files because it is reasoning from stale tool results. The other 47 files are untouched, and the developer has no time to have them all read again. What is the correct approach?</p></div>
+    <div class="option-grid">
+      <div class="box tip"><p class="eyebrow">A · correcta</p><p>Iniciar una sesión nueva con un resumen inyectado de los hallazgos que siguen siendo válidos, indicando los 3 archivos cambiados para un re-análisis dirigido.</p><p class="muted">Una sesión nueva con inyección de resumen evita los tool results obsoletos. Especificar los 3 archivos cambiados permite un re-análisis dirigido sin perder tiempo en los archivos que no cambiaron.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Usar <code>fork_session</code> para ramificar la sesión, de modo que la rama nueva tome los 3 archivos cambiados mientras la original conserva el estado anterior.</p><p class="muted"><code>fork_session</code> crea una rama de exploración independiente desde una base compartida, y esa base todavía arrastra los resultados obsoletos. Sirve para enfoques divergentes, no para actualizar el contexto obsoleto después de cambios en archivos.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Reanudar la sesión y pedirle al agente que relea solo los 3 archivos modificados, sobrescribiendo los resultados obsoletos que ya están en la ventana de contexto.</p><p class="muted">Apuntar una sesión reanudada a los 3 archivos cambiados es el movimiento de re-análisis dirigido de la guía, y con 47 archivos sin tocar parece eficiente. Pero aquí la mayor parte del razonamiento de la sesión se construyó sobre las versiones viejas, y una lectura posterior no sobrescribe una anterior, así que las conclusiones sacadas de resultados obsoletos se quedan en el contexto. Un fresh start con un resumen inyectado es más confiable.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Iniciar una sesión completamente nueva y hacer que el agente vuelva a analizar los 50 archivos desde cero para que nada obsoleto pase al contexto nuevo.</p><p class="muted">Los otros 47 archivos no se tocaron y no hay tiempo para leerlos todos de nuevo, así que volver a analizar los 50 desperdicia tiempo. Una sesión nueva con inyección de resumen más la relectura dirigida de los 3 archivos cambiados cubre lo que se movió.</p></div>
+    </div>
+    <p class="question">La opción C dice "sobrescribiendo" ("overwriting"). ¿Por qué esa palabra la delata? Porque una lectura nueva se agrega al historial: nunca sobrescribe la anterior.</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: implementa estrategias de gestión de sesiones</h2>
+    <p class="en">Build Exercise: Implement Session Management Strategies · Intermedio · 45 minutos</p>
+    <p>Traducido del curso, incluidas las pistas "Stuck? Get a nudge" ("¿Atascado? Un empujón"), que vienen de los datos de la página. Despliega cada pista solo si la necesitas.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Las tres opciones de gestión de sesiones: resume, <code>fork_session</code> y fresh start con inyección de resumen.</li>
+    <li>Por qué reanudar después de cambios en archivos lleva al problema del contexto obsoleto.</li>
+    <li>Cómo la inyección de un resumen estructurado conserva el conocimiento sin tool results obsoletos.</li>
+    <li>Cuándo el re-análisis dirigido es más eficiente que la re-exploración completa.</li>
+    <li>La diferencia entre <code>fork_session</code> (exploración divergente) y resume (continuación).</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea una sesión de Claude Code que analice una base de código de 10 archivos y ponle nombre con <code>--name</code> para reanudarla después</h3><p class="en">Create a Claude Code session that analyses a 10-file codebase and name it with --name for later resumption</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> las sesiones con nombre que se reanudan con <code>--resume</code> permiten continuar el trabajo después de una pausa. El examen evalúa cuándo resume es apropiado (no cambió ningún archivo) y cuándo crea el problema del contexto obsoleto (se modificaron archivos desde la última sesión).</p>
+      <p><strong>Deberías ver:</strong> una sesión de Claude Code con nombre que lee y analiza 10 archivos fuente. El nombre de la sesión debe ser fácil de recordar para reanudarla después. El agente debe producir hallazgos sobre cada archivo.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>¿Cómo le das a una sesión de Claude Code un nombre con el que puedas reanudarla después? ¿Qué flag lo establece al arrancar?</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Usa el flag <code>--name</code> (o <code>-n</code>) para poner un nombre a la sesión al iniciar Claude Code, y después reanúdala con <code>--resume</code> y el mismo nombre. Pídele que analice todos los archivos del directorio de la base de código.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>claude -n code-review-session "Analyse all files in ./src and identify bugs, security issues, and code quality problems. Provide findings for each file."</pre>
+      <p class="muted">El prompt dice: "Analiza todos los archivos de ./src e identifica bugs, problemas de seguridad y de calidad del código. Da hallazgos para cada archivo."</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Registra los hallazgos clave del análisis inicial como un resumen estructurado (nombres de archivo, problemas encontrados, recomendaciones)</h3><p class="en">Record the key findings from the initial analysis as a structured summary (file names, issues found, recommendations)</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> este resumen estructurado es el conocimiento que después vas a inyectar en la sesión nueva. El examen evalúa si conservas los hallazgos anteriores sin arrastrar tool results obsoletos. Un buen resumen captura las conclusiones sin la salida cruda de las tools.</p>
+      <p><strong>Deberías ver:</strong> un documento estructurado que liste el nombre de cada archivo, los problemas encontrados en él, su nivel de severidad y recomendaciones específicas. Debe ser lo bastante conciso para inyectarse en un prompt, pero lo bastante completo para conservar todos los hallazgos clave.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>¿Qué información del análisis necesitaría una sesión nueva para continuar con eficacia? Concéntrate en las conclusiones, no en el contenido crudo de los archivos.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Crea un resumen en JSON o Markdown con: nombre de archivo, problemas (descripción + severidad) y recomendaciones para cada archivo. No incluyas el contenido crudo de los archivos, solo las conclusiones del análisis.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre># Session Summary: code-review-session
+
+## Findings
+- **auth.ts**: SQL injection in login query (critical), missing input validation (high)
+- **database.ts**: Connection pool not closed on error (medium), no retry logic (low)
+- **api-routes.ts**: No rate limiting on public endpoints (high), inconsistent error responses (medium)
+- **utils.ts**: No issues found
+...
+
+## Key Recommendations
+1. Fix SQL injection in auth.ts immediately
+2. Add connection cleanup in database.ts error handlers
+3. Implement rate limiting middleware for api-routes.ts</pre>
+      <p class="muted">Traducción: <code>auth.ts</code>: inyección SQL en la consulta de login (crítica), falta validación de entradas (alta). <code>database.ts</code>: el pool de conexiones no se cierra en caso de error (media), sin lógica de reintentos (baja). <code>api-routes.ts</code>: sin límite de tasa (<em>rate limiting</em>) en los endpoints públicos (alta), respuestas de error inconsistentes (media). <code>utils.ts</code>: sin problemas. Recomendaciones: 1) corregir de inmediato la inyección SQL en <code>auth.ts</code>; 2) agregar limpieza de conexiones en los manejadores de error de <code>database.ts</code>; 3) implementar un middleware de rate limiting en <code>api-routes.ts</code>.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Modifica 3 archivos de la base de código para corregir algunos de los problemas identificados</h3><p class="en">Modify 3 files in the codebase to fix some of the identified issues</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> modificar archivos después de una sesión crea las condiciones del contexto obsoleto. El contenido viejo de los archivos sigue como tool results en el historial de la sesión, mientras que los archivos reales ahora contienen otro código. Es exactamente el escenario que dispara el bug de los consejos contradictorios.</p>
+      <p><strong>Deberías ver:</strong> tres archivos modificados con correcciones para los problemas identificados en el análisis inicial. Los cambios deben ser lo bastante sustanciales para que la versión vieja y la nueva produzcan resultados de análisis distintos.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>¿Qué archivos del análisis tenían los problemas más críticos? Corrige esos para crear un contraste claro entre el contenido viejo y el nuevo.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Haz cambios significativos: corrige la inyección SQL en <code>auth.ts</code>, agrega la limpieza de conexiones en <code>database.ts</code> y agrega rate limiting en <code>api-routes.ts</code>. Guarda los tres archivos.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre># Example fixes to apply:
+# auth.ts: Replace string concatenation with parameterised query
+# database.ts: Add try/finally with pool.release() in error path
+# api-routes.ts: Add rate limiting middleware to public endpoints</pre>
+      <p class="muted">Traducción: correcciones de ejemplo. <code>auth.ts</code>: reemplazar la concatenación de cadenas por una consulta parametrizada. <code>database.ts</code>: agregar <code>try/finally</code> con <code>pool.release()</code> en la ruta de error. <code>api-routes.ts</code>: agregar un middleware de rate limiting a los endpoints públicos.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Intenta reanudar la sesión con <code>--resume</code> y observa los problemas de contexto obsoleto (consejos contradictorios, referencias a código viejo)</h3><p class="en">Attempt to resume the session with --resume and observe any stale context issues (contradictory advice, references to old code)</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> esto demuestra el problema del contexto obsoleto. La sesión reanudada contiene tool results viejos que muestran el código sin corregir. El agente puede recomendar corregir problemas que ya se corrigieron, o dar consejos contradictorios al citar tanto el contenido viejo como el nuevo de los archivos.</p>
+      <p><strong>Deberías ver:</strong> al agente dando consejos contradictorios: recomendando correcciones para problemas ya resueltos, citando código que ya no existe o dando indicaciones inconsistentes sobre los archivos modificados. Esas son las señales del contexto obsoleto.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Después de reanudar, pregunta por los archivos que modificaste. ¿El agente cita el código viejo o el nuevo?</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Reanuda con el mismo nombre de sesión y pregunta: "¿Cuál es el estado actual de auth.ts? ¿Todavía tiene problemas de seguridad?" Fíjate si menciona la inyección SQL que ya corregiste.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>claude --resume code-review-session "What is the current state of auth.ts? Are there still security issues that need fixing?"
+# Watch for:
+# - Recommending fixes you already applied
+# - Referencing old code that no longer exists
+# - Contradictory statements about the same file</pre>
+      <p class="muted">Traducción: "¿Cuál es el estado actual de auth.ts? ¿Todavía hay problemas de seguridad que corregir?" Fíjate en: recomendaciones de correcciones que ya aplicaste; referencias a código viejo que ya no existe; afirmaciones contradictorias sobre el mismo archivo.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Inicia una sesión nueva con el resumen estructurado inyectado en el prompt inicial, especificando los 3 archivos cambiados para un re-análisis dirigido</h3><p class="en">Start a fresh session with the structured summary injected into the initial prompt, specifying the 3 changed files for targeted re-analysis</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> el fresh start con inyección de resumen es el enfoque correcto cuando los archivos cambiaron. El examen evalúa esto en concreto: sin tool results obsoletos, con el conocimiento de la sesión anterior conservado y con un re-análisis dirigido solo de los archivos cambiados en lugar de una re-exploración completa que desperdicia tiempo.</p>
+      <p><strong>Deberías ver:</strong> una sesión limpia que conoce los hallazgos anteriores (por el resumen inyectado), apunta solo a los 3 archivos cambiados para el re-análisis y produce consejos consistentes, sin contradicciones.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>¿Cómo empiezas de cero conservando el conocimiento? Inyecta el resumen en el prompt inicial y especifica qué archivos cambiaron.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Inicia una sesión nueva (sin <code>--resume</code>) con el resumen del paso 2 inyectado en el prompt. Enumera de forma explícita los 3 archivos modificados para el re-análisis dirigido.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>claude "Previous analysis summary:\n[paste structured summary here]\n\nThe following 3 files have been modified since the last analysis: auth.ts, database.ts, api-routes.ts.\n\nPlease re-analyse ONLY these 3 files to verify the fixes and check for any new issues. The analysis of all other files remains valid."</pre>
+      <p class="muted">Traducción: "Resumen del análisis anterior: [pega aquí el resumen estructurado]. Los siguientes 3 archivos se modificaron desde el último análisis: auth.ts, database.ts, api-routes.ts. Vuelve a analizar SOLO estos 3 archivos para verificar las correcciones y revisar si hay problemas nuevos. El análisis de todos los demás archivos sigue siendo válido."</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-6">
+    <div class="head"><div class="big">6</div><p class="eyebrow">Paso 6</p><h3>Compara la calidad y la consistencia de los consejos entre el resume obsoleto y el fresh start con re-análisis dirigido</h3><p class="en">Compare the quality and consistency of advice between the stale resume and the fresh start with targeted re-analysis</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> esta comparación demuestra por qué el examen prefiere el fresh start con inyección de resumen frente a un resume ingenuo después de cambios en archivos. El fresh start produce consejos consistentes y precisos, mientras que el resume produce contradicciones por el contexto obsoleto.</p>
+      <p><strong>Deberías ver:</strong> una diferencia clara de calidad: la sesión reanudada da consejos contradictorios o desactualizados sobre los archivos modificados, mientras que la sesión nueva da un análisis preciso y consistente basado en el contenido actual de los archivos.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>¿Qué diferencias concretas observaste? Concéntrate en la precisión de las referencias a los archivos modificados.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Documenta: (1) ¿La sesión reanudada citó código viejo? (2) ¿Recomendó correcciones ya aplicadas? (3) ¿La sesión nueva identificó correctamente el estado actual? (4) ¿El re-análisis dirigido evitó perder tiempo en archivos sin cambios?</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+      <p>Resultados de la comparación (la tabla del curso, traducida):</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Métrica</th><th><code>--resume</code></th><th>Fresh + resumen</th></tr></thead>
+          <tbody>
+            <tr><td>Cita código viejo<span class="why">References old code</span></td><td>Sí: citó la inyección SQL sin corregir</td><td>No: reconoció la consulta parametrizada</td></tr>
+            <tr><td>Recomienda correcciones ya aplicadas<span class="why">Recommends applied fixes</span></td><td>Sí: sugirió corregir <code>auth.ts</code></td><td>No: confirmó que la corrección era correcta</td></tr>
+            <tr><td>Consejos consistentes<span class="why">Consistent advice</span></td><td>No: se contradijo sobre <code>auth.ts</code></td><td>Sí: todos los consejos coincidían con el código actual</td></tr>
+            <tr><td>Archivos analizados<span class="why">Files analysed</span></td><td>Los 10 (innecesario)</td><td>Solo los 3 cambiados (eficiente)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Sesión</td><td>Conversación a la que puedes volver. Su historial guarda el razonamiento y cada tool result (por ejemplo, el contenido de un archivo leído).</td></tr>
+        <tr><td>Tool result obsoleto (stale)</td><td>El archivo que describe cambió desde que el agente lo leyó.</td></tr>
+        <tr><td><code>--resume</code></td><td>Continuar una sesión con nombre; restaura todo el historial. Solo si el contexto sigue válido en su mayor parte. Nunca crea sesiones: el nombre se pone con <code>--name</code>/<code>-n</code> o <code>/rename</code>.</td></tr>
+        <tr><td><code>fork_session</code></td><td>Ramas independientes desde una base compartida, para comparar alternativas. Va junto a <code>resume</code>. Hereda el contexto obsoleto: no lo arregla.</td></tr>
+        <tr><td>Fresh start + resumen</td><td>Sesión nueva + resumen estructurado de conclusiones. Para archivos, APIs o dependencias cambiadas, o un historial saturado.</td></tr>
+        <tr><td>Problema del contexto obsoleto</td><td>Reanudar tras cambios: el modelo razona con datos viejos y nuevos a la vez. Síntoma: consejos contradictorios, recomienda cambios ya hechos o cita código que no existe.</td></tr>
+        <tr><td>Reanudar y releer</td><td>"Mejor que nada", pero no es la mejor respuesta: la lectura nueva no sobrescribe la vieja, que sigue influyendo, sobre todo en decisiones tangenciales.</td></tr>
+        <tr><td>Re-análisis dirigido</td><td>Decir qué archivos cambiaron y releer solo esos (3 de 50). El resumen cubre el resto. Re-explorar los 50 es un desperdicio.</td></tr>
+        <tr><td>Respuesta típica del examen</td><td>Sesión reanudada tras cambios + consejos contradictorios: sesión nueva con resumen estructurado + re-análisis dirigido de los archivos cambiados.</td></tr>
+        <tr><td>Excepción</td><td>Si la mayor parte del contexto sigue válida, reanuda y dile al agente qué archivos cambiaron.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>session</td><td>sesión</td><td>Conversación con un agente a la que puedes volver.</td></tr>
+        <tr><td>session management</td><td>gestión de sesiones</td><td>Cómo el agente mantiene la continuidad entre sesiones de trabajo.</td></tr>
+        <tr><td>conversation history</td><td>historial de la conversación</td><td>Razonamiento del agente y todos los tool results.</td></tr>
+        <tr><td>tool result</td><td>resultado de tool</td><td>Salida de una llamada a una tool, como el contenido de un archivo.</td></tr>
+        <tr><td>stale</td><td>obsoleto, desactualizado</td><td>Describe un archivo que cambió desde que se leyó.</td></tr>
+        <tr><td>stale context problem</td><td>problema del contexto obsoleto</td><td>Razonar con tool results que ya no reflejan los archivos.</td></tr>
+        <tr><td>cached tool results</td><td>tool results en caché</td><td>Los que el historial todavía guarda.</td></tr>
+        <tr><td>reasoning chain</td><td>cadena de razonamiento</td><td>Razonamiento paso a paso sobre una pregunta.</td></tr>
+        <tr><td>resume</td><td>reanudar</td><td><code>--resume &lt;name&gt;</code>: continuar una sesión existente.</td></tr>
+        <tr><td>fork / branch</td><td>bifurcar / rama</td><td><code>fork_session</code>: copia independiente del historial.</td></tr>
+        <tr><td>shared analysis baseline</td><td>base de análisis compartida</td><td>El punto de partida común de las ramas.</td></tr>
+        <tr><td>divergent exploration</td><td>exploración divergente</td><td>Probar enfoques distintos desde la misma base.</td></tr>
+        <tr><td>fresh start</td><td>empezar de cero</td><td>Sesión nueva, sin historial previo.</td></tr>
+        <tr><td>summary injection</td><td>inyección de resumen</td><td>Poner un resumen estructurado en el contexto inicial.</td></tr>
+        <tr><td>targeted re-analysis</td><td>re-análisis dirigido</td><td>Releer solo los archivos que cambiaron.</td></tr>
+        <tr><td>full re-exploration</td><td>re-exploración completa</td><td>Releer toda la base de código; un desperdicio si cambiaron pocos archivos.</td></tr>
+        <tr><td>degraded / cluttered context</td><td>contexto degradado / saturado</td><td>Historial lleno de tool results irrelevantes.</td></tr>
+        <tr><td>core files</td><td>archivos núcleo</td><td>Los archivos de los que depende la mayor parte del análisis.</td></tr>
+        <tr><td>tangential decision</td><td>decisión tangencial</td><td>Una que no involucra directamente a los archivos cambiados.</td></tr>
+        <tr><td>refactoring</td><td>refactorización</td><td>Reestructurar el código sin cambiar lo que hace.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <div class="section-head">
+    <h2>Concept check: si el contexto está obsoleto, empieza de cero, en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas vienen de las infografías "Concept check" de la plataforma de Wizeline, redibujados con el diseño de estos apuntes y traducidos. Se leen en orden: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen. Todo lo violeta es material adicional.</p>
+  </div>
+
+  <div class="section-head"><h3>Conceptos clave</h3><p class="en">Key concepts</p></div>
+  <p>Las cinco ideas de la lección, en tarjetas numeradas: título en español, original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 248" role="img" aria-labelledby="cc17k-t">
+        <title id="cc17k-t">Conceptos clave de la lección 1.7: 01 --resume: El contexto sigue siendo válido; 02 fork_session: Comparar enfoques divergentes; 03 Fresh start + resumen: Tools obsoletas o contexto degradado; 04 Contexto obsoleto: Los tool results viejos confunden al agente; 05 Re-análisis dirigido: Solo los archivos que cambiaron</title>
+        <defs><marker id="cc17k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc17k-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc17k-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="10" width="313.333" height="104" rx="10" class="n-violet"/>
+        <circle cx="40" cy="42" r="15" class="b-violet"/><text x="40" y="46" class="bn c">01</text>
+        <text x="66" y="45" class="t">--resume</text>
+        <text x="26" y="89" class="s" style="fill:var(--ink)">El contexto sigue siendo válido</text>
+        <rect x="343.333" y="10" width="313.333" height="104" rx="10" class="n-violet"/>
+        <circle cx="373.333" cy="42" r="15" class="b-violet"/><text x="373.333" y="46" class="bn c">02</text>
+        <text x="399.333" y="45" class="t">fork_session</text>
+        <text x="359.333" y="89" class="s" style="fill:var(--ink)">Comparar enfoques divergentes</text>
+        <rect x="676.667" y="10" width="313.333" height="104" rx="10" class="n-violet"/>
+        <circle cx="706.667" cy="42" r="15" class="b-violet"/><text x="706.667" y="46" class="bn c">03</text>
+        <text x="732.667" y="45" class="t">Fresh start + resumen</text>
+        <text x="732.667" y="63" class="s" style="font-style:italic">Fresh start + summary</text>
+        <text x="692.667" y="89" class="s" style="fill:var(--ink)">Tools obsoletas o contexto degradado</text>
+        <rect x="176.667" y="134" width="313.333" height="104" rx="10" class="n-violet"/>
+        <circle cx="206.667" cy="166" r="15" class="b-violet"/><text x="206.667" y="170" class="bn c">04</text>
+        <text x="232.667" y="169" class="t">Contexto obsoleto</text>
+        <text x="232.667" y="187" class="s" style="font-style:italic">Stale context</text>
+        <text x="192.667" y="213" class="s" style="fill:var(--ink)">Los tool results viejos confunden al agente</text>
+        <rect x="510" y="134" width="313.333" height="104" rx="10" class="n-violet"/>
+        <circle cx="540" cy="166" r="15" class="b-violet"/><text x="540" y="170" class="bn c">05</text>
+        <text x="566" y="169" class="t">Re-análisis dirigido</text>
+        <text x="566" y="187" class="s" style="font-style:italic">Targeted re-analysis</text>
+        <text x="526" y="213" class="s" style="fill:var(--ink)">Solo los archivos que cambiaron</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Debajo de cada título, el original en inglés en cursiva.</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Flujo de trabajo</h3><p class="en">Workflow</p></div>
+  <p>Al volver al trabajo hay dos preguntas en orden. Si los archivos cambiaron o el contexto está obsoleto: fresh start con resumen y re-análisis de los archivos cambiados. Si no, y se están comparando enfoques: <code>fork_session</code>. Si tampoco: <code>--resume</code>.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 455" role="img" aria-labelledby="cc17w-t">
+        <title id="cc17w-t">Flujo de reanudación: volver al trabajo; ¿cambiaron los archivos o el contexto está obsoleto?; sí: fresh start con resumen y re-análisis de los archivos cambiados; no: ¿comparando enfoques?; sí: fork_session; no: --resume.</title>
+        <defs><marker id="cc17w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc17w-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc17w-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="150" width="150" height="60" rx="8" class="n-human"/><text x="85" y="185" class="t c">Volver al trabajo</text>
+        <rect x="190" y="145" width="220" height="70" rx="8" class="n-gate"/><text x="300" y="176" class="t c">¿Cambiaron los archivos o</text><text x="300" y="194" class="t c">el contexto está obsoleto?</text>
+        <rect x="460" y="40" width="210" height="60" rx="8" class="n-info"/><text x="565" y="75" class="t c">Fresh start + resumen</text>
+        <rect x="740" y="35" width="250" height="70" rx="8" class="n-ai"/><text x="865" y="66" class="t c">Re-analizar los</text><text x="865" y="84" class="t c">archivos cambiados</text>
+        <rect x="460" y="250" width="210" height="60" rx="8" class="n-gate"/><text x="565" y="285" class="t c">¿Comparando enfoques?</text>
+        <rect x="740" y="250" width="250" height="60" rx="8" class="n-ai"/><text x="865" y="285" class="t c">fork_session</text>
+        <rect x="460" y="380" width="210" height="60" rx="8" class="n-ai"/><text x="565" y="415" class="t c">--resume</text>
+        <path d="M160 180H188" class="e" marker-end="url(#cc17w-a)"/>
+        <path d="M410 180H435V70H458" class="e" marker-end="url(#cc17w-a)"/>
+        <text x="442" y="128" class="flow-acc">sí</text>
+        <path d="M435 180V280H458" class="e" marker-end="url(#cc17w-a)"/>
+        <text x="442" y="236" class="flow-acc">no</text>
+        <path d="M670 70H738" class="e-ok" marker-end="url(#cc17w-ao)"/>
+        <path d="M670 280H738" class="e-ok" marker-end="url(#cc17w-ao)"/>
+        <text x="704" y="271" class="flow-acc" style="text-anchor:middle">sí</text>
+        <path d="M565 310V378" class="e-ok" marker-end="url(#cc17w-ao)"/>
+        <text x="573" y="350" class="flow-acc">no</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw info"></span>Paso</span><span class="key"><span class="sw ai"></span>Opción elegida</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Trampas del examen</h3><p class="en">Exam traps</p></div>
+  <p>Cada fila es una trampa: a la izquierda, la opción incorrecta; a la derecha, la correcta. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 332" role="img" aria-labelledby="cc17x-t">
+        <title id="cc17x-t">Trampas del examen de la lección 1.7, incorrecto a la izquierda y correcto a la derecha: Reanudar después de que cambiaron los archivos → Fresh start + resumen; Volver a explorar todo → Re-analizar los archivos cambiados; Confundir fork y resume → fork bifurca · resume continúa; Usar fork para escapar de datos obsoletos → fork los hereda: empieza de cero</title>
+        <defs><marker id="cc17x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc17x-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc17x-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto</text>
+        <text x="550" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="67" r="11" class="b-crit"/><text x="34" y="71.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="62" class="t">Reanudar después de que cambiaron los archivos</text>
+        <text x="58" y="79" class="s">“Resume after files changed”</text>
+        <rect x="550" y="36" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="67" r="11" class="b-ok"/><path d="M568 67l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="62" class="t">Fresh start + resumen</text>
+        <text x="598" y="79" class="s">“Fresh start + summary”</text>
+        <path d="M466 67H536" class="e" marker-end="url(#cc17x-a)"/>
+        <rect x="10" y="110" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="141" r="11" class="b-crit"/><text x="34" y="145.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="136" class="t">Volver a explorar todo</text>
+        <text x="58" y="153" class="s">“Re-explore everything”</text>
+        <rect x="550" y="110" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="141" r="11" class="b-ok"/><path d="M568 141l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="136" class="t">Re-analizar los archivos cambiados</text>
+        <text x="598" y="153" class="s">“Re-analyse changed files”</text>
+        <path d="M466 141H536" class="e" marker-end="url(#cc17x-a)"/>
+        <rect x="10" y="184" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="215" r="11" class="b-crit"/><text x="34" y="219.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="210" class="t">Confundir fork y resume</text>
+        <text x="58" y="227" class="s">“Fork vs resume mix-up”</text>
+        <rect x="550" y="184" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="215" r="11" class="b-ok"/><path d="M568 215l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="210" class="t">fork bifurca · resume continúa</text>
+        <text x="598" y="227" class="s">“Fork diverges · resume continues”</text>
+        <path d="M466 215H536" class="e" marker-end="url(#cc17x-a)"/>
+        <rect x="10" y="258" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="289" r="11" class="b-crit"/><text x="34" y="293.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="284" class="t">Usar fork para escapar de datos obsoletos</text>
+        <text x="58" y="301" class="s">“Fork to escape stale data”</text>
+        <rect x="550" y="258" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="289" r="11" class="b-ok"/><path d="M568 289l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="284" class="t">fork los hereda: empieza de cero</text>
+        <text x="598" y="301" class="s">“Fork inherits it: start fresh”</text>
+        <path d="M466 289H536" class="e" marker-end="url(#cc17x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Incorrecto (opción trampa)</span><span class="key"><span class="sw ai"></span>Correcto</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 1.7 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+  <p>Repaso del dominio: <a href="1-quick-reference.html">Quick reference del Dominio 1</a>.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "1.7 Session State and Resumption" del curso, texto original de <a href="https://aicertguides.com/learn/1-agentic-architecture/1-7-session-state-resumption">aicertguides.com/learn/1-agentic-architecture/1-7-session-state-resumption</a> (consultado el 9 de diciembre de 2026), traducido completo. La respuesta correcta y las explicaciones del Practice Scenario, la dificultad del Build Exercise y las pistas "Stuck? Get a nudge" se tomaron de los datos de la propia página, no del texto visible. Las notas "Current state" están verificadas por el curso el 6 de octubre de 2026, no por esta traducción.</p>
+  <p>Fuentes listadas en la página: <a href="https://code.claude.com/docs/en">Claude Code Documentation</a> · <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK Overview</a> · <a href="https://code.claude.com/docs/en/agent-sdk/sessions">Agent SDK: Work with sessions</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=8">CCAR-F Exam Guide v1.0: Task Statement 1.7</a> (todas de Anthropic).</p>
+  <p>Elaboración propia (no viene del curso): los tres diagramas, los ejemplos adicionales A (decisión tangencial) y B (código del Agent SDK), las preguntas guía, la tabla de repaso y el glosario. El código de Python no se ejecutó; revisa nombres y firmas en la guía de sesiones del Agent SDK.</p>
+  <p>Anterior: <a href="1-6-task-decomposition.html">1.6 Task Decomposition Strategies</a> · Siguiente: <a href="../2-tool-design-mcp/2-1-tool-schema-design.html">2.1 Tool Interface Design</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

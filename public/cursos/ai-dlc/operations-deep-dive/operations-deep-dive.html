@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-DLC Operations Deep Dive · deployment, observabilidad e incident response</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/ai-dlc.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">AI-DLC</a>
+  <a class="here" href="#">07 · Operations Deep Dive</a>
+  <a href="#resumen">Resumen</a>
+  <a href="#parte-1">Panorama</a>
+  <a href="#parte-2">Deployment</a>
+  <a href="#plan">Plan</a>
+  <a href="#configuracion">Configuración</a>
+  <a href="#parte-3">Observabilidad</a>
+  <a href="#paso-3">Pipeline</a>
+  <a href="#parte-4">Incidentes</a>
+  <a href="#incidente-portal">Caso</a>
+  <a href="#ciclo">Ciclo</a>
+  <a href="#recap">Recap</a>
+  <a href="#glosario">Glosario</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#referencias">Referencias</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Módulo 7 de 8 · Guía de estudio en español · AI-DLC · Operations Deep Dive · fuentes consultadas el 8 de diciembre de 2026</p>
+  <h1>Operations extiende <span style="white-space:nowrap">AI-DLC</span> hasta producción: la IA despliega, vigila y analiza; el equipo aprueba y decide</h1>
+  <p class="lede">Operations es la fase de AI-DLC que lleva a producción las <em>deployment units</em> (unidades desplegables) que salieron de Construction y las mantiene sanas. El video la resume en tres áreas: despliegue, observabilidad y respuesta a incidentes. Todos los ejemplos siguen el caso de las guías anteriores: el portal de ideas de Grupo Nova.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Deployment con dos aprobaciones</b><span>La IA empaqueta cada unit por separado, prepara la configuración de cada entorno y presenta un plan; el equipo lo aprueba antes de <em>staging</em> (preproducción) y otra vez antes de producción.</span></div>
+    <div class="verdict"><b>Observabilidad con el mismo método</b><span>Los requisitos de monitoreo, la decisión de comprar o construir, las métricas, los paneles, las alertas y los <em>pipelines</em> de telemetría se construyen con AI-DLC, con supervisión humana para cumplir la estrategia y las normas.</span></div>
+    <div class="verdict info"><b>Incident response como extensión de AI-DLC</b><span>La persona da una intención, la IA analiza logs, métricas y trazas y recomienda; el equipo decide (la puerta crítica) y la IA ejecuta: en producción si es una acción operativa, o devolviendo el trabajo a desarrollo (L2/L3) si hay que cambiar código.</span></div>
+  </div>
+  <p class="muted">Ver también: <a href="../construction-deep-dive/construction-deep-dive.html">Construction Deep Dive</a> · <a href="../inception-deep-dive/inception-deep-dive.html">Inception Deep Dive</a> · <a href="../principles/fases/fases.html">Las tres fases</a> · <a href="../principles/conceptos/conceptos-clave.html">Conceptos clave</a> · <a href="../planning-and-metrics/planning-and-metrics.html">Planning &amp; Metrics</a> · <a href="../workflow-and-decisions/high-velocity-decision-making.html">Toma de decisiones</a> · <a href="../best-practices/ai-dlc-best-practices.html">Best Practices</a> · <a href="../principles/index.html">Principios</a></p>
+</header>
+
+<!-- ============ RESUMEN ============ -->
+<section id="resumen">
+  <div class="box anti"><p class="eyebrow">Correcciones de la transcripción automática</p>
+    <p>La transcripción del video tiene errores de reconocimiento de voz. En esta guía se usan los términos correctos:</p>
+    <ul>
+      <li><b>"AADLC" / "ADLC"</b> = <b>AI-DLC</b> (<em>AI-Driven Development Life Cycle</em>). En las citas de esta guía ya aparece corregido.</li>
+      <li><b>"deep dive into operations space"</b> = deep dive into the Operations <b>Phase</b> (la fase de Operations). La descripción del módulo lo dice así: "a deep dive into the Operations Phase".</li>
+      <li><b>"shows you the configuration is generated"</b> (transcripción Owll) = <b>"shows you the configuration it's generated"</b> (transcripción Granola): te muestra la configuración que ha generado.</li>
+      <li><b>"Yeah, let's put the lavadora here."</b> al final de la transcripción Owll es ruido de fondo de la grabación (alguien hablando en casa), no forma parte del curso.</li>
+    </ul>
+  </div>
+
+  <div class="box note"><p class="eyebrow">Fuente oficial · "Operations" u "Operation", tres fases o cinco</p><p>El white paper llama a esta fase <b>Operations Phase</b> y describe un ciclo de tres fases (Inception, Construction, Operations). La implementación oficial, <code>aidlc-workflows</code>, la llama <b>Operation</b> (en singular) y tiene <b>cinco fases</b>: Initialization, Ideation, Inception, Construction y Operation, con 33 etapas en total. Su documentación dice: "The Operation phase is the fifth of five phases in the AI-DLC lifecycle" (la fase Operation es la quinta de las cinco fases del ciclo de AI-DLC). Son el mismo concepto con distinto nombre; esta guía usa "Operations", como el curso.</p></div>
+
+  <div class="box ex"><p class="eyebrow">El caso de toda la guía · ilustrativo, elaboración propia</p><p>Seguimos con Grupo Nova y su portal de ideas dentro de la intranet. El informe de Construction terminó así: <b>"GO to Operations for U1 to U3. U4 follows in the next bolt."</b> (pasar a Operations U1 a U3; U4 en el siguiente bolt). Llegan, por tanto, tres units: <b>U1 Envío de ideas</b>, <b>U2 Evaluación</b> y <b>U3 Insights</b> (el leaderboard). Los servicios son los que se decidieron en Construction (ADR-001 a ADR-004): AWS Lambda, Amazon API Gateway, Amazon EventBridge (con una <em>dead-letter queue</em>, cola de mensajes fallidos, en Amazon SQS), Amazon DynamoDB como <em>read model</em> del ranking, Amazon ElastiCache como caché del ranking (TTL de 30 s) y el SSO de la intranet. Los NFR medidos en Construction: leaderboard actualizado en menos de 60 s (p95 medido: 38 s), página en menos de 500 ms (410 ms), pico de 2000 empleados al cierre del trimestre, 99,5 % de disponibilidad en horario laboral, ningún <code>IdeaScored</code> perdido y nunca se muestra quién evaluó. Las personas son las mismas: Sofía (Product Owner), Carmen (facilitadora), Andrés y Paula (desarrollo), Jorge (QA) y Elena (Cumplimiento). Y llega una nueva: <b>Marta</b>, del equipo de operaciones de la intranet, que hace la guardia y el soporte L1 (primera línea). Junto a cada concepto verás primero lo que dice el video y después el ejemplo del portal.</p></div>
+
+  <div class="box note"><p class="eyebrow">Cómo leer las marcas de procedencia</p>
+    <ul>
+      <li><b>Del video:</b> lo que dice la transcripción, la descripción del módulo o los <em>key points</em> del curso.</li>
+      <li><b>Fuente oficial:</b> white paper de AI-DLC o la documentación de <code>aidlc-workflows</code>, con su enlace en las referencias.</li>
+      <li><b>Interpretación:</b> una lectura razonable que no está escrita en ninguna fuente oficial (por ejemplo, cómo encajan las etapas de <code>aidlc-workflows</code> con los pasos del video).</li>
+      <li><b>Ilustrativo:</b> elaboración propia para estudiar (el portal de Grupo Nova, Marta, los nombres de archivos, los números, el plan, la configuración, el panel, el incidente, los diagramas y los ejercicios).</li>
+      <li><b>Conocimiento general:</b> conceptos de la industria que no vienen de las fuentes del módulo (SLO, SLI, <em>error budget</em>, estrategias de <em>rollout</em>, niveles L1/L2/L3, fatiga de alertas, <em>postmortem</em>), marcados cada vez que aparecen.</li>
+    </ul>
+    <p><b>Colores de los diagramas de esta guía:</b> terracota = persona o decisión humana; azul = trabajo de la IA; verde = artefacto o resultado; violeta = infraestructura o servicio; rojo = fallo o incidente; ámbar = alerta. Son los mismos de la guía de Construction, más el ámbar.</p>
+  </div>
+
+  <div class="section-head">
+    <h2>El módulo en seis ideas</h2>
+    <p>Los <em>key points</em> (puntos clave) del curso, en inglés tal como aparecen, con su traducción y un mini ejemplo del portal.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Key point del curso</th><th>Traducción</th><th>Mini ejemplo en el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>Operations is a natural extension of AI-DLC — the same collaborative, human-validated approach used in development applies to deployment, monitoring, and incident response.</td><td>Operations es una extensión natural de AI-DLC: el mismo enfoque colaborativo y validado por personas que se usa en desarrollo se aplica al despliegue, al monitoreo y a la respuesta a incidentes.</td><td>El patrón de Construction (la IA propone, el equipo aprueba) sirve para desplegar U1 a U3, montar las alarmas y responder al incidente del 8 de enero de 2027.</td></tr>
+        <tr><td class="n"><span class="num info">2</span></td><td>AI packages Units of Work into independently deployable components and manages cross-environment configuration; developers approve the deployment plan before any rollout.</td><td>La IA empaqueta las units of work en componentes que se despliegan por separado y gestiona la configuración entre entornos; los desarrolladores aprueban el plan de despliegue antes de cualquier <em>rollout</em> (puesta en marcha).</td><td>U1, U2 y U3 salen como <code>.zip</code> de Lambda, un <em>bundle</em> web y plantillas de infraestructura; Andrés y Sofía aprueban el plan antes de staging y otra vez antes de producción.</td></tr>
+        <tr><td class="n"><span class="num info">3</span></td><td>AI-Driven Observability applies the AI-DLC approach to building monitoring systems — vendor selection, metrics collection, dashboard design, and alerting — with human oversight ensuring compliance alignment.</td><td>La observabilidad dirigida por la IA aplica el enfoque de AI-DLC a construir los sistemas de monitoreo (selección de proveedor, recolección de métricas, diseño de paneles y alertas), con supervisión humana que asegura el cumplimiento de normas.</td><td>La IA compara CloudWatch y X-Ray, un SaaS de terceros y Prometheus con Grafana; el equipo elige una opción híbrida y Elena exige que <code>evaluatorId</code> no aparezca en claro en los logs.</td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td>When incidents occur, AI analyzes logs and telemetry, identifies patterns, and recommends actions; humans make the critical decision, then AI executes.</td><td>Cuando hay incidentes, la IA analiza logs y telemetría, identifica patrones y recomienda acciones; las personas toman la decisión crítica y después la IA ejecuta.</td><td>Marta pide "Analyze why the leaderboard is taking minutes to update"; la IA encuentra que la Lambda de U3 está limitada; el equipo decide subir su concurrencia y la IA lo aplica.</td></tr>
+        <tr><td class="n"><span class="num ok">5</span></td><td>If an incident requires a code fix, execution transitions to development teams who apply AI-DLC to diagnose, fix, and deploy — creating a seamless end-to-end cycle.</td><td>Si un incidente necesita un arreglo de código, la ejecución pasa a los equipos de desarrollo, que aplican AI-DLC para diagnosticar, arreglar y desplegar: así se forma un ciclo continuo de extremo a extremo.</td><td>U3 recalcula el ranking completo con cada evento. Se abre un ticket L2/L3, Andrés y Paula hacen un bolt de AI-DLC (actualización incremental) y lo despliegan con las mismas dos aprobaciones.</td></tr>
+        <tr><td class="n"><span class="num ok">6</span></td><td>AI-DLC transforms operations from reactive firefighting to proactive, consistent system management.</td><td>AI-DLC transforma las operaciones: de apagar fuegos de forma reactiva a una gestión del sistema proactiva y consistente.</td><td>En vez de que Marta pase horas revisando logs con el anuncio del trimestre en marcha, la alarma por síntoma, el análisis de la IA y la decisión del equipo resuelven el problema en una media hora.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><b>Lo que anotaste → dónde está.</b> Tus apuntes (resúmenes de Granola y de Owll) siguen el orden del video. Esta tabla dice dónde está cada parte en la guía.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Lo que anotaste</th><th>Dónde está en esta guía</th></tr></thead>
+      <tbody>
+        <tr><td>Granola · AI-Driven Deployment in AADLC</td><td><a href="#empaquetado">Empaquetado en deployment units</a> · <a href="#plan">El plan y las dos aprobaciones</a> · <a href="#configuracion">Configuración por entorno</a></td></tr>
+        <tr><td>Granola · Observability Built with the Same AADLC Process</td><td><a href="#observabilidad">La pregunta crítica</a> · <a href="#paso-1">Paso 1: requisitos, buy / hybrid / build</a> · <a href="#paso-2">Paso 2: configuración</a> · <a href="#paso-3">Paso 3: pipelines de telemetría</a></td></tr>
+        <tr><td>Granola · Incident Response as an AADLC Extension</td><td><a href="#incidentes">Los tres pasos</a> · <a href="#incidente-portal">El incidente del portal</a></td></tr>
+        <tr><td>Granola · End-to-End AADLC Consistency</td><td><a href="#ciclo">El ciclo de extremo a extremo</a></td></tr>
+        <tr><td>Granola · Core Principles</td><td><a href="#recap">Los tres puntos del recap y los principios</a></td></tr>
+        <tr><td>Owll · Key Takeaways (AI supports operations; people retain approval authority; observability follows AI-DLC; operations extends development)</td><td><a href="#criterio">La IA amplifica el criterio</a> · <a href="#decision">La puerta crítica</a> · <a href="#observabilidad">Observabilidad con AI-DLC</a> · <a href="#ciclo">El ciclo</a></td></tr>
+        <tr><td>Owll · AI-Driven Deployment / AI-Driven Observability / ADLC Incident Response</td><td><a href="#parte-2">Parte 2</a> · <a href="#parte-3">Parte 3</a> · <a href="#parte-4">Parte 4</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ PARTE 1 ============ -->
+<section id="parte-1" class="part">
+  <p class="eyebrow">Parte 1 · Del video</p>
+  <h2>Panorama: Operations lleva lo construido a producción y lo mantiene sano</h2>
+  <p>La descripción del módulo: "In this video, we take a deep dive into the Operations Phase — where AI-DLC extends beyond development into deployment, monitoring, and incident response" (en este video profundizamos en la fase de Operations, donde AI-DLC va más allá del desarrollo y llega al despliegue, el monitoreo y la respuesta a incidentes). Y añade: "You will learn how AI handles the repetitive, error-prone operational tasks while humans retain control over critical decisions" (aprenderás cómo la IA se encarga de las tareas operativas repetitivas y propensas a errores, mientras las personas conservan el control de las decisiones críticas).</p>
+</section>
+
+<section id="panorama">
+  <div class="section-head">
+    <p class="eyebrow">Del video y del white paper</p>
+    <h2>Operations recibe las deployment units aprobadas en Construction</h2>
+    <p>Operations empieza donde terminó Construction: con el informe <em>go/no-go</em> aprobado y las deployment units probadas. Un <em>deployment unit</em>, recuerda la guía de <a href="../construction-deep-dive/construction-deep-dive.html">Construction</a>, no es "el código": es el código empaquetado, su configuración y su infraestructura, con la prueba de que funciona.</p>
+  </div>
+  <div class="box note"><p class="eyebrow">Del video · dos áreas anunciadas, tres explicadas</p><p>Al empezar, el narrador dice "Let's explore how AI enhances 2 critical operational areas: deployment and observability" (veamos cómo la IA mejora dos áreas operativas críticas: despliegue y observabilidad). Pero luego explica una tercera, la respuesta a incidentes, y la descripción del módulo habla de "three critical operational areas: deployment, observability, and incident response". Esta guía sigue las tres.</p></div>
+  <p>El white paper define la fase así (<em>fuente oficial</em>):</p>
+  <blockquote class="quote">
+    <p class="en">"The Operations Phase in AI-DLC centers on the deployment, observability, and maintenance of systems, leveraging AI for operational efficiency. AI actively analyzes telemetry data, including metrics, logs, and traces, to detect patterns, identify anomalies, and predict potential SLA violations, enabling proactive issue resolution. Additionally, AI integrates with predefined incident runbooks, proposing actionable recommendations such as resource scaling, performance tuning, or fault isolation and execute the resolutions when approved by the Developers. Developers serve as validators, ensuring AI-generated insights and proposed actions align with SLAs and compliance requirements."</p>
+    <p class="es">La fase de Operations de AI-DLC se centra en el despliegue, la observabilidad y el mantenimiento de los sistemas, y usa la IA para ganar eficiencia operativa. La IA analiza de forma activa los datos de telemetría (métricas, logs y trazas) para detectar patrones, identificar anomalías y predecir posibles incumplimientos del SLA, lo que permite resolver los problemas de forma proactiva. Además, la IA se integra con <em>runbooks</em> de incidentes definidos de antemano, propone recomendaciones que se pueden ejecutar, como escalar recursos, ajustar el rendimiento o aislar un fallo, y ejecuta las soluciones cuando los desarrolladores las aprueban. Los desarrolladores actúan como validadores: se aseguran de que las conclusiones generadas por la IA y las acciones propuestas cumplan los SLA y los requisitos de cumplimiento. (White paper)</p>
+  </blockquote>
+  <p>Tres términos de esta definición que se repiten en toda la guía (<em>conocimiento general</em>): la <b>telemetría</b> (<em>telemetry</em>) son los datos que el sistema emite sobre sí mismo mientras funciona; un <b>SLA</b> (<em>service level agreement</em>, acuerdo de nivel de servicio) es el compromiso de calidad de servicio que se ha prometido a los usuarios, por ejemplo "99,5 % de disponibilidad"; un <b>runbook</b> es un procedimiento escrito, paso a paso, para responder a una situación operativa conocida.</p>
+  <p><b>El panorama de la fase.</b> El diagrama se lee de izquierda a derecha. Inception entrega units de trabajo; Construction las convierte en deployment units; Operations (la zona ampliada) las despliega, las vigila y responde a los incidentes, con una puerta humana en cada área. Las dos flechas punteadas de abajo son las vueltas de retroalimentación: un arreglo de código vuelve a Construction como un bolt, y lo aprendido vuelve a Inception como una intención nueva.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 370" role="img" aria-labelledby="p1-t">
+        <title id="p1-t">Panorama: Inception y Construction alimentan Operations, que tiene tres áreas (deployment, observabilidad e incident response) con una puerta humana cada una y dos vueltas de retroalimentación</title>
+        <defs>
+          <marker id="p1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="p1-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="60" width="170" height="96" rx="8" class="n-human"/>
+        <text x="95" y="92" class="t-lg c">Inception</text>
+        <text x="95" y="116" class="s c">intent → units</text>
+        <text x="95" y="136" class="s c">¿qué y por qué?</text>
+        <rect x="250" y="60" width="170" height="96" rx="8" class="n-human"/>
+        <text x="335" y="92" class="t-lg c">Construction</text>
+        <text x="335" y="116" class="s c">units → deployment units</text>
+        <text x="335" y="136" class="s c">informe go / no-go</text>
+        <path d="M180 108 H248" class="e-acc" marker-end="url(#p1-aa)"/>
+        <text x="215" y="100" class="flow c">units</text>
+        <path d="M420 108 H506" class="e-acc" marker-end="url(#p1-aa)"/>
+        <text x="455" y="86" class="flow c">deployment</text>
+        <text x="455" y="100" class="flow c">units</text>
+
+        <rect x="490" y="14" width="566" height="270" rx="12" class="z-acc"/>
+        <text x="506" y="38" class="zone-label">Operations · la IA ejecuta, el equipo aprueba</text>
+
+        <rect x="508" y="56" width="166" height="100" rx="8" class="n-info"/>
+        <circle cx="524" cy="56" r="12" class="b-info"/><text x="524" y="60" class="bn c">1</text>
+        <text x="591" y="86" class="t c">Deployment</text>
+        <text x="591" y="108" class="s c">empaqueta, configura</text>
+        <text x="591" y="126" class="s c">y despliega</text>
+        <rect x="694" y="56" width="166" height="100" rx="8" class="n-info"/>
+        <circle cx="710" cy="56" r="12" class="b-info"/><text x="710" y="60" class="bn c">2</text>
+        <text x="777" y="86" class="t c">Observabilidad</text>
+        <text x="777" y="108" class="s c">métricas, paneles,</text>
+        <text x="777" y="126" class="s c">alertas, pipelines</text>
+        <rect x="880" y="56" width="166" height="100" rx="8" class="n-info"/>
+        <circle cx="896" cy="56" r="12" class="b-info"/><text x="896" y="60" class="bn c">3</text>
+        <text x="963" y="86" class="t c">Incident response</text>
+        <text x="963" y="108" class="s c">analiza, recomienda</text>
+        <text x="963" y="126" class="s c">y ejecuta</text>
+        <path d="M674 106 H692" class="e" marker-end="url(#p1-a)"/>
+        <path d="M860 106 H878" class="e" marker-end="url(#p1-a)"/>
+
+        <path d="M591 156 V174" class="e" marker-end="url(#p1-a)"/>
+        <path d="M777 156 V174" class="e" marker-end="url(#p1-a)"/>
+        <path d="M963 156 V174" class="e" marker-end="url(#p1-a)"/>
+        <rect x="508" y="176" width="166" height="40" rx="20" class="n-art"/>
+        <text x="591" y="201" class="s c" style="fill:var(--ink)">aprueba el plan</text>
+        <rect x="694" y="176" width="166" height="40" rx="20" class="n-art"/>
+        <text x="777" y="201" class="s c" style="fill:var(--ink)">valida la estrategia</text>
+        <rect x="880" y="176" width="166" height="40" rx="20" class="n-art"/>
+        <text x="963" y="201" class="s c" style="fill:var(--ink)">decide la acción</text>
+        <text x="591" y="240" class="flow c">staging y producción</text>
+        <text x="777" y="240" class="flow c">SLA y cumplimiento</text>
+        <text x="963" y="240" class="flow c">impacto, SLA, normas</text>
+
+        <path d="M1046 198 H1062 V300 H335 V158" class="e-dash" marker-end="url(#p1-a)"/>
+        <text x="700" y="318" class="flow c">arreglo de código: L2 / L3 → bolt de AI-DLC en Construction</text>
+        <path d="M1046 106 H1074 V340 H95 V158" class="e-dash" marker-end="url(#p1-a)"/>
+        <text x="580" y="360" class="flow c">nueva intención: lo aprendido vuelve a Inception (Ideation en aidlc-workflows)</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Trabajo de la IA</span>
+      <span class="key"><span class="sw art"></span>Puerta humana</span>
+      <span class="key"><span class="sw human"></span>Fase anterior</span>
+      <span class="key"><span class="sw dash"></span>Retroalimentación</span>
+      <span>Áreas y puertas según el video; la vuelta a Ideation, según <code>aidlc-workflows</code>.</span>
+    </figcaption>
+  </figure>
+
+  <p><b>Las siete etapas de Operation en aidlc-workflows</b> (<em>fuente oficial</em>). La implementación oficial describe la fase así: "Deploy and operate — set up deployment pipelines, provision environments, configure observability" (desplegar y operar: montar los pipelines de despliegue, aprovisionar entornos, configurar la observabilidad). Y también: "It takes the built, tested software from Construction and moves it through deployment, monitoring, incident preparedness" (toma el software construido y probado en Construction y lo lleva por el despliegue, el monitoreo y la preparación ante incidentes). Tiene siete etapas; esta tabla dice dónde se tratan en la guía (la correspondencia con los pasos del video es <em>interpretación</em>).</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Etapa de aidlc-workflows</th><th>En el video</th><th>Dónde está en esta guía</th></tr></thead>
+      <tbody>
+        <tr><td><b>4.1 Deployment Pipeline Configuration</b> <span class="pill warn">condicional</span></td><td>AI-driven deployment</td><td><a href="#fuentes-deploy">Parte 2</a></td></tr>
+        <tr><td><b>4.2 Environment Provisioning</b> <span class="pill warn">condicional</span></td><td>Configuración por entorno</td><td><a href="#fuentes-deploy">Parte 2</a></td></tr>
+        <tr><td><b>4.3 Deployment Execution</b> <span class="pill warn">condicional</span></td><td>Plan aprobado, staging y producción</td><td><a href="#fuentes-deploy">Parte 2</a></td></tr>
+        <tr><td><b>4.4 Observability Setup</b> <span class="pill warn">condicional</span></td><td>AI-driven observability</td><td><a href="#paso-3">Parte 3</a></td></tr>
+        <tr><td><b>4.5 Incident Response &amp; Runbook Generation</b> <span class="pill warn">condicional</span></td><td>Incident response (preparación)</td><td><a href="#white-paper-ops">Parte 4</a></td></tr>
+        <tr><td><b>4.6 Performance Validation &amp; Load Testing</b> <span class="pill warn">condicional</span></td><td>(No aparece)</td><td><a href="#ciclo">El ciclo de extremo a extremo</a></td></tr>
+        <tr><td><b>4.7 Continuous Feedback &amp; Optimization</b> <span class="pill warn">condicional</span></td><td>El ciclo y la vuelta al desarrollo</td><td><a href="#ciclo">El ciclo de extremo a extremo</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box note"><p class="eyebrow">Fuente oficial · todas las etapas son condicionales</p><p>"All seven Operation stages are CONDITIONAL -- they execute based on the scope and execution plan" (las siete etapas de Operation son condicionales: se ejecutan según el alcance y el plan de ejecución). Los alcances <em>mvp</em>, <em>poc</em> y <em>classic</em> no ejecutan ninguna ("classic, mvp and poc run none of them"); el alcance <em>express</em> ejecuta 4.1, 4.3 y 4.4. Es la misma idea de Construction: <a href="../construction-deep-dive/construction-deep-dive.html#adaptativo">AI-DLC elige solo las etapas que el cambio necesita</a>.</p></div>
+</section>
+
+<section id="criterio">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>La IA no sustituye el criterio operativo, lo amplifica</h2>
+    <p>El tema central del módulo está en una frase.</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"The key theme is that AI doesn't replace operational judgment. It amplifies it. Developers and operations teams remain in control, validating AI recommendations and ensuring they align with SLAs and compliance requirements."</p>
+    <p class="es">La idea clave es que la IA no sustituye el criterio operativo: lo amplifica. Los equipos de desarrollo y de operaciones siguen al mando: validan las recomendaciones de la IA y se aseguran de que cumplen los SLA y los requisitos de cumplimiento. <em>Operational judgment</em> es el criterio de quien conoce el sistema y el negocio: saber qué riesgo es aceptable un viernes a las 10 de la mañana y cuál no.</p>
+  </blockquote>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Área</th><th>Qué hace la IA (del video)</th><th>Qué decide el equipo (del video)</th><th>En el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Deployment</b></td><td><span class="pill tone-info">IA</span> empaqueta, gestiona dependencias, genera la configuración por entorno, presenta el plan</td><td><span class="pill tone-accent">equipo</span> aprueba la configuración y el plan antes de staging y antes de producción</td><td>La IA prepara el plan del release 1; Andrés y Sofía lo aprueban dos veces</td></tr>
+        <tr><td><b>Observabilidad</b></td><td><span class="pill tone-info">IA</span> afina requisitos, compara proveedores, propone métricas, paneles y alertas, gestiona configuración, construye pipelines</td><td><span class="pill tone-accent">equipo</span> elige comprar, combinar o construir; valida la estrategia de monitoreo y el cumplimiento</td><td>El equipo elige la opción híbrida; Elena exige enmascarar datos en los logs</td></tr>
+        <tr><td><b>Incident response</b></td><td><span class="pill tone-info">IA</span> pregunta, analiza logs, métricas y telemetría, correlaciona, recomienda, ejecuta</td><td><span class="pill tone-accent">equipo</span> decide qué acción tomar según el impacto de negocio, los SLA y el cumplimiento</td><td>Marta, Andrés, Elena y Sofía eligen subir la concurrencia y abrir un arreglo de código</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="question"><span>En tu equipo, ¿qué decisión operativa no le dejarías nunca a la IA sin revisar? ¿Por qué exactamente esa?</span></p>
+</section>
+
+<section id="firefighting">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>De apagar fuegos a gestionar el sistema de forma proactiva</h2>
+    <p>"Let's dive into how AI-DLC transforms operations from reactive firefighting to proactive system management" (veamos cómo AI-DLC transforma las operaciones: de apagar fuegos de forma reactiva a gestionar el sistema de forma proactiva).</p>
+  </div>
+  <p><em>Firefighting</em> (literalmente, "combatir incendios") es un modismo muy usado en equipos técnicos: pasar el día resolviendo urgencias según aparecen, sin tiempo para prevenirlas. <em>Proactive</em> es lo contrario de <em>reactive</em>: actuar antes de que el problema llegue al usuario.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th></th><th>Operaciones tradicionales (reactive firefighting)</th><th>Operaciones con AI-DLC (proactive system management)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Despliegue</b></td><td>Empaquetar y configurar a mano; errores de configuración; ciclos largos</td><td>La IA empaqueta y configura; el equipo aprueba un plan con las diferencias entre entornos</td></tr>
+        <tr><td><b>Monitoreo</b></td><td>Herramientas configuradas a mano; alertas por cualquier cosa</td><td>Observabilidad diseñada con AI-DLC a partir de los NFR; alertas con señal</td></tr>
+        <tr><td><b>Detección</b></td><td>El usuario avisa de que algo va mal</td><td>Una alarma por síntoma avisa antes; el white paper añade que la IA puede "predict potential SLA violations" (predecir posibles incumplimientos del SLA)</td></tr>
+        <tr><td><b>Diagnóstico</b></td><td>Horas revisando logs a mano</td><td>La persona da una intención y la IA analiza y correlaciona en minutos</td></tr>
+        <tr><td><b>Decisión</b></td><td>Quien esté de guardia decide solo, con prisa</td><td>Una puerta humana explícita: impacto de negocio, SLA y cumplimiento</td></tr>
+        <tr><td><b>Arreglo de fondo</b></td><td>Un parche en producción que nadie documenta</td><td>Ticket L2/L3 y un bolt de AI-DLC con diseño, pruebas y despliegue aprobado</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="question"><span>¿Cuántas horas de la última semana de tu equipo fueron <em>firefighting</em>? ¿Cuál de esos fuegos se podría haber visto venir?</span></p>
+</section>
+
+<!-- ============ PARTE 2 ============ -->
+<section id="parte-2" class="part">
+  <p class="eyebrow">Parte 2 · Del video</p>
+  <h2>AI-driven deployment: la IA empaqueta y configura, el equipo aprueba dos veces</h2>
+  <p>"Let's start with how AI transforms the deployment process" (empecemos por cómo la IA transforma el proceso de despliegue).</p>
+</section>
+
+<section id="tradicional">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>El despliegue tradicional es manual, repetitivo y propenso a errores</h2>
+    <p>"In traditional deployment, developers manually package applications, configure deployment settings, and manage the rollout process. This often involves repetitive tasks, configuration errors, and lengthy deployment cycles" (en el despliegue tradicional, los desarrolladores empaquetan las aplicaciones a mano, configuran los ajustes del despliegue y gestionan el <em>rollout</em>; esto suele implicar tareas repetitivas, errores de configuración y ciclos de despliegue largos).</p>
+  </div>
+  <p>El <em>rollout</em> es el proceso de poner en marcha una versión nueva en un entorno. "AI-DLC changes this dynamic. By having AI handle the packaging and configuration heavy lifting while developers maintain strategic control over deployment decisions" (AI-DLC cambia esta dinámica: la IA se encarga del trabajo pesado de empaquetar y configurar, y los desarrolladores mantienen el control estratégico de las decisiones de despliegue). <em>Heavy lifting</em> es "el trabajo pesado", la misma expresión que usaba Construction.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tarea</th><th>Tradicional</th><th>AI-DLC</th></tr></thead>
+      <tbody>
+        <tr><td><b>Empaquetar</b></td><td>A mano, con scripts propios</td><td><span class="pill tone-info">IA</span> a partir de la estructura de la aplicación</td></tr>
+        <tr><td><b>Dependencias</b></td><td>Se descubren cuando falla el despliegue</td><td><span class="pill tone-info">IA</span> las resuelve al empaquetar</td></tr>
+        <tr><td><b>Configuración por entorno</b></td><td>Copiar y pegar valores; errores de configuración</td><td><span class="pill tone-info">IA</span> la genera y muestra las diferencias</td></tr>
+        <tr><td><b>Decidir cuándo y cómo</b></td><td>Quien despliega</td><td><span class="pill tone-accent">equipo</span> en dos puertas de aprobación</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="empaquetado">
+  <div class="section-head">
+    <p class="eyebrow">Del video, con el portal</p>
+    <h2>La IA empaqueta cada unit como un deployment unit independiente</h2>
+    <p>"During the inception phase of AI-DLC, we identify units of work, which are independently deployable components. AI packages these deployment units separately, whether that's container images, serverless functions, or other deployment artifacts" (en la fase de Inception identificamos las units of work, que son componentes que se despliegan por separado. La IA empaqueta estas deployment units por separado, ya sean imágenes de contenedor, funciones <em>serverless</em> u otros artefactos de despliegue).</p>
+  </div>
+  <p>Y: "AI understands your application structure and automatically handles the packaging requirements, dependency management, and configuration setup" (la IA entiende la estructura de tu aplicación y se encarga sola de los requisitos de empaquetado, la gestión de dependencias y la configuración). Un <b>artefacto</b> (<em>artifact</em>) es el archivo que se despliega; una <b>imagen de contenedor</b> (<em>container image</em>) empaqueta la aplicación con todo lo que necesita para ejecutarse; una <b>función serverless</b> se ejecuta sin que tú gestiones servidores (en AWS, Lambda).</p>
+  <p><b>De units a deployment units en el portal (ilustrativo).</b> El diagrama se lee de izquierda a derecha: cada unit (verde) se empaqueta en sus propios artefactos; todos pasan por la configuración de cada entorno, que es lo único que cambia entre staging y producción (violeta). U4 queda punteada: va en el siguiente bolt.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 405" role="img" aria-labelledby="p2-t">
+        <title id="p2-t">U1, U2 y U3 se empaquetan en sus propios artefactos y una pila compartida; una configuración por entorno lleva el mismo artefacto a staging y a producción; U4 queda pendiente</title>
+        <defs>
+          <marker id="p2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="p2-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="26" class="lane">Units of work</text>
+        <text x="240" y="26" class="lane">Deployment units · empaqueta la IA</text>
+        <text x="690" y="26" class="lane">Configuración</text>
+        <text x="880" y="26" class="lane">Entornos</text>
+
+        <rect x="10" y="44" width="190" height="70" rx="8" class="n-ai"/>
+        <text x="26" y="74" class="t">U1 · Envío de ideas</text><text x="26" y="94" class="s">US-01, US-02</text>
+        <rect x="10" y="144" width="190" height="70" rx="8" class="n-ai"/>
+        <text x="26" y="174" class="t">U2 · Evaluación</text><text x="26" y="194" class="s">US-03, US-07</text>
+        <rect x="10" y="244" width="190" height="70" rx="8" class="n-ai"/>
+        <text x="26" y="274" class="t">U3 · Insights</text><text x="26" y="294" class="s">US-04, US-05</text>
+        <rect x="10" y="330" width="190" height="60" rx="8" class="n-human" style="stroke-dasharray:5 4"/>
+        <text x="26" y="356" class="t">U4 · Reconocimiento</text><text x="26" y="376" class="s">bolt 4 pendiente</text>
+
+        <rect x="240" y="44" width="400" height="70" rx="8" class="n-ai"/>
+        <text x="256" y="72" class="ms">submit-idea.zip · idea-status.zip</text>
+        <text x="256" y="94" class="ms">u1-stack.yaml (IaC)</text>
+        <rect x="240" y="144" width="400" height="70" rx="8" class="n-ai"/>
+        <text x="256" y="172" class="ms">assign-evaluators.zip · submit-score.zip</text>
+        <text x="256" y="194" class="ms">reassign-evaluator.zip · u2-stack.yaml</text>
+        <rect x="240" y="244" width="400" height="70" rx="8" class="n-ai"/>
+        <text x="256" y="272" class="ms">on-idea-scored.zip · leaderboard-api.zip</text>
+        <text x="256" y="294" class="ms">leaderboard-web (JS/HTML/CSS) · u3-stack.yaml</text>
+        <rect x="240" y="330" width="400" height="60" rx="8" class="n-ai"/>
+        <text x="256" y="355" class="ms">platform-stack.yaml</text>
+        <text x="256" y="376" class="s">compartido: API Gateway, bus de EventBridge, DLQ · va primero</text>
+
+        <path d="M200 79 H238" class="e" marker-end="url(#p2-a)"/>
+        <path d="M200 179 H238" class="e" marker-end="url(#p2-a)"/>
+        <path d="M200 279 H238" class="e" marker-end="url(#p2-a)"/>
+
+        <path d="M640 79 H665 M640 179 H665 M640 279 H665 M640 360 H665 M665 79 V360" class="e"/>
+        <path d="M665 205 H688" class="e-acc" marker-end="url(#p2-aa)"/>
+
+        <rect x="690" y="150" width="150" height="110" rx="8" class="n-ai"/>
+        <text x="765" y="176" class="t c">Configuración</text>
+        <text x="765" y="196" class="s c">por entorno</text>
+        <text x="765" y="222" class="ms c">staging.json</text>
+        <text x="765" y="242" class="ms c">production.json</text>
+
+        <rect x="880" y="70" width="190" height="90" rx="8" class="n-violet"/>
+        <text x="975" y="100" class="t c">Staging</text>
+        <text x="975" y="122" class="s c">mismo artefacto</text>
+        <text x="975" y="140" class="s c">+ config de staging</text>
+        <rect x="880" y="250" width="190" height="90" rx="8" class="n-violet"/>
+        <text x="975" y="280" class="t c">Producción</text>
+        <text x="975" y="302" class="s c">mismo artefacto</text>
+        <text x="975" y="320" class="s c">+ config de producción</text>
+        <path d="M840 190 C860 190 860 115 878 115" class="e-acc" marker-end="url(#p2-aa)"/>
+        <path d="M840 220 C860 220 860 295 878 295" class="e-acc" marker-end="url(#p2-aa)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Artefacto: unit, deployment unit, configuración</span>
+      <span class="key"><span class="sw violet"></span>Entorno</span>
+      <span class="key"><span class="sw dash"></span>Pendiente</span>
+      <span>Nombres de archivos ilustrativos.</span>
+    </figcaption>
+  </figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Unit</th><th>Código empaquetado</th><th>Infraestructura (IaC)</th><th>Dependencias que resuelve la IA (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><b>U1 Envío de ideas</b></td><td><code>submit-idea.zip</code>, <code>idea-status.zip</code> (Lambda)</td><td><code>u1-stack.yaml</code>: rutas de la API, tabla de ideas</td><td>Publica <code>IdeaSubmitted</code> en el bus: necesita que exista el bus compartido</td></tr>
+        <tr><td><b>U2 Evaluación</b></td><td><code>assign-evaluators.zip</code>, <code>submit-score.zip</code>, <code>reassign-evaluator.zip</code> (Lambda)</td><td><code>u2-stack.yaml</code>: tabla de evaluaciones, regla de reasignación a los 5 días</td><td>Consume <code>IdeaSubmitted</code> y publica <code>IdeaScored</code></td></tr>
+        <tr><td><b>U3 Insights</b></td><td><code>on-idea-scored.zip</code>, <code>leaderboard-api.zip</code> (Lambda); <code>leaderboard-web</code>, un <em>bundle</em> de JS, HTML y CSS</td><td><code>u3-stack.yaml</code>: read model en DynamoDB, caché en ElastiCache, regla de EventBridge</td><td>Consume <code>IdeaScored</code>: va después de U2</td></tr>
+        <tr><td><b>Compartido</b></td><td>—</td><td><code>platform-stack.yaml</code>: API Gateway, bus de EventBridge, <em>dead-letter queue</em> en SQS</td><td>Va primero: las tres units lo usan</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>IaC</b> (<em>infrastructure as code</em>, infraestructura como código) significa describir los recursos de la nube en archivos de texto versionados, en vez de crearlos a mano en la consola (<em>conocimiento general</em>).</p>
+</section>
+
+<section id="plan">
+  <div class="section-head">
+    <p class="eyebrow">Del video, con el portal</p>
+    <h2>La IA presenta el plan y espera dos aprobaciones, antes de staging y antes de producción</h2>
+    <p>"But here is the key. Developers don't lose control" (pero esto es lo clave: los desarrolladores no pierden el control).</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"You approve the deployment configuration before any rollout begins. AI presents its deployment plan, shows you the configuration it's generated, and waits for your approval before proceeding to staging and production environments."</p>
+    <p class="es">Apruebas la configuración del despliegue antes de que empiece cualquier <em>rollout</em>. La IA presenta su plan de despliegue, te muestra la configuración que ha generado y espera tu aprobación antes de pasar a los entornos de staging y de producción.</p>
+  </blockquote>
+  <p><b>Staging</b> es el entorno de preproducción: una copia lo más fiel posible de producción, donde se prueba la versión antes de que la vean los usuarios. <b>Production</b> (producción) es el entorno real, el que usan los empleados (<em>conocimiento general</em>).</p>
+  <p><b>El plan de despliegue del release 1</b> (ilustrativo, en inglés como lo presentaría la IA, con traducción).</p>
+  <div class="cols">
+<pre><span class="kw">Deployment Plan · Ideas Nova · Release 1</span>
+U1, U2, U3 · prepared by AI · 2026-12-09
+Status: WAITING FOR APPROVAL
+
+<span class="kw">1. Artifacts</span>
+   platform  platform-stack.yaml
+             (API Gateway, EventBridge bus,
+              SQS dead-letter queue)
+   U1  submit-idea.zip, idea-status.zip,
+       u1-stack.yaml
+   U2  assign-evaluators.zip,
+       submit-score.zip,
+       reassign-evaluator.zip, u2-stack.yaml
+   U3  on-idea-scored.zip,
+       leaderboard-api.zip,
+       leaderboard-web bundle, u3-stack.yaml
+   Same artifacts for staging and
+   production (build 2026.12.08-1).
+<span class="kw">2. Order</span>
+   platform -&gt; U1 -&gt; U2 -&gt; U3
+   (U3 consumes IdeaScored published by U2)
+<span class="kw">3. Configuration differences</span>
+   See config diff: 9 parameters differ.
+   Secrets are references, not values.
+<span class="kw">4. Rollout</span>
+   Lambdas: canary, 10 % of traffic for
+   10 minutes, then 100 %.
+   Web bundle: new version folder, then switch.
+<span class="kw">5. Smoke tests after each environment</span>
+   GET /health returns 200 · SSO login works
+   · leaderboard page loads · a test
+   IdeaScored appears in the ranking in &lt; 60 s
+<span class="kw">6. Rollback</span>
+   Keep previous Lambda versions; shift
+   aliases back in &lt; 5 minutes.
+   Trigger: a smoke test fails or an alarm
+   fires in the first 15 minutes.
+<span class="kw">7. Not included</span>
+   U4 Recognition (bolt 4 pending).
+
+Approval needed: GATE 1 before staging
+                 GATE 2 before production</pre>
+    <div class="box"><p class="eyebrow">Traducción de lo esencial · ilustrativo</p>
+      <p><b>Plan de despliegue del release 1</b> (U1, U2, U3), preparado por la IA el 9 de diciembre de 2026, esperando aprobación.</p>
+      <p><b>1. Artefactos:</b> la pila compartida y los artefactos de cada unit; los mismos para staging y producción (el mismo <em>build</em>).</p>
+      <p><b>2. Orden:</b> primero la plataforma, luego U1, U2 y U3, porque U3 consume <code>IdeaScored</code>, que publica U2.</p>
+      <p><b>3. Diferencias de configuración:</b> 9 parámetros distintos entre entornos; los secretos van como referencias, no como valores.</p>
+      <p><b>4. Rollout:</b> las Lambdas en <em>canary</em> (el 10 % del tráfico durante 10 minutos y después el 100 %); el bundle web se publica en una carpeta nueva y se cambia el puntero.</p>
+      <p><b>5. Smoke tests</b> (pruebas de humo) tras cada entorno: <code>GET /health</code> responde 200, el login con el SSO funciona, carga la página del leaderboard y un <code>IdeaScored</code> de prueba aparece en el ranking en menos de 60 s.</p>
+      <p><b>6. Reversa:</b> se guardan las versiones anteriores de las Lambdas y se vuelven a apuntar los alias en menos de 5 minutos si falla un smoke test o salta una alarma en los primeros 15 minutos.</p>
+      <p><b>7. No incluido:</b> U4.</p>
+      <p><b>Aprobaciones:</b> puerta 1 antes de staging y puerta 2 antes de producción.</p>
+    </div>
+  </div>
+
+  <p><b>El flujo con las dos puertas (ilustrativo).</b> El diagrama tiene tres carriles: arriba el equipo (terracota), en medio la IA (azul) y abajo los entornos (violeta). Se lee de izquierda a derecha: la IA presenta el plan, el equipo aprueba (puerta 1), la IA despliega en staging y pasa los smoke tests, el equipo aprueba otra vez (puerta 2), la IA despliega en producción y vigila. Si algo falla, se hace la reversa (rojo).</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 384" role="img" aria-labelledby="p3-t">
+        <title id="p3-t">Flujo de despliegue en tres carriles: la IA presenta el plan, el equipo aprueba antes de staging, la IA despliega y pasa smoke tests, el equipo aprueba antes de producción, la IA despliega con canary y vigila; si hay alarma, reversa</title>
+        <defs>
+          <marker id="p3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="p3-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="p3-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <rect x="110" y="14" width="960" height="112" rx="8" class="z"/>
+        <rect x="110" y="136" width="960" height="112" rx="8" class="z"/>
+        <rect x="110" y="258" width="960" height="112" rx="8" class="z"/>
+        <text x="14" y="74" class="lane">Equipo</text>
+        <text x="14" y="196" class="lane">IA</text>
+        <text x="14" y="318" class="lane">Entornos</text>
+
+        <rect x="124" y="162" width="140" height="60" rx="8" class="n-info"/>
+        <text x="194" y="188" class="t c">Presenta el plan</text>
+        <text x="194" y="207" class="s c">config, orden, reversa</text>
+
+        <polygon points="330,32 392,70 330,108 268,70" class="n-art"/>
+        <text x="330" y="67" class="t c">Puerta 1</text>
+        <text x="330" y="84" class="s c" style="fill:var(--ink)">¿staging?</text>
+        <text x="398" y="36" class="flow">no: la IA ajusta el plan</text>
+        <path d="M194 160 V70 H266" class="e" marker-end="url(#p3-a)"/>
+
+        <rect x="400" y="284" width="130" height="60" rx="8" class="n-violet"/>
+        <text x="465" y="310" class="t c">Staging</text>
+        <text x="465" y="329" class="s c">despliegue completo</text>
+        <path d="M330 108 V314 H398" class="e-acc" marker-end="url(#p3-aa)"/>
+        <text x="338" y="133" class="flow-acc">sí</text>
+
+        <rect x="400" y="162" width="130" height="60" rx="8" class="n-info"/>
+        <text x="465" y="188" class="t c">Smoke tests</text>
+        <text x="465" y="207" class="s c">4 pruebas rápidas</text>
+        <path d="M465 284 V224" class="e" marker-end="url(#p3-a)"/>
+        <text x="474" y="242" class="flow-crit">si falla, no sigue</text>
+
+        <polygon points="600,32 662,70 600,108 538,70" class="n-art"/>
+        <text x="600" y="67" class="t c">Puerta 2</text>
+        <text x="600" y="84" class="s c" style="fill:var(--ink)">¿producción?</text>
+        <text x="668" y="36" class="flow">no: se queda en staging</text>
+        <path d="M465 160 V70 H536" class="e" marker-end="url(#p3-a)"/>
+
+        <rect x="560" y="284" width="150" height="60" rx="8" class="n-violet"/>
+        <text x="635" y="310" class="t c">Producción</text>
+        <text x="635" y="329" class="s c">canary 10 % → 100 %</text>
+        <path d="M600 108 V282" class="e-acc" marker-end="url(#p3-aa)"/>
+        <text x="608" y="133" class="flow-acc">sí</text>
+
+        <rect x="740" y="162" width="140" height="60" rx="8" class="n-info"/>
+        <text x="810" y="188" class="t c">Vigila 15 min</text>
+        <text x="810" y="207" class="s c">alarmas y SLO</text>
+        <path d="M710 314 H810 V224" class="e" marker-end="url(#p3-a)"/>
+
+        <rect x="920" y="40" width="140" height="60" rx="8" class="n-ai"/>
+        <text x="990" y="66" class="t c">Release estable</text>
+        <text x="990" y="85" class="s c">informe de despliegue</text>
+        <path d="M810 160 V70 H918" class="e-acc" marker-end="url(#p3-aa)"/>
+        <text x="818" y="131" class="flow">sin alarmas</text>
+
+        <rect x="920" y="284" width="140" height="60" rx="8" class="n-crit"/>
+        <text x="990" y="310" class="t c">Reversa</text>
+        <text x="990" y="329" class="s c">versión anterior</text>
+        <path d="M880 192 H990 V282" class="e-crit" marker-end="url(#p3-ac)"/>
+        <text x="985" y="240" class="flow-crit" style="text-anchor:end">alarma o fallo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Puerta humana</span>
+      <span class="key"><span class="sw info"></span>Trabajo de la IA</span>
+      <span class="key"><span class="sw violet"></span>Entorno</span>
+      <span class="key"><span class="sw ai"></span>Resultado</span>
+      <span class="key"><span class="sw crit"></span>Fallo y reversa</span>
+      <span>Las dos puertas son del video; la canary, los tiempos y la reversa son ilustrativos.</span>
+    </figcaption>
+  </figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Puerta</th><th>Quién aprueba (ilustrativo)</th><th>Qué revisa</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill tone-accent">Puerta 1</span> antes de staging (9 de diciembre de 2026)</td><td>Andrés y Paula, con Jorge</td><td>Artefactos, orden, smoke tests, plan de reversa, diferencias de configuración</td></tr>
+        <tr><td><span class="pill tone-accent">Puerta 2</span> antes de producción (14 de diciembre de 2026)</td><td>Andrés y Sofía, con Marta informada</td><td>Resultados de staging, ventana de despliegue (lunes por la mañana, lejos del cierre del trimestre), diferencias de configuración de producción</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="configuracion">
+  <div class="section-head">
+    <p class="eyebrow">Del video, con el portal</p>
+    <h2>La configuración cambia por entorno, el artefacto no</h2>
+    <p>"AI also handles deployment configuration and environment management complexities. It understands the difference between your staging and production environments, manages environment-specific configurations, and ensures consistent deployments across different infrastructure setups" (la IA también se ocupa de la complejidad de la configuración del despliegue y de la gestión de entornos: entiende la diferencia entre tus entornos de staging y producción, gestiona la configuración específica de cada entorno y asegura despliegues consistentes en distintas infraestructuras).</p>
+  </div>
+  <p>"AI adapts the deployment process to match your environment requirements while maintaining configuration consistency" (la IA adapta el proceso de despliegue a lo que pide cada entorno, sin perder la consistencia de la configuración).</p>
+  <blockquote class="quote">
+    <p class="en">"This approach gives you the best of both worlds. AI handles the repetitive, error-prone packaging tasks while you maintain oversight over critical deployment decisions."</p>
+    <p class="es">Este enfoque te da lo mejor de los dos mundos: la IA se encarga de las tareas de empaquetado repetitivas y propensas a errores, y tú mantienes la supervisión de las decisiones críticas de despliegue. <em>Error-prone</em> significa "propenso a errores"; <em>oversight</em>, "supervisión".</p>
+  </blockquote>
+  <p>El resultado: "faster, more consistent deployments with fewer configuration errors and reduced manual effort" (despliegues más rápidos y consistentes, con menos errores de configuración y menos esfuerzo manual). <b>La regla de oro</b> (<em>conocimiento general</em>): se construye <b>un solo artefacto</b> y se despliega igual en todos los entornos; lo que cambia es la <b>configuración</b>, que se inyecta al desplegar. Así, lo que se probó en staging es exactamente lo que llega a producción.</p>
+  <p><b>Mismo artefacto, distinta configuración (ilustrativo).</b> El diagrama muestra un artefacto (verde) con dos configuraciones: staging a la izquierda y producción a la derecha, con los parámetros en el mismo orden para compararlos fila a fila. Todas las diferencias están justificadas menos una (rojo).</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 386" role="img" aria-labelledby="p4-t">
+        <title id="p4-t">El mismo artefacto on-idea-scored.zip con dos configuraciones, staging y producción; la concurrencia reservada de U3 es 50 en staging y 5 en producción por error</title>
+        <defs>
+          <marker id="p4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="380" y="16" width="320" height="58" rx="8" class="n-ai"/>
+        <text x="540" y="40" class="t c">on-idea-scored.zip</text>
+        <text x="540" y="60" class="s c">build 2026.12.08-1 · el mismo en los dos entornos</text>
+        <path d="M460 74 C460 100 270 96 270 118" class="e" marker-end="url(#p4-a)"/>
+        <path d="M620 74 C620 100 810 96 810 118" class="e" marker-end="url(#p4-a)"/>
+
+        <rect x="30" y="120" width="480" height="250" rx="10" class="n-violet"/>
+        <text x="50" y="150" class="t-lg">Staging</text>
+        <text x="50" y="180" class="ms">EVENT_BUS = ideas-staging-bus</text>
+        <text x="50" y="204" class="ms">U3_RESERVED_CONCURRENCY = 50</text>
+        <text x="50" y="228" class="ms">FRESHNESS_ALARM = p95 &gt; 120 s · 10 min</text>
+        <text x="50" y="252" class="ms">LOG_LEVEL = DEBUG (sin payload)</text>
+        <text x="50" y="276" class="ms">SSO_URL = https://sso-staging.intranet.example</text>
+        <text x="50" y="300" class="ms">SSO_SECRET = ref: ideas/staging/sso-client</text>
+        <text x="50" y="324" class="ms">LOG_RETENTION = 7 días</text>
+        <text x="50" y="354" class="flow">cada diferencia tiene un motivo escrito</text>
+
+        <rect x="570" y="120" width="480" height="250" rx="10" class="n-violet"/>
+        <text x="590" y="150" class="t-lg">Producción</text>
+        <text x="590" y="180" class="ms">EVENT_BUS = ideas-prod-bus</text>
+        <rect x="580" y="188" width="460" height="24" rx="4" class="n-crit"/>
+        <text x="590" y="204" class="ms">U3_RESERVED_CONCURRENCY = 5</text>
+        <text x="590" y="228" class="ms">FRESHNESS_ALARM = p95 &gt; 60 s · 10 min</text>
+        <text x="590" y="252" class="ms">LOG_LEVEL = INFO</text>
+        <text x="590" y="276" class="ms">SSO_URL = https://sso.intranet.example</text>
+        <text x="590" y="300" class="ms">SSO_SECRET = ref: ideas/prod/sso-client</text>
+        <text x="590" y="324" class="ms">LOG_RETENTION = 30 días</text>
+        <text x="590" y="354" class="flow-crit">debería ser 50: siembra el incidente del 8 de enero de 2027</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Artefacto</span>
+      <span class="key"><span class="sw violet"></span>Configuración de un entorno</span>
+      <span class="key"><span class="sw crit"></span>Diferencia sin motivo</span>
+      <span>Parámetros, URL y nombres de secretos inventados.</span>
+    </figcaption>
+  </figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Parámetro (ilustrativo)</th><th>Staging</th><th>Producción</th><th>Por qué cambia</th></tr></thead>
+      <tbody>
+        <tr><td>Nombre del bus de eventos</td><td><code>ideas-staging-bus</code></td><td><code>ideas-prod-bus</code></td><td>Los eventos de prueba no deben llegar a producción</td></tr>
+        <tr><td>Concurrencia reservada de la Lambda de U3</td><td>50</td><td><b>5</b></td><td><span class="pill crit">sin motivo</span> <b>es un error</b> (ver abajo)</td></tr>
+        <tr><td>Umbral de la alarma de frescura</td><td>p95 &gt; 120 s durante 10 min</td><td>p95 &gt; 60 s durante 10 min</td><td>En staging no hay usuarios; en producción manda el SLO</td></tr>
+        <tr><td>Nivel de log</td><td><code>DEBUG</code> (sin payload completo)</td><td><code>INFO</code></td><td>Más detalle para probar; menos ruido y menos datos en producción</td></tr>
+        <tr><td>URL del SSO</td><td><code>https://sso-staging.intranet.example</code></td><td><code>https://sso.intranet.example</code></td><td>Cada entorno usa su proveedor de identidad</td></tr>
+        <tr><td>Secreto del cliente SSO</td><td>Referencia <code>ideas/staging/sso-client</code></td><td>Referencia <code>ideas/prod/sso-client</code></td><td>Los secretos van como referencia a un almacén de secretos, nunca en claro en el archivo</td></tr>
+        <tr><td>Retención de logs</td><td>7 días</td><td>30 días</td><td>Acordado con Elena (ver la Parte 3)</td></tr>
+        <tr><td>TTL de la caché del ranking</td><td>30 s</td><td>30 s</td><td>Igual: es una decisión de diseño (ADR), no de entorno</td></tr>
+        <tr><td>Tamaño de la canary</td><td>100 % directo</td><td>10 % durante 10 min</td><td>En staging no hay usuarios que proteger</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>La <b>concurrencia reservada</b> (<em>reserved concurrency</em>) de una función Lambda es el número máximo de ejecuciones simultáneas que se le reservan; también funciona como tope: si llegan más eventos, la función queda limitada (<em>throttling</em>) y los eventos esperan (<em>conocimiento general</em>).</p>
+  <div class="box anti"><p class="eyebrow">La diferencia que nadie preguntó · ilustrativo</p><p>En la puerta 2, Sofía pidió limitar el gasto de producción "por si acaso" y se añadió la concurrencia reservada de U3. Alguien escribió <b>5</b> en vez de <b>50</b>. La diferencia estaba en el <em>diff</em> (la comparación) de configuración que mostró la IA, pero era una línea entre muchas y nadie preguntó por qué staging y producción eran distintas. Las pruebas de carga de Construction se hicieron con 50, así que nada falló hasta el pico real. Este error siembra el incidente de la Parte 4 y enseña por qué el video insiste en la <b>consistencia entre entornos</b>: toda diferencia debe tener un motivo escrito.</p></div>
+</section>
+
+<section id="rollout">
+  <div class="section-head">
+    <p class="eyebrow">Conocimiento general, no del video</p>
+    <h2>Elegir la estrategia de rollout y tener siempre un plan de reversa</h2>
+    <p>El video no entra en cómo se pone en marcha la versión nueva, pero el plan de la IA tiene que elegir una estrategia, y la etapa 4.1 de <code>aidlc-workflows</code> habla de "deployment strategy, rollback procedures" (estrategia de despliegue y procedimientos de reversa).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Estrategia</th><th>Cómo funciona</th><th>A favor</th><th>En contra</th><th>En el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><b>All-at-once</b><span class="why">Todo de golpe</span></td><td>Se sustituye la versión en todas partes a la vez</td><td>Simple y rápido</td><td>Si falla, afecta a todos</td><td>Staging, donde no hay usuarios</td></tr>
+        <tr><td><b>Rolling</b><span class="why">Por tandas</span></td><td>Se actualizan las instancias por grupos</td><td>No hace falta el doble de recursos</td><td>Conviven dos versiones un tiempo</td><td>(No aplica a Lambda)</td></tr>
+        <tr><td><b>Blue/green</b><span class="why">Azul y verde</span></td><td>Dos entornos iguales; se pasa todo el tráfico del viejo (azul) al nuevo (verde)</td><td>Reversa inmediata: se vuelve al azul</td><td>Doble infraestructura durante el cambio</td><td>El bundle web: carpeta nueva y cambio de puntero</td></tr>
+        <tr><td><b>Canary</b><span class="why">Canario</span></td><td>Una parte pequeña del tráfico va a la versión nueva; si va bien, el resto</td><td>Un fallo afecta a pocos usuarios</td><td>Más lento; hace falta buena observabilidad</td><td>Lambdas en producción: 10 % durante 10 minutos</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El <b>plan de reversa</b> (<em>rollback</em>) dice cómo volver a la versión anterior y cuándo hacerlo. En Lambda, cada versión publicada se conserva y un <em>alias</em> (un nombre estable, como <code>live</code>) apunta a una de ellas; la reversa consiste en volver a apuntar el alias a la versión anterior (<em>conocimiento general</em>). La regla que importa: <b>la reversa se decide antes de desplegar</b>, no en mitad de un incidente. El nombre <em>canary</em> viene de los canarios que los mineros bajaban a la mina para detectar gases antes que las personas.</p>
+</section>
+
+<section id="fuentes-deploy">
+  <div class="section-head">
+    <p class="eyebrow">Fuente oficial</p>
+    <h2>Lo que dicen las fuentes oficiales sobre el despliegue</h2>
+    <p>El ejemplo <em>green-field</em> (sistema nuevo, desde cero) del white paper, un motor de recomendaciones, describe el despliegue en dos frases.</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"AI packages the module into Deployment Units (e.g., container images, serverless functions)." "Developers approve the deployment configuration and initiate rollout to staging and production environments."</p>
+    <p class="es">La IA empaqueta el módulo en deployment units (por ejemplo, imágenes de contenedor o funciones serverless). Los desarrolladores aprueban la configuración del despliegue e inician el <em>rollout</em> a los entornos de staging y de producción. (White paper, "3. Operations Phase" del ejemplo green-field)</p>
+  </blockquote>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tema</th><th>Video</th><th>White paper (green-field)</th><th>En el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Quién empaqueta</b></td><td>La IA, por units</td><td>La IA, "the module" (el módulo)</td><td>La IA, por units y una pila compartida</td></tr>
+        <tr><td><b>Qué aprueba el humano</b></td><td>La configuración y el plan, antes de staging y antes de producción</td><td>La configuración del despliegue</td><td>Plan y diferencias de configuración, dos veces</td></tr>
+        <tr><td><b>Quién inicia el rollout</b></td><td>La IA, cuando recibe la aprobación ("waits for your approval before proceeding")</td><td>Los desarrolladores ("initiate rollout")</td><td>La IA lo ejecuta tras cada puerta</td></tr>
+        <tr><td><b>Configuración por entorno</b></td><td>Sí, con consistencia entre entornos</td><td>No lo detalla</td><td>Tabla de parámetros con su motivo</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Para el brown-field (sistema existente), el white paper dice que Operations es igual: "The operations phase activities in the brown-filed are same as that of the green-field" (las actividades de Operations en brown-field son las mismas que en green-field; "brown-filed" es una errata del original).</p>
+  <div class="box note"><p class="eyebrow">Fuente oficial · las etapas 4.1 a 4.3 de aidlc-workflows</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Etapa</th><th>Propósito (cita)</th><th>Artefactos</th></tr></thead>
+        <tbody>
+          <tr><td><b>4.1 Deployment Pipeline Configuration</b></td><td>"Configure the CD pipeline, deployment strategy, rollback procedures, and environment promotion gates." (Configurar el pipeline de entrega continua, la estrategia de despliegue, los procedimientos de reversa y las puertas de promoción entre entornos.)</td><td><code>cd-config.md</code>, <code>deployment-strategy.md</code>, <code>rollback-runbook.md</code></td></tr>
+          <tr><td><b>4.2 Environment Provisioning</b></td><td>"Provision and validate target AWS environments using Infrastructure as Code from Construction." (Aprovisionar y validar los entornos de AWS de destino con la infraestructura como código de Construction.)</td><td><code>environment-inventory.md</code>, <code>validation-report.md</code></td></tr>
+          <tr><td><b>4.3 Deployment Execution</b></td><td>"Execute the actual deployment: push artifacts through the pipeline, run smoke tests, validate health checks" (Ejecutar el despliegue real: pasar los artefactos por el pipeline, ejecutar los smoke tests, validar los <em>health checks</em>.)</td><td><code>deployment-log.md</code>, <code>smoke-test-results.md</code>, <code>health-check-report.md</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Las tres terminan con una puerta "Strictly 2-option: Approve / Request Changes" (estrictamente dos opciones: aprobar o pedir cambios). <em>CD</em> (<em>continuous delivery</em>, entrega continua) es la cadena automática que lleva cada versión aprobada hasta los entornos; una <em>environment promotion gate</em> es la puerta que deja pasar una versión de un entorno al siguiente. <em>Versión del repositorio de diciembre de 2026; los nombres pueden cambiar.</em></p>
+  </div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Aprobar el plan de despliegue mirando solo la lista de artefactos y saltarse el <em>diff</em> de configuración, o desplegar sin plan de reversa "porque las pruebas pasaron". En el portal, la línea que nadie leyó fue <code>U3_RESERVED_CONCURRENCY = 5</code>.</p></div>
+  <p class="question"><span>Si mañana tuvieras que deshacer el último despliegue de tu equipo, ¿cuánto tardarías y quién sabría hacerlo?</span></p>
+</section>
+
+<!-- ============ PARTE 3 ============ -->
+<section id="parte-3" class="part">
+  <p class="eyebrow">Parte 3 · Del video</p>
+  <h2>La observabilidad se construye con <span style="white-space:nowrap">AI-DLC</span>, no a mano</h2>
+  <p>"Now, let's explore how AI-DLC transforms observability development" (veamos ahora cómo AI-DLC transforma el desarrollo de la observabilidad).</p>
+</section>
+
+<section id="observabilidad">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Si construyes la aplicación con <span style="white-space:nowrap">AI-DLC</span>, también construyes así su observabilidad</h2>
+    <p>"Here is the critical question" (esta es la pregunta crítica).</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"If you are using AI-DLC to build your applications, why would you manually set up your operations environment? Why not apply the same AI-DLC process to building your monitoring, analytics, and telemetry systems?"</p>
+    <p class="es">Si usas AI-DLC para construir tus aplicaciones, ¿por qué montarías a mano tu entorno de operaciones? ¿Por qué no aplicar el mismo proceso de AI-DLC a construir tus sistemas de monitoreo, analítica y telemetría?</p>
+  </blockquote>
+  <p>"Instead of manually configuring monitoring tools, writing custom analytics scripts, or setting up telemetry pipelines by hand, you use the same structured AI-DLC approach that you have been using for application development" (en lugar de configurar a mano las herramientas de monitoreo, escribir scripts de análisis propios o montar a mano los pipelines de telemetría, usas el mismo enfoque estructurado de AI-DLC que has usado para desarrollar la aplicación).</p>
+  <div class="cols">
+    <div class="box note"><p class="eyebrow">Conocimiento general · el vocabulario básico</p>
+      <ul>
+        <li><b>Monitoring</b> (monitoreo): vigilar indicadores que ya sabes que importan ("¿está caída la API?"). Responde preguntas conocidas.</li>
+        <li><b>Observability</b> (observabilidad): poder entender qué pasa dentro del sistema a partir de lo que emite, incluso ante problemas que nadie previó ("¿por qué solo tarda en el área de Ventas?"). El monitoreo es una parte de la observabilidad.</li>
+        <li><b>Telemetry</b> (telemetría): los datos que el sistema emite sobre sí mismo, de tres tipos clásicos que el white paper nombra, "metrics, logs, and traces": <b>métricas</b> (números en el tiempo), <b>logs</b> (líneas de texto con lo que pasó) y <b>trazas</b> (el recorrido de una petición por varios servicios, con el tiempo en cada uno).</li>
+        <li><b>Telemetry pipeline</b>: la cadena que recoge, procesa, guarda y entrega esos datos. <b>Dashboard</b> (panel): una pantalla con los indicadores clave. <b>Alerting</b>: avisos automáticos cuando un indicador cruza un umbral.</li>
+      </ul>
+    </div>
+    <div class="box note"><p class="eyebrow">Conocimiento general · SLA, SLO, SLI y error budget</p>
+      <ul>
+        <li><b>SLI</b> (<em>service level indicator</em>): lo que se mide. Ejemplo: "porcentaje de peticiones respondidas sin error".</li>
+        <li><b>SLO</b> (<em>service level objective</em>): el objetivo interno para ese indicador. Ejemplo: "99,5 % en horario laboral, cada mes".</li>
+        <li><b>SLA</b> (<em>service level agreement</em>): el compromiso con los usuarios o clientes, a menudo con consecuencias si se incumple. Suele ser menos exigente que el SLO, para tener margen.</li>
+        <li><b>Error budget</b> (presupuesto de error): lo que el SLO permite fallar. Con 99,5 % en unas 220 horas laborables al mes (22 días de 10 horas), el presupuesto es de unos 66 minutos al mes.</li>
+      </ul>
+      <p>El video habla de <b>SLAs</b>; <code>aidlc-workflows</code> habla de <b>SLO/SLI</b> ("SLO/SLI tracking") y de "error budget burn rate" (velocidad de consumo del presupuesto de error). En un portal interno como el de Grupo Nova, el "SLA" es el acuerdo con Dirección (99,5 % en horario laboral) y los SLO son los objetivos que el equipo vigila para cumplirlo.</p>
+    </div>
+  </div>
+  <p>El video describe el trabajo en <b>tres pasos</b>, que se ven en el diagrama. Se lee de izquierda a derecha y de arriba abajo: la IA (azul) afina los requisitos, compara opciones y propone; el equipo (terracota) aprueba en tres puertas; lo que se decide construir en casa pasa por un bolt de AI-DLC (punteado). Los números en círculo indican el paso del video.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 305" role="img" aria-labelledby="p5-t">
+        <title id="p5-t">Desarrollo de la observabilidad: requisitos, aprobación, comparación buy hybrid build, decisión, opción híbrida y build con AI-DLC solo de la métrica propia; después métricas, paneles y alertas, configuración, pipeline de telemetría, puerta de cumplimiento y observabilidad en producción</title>
+        <defs>
+          <marker id="p5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="p5-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="40" width="170" height="64" rx="8" class="n-info"/>
+        <circle cx="26" cy="40" r="12" class="b-info"/><text x="26" y="44" class="bn c">1</text>
+        <text x="95" y="66" class="t c">Requisitos</text>
+        <text x="95" y="86" class="s c">desde los NFR y el SLA</text>
+        <path d="M180 72 H198" class="e" marker-end="url(#p5-a)"/>
+        <polygon points="250,38 300,72 250,106 200,72" class="n-art"/>
+        <text x="250" y="76" class="s c" style="fill:var(--ink)">¿Aprueba?</text>
+        <path d="M300 72 H318" class="e" marker-end="url(#p5-a)"/>
+        <rect x="320" y="40" width="190" height="64" rx="8" class="n-info"/>
+        <circle cx="336" cy="40" r="12" class="b-info"/><text x="336" y="44" class="bn c">1</text>
+        <text x="415" y="66" class="t c">Buy · hybrid · build</text>
+        <text x="415" y="86" class="s c">la IA compara proveedores</text>
+        <path d="M510 72 H528" class="e" marker-end="url(#p5-a)"/>
+        <polygon points="590,38 650,72 590,106 530,72" class="n-art"/>
+        <text x="590" y="77" class="t c">Decide</text>
+        <text x="590" y="124" class="flow c">Sofía, Elena, equipo</text>
+        <path d="M650 72 H678" class="e-acc" marker-end="url(#p5-aa)"/>
+        <rect x="680" y="40" width="180" height="64" rx="8" class="n-ai"/>
+        <text x="770" y="66" class="t c">Decisión: híbrida</text>
+        <text x="770" y="86" class="s c">nativo AWS + métrica propia</text>
+        <path d="M860 72 H888" class="e-dash" marker-end="url(#p5-a)"/>
+        <rect x="890" y="40" width="180" height="64" rx="8" class="n-info" style="stroke-dasharray:5 4"/>
+        <text x="980" y="66" class="t c">Build con AI-DLC</text>
+        <text x="980" y="86" class="s c">solo la frescura</text>
+        <text x="980" y="124" class="flow c">se suma a las métricas</text>
+
+        <path d="M770 104 V160 H110 V198" class="e-acc" marker-end="url(#p5-aa)"/>
+
+        <rect x="10" y="200" width="200" height="64" rx="8" class="n-info"/>
+        <circle cx="26" cy="200" r="12" class="b-info"/><text x="26" y="204" class="bn c">1</text>
+        <text x="110" y="226" class="t c">Métricas, paneles</text>
+        <text x="110" y="246" class="s c">y alertas con señal</text>
+        <path d="M210 232 H248" class="e" marker-end="url(#p5-a)"/>
+        <rect x="250" y="200" width="200" height="64" rx="8" class="n-info"/>
+        <circle cx="266" cy="200" r="12" class="b-info"/><text x="266" y="204" class="bn c">2</text>
+        <text x="350" y="226" class="t c">Configuración</text>
+        <text x="350" y="246" class="s c">por entorno, como código</text>
+        <path d="M450 232 H488" class="e" marker-end="url(#p5-a)"/>
+        <rect x="490" y="200" width="210" height="64" rx="8" class="n-info"/>
+        <circle cx="506" cy="200" r="12" class="b-info"/><text x="506" y="204" class="bn c">3</text>
+        <text x="595" y="226" class="t c">Pipeline de telemetría</text>
+        <text x="595" y="246" class="s c">en colaboración</text>
+        <path d="M700 232 H728" class="e" marker-end="url(#p5-a)"/>
+        <polygon points="800,192 870,232 800,272 730,232" class="n-art"/>
+        <text x="800" y="236" class="t c">¿Cumple?</text>
+        <text x="800" y="292" class="flow c">estrategia y compliance</text>
+        <path d="M870 232 H898" class="e-acc" marker-end="url(#p5-aa)"/>
+        <rect x="900" y="200" width="170" height="64" rx="8" class="n-ai"/>
+        <text x="985" y="226" class="t c">Observabilidad</text>
+        <text x="985" y="246" class="s c">lista en producción</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Trabajo de la IA</span>
+      <span class="key"><span class="sw art"></span>Puerta humana</span>
+      <span class="key"><span class="sw ai"></span>Decisión o resultado</span>
+      <span class="key"><span class="sw dash"></span>Solo lo que no se compra</span>
+      <span>Pasos y puertas según el video; la decisión híbrida y quién decide son ilustrativos.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="paso-1">
+  <div class="section-head">
+    <p class="eyebrow">Del video, con el portal</p>
+    <h2>Paso 1, requisitos, comprar o construir, métricas, paneles y alertas</h2>
+    <p>"First, use AI for finalizing your observability requirements. Then evaluate whether to buy off-the-shelf, go hybrid, or build only where it is truly required. Let AI drive vendor comparisons, assessments, and selections" (primero, usa la IA para cerrar tus requisitos de observabilidad. Después evalúa si comprar algo ya hecho, optar por una solución híbrida o construir solo donde de verdad haga falta. Deja que la IA dirija las comparaciones, evaluaciones y selecciones de proveedores).</p>
+  </div>
+  <p><em>Off-the-shelf</em> es "de estantería": un producto ya hecho que se compra y se usa. <em>Vendor</em> es el proveedor. "From there, AI can help define metrics collection strategies, shape effective dashboards, and implement intelligent alerting that delivers signal, not noise. If you do decide to build in-house certain observability components, build them using the AI-DLC methodology" (a partir de ahí, la IA puede ayudar a definir las estrategias de recolección de métricas, dar forma a paneles eficaces e implementar alertas inteligentes que den señal y no ruido. Si decides construir en casa ciertos componentes de observabilidad, constrúyelos con la metodología de AI-DLC).</p>
+  <p><b>Los requisitos salen de los NFR (ilustrativo).</b> La IA parte de los NFR que se midieron en Construction y propone, para cada uno, qué medir (SLI), qué objetivo vigilar (SLO) y qué alerta poner. El equipo lo aprueba en la primera puerta.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>NFR de Construction</th><th>SLI (qué se mide)</th><th>SLO (objetivo)</th><th>Alerta</th></tr></thead>
+      <tbody>
+        <tr><td>El leaderboard se actualiza en menos de 60 s</td><td><b>Frescura</b>: tiempo desde <code>scoredAt</code> hasta que la idea aparece en el ranking (p95)</td><td>p95 &lt; 60 s en horario laboral</td><td><span class="pill warn">alarma</span> p95 &gt; 60 s durante 10 min → guardia (Marta), runbook RB-01</td></tr>
+        <tr><td>La página responde en menos de 500 ms</td><td>Latencia p95 de <code>GET /leaderboard</code> en API Gateway</td><td>p95 &lt; 500 ms</td><td><span class="pill warn">alarma</span> p95 &gt; 500 ms durante 10 min → guardia</td></tr>
+        <tr><td>99,5 % en horario laboral</td><td>Porcentaje de peticiones sin error 5xx</td><td>≥ 99,5 % al mes en horario laboral</td><td><span class="pill warn">alarma</span> consumo rápido del <em>error budget</em> → guardia</td></tr>
+        <tr><td>Ningún <code>IdeaScored</code> perdido</td><td>Mensajes en la <em>dead-letter queue</em></td><td>0</td><td><span class="pill warn">alarma</span> cualquier mensaje en la DLQ → aviso inmediato</td></tr>
+        <tr><td>Pico de 2000 empleados al cierre del trimestre</td><td><em>Throttles</em> (ejecuciones rechazadas por límite) de las Lambdas</td><td>0 sostenidos</td><td><span class="pill open">solo panel</span> (se cambiará tras el incidente)</td></tr>
+        <tr><td>Nunca se muestra quién evaluó</td><td>No es una métrica: es un control</td><td><code>evaluatorId</code> y nombres nunca en claro en logs ni trazas</td><td><span class="pill tone-accent">revisión</span> de una muestra de logs en cada release</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Un <b>percentil 95</b> (p95) es el valor por debajo del cual quedan el 95 % de las mediciones; un error <b>5xx</b> es una respuesta de fallo del servidor (<em>conocimiento general</em>).</p>
+  <p><b>Buy, hybrid o build: la IA compara por categorías (ilustrativo).</b> La IA prepara la comparación de proveedores; el equipo decide. No se incluyen precios: dependen del volumen y del contrato.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Criterio</th><th>Nativo de AWS (Amazon CloudWatch + AWS X-Ray)</th><th>SaaS de observabilidad de terceros</th><th>Open source autogestionado (Prometheus + Grafana)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Integración con Lambda, API Gateway, EventBridge</b></td><td>Nativa: métricas y logs sin instalar nada</td><td>Buena, con integraciones o agentes</td><td>Hay que configurar <em>exporters</em> (adaptadores) y recolectores</td></tr>
+        <tr><td><b>Quién lo opera</b></td><td>AWS (servicio gestionado)</td><td>El proveedor</td><td>El equipo: servidores, actualizaciones, copias</td></tr>
+        <tr><td><b>Datos y cumplimiento</b></td><td>Se quedan en la cuenta de AWS de Grupo Nova</td><td>Salen a un tercero: contrato y revisión de Elena</td><td>Se quedan, pero la seguridad es responsabilidad del equipo</td></tr>
+        <tr><td><b>Modelo de costo</b></td><td>Pago por uso</td><td>Suscripción por volumen o por usuario</td><td>Sin licencia, pero con horas del equipo</td></tr>
+        <tr><td><b>Capacidad del equipo</b></td><td>Ya conocen la consola de AWS</td><td>Curva de aprendizaje</td><td>Nadie lo opera hoy</td></tr>
+        <tr><td><b>Métrica de frescura del leaderboard</b></td><td>No existe: hay que emitirla</td><td>No existe: hay que emitirla</td><td>No existe: hay que emitirla</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>Decisión (ilustrativo): híbrida.</b> Se usa lo nativo gestionado (CloudWatch para métricas, logs, paneles y alarmas; X-Ray para trazas) y se <b>construye solo</b> lo que ninguna opción trae: la métrica <b>"frescura del leaderboard"</b>. Es exactamente lo que pide el video, "build only where it is truly required" (construir solo donde de verdad haga falta), y esa pieza se construye con AI-DLC: un bolt pequeño con NFR Design, Code Generation y Build &amp; Test, en el que U3 emite la métrica cada vez que escribe una idea en el read model (<code>ahora − scoredAt</code>). La decisión queda en un ADR nuevo, el <b>ADR-005</b>.</p>
+  <div class="box note"><p class="eyebrow">Por qué la métrica propia importa</p><p>Sin ella, el panel mediría la latencia de la página, los errores y la disponibilidad, pero no lo que le importa al empleado: si el ranking está al día. Como se verá en el incidente, una página que responde rápido con datos de hace cuatro minutos parece "verde" en todos los indicadores estándar.</p></div>
+
+  <p><b>El panel de operaciones del portal (ilustrativo).</b> La IA propone un panel con una sola pregunta por zona: arriba, ¿lo ven bien los empleados? (frescura, latencia, disponibilidad, presupuesto de error); abajo, la evolución de la frescura y si se pierde algo o hay límites (DLQ, <em>throttles</em>). Valores de un día normal: viernes 18 de diciembre de 2026, 10:30.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 432" role="img" aria-labelledby="p7-t">
+        <title id="p7-t">Maqueta del panel de operaciones del portal: frescura p95 38 s, página p95 410 ms, disponibilidad 99,92 %, error budget restante 84 %, gráfico de frescura de las últimas 24 horas bajo la línea del SLO de 60 s, DLQ 0, throttles 0, último despliegue y alarmas activas</title>
+        <rect x="10" y="10" width="1060" height="410" rx="10" class="n-neutral"/>
+        <rect x="10" y="10" width="1060" height="44" rx="10" class="z"/>
+        <text x="30" y="38" class="t">Ideas Nova · Operations · producción</text>
+        <text x="1050" y="38" class="s" style="text-anchor:end">viernes 18 de diciembre de 2026 · 10:30</text>
+
+        <rect x="30" y="70" width="245" height="120" rx="8" class="n-ai"/>
+        <text x="46" y="96" class="s">Frescura p95</text>
+        <text x="46" y="142" class="kpi">38 s</text>
+        <text x="46" y="172" class="s">SLO &lt; 60 s · OK</text>
+        <rect x="285" y="70" width="245" height="120" rx="8" class="n-ai"/>
+        <text x="301" y="96" class="s">Página p95</text>
+        <text x="301" y="142" class="kpi">410 ms</text>
+        <text x="301" y="172" class="s">SLO &lt; 500 ms · OK</text>
+        <rect x="540" y="70" width="245" height="120" rx="8" class="n-ai"/>
+        <text x="556" y="96" class="s">Disponibilidad del mes</text>
+        <text x="556" y="142" class="kpi">99,92 %</text>
+        <text x="556" y="172" class="s">SLO 99,5 % · OK</text>
+        <rect x="795" y="70" width="245" height="120" rx="8" class="n-ai"/>
+        <text x="811" y="96" class="s">Error budget restante</text>
+        <text x="811" y="142" class="kpi">84 %</text>
+        <text x="811" y="172" class="s">de 66 min al mes</text>
+
+        <rect x="30" y="206" width="500" height="196" rx="8" class="n-human"/>
+        <text x="46" y="230" class="s">Frescura p95 · últimas 24 h (segundos)</text>
+        <line x1="70" y1="250" x2="510" y2="250" class="grid-line"/>
+        <line x1="70" y1="282.5" x2="510" y2="282.5" class="grid-line"/>
+        <line x1="70" y1="315" x2="510" y2="315" class="grid-line"/>
+        <line x1="70" y1="347.5" x2="510" y2="347.5" class="grid-line"/>
+        <line x1="70" y1="380" x2="510" y2="380" class="grid-line"/>
+        <text x="62" y="254" class="s" style="text-anchor:end">80</text>
+        <text x="62" y="319" class="s" style="text-anchor:end">40</text>
+        <text x="62" y="351" class="s" style="text-anchor:end">20</text>
+        <text x="62" y="384" class="s" style="text-anchor:end">0</text>
+        <line x1="70" y1="282.5" x2="510" y2="282.5" class="e-crit" style="stroke-dasharray:5 4"/>
+        <text x="62" y="287" class="flow-crit" style="text-anchor:end">60</text>
+        <text x="506" y="276" class="flow-crit" style="text-anchor:end">SLO 60 s</text>
+        <polyline points="70,318.3 106.7,313.4 143.3,321.5 180,326.4 216.7,329.6 253.3,331.3 290,331.3 326.7,329.6 363.3,328 400,324.8 436.7,319.9 473.3,315 510,318.3" class="e-ok"/>
+        <text x="70" y="398" class="s c">10:30</text>
+        <text x="207.5" y="398" class="s c">18:00</text>
+        <text x="317.5" y="398" class="s c">00:00</text>
+        <text x="427.5" y="398" class="s c">06:00</text>
+        <text x="505" y="398" class="s c">10:30</text>
+
+        <rect x="545" y="206" width="155" height="90" rx="8" class="n-ai"/>
+        <text x="561" y="230" class="s">DLQ</text>
+        <text x="561" y="266" class="kpi">0</text>
+        <text x="561" y="286" class="s">mensajes</text>
+        <rect x="715" y="206" width="155" height="90" rx="8" class="n-ai"/>
+        <text x="731" y="230" class="s">Throttles de U3</text>
+        <text x="731" y="266" class="kpi">0</text>
+        <text x="731" y="286" class="s">últimos 15 min</text>
+        <rect x="885" y="206" width="155" height="90" rx="8" class="n-violet"/>
+        <text x="901" y="230" class="s">Último despliegue</text>
+        <text x="901" y="262" class="t">release 1</text>
+        <text x="901" y="286" class="s">14 dic 2026</text>
+        <rect x="545" y="312" width="495" height="90" rx="8" class="n-human"/>
+        <text x="561" y="336" class="s">Alarmas activas</text>
+        <text x="561" y="378" class="kpi">0</text>
+        <text x="660" y="352" class="s" style="fill:var(--ink)">frescura, página, disponibilidad, DLQ: OK</text>
+        <text x="660" y="374" class="s">throttles de U3: solo en el panel, sin alarma</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Indicador dentro del objetivo</span>
+      <span class="key"><span class="sw violet"></span>Servicio o despliegue</span>
+      <span class="key"><span class="sw crit"></span>Línea del SLO</span>
+      <span>Maqueta y valores ilustrativos. Fíjate en la última línea: los <em>throttles</em> no tienen alarma, y eso importará el 8 de enero.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="alertas">
+  <div class="section-head">
+    <p class="eyebrow">Del video y conocimiento general</p>
+    <h2>Las alertas tienen que dar señal y no ruido</h2>
+    <p>El video pide "intelligent alerting that delivers signal, not noise" (alertas inteligentes que den señal, no ruido).</p>
+  </div>
+  <p><b>Señal</b> es una alerta que indica un problema real que alguien tiene que atender; <b>ruido</b>, una alerta que no exige hacer nada. Cuando hay mucho ruido aparece la <b>fatiga de alertas</b> (<em>alert fatigue</em>): la guardia se acostumbra a ignorar avisos y acaba ignorando también el importante (<em>conocimiento general</em>).</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th></th><th>Ruido (ilustrativo)</th><th>Señal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Qué mide</b></td><td>Una causa interna: "CPU &gt; 70 %" (en Lambda ni siquiera hay una CPU que vigilar), "un error 4xx aislado"</td><td>Un síntoma que nota el usuario: "frescura p95 &gt; 60 s"</td></tr>
+        <tr><td><b>Cuándo salta</b></td><td>En cuanto el valor cruza el umbral un instante</td><td>Cuando el problema se sostiene (10 minutos)</td></tr>
+        <tr><td><b>A quién avisa</b></td><td>A un canal que lee todo el mundo y nadie</td><td>A una persona concreta: la guardia L1</td></tr>
+        <tr><td><b>Qué hace quien la recibe</b></td><td>Nada, o mirar y cerrar</td><td>Lo que dice el runbook enlazado</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Así se ve una alerta con señal en el portal (ilustrativo, en inglés como la mandaría el sistema):</p>
+  <div class="cols">
+<pre><span class="kw">ALARM</span> · Leaderboard freshness p95 = 4 min
+        (SLO &lt; 60 s) · sustained 10 min
+<span class="kw">Impact:</span>    employees see an outdated ranking
+<span class="kw">Owner:</span>     on-call L1, intranet operations
+<span class="kw">Runbook:</span>   RB-01 Leaderboard is stale
+<span class="kw">Dashboard:</span> Ideas Nova · Operations
+           (production)</pre>
+    <div class="box"><p class="eyebrow">Traducción · ilustrativo</p><p>Alarma: frescura p95 del leaderboard = 4 minutos (SLO: menos de 60 s), sostenida 10 minutos. <b>Impacto:</b> los empleados ven un ranking desactualizado. <b>Responsable:</b> la guardia L1 de operaciones de la intranet. <b>Runbook:</b> RB-01, "El leaderboard está desactualizado". <b>Panel:</b> operaciones de Ideas Nova en producción.</p></div>
+  </div>
+</section>
+
+<section id="paso-2">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Paso 2, la gestión de la configuración es la parte más propensa a errores</h2>
+    <p>"Second, AI-driven configuration management handles the complex setup and ongoing maintenance of these tools" (segundo, la gestión de la configuración dirigida por la IA se ocupa de la puesta en marcha compleja y del mantenimiento continuo de estas herramientas).</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"Configuration management is often the most error-prone part of operations. Different environments, complex dependencies, and constantly changing requirements. AI will help you manage these configurations across environments. While adapting to your specific infrastructure needs."</p>
+    <p class="es">La gestión de la configuración suele ser la parte de las operaciones más propensa a errores: distintos entornos, dependencias complejas y requisitos que cambian constantemente. La IA te ayudará a gestionar estas configuraciones entre entornos, adaptándose a las necesidades concretas de tu infraestructura.</p>
+  </blockquote>
+  <p>En el portal (ilustrativo), la configuración de la observabilidad (paneles, alarmas, umbrales, retención de logs, filtros de enmascarado) se escribe <b>como código</b>, en la misma plantilla de infraestructura, con un archivo de valores por entorno. Así las alarmas de staging y de producción salen del mismo origen y solo cambian los umbrales que tienen motivo para cambiar. Lo contrario es el <em>configuration drift</em> (deriva de configuración): que alguien cambie algo a mano en un entorno y, con el tiempo, los entornos dejen de parecerse a lo que dice el código (<em>conocimiento general</em>). La etapa 4.7 de <code>aidlc-workflows</code> incluye "infrastructure drift detection" (detección de la deriva de la infraestructura).</p>
+</section>
+
+<section id="paso-3">
+  <div class="section-head">
+    <p class="eyebrow">Del video, con el portal</p>
+    <h2>Paso 3, los pipelines de telemetría se construyen en colaboración</h2>
+    <p>"Third, collaborative development of telemetry pipelines ensures you are building observability systems that actually serve your team's needs" (tercero, el desarrollo colaborativo de pipelines de telemetría asegura que construyes sistemas de observabilidad que de verdad sirven a tu equipo).</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"This isn't about AI replacing your operational judgment. It's about using AI to build better pipelines faster. With proper human oversight to ensure they align with your monitoring strategy and compliance requirements."</p>
+    <p class="es">No se trata de que la IA sustituya tu criterio operativo, sino de usar la IA para construir mejores pipelines más rápido, con la supervisión humana adecuada para que se ajusten a tu estrategia de monitoreo y a tus requisitos de cumplimiento.</p>
+  </blockquote>
+  <p>"The key insight is consistency. If AI-DLC is transforming how you build applications, it should also transform how you build the operational systems that support these applications" (la idea clave es la consistencia: si AI-DLC está transformando cómo construyes aplicaciones, también debería transformar cómo construyes los sistemas operativos que las sostienen).</p>
+  <p><b>El pipeline de telemetría del portal (ilustrativo).</b> El diagrama se lee de izquierda a derecha: las fuentes (violeta) emiten datos; CloudWatch y X-Ray los recogen; en el procesado se enmascaran los datos personales (la regla de Elena, terracota); se guardan con la retención acordada; y al final los usan el panel (verde), las alarmas (ámbar) y el análisis de la IA (azul).</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 322" role="img" aria-labelledby="p6-t">
+        <title id="p6-t">Pipeline de telemetría: cinco fuentes, recolección en CloudWatch Logs, CloudWatch Metrics y X-Ray, procesado con enmascarado de datos personales, almacenamiento con retención, y consumo por el panel, las alarmas y el análisis de la IA</title>
+        <defs>
+          <marker id="p6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="p6-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Fuentes</text>
+        <text x="240" y="24" class="lane">Recolección</text>
+        <text x="450" y="24" class="lane">Procesado</text>
+        <text x="680" y="24" class="lane">Almacenamiento</text>
+        <text x="890" y="24" class="lane">Consumo</text>
+
+        <rect x="10" y="40" width="200" height="44" rx="8" class="n-violet"/><text x="110" y="67" class="t c">Lambdas U1 a U3 · logs</text>
+        <rect x="10" y="96" width="200" height="44" rx="8" class="n-violet"/><text x="110" y="123" class="t c">API Gateway · access logs</text>
+        <rect x="10" y="152" width="200" height="44" rx="8" class="n-violet"/><text x="110" y="179" class="t c">Trazas de X-Ray</text>
+        <rect x="10" y="208" width="200" height="44" rx="8" class="n-violet"/><text x="110" y="235" class="t c">EventBridge y DLQ</text>
+        <rect x="10" y="264" width="200" height="44" rx="8" class="n-violet"/><text x="110" y="291" class="t c">Frescura · métrica propia</text>
+        <path d="M210 62 H225 M210 118 H225 M210 174 H225 M210 230 H225 M210 286 H225 M225 62 V286" class="e"/>
+        <path d="M225 88 H238" class="e" marker-end="url(#p6-a)"/>
+        <path d="M225 168 H238" class="e" marker-end="url(#p6-a)"/>
+        <path d="M225 248 H238" class="e" marker-end="url(#p6-a)"/>
+
+        <rect x="240" y="60" width="170" height="56" rx="8" class="n-violet"/><text x="325" y="93" class="t c">CloudWatch Logs</text>
+        <rect x="240" y="140" width="170" height="56" rx="8" class="n-violet"/><text x="325" y="173" class="t c">CloudWatch Metrics</text>
+        <rect x="240" y="220" width="170" height="56" rx="8" class="n-violet"/><text x="325" y="253" class="t c">AWS X-Ray</text>
+        <path d="M410 88 H448" class="e" marker-end="url(#p6-a)"/>
+        <path d="M410 168 H448" class="e" marker-end="url(#p6-a)"/>
+        <path d="M410 248 H448" class="e" marker-end="url(#p6-a)"/>
+
+        <rect x="450" y="60" width="190" height="216" rx="8" class="n-violet"/>
+        <text x="545" y="88" class="t c">Procesado</text>
+        <text x="545" y="114" class="s c">enmascara evaluatorId</text>
+        <text x="545" y="132" class="s c">y nombres de personas</text>
+        <text x="545" y="156" class="s c">etiqueta el entorno</text>
+        <text x="545" y="174" class="s c">filtra el ruido</text>
+        <rect x="465" y="206" width="160" height="54" rx="8" class="n-art"/>
+        <text x="545" y="229" class="t c">Regla de Elena</text>
+        <text x="545" y="248" class="s c" style="fill:var(--ink)">nada personal en claro</text>
+        <path d="M640 168 H678" class="e-acc" marker-end="url(#p6-aa)"/>
+
+        <rect x="680" y="60" width="170" height="216" rx="8" class="n-violet"/>
+        <text x="765" y="88" class="t c">Almacenamiento</text>
+        <text x="765" y="114" class="s c">logs: 30 días (prod)</text>
+        <text x="765" y="132" class="s c">logs: 7 días (staging)</text>
+        <text x="765" y="156" class="s c">métricas y trazas</text>
+        <text x="765" y="174" class="s c">consultas guardadas</text>
+        <path d="M850 168 H870 M870 88 V248" class="e"/>
+        <path d="M870 88 H888" class="e" marker-end="url(#p6-a)"/>
+        <path d="M870 168 H888" class="e" marker-end="url(#p6-a)"/>
+        <path d="M870 248 H888" class="e" marker-end="url(#p6-a)"/>
+
+        <rect x="890" y="60" width="180" height="56" rx="8" class="n-ai"/>
+        <text x="980" y="84" class="t c">Panel</text><text x="980" y="102" class="s c">de operaciones</text>
+        <rect x="890" y="140" width="180" height="56" rx="8" class="n-gate"/>
+        <text x="980" y="164" class="t c">Alarmas</text><text x="980" y="182" class="s c">→ guardia L1</text>
+        <rect x="890" y="220" width="180" height="56" rx="8" class="n-info"/>
+        <text x="980" y="244" class="t c">Análisis de la IA</text><text x="980" y="262" class="s c">consultas y trazas</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Infraestructura o servicio</span>
+      <span class="key"><span class="sw art"></span>Decisión humana</span>
+      <span class="key"><span class="sw ai"></span>Resultado</span>
+      <span class="key"><span class="sw gate"></span>Alerta</span>
+      <span class="key"><span class="sw info"></span>IA</span>
+      <span>Servicios de AWS reales; la configuración y las reglas son ilustrativas.</span>
+    </figcaption>
+  </figure>
+  <div class="box ex"><p class="eyebrow">La supervisión humana en el pipeline · ilustrativo</p><p>La IA propone guardar en los logs el evento completo de <code>IdeaScored</code> "para facilitar el análisis". Elena recuerda el NFR de seguridad que viene de Inception: <b>nunca se muestra quién evaluó</b>. Se acuerdan tres reglas: (1) <code>evaluatorId</code> y los nombres de personas se enmascaran en el pipeline antes de guardarse (en los logs aparece <code>evaluatorId: ****</code>); (2) la retención es de 30 días en producción y 7 en staging; (3) en cada release se revisa una muestra de logs. Para analizar incidentes basta con <code>ideaId</code>, <code>area</code> y <code>scoredAt</code>. El enmascarado puede hacerse en la librería de logs de las Lambdas o con una política de protección de datos de CloudWatch Logs (<em>conocimiento general</em>; la elección exacta queda en el ADR-005).</p></div>
+  <div class="box note"><p class="eyebrow">Fuente oficial · la etapa 4.4 de aidlc-workflows</p><p><b>4.4 Observability Setup</b>: "Configure monitoring, dashboards, alarms, SLO/SLI tracking, log queries, distributed tracing, and anomaly detection." (Configurar el monitoreo, los paneles, las alarmas, el seguimiento de SLO y SLI, las consultas de logs, el trazado distribuido y la detección de anomalías.) La documentación aclara: "AWS-specific (CloudWatch, X-Ray, SNS) but patterns are transferable" (específico de AWS, con CloudWatch, X-Ray y SNS, pero los patrones se pueden trasladar). Artefactos: <code>dashboards.md</code>, <code>alarms.md</code>, <code>slo-config.md</code>, <code>log-queries.md</code>, <code>tracing-config.md</code>, <code>anomaly-config.md</code>. Que esta etapa tenga la misma puerta de aprobación que 4.1 a 4.3 es una <em>interpretación</em>: la regla general del protocolo dice "Every stage except the 3 Initialization stages has an approval gate before it advances" (cada etapa, salvo las 3 de Initialization, tiene una puerta de aprobación antes de avanzar), pero la página de 4.4 no lo repite.</p></div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Montar el monitoreo a mano "después, cuando ya esté en producción", con las alertas por defecto de la herramienta. Resultado típico: decenas de alertas de CPU y ninguna que diga si el usuario ve el ranking al día.</p></div>
+  <p class="question"><span>De las alertas que recibe hoy tu equipo, ¿cuántas exigen hacer algo concreto? ¿Cuál borrarías mañana?</span></p>
+</section>
+
+<!-- ============ PARTE 4 ============ -->
+<section id="parte-4" class="part">
+  <p class="eyebrow">Parte 4 · Del video</p>
+  <h2>Incident response como extensión de <span style="white-space:nowrap">AI-DLC</span>: intención, análisis, decisión y ejecución</h2>
+  <p>"Now, let's explore how AI-DLC transforms incident response workflows" (veamos ahora cómo AI-DLC transforma los flujos de respuesta a incidentes). Un <b>incidente</b> es una interrupción o degradación del servicio que afecta, o puede afectar, a los usuarios (<em>conocimiento general</em>).</p>
+</section>
+
+<section id="incidentes">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Ante un incidente no se empieza cavando en los logs, se empieza con una intención</h2>
+    <p>"When an incident occurs, or when you simply want to perform system analysis, you don't start by manually digging through logs and telemetry data. You apply the same AI-DLC approach you have been using throughout development" (cuando ocurre un incidente, o cuando simplemente quieres analizar el sistema, no empiezas cavando a mano en los logs y los datos de telemetría: aplicas el mismo enfoque de AI-DLC que has usado durante todo el desarrollo).</p>
+  </div>
+  <p><em>To dig through</em> es "escarbar, revolver" buscando algo. El flujo tiene tres pasos. El diagrama se lee por zonas, de izquierda a derecha: en el paso 1 la persona da la intención (terracota) y la IA pregunta, analiza y recomienda (azul); en el paso 2 el equipo decide (rombo terracota); en el paso 3 la IA ejecuta por una de dos ramas: la acción operativa directa en producción (3a), o el arreglo de código (3b), que pasa por L2/L3, un bolt de AI-DLC y el mismo proceso de despliegue.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 425" role="img" aria-labelledby="p8-t">
+        <title id="p8-t">Incident response en tres pasos: alarma y statement of intent, preguntas, análisis y recomendaciones de la IA; decisión humana; ejecución por acción operativa directa en producción o por arreglo de código con L2/L3, bolt de AI-DLC y despliegue con el mismo proceso</title>
+        <defs>
+          <marker id="p8-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="p8-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="30" width="390" height="380" rx="10" class="z-sub"/>
+        <rect x="420" y="30" width="220" height="380" rx="10" class="z-sub"/>
+        <rect x="660" y="30" width="410" height="380" rx="10" class="z-sub"/>
+        <text x="26" y="54" class="lane">Paso 1 · Análisis de la IA</text>
+        <text x="436" y="54" class="lane">Paso 2 · Decisión</text>
+        <text x="676" y="54" class="lane">Paso 3 · Ejecución de la IA</text>
+
+        <rect x="26" y="70" width="170" height="56" rx="8" class="n-gate"/>
+        <text x="111" y="94" class="t c">Alarma o duda</text>
+        <text x="111" y="113" class="s c">frescura p95 = 4 min</text>
+        <path d="M196 98 H212" class="e" marker-end="url(#p8-a)"/>
+        <rect x="214" y="70" width="170" height="56" rx="8" class="n-art"/>
+        <text x="299" y="94" class="t c">Statement of intent</text>
+        <text x="299" y="113" class="s c">la persona pide</text>
+        <path d="M299 126 V148" class="e" marker-end="url(#p8-a)"/>
+        <rect x="26" y="150" width="358" height="56" rx="8" class="n-info"/>
+        <text x="205" y="174" class="t c">Preguntas de aclaración</text>
+        <text x="205" y="193" class="s c">¿desde cuándo? ¿todas las áreas? ¿despliegues?</text>
+        <path d="M205 206 V228" class="e" marker-end="url(#p8-a)"/>
+        <rect x="26" y="230" width="358" height="56" rx="8" class="n-info"/>
+        <text x="205" y="254" class="t c">Análisis de logs, métricas y trazas</text>
+        <text x="205" y="273" class="s c">patrones y correlación entre sistemas</text>
+        <path d="M205 286 V308" class="e" marker-end="url(#p8-a)"/>
+        <rect x="26" y="310" width="358" height="56" rx="8" class="n-ai"/>
+        <text x="205" y="334" class="t c">Recomendaciones</text>
+        <text x="205" y="353" class="s c">opciones con su impacto</text>
+
+        <text x="530" y="104" class="flow c">impacto de negocio</text>
+        <text x="530" y="122" class="flow c">SLA · cumplimiento</text>
+        <text x="530" y="140" class="flow-acc c">sin rubber stamping</text>
+        <polygon points="530,164 620,220 530,276 440,220" class="n-art"/>
+        <text x="530" y="216" class="t c">Decisión</text>
+        <text x="530" y="234" class="s c" style="fill:var(--ink)">humana</text>
+        <path d="M384 338 H530 V278" class="e-acc" marker-end="url(#p8-aa)"/>
+        <path d="M440 220 C412 220 412 258 386 258" class="e-dash" marker-end="url(#p8-a)"/>
+        <text x="426" y="300" class="flow">no: más análisis</text>
+
+        <path d="M620 220 H645 V98 H674" class="e-acc" marker-end="url(#p8-aa)"/>
+        <path d="M645 220 V242 H674" class="e-acc" marker-end="url(#p8-aa)"/>
+        <rect x="676" y="70" width="378" height="56" rx="8" class="n-info"/>
+        <text x="865" y="94" class="t c">3a · Acción operativa directa</text>
+        <text x="865" y="113" class="s c">escalar, ajustar configuración, reiniciar</text>
+        <path d="M865 126 V144" class="e" marker-end="url(#p8-a)"/>
+        <rect x="676" y="146" width="378" height="44" rx="8" class="n-violet"/>
+        <text x="865" y="173" class="t c">Producción · al momento</text>
+        <rect x="676" y="214" width="378" height="56" rx="8" class="n-art"/>
+        <text x="865" y="238" class="t c">3b · Arreglo de código → L2 / L3</text>
+        <text x="865" y="257" class="s c">desarrolladores con AI-DLC</text>
+        <path d="M865 270 V288" class="e" marker-end="url(#p8-a)"/>
+        <rect x="676" y="290" width="378" height="52" rx="8" class="n-info"/>
+        <text x="865" y="312" class="t c">Bolt de AI-DLC</text>
+        <text x="865" y="330" class="s c">entender, diseñar, implementar, probar</text>
+        <path d="M865 342 V354" class="e" marker-end="url(#p8-a)"/>
+        <rect x="676" y="356" width="378" height="44" rx="8" class="n-info"/>
+        <text x="865" y="383" class="t c">Despliegue AI-DLC · dos puertas</text>
+        <path d="M1054 378 H1064 V168 H1056" class="e-acc" marker-end="url(#p8-aa)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Alerta</span>
+      <span class="key"><span class="sw art"></span>Persona o decisión humana</span>
+      <span class="key"><span class="sw info"></span>Trabajo de la IA</span>
+      <span class="key"><span class="sw ai"></span>Resultado</span>
+      <span class="key"><span class="sw violet"></span>Producción</span>
+      <span>Pasos y ramas del video; las etiquetas de ejemplo son del portal (ilustrativo).</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="analisis">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Paso 1, la IA analiza logs, métricas y trazas a partir de un statement of intent</h2>
+    <p>"First, we pivot to AI-driven log and telemetry analysis. Just like in any AI-DLC workflow, the human provides a statement of intent" (primero, pasamos al análisis de logs y telemetría dirigido por la IA. Como en cualquier flujo de AI-DLC, la persona da una declaración de intención).</p>
+  </div>
+  <p>Un <em>statement of intent</em> es la misma idea que el <em>intent</em> de Inception, pero a escala operativa: una frase que dice qué se quiere averiguar o conseguir. Los dos ejemplos del video:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Statement of intent (del video)</th><th>Traducción</th></tr></thead>
+      <tbody>
+        <tr><td>"Analyze the performance degradation in our API layer"</td><td>Analiza la degradación del rendimiento en nuestra capa de API</td></tr>
+        <tr><td>"Investigate authentication failures we are seeing"</td><td>Investiga los fallos de autenticación que estamos viendo</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>"AI then asks clarifying questions and performs comprehensive analysis across logs, metrics, and telemetry data. It identifies patterns, correlates events across systems, and recommends potential action based on what it discovers" (la IA hace preguntas de aclaración y un análisis completo de logs, métricas y datos de telemetría. Identifica patrones, <b>correlaciona</b> eventos entre sistemas y recomienda posibles acciones según lo que descubre). <em>Correlate</em> es relacionar hechos que ocurren a la vez en distintos sitios (un pico de tráfico, un límite alcanzado, una cola que crece) para encontrar la causa.</p>
+</section>
+
+<section id="decision">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Paso 2, la decisión humana es la puerta crítica y no un sello de goma</h2>
+    <p>"Second, human decision on action. This is the critical decision gate. Based on AI's analysis and recommendations, humans deliberate and decide what action to take" (segundo, la decisión humana sobre la acción. Esta es la puerta de decisión crítica: a partir del análisis y las recomendaciones de la IA, las personas deliberan y deciden qué hacer).</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"You are not just rubber stamping AI's suggestions. You are applying operational judgment, considering business impact, and ensuring the proposed action aligns with your SLAs and compliance requirements."</p>
+    <p class="es">No te limitas a poner el sello a las sugerencias de la IA: aplicas criterio operativo, tienes en cuenta el impacto en el negocio y te aseguras de que la acción propuesta cumple tus SLA y tus requisitos de cumplimiento. <em>To rubber-stamp</em> (literalmente, "poner el sello de goma") es aprobar algo de forma automática, sin revisarlo.</p>
+  </blockquote>
+  <p>Las tres preguntas de la puerta, según el video:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Pregunta</th><th>Qué se mira</th></tr></thead>
+      <tbody>
+        <tr><td><b>¿Qué impacto de negocio tiene?</b><span class="why">business impact</span></td><td>A quién afecta, en qué momento, qué cuesta no actuar y qué cuesta actuar</td></tr>
+        <tr><td><b>¿Cumple los SLA?</b></td><td>Si la acción recupera el servicio a tiempo y no pone en riesgo otro compromiso</td></tr>
+        <tr><td><b>¿Cumple las normas?</b><span class="why">compliance</span></td><td>Si la acción expone datos, salta controles o deja de cumplir una política</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="ejecucion">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Paso 3, la IA ejecuta la acción aprobada de dos formas</h2>
+    <p>"Third, AI execution of action. Once humans approve the course of action, AI implements the solution. But here is where it gets interesting. This execution can take 2 forms" (tercero, la IA ejecuta la acción. Cuando las personas aprueban qué hacer, la IA implementa la solución. Y aquí se pone interesante: esta ejecución puede tomar dos formas).</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">3a · Acción operativa directa</p><h3>Inmediata, en producción</h3><ul>
+      <li>"For direct operational actions [...] AI executes this immediately in your production environment" (para acciones operativas directas, la IA las ejecuta de inmediato en tu entorno de producción).</li>
+      <li>Ejemplos del video: "scaling resources, adjusting configurations, and restarting services" (escalar recursos, ajustar configuraciones y reiniciar servicios).</li>
+      <li>En el portal: subir la concurrencia reservada de U3 de 5 a 50.</li>
+    </ul></article>
+    <article class="layer tone-accent"><p class="eyebrow">3b · Arreglo de código</p><h3>Pasa a L2 / L3 y vuelve a AI-DLC</h3><ul>
+      <li>"For issues requiring code fixes, AI execution means transitioning to L2 or L3 support where developers again follow the AI-DLC process to fix the underlying issue" (para los problemas que necesitan cambiar código, la ejecución consiste en pasar a soporte L2 o L3, donde los desarrolladores vuelven a seguir AI-DLC para arreglar el problema de fondo).</li>
+      <li>"The developer uses AI-DLC to understand the problem, design the solution, implement the fix, and then deploy it using the same AI-DLC deployment process" (entender, diseñar, implementar y desplegar con el mismo proceso).</li>
+      <li>En el portal: la actualización incremental del ranking, en un bolt.</li>
+    </ul></article>
+  </div>
+  <div class="box note"><p class="eyebrow">Conocimiento general · los niveles L1, L2 y L3</p>
+    <ul>
+      <li><b>L1</b> (primera línea): recibe las alertas y los avisos, sigue los runbooks y resuelve lo conocido; si no puede, escala. En el portal, Marta, de guardia (<em>on-call</em>).</li>
+      <li><b>L2</b>: soporte técnico con conocimiento de la aplicación; diagnostica a fondo y cambia configuración. En el portal, el desarrollador de guardia (Andrés).</li>
+      <li><b>L3</b>: los expertos que construyeron el producto; cambian el código. En el portal, el equipo de U3 (Andrés y Paula).</li>
+    </ul>
+    <p>El video agrupa L2 y L3 porque en los dos casos el arreglo exige trabajo de desarrollo, y ese trabajo vuelve a AI-DLC.</p>
+  </div>
+</section>
+
+<section id="white-paper-ops">
+  <div class="section-head">
+    <p class="eyebrow">Fuente oficial</p>
+    <h2>Lo que añade el white paper, predicción de SLA y runbooks</h2>
+    <p>El white paper pone el acento en algo que el video apenas toca: la IA no solo analiza cuando se lo piden, también vigila de forma continua y <b>predice</b>. La definición de la fase dice que la IA analiza la telemetría "to detect patterns, identify anomalies, and predict potential SLA violations" y que "integrates with predefined incident runbooks". El ejemplo green-field lo concreta.</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"AI analyzes metrics, logs, and traces to identify anomalies and predict potential SLA violations. Example: AI detects a latency spike during peak usage and proposes scaling the recommendation engine to handle increased traffic."</p>
+    <p class="es">La IA analiza métricas, logs y trazas para identificar anomalías y predecir posibles incumplimientos del SLA. Ejemplo: la IA detecta un pico de latencia en la hora de más uso y propone escalar el motor de recomendaciones para soportar el aumento de tráfico.</p>
+  </blockquote>
+  <blockquote class="quote">
+    <p class="en">"AI integrates with playbooks to suggest actions for operational issues. If API response times degrade, AI recommends increasing DynamoDB throughput or rebalancing API Gateway traffic."</p>
+    <p class="es">La IA se integra con <em>playbooks</em> para sugerir acciones ante problemas operativos. Si empeoran los tiempos de respuesta de la API, la IA recomienda aumentar la capacidad de DynamoDB o reequilibrar el tráfico de API Gateway.</p>
+  </blockquote>
+  <blockquote class="quote">
+    <p class="en">"Developers validate AI's recommendations, approve mitigations, and monitor resolution outcomes."</p>
+    <p class="es">Los desarrolladores validan las recomendaciones de la IA, aprueban las mitigaciones y vigilan el resultado de la resolución.</p>
+  </blockquote>
+  <p>Un <b>playbook</b> es parecido a un runbook pero más amplio: un runbook da los pasos concretos para una situación ("si la DLQ tiene mensajes, haz esto"); un playbook describe la estrategia para un tipo de incidente (quién participa, cómo se comunica, qué opciones hay). Muchos equipos usan las dos palabras casi como sinónimos (<em>conocimiento general</em>). <em>Throughput</em> es la capacidad de procesamiento; una <em>mitigation</em> (mitigación) es una acción que reduce el impacto, aunque no arregle la causa de fondo.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tema</th><th>Video</th><th>White paper</th><th>aidlc-workflows</th></tr></thead>
+      <tbody>
+        <tr><td><b>Qué inicia el análisis</b></td><td>Un <em>statement of intent</em> humano</td><td>La IA, que analiza de forma activa y predice</td><td>Alarmas y detección de anomalías (4.4)</td></tr>
+        <tr><td><b>Apoyo del análisis</b></td><td>Logs, métricas, telemetría</td><td>Métricas, logs, trazas, runbooks y playbooks</td><td>Runbooks de SSM Automation y plan de incidentes (4.5)</td></tr>
+        <tr><td><b>Quién decide</b></td><td>Las personas: la puerta crítica</td><td>"when approved by the Developers" (cuando lo aprueban los desarrolladores)</td><td>Puerta de aprobación</td></tr>
+        <tr><td><b>Arreglos de código</b></td><td>L2/L3 y vuelta a AI-DLC</td><td>No lo detalla</td><td>Feedback loop hacia Ideation (4.7)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box note"><p class="eyebrow">Fuente oficial · la etapa 4.5 de aidlc-workflows</p><p><b>4.5 Incident Response &amp; Runbook Generation</b>: "Generate operational runbooks, incident response plans, and escalation procedures." (Generar runbooks operativos, planes de respuesta a incidentes y procedimientos de escalado.) Salidas: "SSM Automation runbook library" (biblioteca de runbooks de AWS Systems Manager Automation, es decir, runbooks que se pueden ejecutar de forma automática), "Incident response plan (AWS Incident Manager integration)" (plan de respuesta a incidentes, integrado con AWS Incident Manager) y "Escalation paths, on-call rotations, communication procedures" (caminos de escalado, turnos de guardia y procedimientos de comunicación). Artefactos: <code>runbooks.md</code>, <code>incident-plan.md</code>, <code>escalation-matrix.md</code>.</p><p><em>Interpretación:</em> 4.5 <b>prepara</b> la respuesta (antes de que haya incidentes); el video explica cómo se <b>responde</b> cuando ocurren. En el portal, el runbook RB-01 y la matriz de escalado L1 → L2 → L3 salieron de esta etapa antes del primer despliegue a producción.</p></div>
+</section>
+
+<section id="incidente-portal">
+  <div class="section-head">
+    <p class="eyebrow">Ilustrativo, elaboración propia</p>
+    <h2>El incidente del portal, paso a paso</h2>
+    <p>Viernes 8 de enero de 2027, cierre del trimestre de ideas. A las 9:00 Sofía publica en la intranet el anuncio: las votaciones cierran a las 12:00 y el lunes se anuncia el top 3. Casi todos los empleados entran a la vez a mirar el ranking y a evaluar.</p>
+  </div>
+  <article class="entry tone-accent">
+    <div class="head"><div class="big">1</div><p class="eyebrow">9:52 · la alarma</p><h3>Todo está en verde menos la métrica propia</h3><p class="en">Leaderboard freshness p95 = 4 min (SLO &lt; 60 s) · sustained 10 min</p></div>
+    <p>Salta la alarma de la Parte 3. La página carga en 420 ms y no hay errores: todos los indicadores estándar están en verde. Solo la métrica propia de frescura muestra el problema.</p>
+  </article>
+  <article class="entry tone-accent">
+    <div class="head"><div class="big">2</div><p class="eyebrow">9:55 · el statement of intent</p><h3>Marta da la intención a la IA</h3><p class="en">"Analyze why the leaderboard is taking minutes to update."</p></div>
+    <p>Marta (guardia L1) abre el runbook RB-01 y, como primer paso, da la intención a la IA: "Analyze why the leaderboard is taking minutes to update" (analiza por qué el leaderboard tarda minutos en actualizarse).</p>
+  </article>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">3</div><p class="eyebrow">9:56 · las preguntas de aclaración</p><h3>La IA pregunta antes de analizar</h3><p class="en">Marta responde y la IA lo comprueba con los datos</p></div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Pregunta de la IA (ilustrativo)</th><th>Respuesta de Marta</th><th>Lo que confirman los datos</th></tr></thead>
+        <tbody>
+          <tr><td>Since when? (¿desde cuándo?)</td><td>"Desde las 9:40, más o menos, después del anuncio"</td><td>Los <em>throttles</em> de U3 empiezan a las 9:38</td></tr>
+          <tr><td>All areas or only some? (¿todas las áreas o solo algunas?)</td><td>"Todas"</td><td>La frescura empeora igual en todas las áreas</td></tr>
+          <tr><td>Any recent deployments or config changes? (¿despliegues o cambios de configuración recientes?)</td><td>"No desde el 14 de diciembre"</td><td>Último despliegue: release 1, 14 de diciembre de 2026</td></tr>
+          <tr><td>Production only, or staging too? (¿solo producción o también staging?)</td><td>"Solo producción"</td><td>Staging no tiene tráfico real</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">4</div><p class="eyebrow">10:06 · el análisis</p><h3>La IA correlaciona tres hechos y propone cuatro opciones</h3><p class="en">Ilustrativo, en inglés como lo presentaría la IA, con traducción</p></div>
+    <div class="cols">
+<pre><span class="kw">Analysis · Leaderboard freshness</span>
+2027-01-08 10:06
+Intent: "Analyze why the leaderboard is
+         taking minutes to update"
+Scope:  production, all areas, since 09:38
+
+<span class="kw">Findings</span>
+1. Lambda u3-on-idea-scored is throttled:
+   1,240 throttles since 09:38.
+   Reserved concurrency in production = 5
+   (staging = 50). The value comes from
+   release 1 configuration (2026-12-14).
+2. Each IdeaScored triggers a full ranking
+   recalculation. Duration grew from 0.8 s
+   (December) to 6.5 s today (1,200 ideas).
+3. No events lost: dead-letter queue = 0.
+   Throttled events are retried.
+4. API and page are healthy:
+   GET /leaderboard p95 = 420 ms, 0 % 5xx.
+
+<span class="kw">Correlation</span>
+Traffic peak after the 09:00 announcement
+x concurrency limit of 5 x slow full
+recalculation = growing event backlog
+-&gt; freshness 4 min.
+
+<span class="kw">Options</span>
+A. Raise U3 reserved concurrency to 50
+   (same as staging). Immediate.
+B. Enable DEBUG logs with full event
+   payload to confirm details.
+C. Pause ranking updates and show an
+   "updating" banner.
+D. Code fix: incremental ranking update
+   (L2/L3, AI-DLC bolt).
+<span class="kw">Recommendation:</span> A now, D as follow-up.
+Do not use B (sensitive data).</pre>
+      <div class="box"><p class="eyebrow">Traducción · ilustrativo</p>
+        <p><b>Análisis de la frescura del leaderboard</b>, 8 de enero de 2027, 10:06. Alcance: producción, todas las áreas, desde las 9:38.</p>
+        <p><b>Hallazgos:</b> (1) la Lambda <code>u3-on-idea-scored</code> está limitada: 1240 <em>throttles</em> desde las 9:38; su concurrencia reservada en producción es 5 (en staging, 50) y el valor viene de la configuración del release 1, del 14 de diciembre. (2) Cada <code>IdeaScored</code> provoca un recálculo completo del ranking, que ha pasado de tardar 0,8 s en diciembre a 6,5 s hoy, con 1200 ideas. (3) No se ha perdido ningún evento: la DLQ está vacía y los eventos limitados se reintentan. (4) La API y la página están sanas: 420 ms en p95 y 0 % de errores 5xx.</p>
+        <p><b>Correlación:</b> el pico de tráfico tras el anuncio, por el límite de 5 ejecuciones, por el recálculo lento, da una cola de eventos que crece, y la frescura sube a 4 minutos.</p>
+        <p><b>Opciones:</b> A, subir la concurrencia de U3 a 50, como en staging (inmediato); B, activar logs DEBUG con el evento completo; C, pausar las actualizaciones y mostrar un aviso; D, arreglo de código: actualización incremental del ranking (L2/L3, bolt de AI-DLC).</p>
+        <p><b>Recomendación:</b> A ahora y D como seguimiento; no usar B, por los datos sensibles.</p>
+      </div>
+    </div>
+  </article>
+  <article class="entry tone-accent">
+    <div class="head"><div class="big">5</div><p class="eyebrow">10:08 a 10:15 · la puerta humana</p><h3>Marta, Andrés, Elena y Sofía revisan cada opción</h3><p class="en">"You are not just rubber stamping AI's suggestions."</p></div>
+    <p>Marta llama a Andrés (L2), y entran Elena y Sofía. No se limitan a aceptar la recomendación: revisan cada opción con las tres preguntas del video.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Opción</th><th>Impacto de negocio</th><th>SLA / SLO</th><th>Cumplimiento</th><th>Decisión</th></tr></thead>
+        <tbody>
+          <tr><td><b>A</b> · Subir la concurrencia de U3 a 50</td><td>Mínimo; algo más de gasto por uso durante el pico</td><td>Recupera la frescura en minutos</td><td>Sin cambio</td><td><span class="pill ok">Aprobada</span> por Marta y Andrés; Sofía informada</td></tr>
+          <tr><td><b>B</b> · Logs DEBUG con el evento completo</td><td>Ninguno</td><td>No arregla nada; solo da más detalle</td><td>El evento completo lleva <code>evaluatorId</code>: rompería "nunca se muestra quién evaluó"</td><td><span class="pill crit">Rechazada</span> por Elena</td></tr>
+          <tr><td><b>C</b> · Pausar las actualizaciones</td><td>Alto: es el día del anuncio y los empleados están mirando el ranking</td><td>Evita la cola, pero deja el ranking congelado</td><td>Sin cambio</td><td><span class="pill crit">Rechazada</span> por Sofía</td></tr>
+          <tr><td><b>D</b> · Actualización incremental del ranking</td><td>Ninguno inmediato</td><td>Evita que se repita con más ideas</td><td>Sin cambio</td><td><span class="pill warn">Seguimiento</span> ticket L2/L3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box tip"><p class="eyebrow">Por qué esto no es rubber stamping</p><p>La IA ya recomendaba A y D. Aun así, la puerta aporta tres cosas que la IA no tenía: Elena confirma por qué B no se puede usar nunca, no solo hoy; Sofía decide que el día del anuncio no se toca la experiencia del empleado; y Andrés comprueba que 50 es el valor con el que se hicieron las pruebas de carga de Construction, no un número al azar.</p></div>
+  </article>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">6</div><p class="eyebrow">10:16 en adelante · la ejecución</p><h3>Las dos ramas del video, una detrás de otra</h3><p class="en">"This execution can take 2 forms."</p></div>
+    <div class="cols">
+      <div class="box ex" style="--c: var(--info); --cbg: var(--info-bg)"><p class="eyebrow">3a · Acción operativa (10:16)</p><p>La IA sube la concurrencia reservada de la Lambda de U3 a 50 en producción. La cola de eventos se vacía en unos minutos y a las 10:24 la frescura p95 vuelve a unos <b>35 s</b>; la alarma pasa a OK. La IA deja registrado el cambio y avisa de algo importante: la plantilla de configuración todavía dice 5, así que el próximo despliegue volvería a dejarlo mal (<em>configuration drift</em>).</p></div>
+      <div class="box ex"><p class="eyebrow">3b · Arreglo de código (10:30)</p><p>Marta abre el ticket <b>OPS-112</b> para L2/L3. El lunes 11 de enero, Andrés y Paula hacen un bolt de AI-DLC. La IA propone las etapas que necesita, como en la <a href="../construction-deep-dive/construction-deep-dive.html#adaptativo">tabla adaptativa de Construction</a>: <b>NFR Design</b> (cambiar el recálculo completo por una actualización incremental del ranking), <b>Code Generation</b> y <b>Build &amp; Test</b> (con una prueba de carga de 2000 empleados y 1200 ideas). Esta vez se salta Infrastructure Design porque no cambia ningún servicio: siguen Lambda, DynamoDB y ElastiCache. El recálculo por evento baja de 6,5 s a 0,2 s y la frescura p95 en la prueba de carga queda en 14 s. El martes 12 se despliega en staging (puerta 1) y el miércoles 13 en producción (puerta 2), con el mismo plan, las mismas puertas y la misma canary.</p></div>
+    </div>
+  </article>
+  <article class="entry tone-ok">
+    <div class="head"><div class="big">7</div><p class="eyebrow">13 de enero de 2027 · el cierre</p><h3>Postmortem: cuatro acciones y una intención nueva</h3><p class="en">Revisión posterior al incidente, sin buscar culpables (conocimiento general)</p></div>
+    <p>Carmen facilita el <em>postmortem</em>. Salen cuatro acciones:</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Acción</th><th>Responsable (ilustrativo)</th><th>Qué cambia</th></tr></thead>
+        <tbody>
+          <tr><td>Corregir la plantilla de configuración: concurrencia 50 en los dos entornos y una lista de diferencias permitidas entre entornos; la IA marca cualquier otra diferencia y pide su motivo en el plan</td><td>Andrés</td><td>Staging y producción no vuelven a divergir sin motivo escrito</td></tr>
+          <tr><td>Ajustar las alarmas: aviso ámbar si hay <em>throttles</em> en U3 durante 5 minutos o si la frescura p95 supera 45 s durante 5 minutos</td><td>Marta</td><td>El problema se ve unos 15 minutos antes</td></tr>
+          <tr><td>Actualizar el runbook RB-01: primer paso, mirar <em>throttles</em> y concurrencia de U3</td><td>Marta</td><td>La próxima guardia empieza por la causa más probable</td></tr>
+          <tr><td>Nueva intención para Inception: "Validar la capacidad del portal antes de cada cierre de trimestre"</td><td>Sofía</td><td>Lo aprendido en producción vuelve al principio del ciclo</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <p><b>La línea de tiempo del incidente.</b> El diagrama tiene una fila por tipo de hecho (tráfico, frescura, <em>throttles</em>, alertas, personas e IA) entre las 9:00 y las 12:00. Los números en círculo remiten a la lista de debajo, con el mismo color.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 466" role="img" aria-labelledby="p9-t">
+        <title id="p9-t">Línea de tiempo del incidente del viernes 8 de enero de 2027 entre las 9:00 y las 12:00: tráfico, frescura degradada de 9:40 a 10:24, throttles de 9:38 a 10:16, alarma a las 9:52, intención a las 9:55, análisis de 9:56 a 10:06, decisión de 10:08 a 10:15, acción a las 10:16, ticket a las 10:30; después, bolt, staging, producción y postmortem del 11 al 13 de enero</title>
+        <text x="200" y="30" class="s c">9:00</text>
+        <text x="340" y="30" class="s c">9:30</text>
+        <text x="480" y="30" class="s c">10:00</text>
+        <text x="620" y="30" class="s c">10:30</text>
+        <text x="760" y="30" class="s c">11:00</text>
+        <text x="900" y="30" class="s c">11:30</text>
+        <text x="1040" y="30" class="s c">12:00</text>
+        <line x1="200" y1="40" x2="200" y2="246" class="grid-line"/>
+        <line x1="340" y1="40" x2="340" y2="246" class="grid-line"/>
+        <line x1="480" y1="40" x2="480" y2="246" class="grid-line"/>
+        <line x1="620" y1="40" x2="620" y2="246" class="grid-line"/>
+        <line x1="760" y1="40" x2="760" y2="246" class="grid-line"/>
+        <line x1="900" y1="40" x2="900" y2="246" class="grid-line"/>
+        <line x1="1040" y1="40" x2="1040" y2="246" class="grid-line"/>
+
+        <text x="14" y="64" class="s" style="fill:var(--ink)">Tráfico</text>
+        <text x="14" y="98" class="s" style="fill:var(--ink)">Frescura p95</text>
+        <text x="14" y="132" class="s" style="fill:var(--ink)">Throttles de U3</text>
+        <text x="14" y="166" class="s" style="fill:var(--ink)">Alertas</text>
+        <text x="14" y="200" class="s" style="fill:var(--ink)">Personas</text>
+        <text x="14" y="234" class="s" style="fill:var(--ink)">IA</text>
+
+        <rect x="200" y="50" width="840" height="20" rx="4" class="n-human"/>
+        <text x="220" y="64" class="s">pico de tráfico tras el anuncio</text>
+        <circle cx="200" cy="60" r="10" class="b-acc"/><text x="200" y="64" class="bn c">1</text>
+        <circle cx="1040" cy="60" r="10" class="b-ok"/><text x="1040" y="64" class="bn c">10</text>
+
+        <rect x="200" y="84" width="186.7" height="20" rx="4" class="n-ai"/>
+        <rect x="386.7" y="84" width="205.3" height="20" rx="4" class="n-crit"/>
+        <rect x="592" y="84" width="448" height="20" rx="4" class="n-ai"/>
+        <text x="210" y="98" class="s">unos 38 s</text>
+        <text x="396" y="98" class="s" style="fill:var(--ink)">hasta 4 min</text>
+        <text x="612" y="98" class="s">unos 35 s</text>
+        <circle cx="592" cy="94" r="10" class="b-ok"/><text x="592" y="98" class="bn c">8</text>
+
+        <rect x="377.3" y="118" width="177.4" height="20" rx="4" class="n-crit"/>
+        <text x="396" y="132" class="s" style="fill:var(--ink)">1240 throttles</text>
+        <circle cx="377.3" cy="128" r="10" class="b-crit"/><text x="377.3" y="132" class="bn c">2</text>
+
+        <circle cx="442.7" cy="162" r="10" class="b-warn"/><text x="442.7" y="166" class="bn c">3</text>
+        <text x="458" y="166" class="flow">alarma de frescura</text>
+
+        <circle cx="456.7" cy="196" r="10" class="b-acc"/><text x="456.7" y="200" class="bn c">4</text>
+        <rect x="517.3" y="186" width="32.7" height="20" rx="4" class="n-art"/>
+        <circle cx="533.7" cy="196" r="10" class="b-acc"/><text x="533.7" y="200" class="bn c">6</text>
+        <circle cx="620" cy="196" r="10" class="b-acc"/><text x="620" y="200" class="bn c">9</text>
+        <text x="636" y="200" class="flow">ticket OPS-112</text>
+
+        <rect x="461.3" y="220" width="46.7" height="20" rx="4" class="n-info"/>
+        <circle cx="484.7" cy="230" r="10" class="b-info"/><text x="484.7" y="234" class="bn c">5</text>
+        <circle cx="554.7" cy="230" r="10" class="b-info"/><text x="554.7" y="234" class="bn c">7</text>
+        <text x="570" y="234" class="flow">concurrencia 5 → 50</text>
+
+        <circle cx="29" cy="280" r="9" class="b-acc"/><text x="29" y="284" class="bn c">1</text>
+        <text x="46" y="284" class="s" style="fill:var(--ink)">9:00 · Sofía publica el anuncio; el tráfico se multiplica</text>
+        <circle cx="29" cy="302" r="9" class="b-crit"/><text x="29" y="306" class="bn c">2</text>
+        <text x="46" y="306" class="s" style="fill:var(--ink)">9:38 · Empiezan los throttles de la Lambda de U3 (sin alerta)</text>
+        <circle cx="29" cy="324" r="9" class="b-warn"/><text x="29" y="328" class="bn c">3</text>
+        <text x="46" y="328" class="s" style="fill:var(--ink)">9:52 · Alarma de frescura: p95 = 4 min, sostenida 10 min</text>
+        <circle cx="29" cy="346" r="9" class="b-acc"/><text x="29" y="350" class="bn c">4</text>
+        <text x="46" y="350" class="s" style="fill:var(--ink)">9:55 · Marta da el statement of intent</text>
+        <circle cx="29" cy="368" r="9" class="b-info"/><text x="29" y="372" class="bn c">5</text>
+        <text x="46" y="372" class="s" style="fill:var(--ink)">9:56 a 10:06 · La IA pregunta, analiza y presenta cuatro opciones</text>
+
+        <circle cx="559" cy="280" r="9" class="b-acc"/><text x="559" y="284" class="bn c">6</text>
+        <text x="576" y="284" class="s" style="fill:var(--ink)">10:08 a 10:15 · Puerta humana: Marta, Andrés, Elena y Sofía</text>
+        <circle cx="559" cy="302" r="9" class="b-info"/><text x="559" y="306" class="bn c">7</text>
+        <text x="576" y="306" class="s" style="fill:var(--ink)">10:16 · La IA sube la concurrencia de U3 a 50 (acción operativa)</text>
+        <circle cx="559" cy="324" r="9" class="b-ok"/><text x="559" y="328" class="bn c">8</text>
+        <text x="576" y="328" class="s" style="fill:var(--ink)">10:24 · La frescura p95 vuelve a unos 35 s; la alarma pasa a OK</text>
+        <circle cx="559" cy="346" r="9" class="b-acc"/><text x="559" y="350" class="bn c">9</text>
+        <text x="576" y="350" class="s" style="fill:var(--ink)">10:30 · Ticket OPS-112 para L2/L3</text>
+        <circle cx="559" cy="368" r="9" class="b-ok"/><text x="559" y="372" class="bn c">10</text>
+        <text x="576" y="372" class="s" style="fill:var(--ink)">12:00 · Cierran las votaciones sin más incidencias</text>
+
+        <rect x="10" y="396" width="1060" height="58" rx="8" class="z-sub"/>
+        <text x="26" y="418" class="lane">Después</text>
+        <text x="26" y="442" class="s" style="fill:var(--ink)">Lunes 11: bolt de AI-DLC (NFR Design, Code Generation, Build &amp; Test) · martes 12: staging (puerta 1) · miércoles 13: producción (puerta 2) y postmortem</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Persona o decisión</span>
+      <span class="key"><span class="sw info"></span>IA</span>
+      <span class="key"><span class="sw crit"></span>Fallo</span>
+      <span class="key"><span class="sw gate"></span>Alerta</span>
+      <span class="key"><span class="sw ai"></span>Resultado normal</span>
+      <span>Horas y cifras ilustrativas.</span>
+    </figcaption>
+  </figure>
+
+  <div class="layers three">
+    <article class="layer" style="--c: var(--crit)"><p class="eyebrow">Anti-patrón</p><h3>Cavar en los logs a mano durante horas</h3><ul><li>Marta abre la consola, busca "error" en los logs de cinco Lambdas, no encuentra ninguno (no hay errores: hay límites) y a las 11:30 todavía no sabe qué pasa.</li><li>Es justo lo que el video pide evitar: "you don't start by manually digging through logs".</li></ul></article>
+    <article class="layer" style="--c: var(--crit)"><p class="eyebrow">Anti-patrón</p><h3>Ejecutar sin aprobación</h3><ul><li>La IA, con permisos amplios, aplica por su cuenta las opciones A y B "para ir más rápido".</li><li>La frescura se recupera, pero durante una hora los logs guardan <code>evaluatorId</code> en claro: un incidente de cumplimiento peor que el original.</li></ul></article>
+    <article class="layer" style="--c: var(--crit)"><p class="eyebrow">Anti-patrón</p><h3>Aprobar sin criterio</h3><ul><li>El equipo responde "OK, haz lo que recomiendes" sin leer las opciones.</li><li>Hoy la recomendación era buena; el día que no lo sea, nadie lo verá. Es el <em>rubber stamping</em> del video.</li></ul></article>
+  </div>
+  <p class="question"><span>Piensa en el último incidente de tu equipo. ¿Cuál habría sido el <em>statement of intent</em>? ¿Quién tendría que haber estado en la puerta de decisión?</span></p>
+</section>
+
+<!-- ============ CICLO ============ -->
+<section id="ciclo" class="part">
+  <p class="eyebrow">Del video, con aidlc-workflows</p>
+  <h2>Operations encuentra, desarrollo arregla y el despliegue publica, todo con <span style="white-space:nowrap">AI-DLC</span></h2>
+  <p>El ciclo de extremo a extremo une Operations con las fases anteriores.</p>
+</section>
+
+<section id="ciclo-detalle">
+  <blockquote class="quote">
+    <p class="en">"This creates a seamless cycle. AI-DLC operations identify issues, AI-DLC development fixes them, AI-DLC deployment rolls out the solutions. It's AI-DLC end-to-end. Ensuring consistency and efficiency across your entire operational lifecycle."</p>
+    <p class="es">Esto crea un ciclo sin costuras: las operaciones con AI-DLC identifican los problemas, el desarrollo con AI-DLC los arregla y el despliegue con AI-DLC publica las soluciones. Es AI-DLC de extremo a extremo, con consistencia y eficiencia en todo el ciclo de vida operativo. <em>Seamless</em> es "sin costuras", sin cortes entre una parte y otra.</p>
+  </blockquote>
+  <p>"Incident response isn't separate from your development process. It's an extension of the same AI-DLC approach you are already using everywhere else" (la respuesta a incidentes no está separada de tu proceso de desarrollo: es una extensión del mismo enfoque de AI-DLC que ya usas en todo lo demás).</p>
+  <p>El diagrama es un ciclo: operaciones (arriba) identifica el problema; desarrollo (abajo a la derecha) lo arregla en un bolt; el despliegue (abajo a la izquierda) lo publica; y vuelta a operaciones, que vigila el resultado. En cada flecha hay una puerta humana (terracota). Arriba a la derecha, la salida hacia Inception: lo aprendido se convierte en una intención nueva.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 370" role="img" aria-labelledby="p10-t">
+        <title id="p10-t">Ciclo de extremo a extremo: AI-DLC operations identifica problemas, AI-DLC development los arregla, AI-DLC deployment publica las soluciones, con una puerta humana en cada paso y una salida hacia Inception o Ideation como nueva intención</title>
+        <defs>
+          <marker id="p10-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="p10-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <path d="M630 58 C760 58 790 150 790 248" class="e-acc" marker-end="url(#p10-aa)"/>
+        <path d="M640 288 H322" class="e-acc" marker-end="url(#p10-aa)"/>
+        <path d="M170 250 C170 150 200 58 328 58" class="e-acc" marker-end="url(#p10-aa)"/>
+
+        <rect x="330" y="20" width="300" height="76" rx="8" class="n-info"/>
+        <text x="480" y="46" class="t c">AI-DLC operations</text>
+        <text x="480" y="66" class="s c" style="fill:var(--ink)">identify issues</text>
+        <text x="480" y="84" class="s c">alarma, análisis, decisión</text>
+        <rect x="640" y="250" width="300" height="76" rx="8" class="n-info"/>
+        <text x="790" y="276" class="t c">AI-DLC development</text>
+        <text x="790" y="296" class="s c" style="fill:var(--ink)">fixes them</text>
+        <text x="790" y="314" class="s c">bolt: diseño, código, pruebas</text>
+        <rect x="20" y="250" width="300" height="76" rx="8" class="n-info"/>
+        <text x="170" y="276" class="t c">AI-DLC deployment</text>
+        <text x="170" y="296" class="s c" style="fill:var(--ink)">rolls out the solutions</text>
+        <text x="170" y="314" class="s c">plan, staging, producción</text>
+
+        <rect x="649" y="101" width="220" height="30" rx="15" class="n-art"/>
+        <text x="759" y="121" class="s c" style="fill:var(--ink)">puerta: decidir la acción</text>
+        <rect x="371" y="273" width="220" height="30" rx="15" class="n-art"/>
+        <text x="481" y="293" class="s c" style="fill:var(--ink)">puerta: plan, código, pruebas</text>
+        <rect x="91" y="101" width="220" height="30" rx="15" class="n-art"/>
+        <text x="201" y="121" class="s c" style="fill:var(--ink)">puerta: staging y producción</text>
+
+        <text x="480" y="186" class="t-lg c">AI-DLC end-to-end</text>
+        <text x="480" y="208" class="s c">el mismo patrón en cada vuelta</text>
+
+        <rect x="860" y="20" width="200" height="76" rx="8" class="n-human"/>
+        <text x="960" y="48" class="t c">Inception / Ideation</text>
+        <text x="960" y="70" class="s c">nueva intención</text>
+        <path d="M630 40 H858" class="e-dash" marker-end="url(#p10-a)"/>
+        <text x="744" y="32" class="flow c">4.7 · Feedback Loop</text>
+
+        <text x="480" y="356" class="flow c">cada flecha pasa por una puerta humana; el arreglo se despliega con el mismo proceso</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Trabajo de la IA en cada parte del ciclo</span>
+      <span class="key"><span class="sw art"></span>Puerta humana</span>
+      <span class="key"><span class="sw human"></span>Fase de inicio</span>
+      <span class="key"><span class="sw dash"></span>Feedback Loop</span>
+      <span>Textos en inglés del video; la flecha "Feedback Loop" hacia Ideation, de <code>aidlc-workflows</code>.</span>
+    </figcaption>
+  </figure>
+
+  <p><b>La vuelta al principio del ciclo</b> (<em>fuente oficial</em>). En <code>aidlc-workflows</code>, el diagrama de fases tiene una flecha <b>"Feedback Loop"</b> que va de Operation de vuelta a <b>Ideation</b>, y la etapa 4.7 cierra el ciclo completo.</p>
+  <div class="box note"><p class="eyebrow">Fuente oficial · las etapas 4.6 y 4.7 de aidlc-workflows</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Etapa</th><th>Propósito (cita)</th><th>Artefactos</th></tr></thead>
+        <tbody>
+          <tr><td><b>4.6 Performance Validation &amp; Load Testing</b></td><td>"Design and execute load tests to validate NFR performance targets against the deployed application." (Diseñar y ejecutar pruebas de carga para validar los objetivos de rendimiento de los NFR con la aplicación ya desplegada.)</td><td><code>load-test-plan.md</code>, <code>test-results.md</code>, <code>nfr-validation-matrix.md</code></td></tr>
+          <tr><td><b>4.7 Continuous Feedback &amp; Optimization</b></td><td>"SLO compliance review, cost optimization analysis, infrastructure drift detection, and operational insights collection." (Revisión del cumplimiento de los SLO, análisis de optimización de costos, detección de la deriva de la infraestructura y recogida de aprendizajes operativos.) Salidas: "SLO compliance report, error budget burn rate".</td><td><code>slo-report.md</code>, <code>cost-analysis.md</code>, <code>drift-report.md</code>, <code>feedback-loop.md</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>"Stage 4.7 is the terminal stage — on approval, the workflow is complete" (la etapa 4.7 es la última: cuando se aprueba, el flujo termina). Su puerta: "Approve -- Workflow complete. The full AI-DLC lifecycle is finished." (aprobar: el flujo está completo; el ciclo de AI-DLC ha terminado). La documentación dice también: "This is the final stage of the entire AI-DLC workflow" (es la última etapa de todo el flujo de AI-DLC).</p>
+  </div>
+  <p>En el portal (ilustrativo), la etapa 4.6 habría encontrado el problema antes del 8 de enero si se hubiera ejecutado en producción con 1200 ideas; por eso la nueva intención de Sofía ("validar la capacidad del portal antes de cada cierre de trimestre") es, en la práctica, pedir que 4.6 corra antes de cada cierre. Y el <em>drift report</em> de 4.7 habría marcado la diferencia de concurrencia entre staging y producción.</p>
+  <p><b>Las puertas humanas en las tres fases.</b> La misma idea, la IA propone y una persona aprueba, se repite en todo el ciclo. Las puertas de Inception y Construction vienen de las guías anteriores; las de Operations, de este video y de <code>aidlc-workflows</code>.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Fase</th><th>Puerta humana</th><th>Quién decide (en el portal, ilustrativo)</th><th>Procedencia</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill open">Inception</span></td><td>Aprobar el intent, las historias y las units en Mob Elaboration</td><td>Sofía con el equipo</td><td>Guía de <a href="../inception-deep-dive/inception-deep-dive.html">Inception</a></td></tr>
+        <tr><td><span class="pill open">Construction</span></td><td>Aprobar cada etapa (Functional, NFR, Infrastructure, plan de código)</td><td>El mob de cada unit</td><td>Guía de <a href="../construction-deep-dive/construction-deep-dive.html">Construction</a></td></tr>
+        <tr><td><span class="pill open">Construction</span></td><td>Go / no-go hacia Operations</td><td>Sofía, Andrés, Jorge</td><td>Guía de Construction</td></tr>
+        <tr><td><span class="pill tone-accent">Operations</span></td><td>Deployment: aprobar el plan y la configuración antes de staging</td><td>Andrés, Paula, Jorge</td><td>Del video</td></tr>
+        <tr><td><span class="pill tone-accent">Operations</span></td><td>Deployment: aprobar otra vez antes de producción</td><td>Andrés, Sofía</td><td>Del video</td></tr>
+        <tr><td><span class="pill tone-accent">Operations</span></td><td>Observabilidad: aprobar requisitos, decidir buy / hybrid / build, validar estrategia y cumplimiento del pipeline</td><td>Sofía, Elena, el equipo</td><td>Del video</td></tr>
+        <tr><td><span class="pill tone-accent">Operations</span></td><td>Incidentes: la puerta crítica, decidir la acción</td><td>Marta, Andrés, Elena, Sofía</td><td>Del video</td></tr>
+        <tr><td><span class="pill tone-accent">Operations</span></td><td>Cierre: aprobar la etapa 4.7; el ciclo termina y lo aprendido vuelve a Ideation</td><td>Sofía</td><td><code>aidlc-workflows</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box note"><p class="eyebrow">Lo que esta guía completa de la nota de fases</p><p>La nota <a href="../principles/fases/fases.html">Las tres fases</a> decía que, en el material público, Operations estaba descrita con menos detalle que las otras dos fases. Con este módulo y con <code>aidlc-workflows</code> ya se puede completar: la IA no solo genera la infraestructura y el pipeline, también <b>construye la observabilidad con AI-DLC</b> (buy / hybrid / build, métricas, paneles, alertas, pipelines) y <b>responde a incidentes</b> con el mismo patrón intención → análisis → decisión → ejecución; los arreglos de código vuelven a desarrollo como un bolt (L2/L3), no como un parche en producción.</p></div>
+  <p class="question"><span>En tu organización, cuando operaciones encuentra un problema de código, ¿cómo llega a desarrollo? ¿Se pierde contexto por el camino?</span></p>
+</section>
+
+<!-- ============ RECAP ============ -->
+<section id="recap">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Los tres puntos del recap y los principios</h2>
+    <p>El cierre resume el módulo en tres puntos: <em>first</em>, <em>second</em> y <em>finally</em>.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">1</div><p class="eyebrow">First</p><h3>AI-driven deployment</h3><p class="en">Despliegue dirigido por la IA</p></div>
+    <p>"AI-driven deployment provides AI packaging of modules into deployment units. With developer approval and oversight. And cross-environment configuration management. That adapts to your infrastructure needs. The key is that AI handles the mechanical work while you maintain control over critical deployment decisions" (el despliegue dirigido por la IA aporta el empaquetado de módulos en deployment units, con aprobación y supervisión de los desarrolladores, y una gestión de la configuración entre entornos que se adapta a tu infraestructura. La clave es que la IA hace el trabajo mecánico y tú mantienes el control de las decisiones críticas de despliegue).</p>
+  </article>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Second</p><h3>AI-driven observability and incident response</h3><p class="en">Observabilidad y respuesta a incidentes dirigidas por la IA</p></div>
+    <p>"AI-driven observability and incident response ensures you apply the same consistent AI-DLC approach for building, monitoring, and analytics systems that you use everywhere else" (aseguran que aplicas el mismo enfoque consistente de AI-DLC para construir los sistemas de monitoreo y analítica que usas en todo lo demás).</p>
+  </article>
+  <article class="entry tone-accent">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Finally</p><h3>End-to-end AI-DLC consistency</h3><p class="en">Consistencia de AI-DLC de extremo a extremo</p></div>
+    <p>"The transformation delivers end-to-end AI-DLC consistency across development and operations. You achieve seamless integration between operational fixes and development workflows. When issues require coding changes, you transition right back into the same AI-DLC development process" (la transformación da consistencia de extremo a extremo entre desarrollo y operaciones: integras sin cortes los arreglos operativos con los flujos de desarrollo. Cuando un problema requiere cambiar código, vuelves directamente al mismo proceso de desarrollo de AI-DLC).</p>
+    <p>"This demonstrates that operations isn't separate from your AI-DLC development process. It's a natural extension of the same collaborative, intelligent approach you are using throughout your software lifecycle" (esto demuestra que las operaciones no están separadas de tu proceso de desarrollo con AI-DLC: son una extensión natural del mismo enfoque colaborativo e inteligente que usas en todo el ciclo de vida del software).</p>
+  </article>
+  <p><b>Los principios</b> (de tus apuntes, resumen Granola, sección "Core Principles"), con su base en el video:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Principio</th><th>En el video</th><th>En el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><b>La supervisión humana no es negociable en ninguna etapa</b><span class="why">Human oversight is non-negotiable at every stage</span></td><td>"Developers don't lose control"; "This is the critical decision gate"</td><td>Dos puertas en cada despliegue; la puerta del 8 de enero rechazó dos de las cuatro opciones</td></tr>
+        <tr><td><b>La IA hace el trabajo mecánico, repetitivo y propenso a errores</b><span class="why">AI handles mechanical, repetitive, error-prone work</span></td><td>"AI handles the repetitive, error-prone packaging tasks"; "AI handles the mechanical work"</td><td>Empaquetar, generar la configuración, correlacionar 1240 <em>throttles</em> con un valor de configuración</td></tr>
+        <tr><td><b>Validar todas las recomendaciones contra los SLA y el cumplimiento</b><span class="why">Validate against SLAs and compliance</span></td><td>"ensuring they align with SLAs and compliance requirements"</td><td>Elena rechaza los logs con <code>evaluatorId</code>; la frescura se mide contra su SLO</td></tr>
+        <tr><td><b>La consistencia en todo el ciclo es el objetivo principal</b><span class="why">Consistency is the primary goal</span></td><td>"The goal is consistency"</td><td>El mismo artefacto en los dos entornos; el arreglo se despliega con el mismo proceso</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>La frase final del módulo:</p>
+  <blockquote class="quote">
+    <p class="en">"The goal is consistency. If AI-DLC is transforming how you build applications, it should also transform how you operate and maintain them."</p>
+    <p class="es">El objetivo es la consistencia. Si AI-DLC está transformando cómo construyes aplicaciones, también debería transformar cómo las operas y las mantienes.</p>
+  </blockquote>
+  <p class="question"><span>De los cuatro principios, ¿cuál cumple peor tu equipo en operaciones? ¿Qué cambio pequeño lo mejoraría esta semana?</span></p>
+</section>
+
+<!-- ============ FRASES ============ -->
+<section id="frases">
+  <div class="section-head"><h2>Frases del video para estudiar en inglés</h2><p>Citas literales de la transcripción (con "AI-DLC" ya corregido), con traducción y lo que quieren decir.</p></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Frase</th><th>Traducción</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td>"AI doesn't replace operational judgment. It amplifies it."</td><td>La IA no sustituye el criterio operativo: lo amplifica.</td><td>El tema central del módulo.</td></tr>
+        <tr><td>"Developers and operations teams remain in control."</td><td>Los equipos de desarrollo y de operaciones siguen al mando.</td><td>La IA propone; las personas deciden.</td></tr>
+        <tr><td>"...from reactive firefighting to proactive system management."</td><td>...de apagar fuegos de forma reactiva a gestionar el sistema de forma proactiva.</td><td>El cambio que busca Operations con AI-DLC.</td></tr>
+        <tr><td>"AI-DLC changes this dynamic."</td><td>AI-DLC cambia esta dinámica.</td><td>Frente al despliegue manual tradicional.</td></tr>
+        <tr><td>"...the packaging and configuration heavy lifting..."</td><td>...el trabajo pesado de empaquetar y configurar...</td><td>Lo que pasa a hacer la IA.</td></tr>
+        <tr><td>"But here is the key. Developers don't lose control."</td><td>Pero esto es lo clave: los desarrolladores no pierden el control.</td><td>Hay aprobación antes de cada rollout.</td></tr>
+        <tr><td>"...waits for your approval before proceeding to staging and production environments."</td><td>...espera tu aprobación antes de pasar a staging y a producción.</td><td>Las dos puertas del despliegue.</td></tr>
+        <tr><td>"This approach gives you the best of both worlds."</td><td>Este enfoque te da lo mejor de los dos mundos.</td><td>Velocidad de la IA y control humano.</td></tr>
+        <tr><td>"Why would you manually set up your operations environment?"</td><td>¿Por qué montarías a mano tu entorno de operaciones?</td><td>La observabilidad también se construye con AI-DLC.</td></tr>
+        <tr><td>"...or build only where it is truly required."</td><td>...o construir solo donde de verdad haga falta.</td><td>Comprar primero; construir lo imprescindible.</td></tr>
+        <tr><td>"...intelligent alerting that delivers signal, not noise."</td><td>...alertas inteligentes que den señal, no ruido.</td><td>Cada alerta exige una acción concreta.</td></tr>
+        <tr><td>"Configuration management is often the most error-prone part of operations."</td><td>La gestión de la configuración suele ser la parte más propensa a errores de las operaciones.</td><td>Por qué la IA gestiona la configuración entre entornos.</td></tr>
+        <tr><td>"It's about using AI to build better pipelines faster."</td><td>Se trata de usar la IA para construir mejores pipelines, más rápido.</td><td>Sin renunciar a la supervisión humana.</td></tr>
+        <tr><td>"You don't start by manually digging through logs and telemetry data."</td><td>No empiezas cavando a mano en los logs y los datos de telemetría.</td><td>Se empieza con un statement of intent.</td></tr>
+        <tr><td>"This is the critical decision gate."</td><td>Esta es la puerta de decisión crítica.</td><td>La decisión humana en un incidente.</td></tr>
+        <tr><td>"You are not just rubber stamping AI's suggestions."</td><td>No te limitas a poner el sello a las sugerencias de la IA.</td><td>Aprobar exige criterio: negocio, SLA, cumplimiento.</td></tr>
+        <tr><td>"This execution can take 2 forms."</td><td>Esta ejecución puede tomar dos formas.</td><td>Acción operativa directa o arreglo de código.</td></tr>
+        <tr><td>"AI-DLC operations identify issues, AI-DLC development fixes them, AI-DLC deployment rolls out the solutions."</td><td>Las operaciones con AI-DLC identifican los problemas, el desarrollo con AI-DLC los arregla y el despliegue con AI-DLC publica las soluciones.</td><td>El ciclo de extremo a extremo.</td></tr>
+        <tr><td>"If AI-DLC is transforming how you build applications, it should also transform how you operate and maintain them."</td><td>Si AI-DLC transforma cómo construyes aplicaciones, también debería transformar cómo las operas y las mantienes.</td><td>La frase final del módulo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ GLOSARIO ============ -->
+<section id="glosario">
+  <div class="section-head"><h2>Glosario inglés-español</h2><p>Los términos en el orden aproximado en que aparecen en esta guía.</p></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Término</th><th>Traducción</th><th>Significado en este módulo</th></tr></thead>
+      <tbody>
+        <tr><td><b>Operations Phase</b></td><td>Fase de operaciones</td><td>Tercera fase de AI-DLC en el white paper: despliegue, observabilidad y mantenimiento. En <code>aidlc-workflows</code>, "Operation", la quinta de cinco.</td></tr>
+        <tr><td><b>Deployment</b></td><td>Despliegue</td><td>Poner una versión del software en un entorno.</td></tr>
+        <tr><td><b>Deployment unit</b></td><td>Unidad desplegable</td><td>Código empaquetado + configuración + infraestructura, probado; sale de Construction.</td></tr>
+        <tr><td><b>Rollout</b></td><td>Puesta en marcha</td><td>Proceso de activar una versión nueva en un entorno.</td></tr>
+        <tr><td><b>Staging</b></td><td>Preproducción</td><td>Entorno parecido a producción donde se prueba antes de publicar.</td></tr>
+        <tr><td><b>Production</b></td><td>Producción</td><td>El entorno real, el que usan los usuarios.</td></tr>
+        <tr><td><b>Packaging</b></td><td>Empaquetado</td><td>Juntar código y dependencias en un artefacto desplegable.</td></tr>
+        <tr><td><b>Artifact</b></td><td>Artefacto</td><td>Archivo que resulta del build y se despliega (zip, imagen, bundle).</td></tr>
+        <tr><td><b>Container image</b></td><td>Imagen de contenedor</td><td>Paquete con la aplicación y todo lo que necesita para ejecutarse.</td></tr>
+        <tr><td><b>Serverless function</b></td><td>Función sin servidor</td><td>Código que se ejecuta sin gestionar servidores, como AWS Lambda.</td></tr>
+        <tr><td><b>Bundle</b></td><td>Paquete web</td><td>Archivos JS, HTML y CSS empaquetados.</td></tr>
+        <tr><td><b>Dependency management</b></td><td>Gestión de dependencias</td><td>Resolver qué librerías y servicios necesita cada pieza y en qué orden.</td></tr>
+        <tr><td><b>Infrastructure as code (IaC)</b></td><td>Infraestructura como código</td><td>Recursos de la nube descritos en archivos versionados.</td></tr>
+        <tr><td><b>Environment-specific configuration</b></td><td>Configuración por entorno</td><td>Valores que cambian entre staging y producción; el artefacto no cambia.</td></tr>
+        <tr><td><b>Configuration drift</b></td><td>Deriva de configuración</td><td>Cuando un entorno deja de coincidir con lo que dice el código por cambios a mano.</td></tr>
+        <tr><td><b>Secret</b></td><td>Secreto</td><td>Contraseña o clave; se guarda en un almacén y se referencia, nunca en claro.</td></tr>
+        <tr><td><b>Reserved concurrency</b></td><td>Concurrencia reservada</td><td>Ejecuciones simultáneas reservadas para una Lambda; también es su tope.</td></tr>
+        <tr><td><b>Throttling</b></td><td>Limitación</td><td>Rechazar o retrasar peticiones porque se alcanzó un límite.</td></tr>
+        <tr><td><b>Heavy lifting</b></td><td>Trabajo pesado</td><td>Lo que más esfuerzo cuesta; en AI-DLC lo hace la IA.</td></tr>
+        <tr><td><b>Error-prone</b></td><td>Propenso a errores</td><td>Que falla con facilidad, como la configuración manual.</td></tr>
+        <tr><td><b>Oversight</b></td><td>Supervisión</td><td>Vigilar y validar lo que hace la IA.</td></tr>
+        <tr><td><b>Best of both worlds</b></td><td>Lo mejor de los dos mundos</td><td>Combinar ventajas de dos opciones: velocidad de la IA y control humano.</td></tr>
+        <tr><td><b>Deployment strategy</b></td><td>Estrategia de despliegue</td><td>Cómo se pone en marcha la versión: all-at-once, rolling, blue/green, canary.</td></tr>
+        <tr><td><b>Canary</b></td><td>Despliegue canario</td><td>Probar la versión nueva con una parte pequeña del tráfico antes del resto.</td></tr>
+        <tr><td><b>Blue/green</b></td><td>Azul y verde</td><td>Dos entornos iguales; se cambia el tráfico del viejo al nuevo de golpe.</td></tr>
+        <tr><td><b>Rollback</b></td><td>Reversa</td><td>Volver a la versión anterior si algo falla.</td></tr>
+        <tr><td><b>Smoke test</b></td><td>Prueba de humo</td><td>Comprobación rápida de lo básico tras desplegar.</td></tr>
+        <tr><td><b>Health check</b></td><td>Comprobación de salud</td><td>Punto que indica si un servicio está sano (<code>GET /health</code>).</td></tr>
+        <tr><td><b>Promotion gate</b></td><td>Puerta de promoción</td><td>Aprobación para pasar una versión de un entorno al siguiente.</td></tr>
+        <tr><td><b>Observability</b></td><td>Observabilidad</td><td>Capacidad de entender qué pasa dentro del sistema a partir de lo que emite.</td></tr>
+        <tr><td><b>Monitoring</b></td><td>Monitoreo</td><td>Vigilar indicadores conocidos.</td></tr>
+        <tr><td><b>Telemetry</b></td><td>Telemetría</td><td>Datos que el sistema emite sobre sí mismo: métricas, logs y trazas.</td></tr>
+        <tr><td><b>Metrics</b></td><td>Métricas</td><td>Números en el tiempo: latencia, errores, peticiones.</td></tr>
+        <tr><td><b>Logs</b></td><td>Registros</td><td>Líneas de texto con lo que pasó en cada momento.</td></tr>
+        <tr><td><b>Traces</b></td><td>Trazas</td><td>Recorrido de una petición por varios servicios.</td></tr>
+        <tr><td><b>Telemetry pipeline</b></td><td>Pipeline de telemetría</td><td>Cadena que recoge, procesa, guarda y entrega la telemetría.</td></tr>
+        <tr><td><b>Dashboard</b></td><td>Panel</td><td>Pantalla con los indicadores clave.</td></tr>
+        <tr><td><b>Alerting</b></td><td>Alertas</td><td>Avisos automáticos cuando un indicador cruza un umbral.</td></tr>
+        <tr><td><b>Signal / noise</b></td><td>Señal / ruido</td><td>Alerta que exige actuar / alerta que no exige nada.</td></tr>
+        <tr><td><b>Alert fatigue</b></td><td>Fatiga de alertas</td><td>Ignorar avisos por recibir demasiados.</td></tr>
+        <tr><td><b>Off-the-shelf</b></td><td>De estantería</td><td>Producto ya hecho que se compra y se usa.</td></tr>
+        <tr><td><b>Buy / build / hybrid</b></td><td>Comprar / construir / híbrido</td><td>Las tres opciones para cada componente de observabilidad.</td></tr>
+        <tr><td><b>In-house</b></td><td>En casa</td><td>Construido por el propio equipo.</td></tr>
+        <tr><td><b>Vendor</b></td><td>Proveedor</td><td>Empresa que vende el producto o servicio.</td></tr>
+        <tr><td><b>SLA (service level agreement)</b></td><td>Acuerdo de nivel de servicio</td><td>Compromiso de servicio con los usuarios o clientes.</td></tr>
+        <tr><td><b>SLO (service level objective)</b></td><td>Objetivo de nivel de servicio</td><td>Objetivo interno que el equipo vigila para cumplir el SLA.</td></tr>
+        <tr><td><b>SLI (service level indicator)</b></td><td>Indicador de nivel de servicio</td><td>Lo que se mide para saber si se cumple el SLO.</td></tr>
+        <tr><td><b>Error budget</b></td><td>Presupuesto de error</td><td>Lo que el SLO permite fallar en un periodo.</td></tr>
+        <tr><td><b>Burn rate</b></td><td>Velocidad de consumo</td><td>A qué ritmo se gasta el presupuesto de error.</td></tr>
+        <tr><td><b>Percentile 95 (p95)</b></td><td>Percentil 95</td><td>Valor por debajo del cual quedan el 95 % de las mediciones.</td></tr>
+        <tr><td><b>Compliance</b></td><td>Cumplimiento</td><td>Cumplir normas, leyes y políticas internas.</td></tr>
+        <tr><td><b>Data masking</b></td><td>Enmascarado de datos</td><td>Ocultar datos personales antes de guardarlos.</td></tr>
+        <tr><td><b>Retention</b></td><td>Retención</td><td>Cuánto tiempo se guardan los datos.</td></tr>
+        <tr><td><b>Incident</b></td><td>Incidente</td><td>Interrupción o degradación del servicio que afecta a los usuarios.</td></tr>
+        <tr><td><b>Firefighting</b></td><td>Apagar fuegos</td><td>Pasar el tiempo resolviendo urgencias sin prevenirlas.</td></tr>
+        <tr><td><b>Proactive / reactive</b></td><td>Proactivo / reactivo</td><td>Actuar antes del problema / después.</td></tr>
+        <tr><td><b>Statement of intent</b></td><td>Declaración de intención</td><td>Frase que dice qué se quiere analizar o conseguir.</td></tr>
+        <tr><td><b>Clarifying question</b></td><td>Pregunta de aclaración</td><td>Pregunta de la IA para acotar el problema.</td></tr>
+        <tr><td><b>To dig through</b></td><td>Escarbar, revolver</td><td>Buscar a mano entre muchos datos.</td></tr>
+        <tr><td><b>Pattern</b></td><td>Patrón</td><td>Algo que se repite en los datos.</td></tr>
+        <tr><td><b>Anomaly</b></td><td>Anomalía</td><td>Comportamiento que se sale de lo normal.</td></tr>
+        <tr><td><b>Correlate</b></td><td>Correlacionar</td><td>Relacionar hechos que ocurren a la vez en distintos sistemas.</td></tr>
+        <tr><td><b>Root cause</b></td><td>Causa raíz</td><td>El motivo de fondo de un fallo, no su síntoma.</td></tr>
+        <tr><td><b>Decision gate</b></td><td>Puerta de decisión</td><td>Punto donde una persona decide antes de seguir.</td></tr>
+        <tr><td><b>To rubber-stamp</b></td><td>Poner el sello sin mirar</td><td>Aprobar algo de forma automática, sin revisarlo.</td></tr>
+        <tr><td><b>Business impact</b></td><td>Impacto de negocio</td><td>A quién afecta y cuánto cuesta un problema o una acción.</td></tr>
+        <tr><td><b>Mitigation</b></td><td>Mitigación</td><td>Acción que reduce el impacto sin arreglar la causa de fondo.</td></tr>
+        <tr><td><b>Scaling</b></td><td>Escalado</td><td>Aumentar o reducir recursos según la carga.</td></tr>
+        <tr><td><b>Concurrency</b></td><td>Concurrencia</td><td>Cuántas ejecuciones ocurren a la vez.</td></tr>
+        <tr><td><b>Restart</b></td><td>Reinicio</td><td>Volver a arrancar un servicio.</td></tr>
+        <tr><td><b>L1 / L2 / L3</b></td><td>Niveles de soporte 1, 2 y 3</td><td>Primera línea con runbooks / soporte técnico de la aplicación / expertos que cambian el código.</td></tr>
+        <tr><td><b>On-call</b></td><td>De guardia</td><td>Persona disponible para responder a las alertas en su turno.</td></tr>
+        <tr><td><b>Escalation</b></td><td>Escalado (de soporte)</td><td>Pasar un problema al nivel siguiente.</td></tr>
+        <tr><td><b>Runbook</b></td><td>Procedimiento operativo</td><td>Pasos concretos para responder a una situación conocida.</td></tr>
+        <tr><td><b>Playbook</b></td><td>Manual de actuación</td><td>Estrategia para un tipo de incidente: quién, cómo, qué opciones.</td></tr>
+        <tr><td><b>Postmortem</b></td><td>Revisión posterior al incidente</td><td>Análisis sin culpables de qué pasó y qué se cambia.</td></tr>
+        <tr><td><b>Seamless</b></td><td>Sin costuras</td><td>Sin cortes entre una parte del proceso y otra.</td></tr>
+        <tr><td><b>End-to-end</b></td><td>De extremo a extremo</td><td>Desde el principio hasta el final del ciclo.</td></tr>
+        <tr><td><b>Feedback loop</b></td><td>Ciclo de retroalimentación</td><td>Lo aprendido vuelve al principio como entrada nueva.</td></tr>
+        <tr><td><b>Drift detection</b></td><td>Detección de la deriva</td><td>Encontrar diferencias entre lo desplegado y lo que dice el código.</td></tr>
+        <tr><td><b>Load testing</b></td><td>Prueba de carga</td><td>Simular muchos usuarios para validar los NFR.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ AUTOEVALUACIÓN ============ -->
+<section id="autoevaluacion">
+  <div class="section-head"><h2>Autoevaluación</h2><p>Intenta responder antes de abrir cada respuesta. Los casos del portal son ilustrativos.</p></div>
+  <div>
+    <details class="qa"><summary>1. ¿Cuáles son las tres áreas de Operations en el video y qué hace en cada una la IA y el equipo?</summary><p><b>Deployment:</b> la IA empaqueta, configura y presenta el plan; el equipo lo aprueba antes de staging y antes de producción. <b>Observabilidad:</b> la IA afina requisitos, compara proveedores, propone métricas, paneles y alertas, gestiona la configuración y construye pipelines; el equipo decide comprar, combinar o construir y valida estrategia y cumplimiento. <b>Incident response:</b> la IA pregunta, analiza, correlaciona, recomienda y ejecuta; el equipo decide la acción.</p></details>
+    <details class="qa"><summary>2. ¿Qué significa "AI doesn't replace operational judgment. It amplifies it."?</summary><p>Que la IA hace el trabajo mecánico (empaquetar, analizar miles de líneas de logs, correlacionar) para que las personas dediquen su criterio a lo que solo ellas pueden decidir: el riesgo aceptable, el impacto de negocio, los SLA y el cumplimiento.</p></details>
+    <details class="qa"><summary>3. ¿Qué incluye el plan de despliegue que presenta la IA y cuántas veces se aprueba?</summary><p>Artefactos, orden de despliegue, diferencias de configuración entre entornos, estrategia de rollout, smoke tests y plan de reversa. Se aprueba dos veces: antes de staging y antes de producción ("waits for your approval before proceeding to staging and production environments").</p></details>
+    <details class="qa"><summary>4. ¿Por qué se despliega el mismo artefacto en staging y en producción? ¿Qué cambia entonces?</summary><p>Para que lo que se probó en staging sea exactamente lo que llega a producción. Cambia solo la configuración por entorno (nombres, umbrales, URL, referencias a secretos, retención). Toda diferencia debe tener un motivo; la que no lo tenía (concurrencia 5 frente a 50) causó el incidente.</p></details>
+    <details class="qa"><summary>5. Une cada estrategia con su descripción: canary, blue/green, rolling, all-at-once</summary><p><b>Canary:</b> una parte pequeña del tráfico prueba la versión nueva antes que el resto. <b>Blue/green:</b> dos entornos iguales y se cambia todo el tráfico de uno a otro. <b>Rolling:</b> se actualizan las instancias por tandas. <b>All-at-once:</b> todo a la vez. (Conocimiento general, no del video.)</p></details>
+    <details class="qa"><summary>6. ¿Cuál es la "critical question" de la observabilidad y qué responde AI-DLC?</summary><p>"If you are using AI-DLC to build your applications, why would you manually set up your operations environment?" La respuesta: aplicar el mismo proceso de AI-DLC a construir el monitoreo, la analítica y la telemetría.</p></details>
+    <details class="qa"><summary>7. ¿Cuáles son los tres pasos de la observabilidad en el video?</summary><p>(1) Cerrar requisitos, decidir buy / hybrid / build con comparaciones de proveedores dirigidas por la IA y definir métricas, paneles y alertas con señal; lo que se construya en casa, con AI-DLC. (2) Gestión de la configuración entre entornos, "the most error-prone part of operations". (3) Desarrollo colaborativo de pipelines de telemetría, con supervisión humana para la estrategia de monitoreo y el cumplimiento.</p></details>
+    <details class="qa"><summary>8. Clasifica: SLA, SLO o SLI. a) "Porcentaje de peticiones sin error 5xx" b) "99,5 % en horario laboral, prometido a Dirección" c) "Frescura p95 &lt; 60 s, objetivo del equipo"</summary><p>a) <b>SLI</b> (lo que se mide). b) <b>SLA</b> (el compromiso con los usuarios o la dirección). c) <b>SLO</b> (el objetivo interno). El video habla de SLA; <code>aidlc-workflows</code>, de SLO y SLI.</p></details>
+    <details class="qa"><summary>9. ¿Señal o ruido? a) "CPU &gt; 70 %" b) "Frescura p95 &gt; 60 s durante 10 min, con runbook" c) "Un error 4xx aislado" d) "Cualquier mensaje en la DLQ"</summary><p>a) <b>Ruido</b> (causa interna, no síntoma; en Lambda ni siquiera aplica). b) <b>Señal</b>. c) <b>Ruido</b>. d) <b>Señal</b>: significa que se ha perdido un <code>IdeaScored</code>, y el NFR dice que no se pierde ninguno.</p></details>
+    <details class="qa"><summary>10. ¿Cuáles son los tres pasos de la respuesta a incidentes y cuál es la puerta crítica?</summary><p>(1) Análisis de logs y telemetría por la IA a partir de un <em>statement of intent</em> humano, con preguntas de aclaración, patrones, correlación y recomendaciones. (2) Decisión humana: "the critical decision gate", sin <em>rubber stamping</em>, mirando impacto de negocio, SLA y cumplimiento. (3) Ejecución de la IA.</p></details>
+    <details class="qa"><summary>11. ¿Cuáles son las dos formas de ejecución? Pon un ejemplo de cada una del portal</summary><p><b>Acción operativa directa</b>, inmediata en producción (escalar, ajustar configuración, reiniciar): subir la concurrencia de U3 de 5 a 50. <b>Arreglo de código</b>, que pasa a L2/L3 y vuelve a AI-DLC (entender, diseñar, implementar, desplegar): la actualización incremental del ranking en un bolt con NFR Design, Code Generation y Build &amp; Test.</p></details>
+    <details class="qa"><summary>12. En el incidente, Elena rechazó activar logs DEBUG con el evento completo. ¿Por qué es un buen ejemplo de la puerta humana?</summary><p>Porque la opción ayudaba al análisis técnico pero rompía un requisito de cumplimiento (nunca se muestra quién evaluó: el evento lleva <code>evaluatorId</code>). La IA no tenía por qué conocer todo el contexto; la puerta aplica criterio de cumplimiento, no solo técnico.</p></details>
+    <details class="qa"><summary>13. ¿Qué dice el white paper que el video apenas trata?</summary><p>Que la IA analiza la telemetría de forma activa para "predict potential SLA violations" (predecir incumplimientos del SLA) y que se integra con runbooks y playbooks predefinidos para proponer acciones como escalar recursos, ajustar el rendimiento o aislar fallos. Su ejemplo: un pico de latencia y la propuesta de escalar el motor de recomendaciones, o aumentar la capacidad de DynamoDB o reequilibrar el tráfico de API Gateway.</p></details>
+    <details class="qa"><summary>14. Para pensar (elaboración propia): después de subir la concurrencia a 50 en producción, ¿qué habría pasado en el siguiente despliegue si nadie hubiera corregido la plantilla?</summary><p>El despliegue habría vuelto a aplicar el valor de la plantilla, 5, y el problema habría reaparecido en el siguiente pico. Es <em>configuration drift</em>: el cambio a mano en producción no estaba en el código. Por eso el cierre incluye corregir la plantilla y una lista de diferencias permitidas, y por eso la etapa 4.7 de <code>aidlc-workflows</code> incluye "infrastructure drift detection".</p></details>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Navegación entre módulos">
+  <a class="prev" href="../construction-deep-dive/construction-deep-dive.html"><span class="dir">Anterior</span><span class="ttl">06 · Construction Deep Dive</span></a>
+  <a class="home" href="../index.html"><span class="dir">AI-DLC</span><span class="ttl">Todos los módulos</span></a>
+  <a class="next" href="../questions/ai-dlc-practice-questions.html"><span class="dir">Siguiente</span><span class="ttl">08 · Preguntas de práctica</span></a>
+</nav>
+
+<footer id="referencias">
+  <p><b>Referencias oficiales</b> (consultadas el 8 de diciembre de 2026):</p>
+  <ul class="sources">
+    <li><a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/">AI-DLC Method Definition (white paper)</a>, Raja SP, Amazon Web Services · <a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/aidlc.pdf">PDF</a>. Definición de la Operations Phase; sección "IV. AI-DLC IN ACTION: Green-Field Development", "3. OPERATIONS PHASE" (Deployment, Observability and Monitoring); sección "V. AI-DLC IN ACTION: Brown-Field Development", "3. OPERATIONS PHASE".</li>
+    <li><a href="https://awslabs.github.io/aidlc-workflows/guide/04-phases-and-stages/">aidlc-workflows · fases y etapas</a> · <a href="https://awslabs.github.io/aidlc-workflows/reference/04-stages/operation/">referencia de la fase Operation</a> · <a href="https://awslabs.github.io/aidlc-workflows/reference/04-stage-protocol/">protocolo de etapas</a> · <a href="https://github.com/awslabs/aidlc-workflows">repositorio awslabs/aidlc-workflows</a> (estado de diciembre de 2026).</li>
+    <li><a href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/">AI-Driven Development Life Cycle: Reimagining Software Engineering</a> (AWS DevOps Blog). Solo como referencia general: no se pudo leer el texto del artículo el 8 de diciembre de 2026 y no se cita.</li>
+  </ul>
+  <p><b>Alcance / procedencia.</b> Vienen <b>del video</b> (descripción del módulo, los seis key points y las transcripciones Owll y Granola) las tres áreas de Operations, la idea de que la IA amplifica el criterio operativo, el paso de <em>reactive firefighting</em> a <em>proactive system management</em>, el despliegue tradicional frente al de AI-DLC, el empaquetado de units en deployment units, la aprobación antes de staging y de producción, la configuración por entorno y "the best of both worlds", la pregunta crítica de la observabilidad, sus tres pasos (requisitos y buy / hybrid / build, configuración, pipelines de telemetría), "signal, not noise", los tres pasos de la respuesta a incidentes con el <em>statement of intent</em>, la puerta crítica y las dos formas de ejecución (acción operativa o L2/L3), el ciclo de extremo a extremo, los tres puntos del recap y todas las frases citadas del video. Los encabezados de la tabla "Lo que anotaste" y la tabla de principios vienen de <b>tus apuntes</b> (resúmenes de Granola y Owll). Vienen de <b>fuentes oficiales</b> las citas del white paper (definición de la Operations Phase, ejemplo green-field de despliegue y de observabilidad, frase del brown-field) y los datos de <code>aidlc-workflows</code> (nombre "Operation", cinco fases y 33 etapas, etapas 4.1 a 4.7 con sus propósitos y artefactos, carácter condicional, alcances, puertas de 4.1 a 4.3 y 4.7, la flecha "Feedback Loop" hacia Ideation y la regla general de puertas del protocolo), según la versión del repositorio de diciembre de 2026. Es <b>interpretación</b> la correspondencia entre las etapas de <code>aidlc-workflows</code> y los pasos del video, que 4.4 a 4.6 tengan la misma puerta, la lectura de 4.5 como preparación y la comparación entre video, white paper y <code>aidlc-workflows</code>. Es <b>conocimiento general</b>, no de las fuentes del módulo: monitoring frente a observability, métricas, logs y trazas como conceptos, SLA, SLO, SLI, error budget y burn rate, percentil 95, estrategias de rollout y rollback, alias y concurrencia reservada de Lambda, <em>configuration drift</em>, IaC, fatiga de alertas, niveles L1/L2/L3, runbook frente a playbook, la política de protección de datos de CloudWatch Logs y el <em>postmortem</em>. Es <b>elaboración propia e ilustrativo</b> todo el caso del portal de ideas de Grupo Nova en Operations (Marta, los artefactos y sus nombres, el plan de despliegue, las fechas, las puertas y quién aprueba, la tabla de configuración y el error de concurrencia, la tabla NFR → SLI → SLO → alerta, la comparación buy / hybrid / build y la decisión híbrida, el ADR-005, el panel y sus valores, la alerta de ejemplo, el pipeline y las reglas de Elena, el incidente del 8 de enero de 2027 con su análisis, opciones, decisiones, cifras, línea de tiempo y postmortem, la nueva intención), los anti-patrones, todos los diagramas y los ejercicios.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

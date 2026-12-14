@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3.1 Jerarquía de CLAUDE.md, alcance y organización modular (CLAUDE.md Hierarchy) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas plegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; margin-top: 8px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] summary { margin-bottom: 6px; }
+  details.hint p { margin: 6px 0 0; }
+  .entry dl.see { margin: 0; display: grid; gap: 8px; }
+  .entry dl.see dt { font-weight: 600; }
+  .entry dl.see dd { margin: 0; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">3.1 CLAUDE.md Hierarchy</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#jerarquia">Niveles</a>
+  <a href="#orden">Orden de carga</a>
+  <a href="#imports">@ imports</a>
+  <a href="#local">CLAUDE.local.md</a>
+  <a href="#rules">rules/</a>
+  <a href="#compactacion">Compactación</a>
+  <a href="#diagnostico">/memory y /context</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="../2-tool-design-mcp/2-5-built-in-tools.html">Anterior: 2.5</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="3-2-slash-commands-skills.html">Siguiente: 3.2</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 3 · Lección 3.1 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Las reglas del equipo van en el CLAUDE.md del proyecto: el de usuario no viaja por git</h1>
+  <p class="en">CLAUDE.md Hierarchy, Scoping, and Modular Organisation</p>
+  <p class="lede">Claude Code lee archivos CLAUDE.md en tres niveles (usuario, proyecto y directorio) y los concatena en el mismo contexto, del más general al más específico. Ninguno sobrescribe a otro: el orden de carga no es precedencia. Los <code>@</code> imports y la carpeta <code>.claude/rules/</code> reparten las instrucciones en varios archivos. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con la explicación de cada opción y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Tres niveles, tres alcances</b><span>Usuario: solo tú, fuera de git. Proyecto: todo el equipo, en el repo. Directorio: una carpeta.</span></div>
+    <div class="verdict"><b>Se concatenan, no se sobrescriben</b><span>Leerse al final no gana un conflicto. Una regla que debe cumplirse siempre va en <code>settings.json</code> o en un hook.</span></div>
+    <div class="verdict warn"><b>/memory y /context no cargan nada</b><span>Solo muestran lo que ya se cargó. En el examen la respuesta es <code>/memory</code>; en el trabajo real, <code>/context</code>.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>35 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Un archivo <strong>CLAUDE.md</strong> es un archivo Markdown con instrucciones para Claude Code. Claude Code lee estos archivos en tres niveles: <strong>usuario</strong> (<em>user</em>, una persona), <strong>proyecto</strong> (<em>project</em>, todo el equipo) y <strong>directorio</strong> (<em>directory</em>, una carpeta). Los <strong><code>@</code> path imports</strong> (referencias a otros archivos por su ruta) y el directorio <code>.claude/rules/</code> reparten las instrucciones en varios archivos.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: un banco cuyo equipo de ingeniería usa Claude Code en su aplicación de banca en línea. Cada sesión debe seguir las reglas de nombres (<em>naming rules</em>) y los requisitos de tests (<em>testing requirements</em>) del equipo. A un desarrollador le gustan las respuestas cortas. El paquete del API de pagos tiene sus propias convenciones REST.</p>
+</section>
+
+<!-- ================= THREE-LEVEL HIERARCHY ================= -->
+<section id="jerarquia">
+  <div class="section-head">
+    <h2>La jerarquía de tres niveles</h2>
+    <p class="en">The Three-Level Hierarchy</p>
+    <p>El diagrama se lee de izquierda a derecha: a la izquierda, dónde vive cada archivo y a quién llega; a la derecha, cómo se juntan los tres en el contexto de una sesión del banco iniciada en el paquete del API de pagos.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 345" role="img" aria-labelledby="h3-t">
+        <title id="h3-t">Tres niveles de CLAUDE.md: usuario en ~/.claude/CLAUDE.md, solo para ti y fuera de git; proyecto en .claude/CLAUDE.md o CLAUDE.md en la raíz, compartido por git; directorio en packages/api/CLAUDE.md, solo en esa carpeta. En una sesión iniciada en packages/api los tres se concatenan en el contexto en ese orden y ninguno gana por leerse al final.</title>
+        <defs>
+          <marker id="h3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Tres niveles: dónde vive cada archivo</text>
+        <text x="620" y="24" class="lane">Contexto de una sesión iniciada en packages/api</text>
+
+        <rect x="10" y="40" width="500" height="86" rx="8" class="n-human"/>
+        <text x="26" y="64" class="t">Usuario · ~/.claude/CLAUDE.md</text>
+        <text x="26" y="86" class="s">Solo tú · en tu home, fuera del repo · git no lo comparte</text>
+        <text x="26" y="106" class="s">Banco: "prefiero respuestas cortas"</text>
+
+        <rect x="10" y="140" width="500" height="86" rx="8" class="n-info"/>
+        <text x="26" y="164" class="t">Proyecto · .claude/CLAUDE.md o CLAUDE.md en la raíz</text>
+        <text x="26" y="186" class="s">Todo el equipo · en el repo · llega con git clone o git pull</text>
+        <text x="26" y="206" class="s">Banco: reglas de nombres y requisitos de tests</text>
+
+        <rect x="10" y="240" width="500" height="86" rx="8" class="n-violet"/>
+        <text x="26" y="264" class="t">Directorio · packages/api/CLAUDE.md</text>
+        <text x="26" y="286" class="s">Solo al trabajar en esa carpeta</text>
+        <text x="26" y="306" class="s">Banco: convenciones REST del API de pagos</text>
+
+        <rect x="620" y="40" width="450" height="295" rx="10" class="z"/>
+        <rect x="640" y="64" width="410" height="60" rx="8" class="n-human"/>
+        <text x="656" y="90" class="t">1 · Usuario (se lee primero)</text>
+        <text x="656" y="109" class="s">~/.claude/CLAUDE.md</text>
+        <rect x="640" y="148" width="410" height="60" rx="8" class="n-info"/>
+        <text x="656" y="174" class="t">2 · Proyecto</text>
+        <text x="656" y="193" class="s">+ sus @ imports, rules sin paths y CLAUDE.local.md</text>
+        <rect x="640" y="232" width="410" height="60" rx="8" class="n-violet"/>
+        <text x="656" y="258" class="t">3 · Directorio (se lee al final)</text>
+        <text x="656" y="277" class="s">packages/api/CLAUDE.md</text>
+        <text x="845" y="318" class="flow-crit c">Leerse al final no gana: un conflicto se resuelve al azar</text>
+
+        <path d="M512 83 L638 94" class="e" marker-end="url(#h3-a)"/>
+        <path d="M512 183 L638 178" class="e" marker-end="url(#h3-a)"/>
+        <path d="M512 283 L638 262" class="e" marker-end="url(#h3-a)"/>
+        <text x="575" y="132" class="s c">concatenados</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Nivel usuario: personal, sin git</span>
+      <span class="key"><span class="sw info"></span>Nivel proyecto: compartido por git</span>
+      <span class="key"><span class="sw violet"></span>Nivel directorio: una carpeta</span>
+      <span>Orden de carga, no precedencia. <code>CLAUDE.local.md</code> se agrega después del <code>CLAUDE.md</code> de su mismo nivel (ver <a href="#local">CLAUDE.local.md</a>). Diagrama de elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <div class="layers three">
+    <article class="layer tone-accent"><p class="eyebrow">Nivel usuario · User-level</p>
+      <p><strong><code>~/.claude/CLAUDE.md</code></strong></p>
+      <p>Este archivo se aplica solo a ti. Está en tu directorio personal (<em>home directory</em>), fuera de cualquier repositorio. Por eso no está bajo control de versiones (<em>version-controlled</em>) y git nunca lo comparte. Un compañero nuevo que clona el repo no recibe estas instrucciones. Reserva este nivel para preferencias estrictamente personales: ajustes de verbosidad (<em>verbosity</em>, cuánto detalle das), un estilo de salida preferido, tus propios atajos. El desarrollador al que le gustan las respuestas cortas lo dice aquí.</p>
+    </article>
+    <article class="layer tone-accent"><p class="eyebrow">Nivel proyecto · Project-level</p>
+      <p><strong><code>.claude/CLAUDE.md</code> o <code>CLAUDE.md</code> en la raíz</strong></p>
+      <p>Este archivo se aplica a todos en el proyecto. Está en el repositorio y bajo control de versiones. Cada desarrollador que clona o hace pull del repo recibe estas instrucciones automáticamente. Aquí van los estándares de todo el equipo: convenciones de nombres, patrones de manejo de errores, requisitos de tests, decisiones de arquitectura, checklists de revisión de código. Tanto <code>.claude/CLAUDE.md</code> (dentro del directorio <code>.claude</code>) como un <code>CLAUDE.md</code> en la raíz del repositorio son ubicaciones válidas de nivel proyecto. Las reglas de nombres del equipo del banco van aquí.</p>
+    </article>
+    <article class="layer tone-accent"><p class="eyebrow">Nivel directorio · Directory-level</p>
+      <p><strong>Archivos <code>CLAUDE.md</code> en subdirectorios</strong></p>
+      <p>Estos archivos se aplican cuando trabajas en ese directorio concreto. Úsalos para convenciones propias de un paquete que difieren de las de la raíz del proyecto. Por ejemplo, un <code>/packages/api/CLAUDE.md</code> podría contener convenciones REST que el paquete de frontend nunca necesita. Las convenciones REST del API de pagos van en el CLAUDE.md de ese paquete.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ================= LOADING ORDER ================= -->
+<section id="orden">
+  <div class="section-head">
+    <h2>Orden de carga y manejo de conflictos</h2>
+    <p class="en">Loading Order and Conflict Handling</p>
+  </div>
+  <p>La documentación de memoria de Anthropic lo dice de forma explícita: <em>"All discovered files are concatenated into context rather than overriding each other"</em> ("todos los archivos encontrados se concatenan en el contexto en lugar de sobrescribirse entre sí"). Cada archivo aplicable se carga en la misma ventana de contexto (<em>context window</em>).</p>
+  <p>Los archivos CLAUDE.md no forman una configuración con precedencia estricta (<em>strict precedence</em>): la documentación describe un orden de carga (<em>load order</em>). Los archivos se cargan en orden, del alcance más amplio al más específico, así que una instrucción de proyecto aparece después de una instrucción de usuario. A lo largo del árbol de directorios, <em>"content is ordered from the filesystem root down to your working directory"</em> ("el contenido se ordena desde la raíz del sistema de archivos hasta tu directorio de trabajo"). Así, <em>"instructions closer to where you launched Claude are read last"</em> ("las instrucciones más cercanas al lugar donde iniciaste Claude se leen al final"). Cuando inicias una sesión en el paquete del API de pagos, Claude lee el archivo de usuario, luego el de proyecto y luego el del paquete.</p>
+  <p>Un archivo que Claude lee al final no gana un conflicto: nada marca a un archivo como ganador. La documentación lo dice directamente: <em>"if two rules contradict each other, Claude may pick one arbitrarily"</em> ("si dos reglas se contradicen, Claude puede elegir una de forma arbitraria"). CLAUDE.md se entrega como un mensaje de usuario (<em>user message</em>), no como parte del system prompt. Anthropic dice: <em>"there's no guarantee of strict compliance"</em> ("no hay garantía de cumplimiento estricto"). Trata CLAUDE.md como una guía que el modelo normalmente sigue, no como una capa de configuración con sobrescrituras deterministas (<em>deterministic overrides</em>).</p>
+  <p>Por eso, no dependas del alcance de CLAUDE.md para una regla que debe aplicarse en cada ejecución. Ejemplos de esa clase de regla son una tool bloqueada, un formateador obligatorio y una política de permisos. Pon esa regla en <code>settings.json</code>. El cliente aplica <code>settings.json</code> sin importar lo que Claude decida. O usa un <strong>hook</strong>, que se ejecuta en un evento fijo del ciclo de vida (<em>lifecycle event</em>). La documentación lo dice directamente: <em>"Settings rules are enforced by the client regardless of what Claude decides to do. CLAUDE.md instructions shape Claude's behavior but are not a hard enforcement layer"</em> ("las reglas de settings las aplica el cliente sin importar lo que Claude decida hacer. Las instrucciones de CLAUDE.md moldean el comportamiento de Claude, pero no son una capa de aplicación obligatoria"). Una tool que el banco debe bloquear siempre va en <code>settings.json</code>.</p>
+
+  <div class="box anti">
+    <p class="eyebrow">No confundas CLAUDE.md con settings.json · Don't confuse CLAUDE.md with settings.json</p>
+    <p><code>settings.json</code> tiene una cadena de precedencia estricta (<em>managed policy</em> &gt; <em>local</em> &gt; <em>project</em> &gt; <em>user</em>; la política gestionada siempre gana). CLAUDE.md no la tiene: los archivos se concatenan y los conflictos pueden resolverse de forma arbitraria. Para "¿qué CLAUDE.md gana en un conflicto?", la respuesta que coincide con la documentación es "no está garantizado que gane ninguno; mueve la regla a <code>settings.json</code> o a un hook". Cuidado con las opciones que afirman "el alcance más específico gana" o "el nivel usuario sobrescribe al nivel proyecto". La documentación oficial no dice ninguna de las dos cosas.</p>
+    <blockquote class="orig">"more specific scope wins" · "user-level overrides project-level"</blockquote>
+  </div>
+
+  <p>Cuando usas un hook para una regla así, dos campos deciden si el hook se ejecuta en una llamada concreta a una tool. El campo <code>matcher</code> nombra la tool o las tools, como <code>Edit|Write</code>. El campo opcional <code>if</code> usa la sintaxis de las reglas de permisos (<em>permission rule syntax</em>) para comparar el nombre de la tool y sus argumentos a la vez. Esa sintaxis es la misma forma <code>Tool(specifier)</code> que usan las reglas de permisos en <code>settings.json</code>: el nombre de la tool y después un patrón entre paréntesis. Así, <code>Edit(*.ts)</code> ejecuta el hook solo para archivos TypeScript, y <code>Edit(src/**)</code> solo para archivos dentro de <code>src/</code>. Sin campo <code>if</code>, el hook se ejecuta en cada llamada que coincide con el <code>matcher</code>.</p>
+
+  <article class="entry tone-ok" id="ej-settings">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>La misma regla del banco, primero como deseo y después como regla aplicada</h3><p class="en">Código ilustrativo; revisa los nombres exactos de los campos en la documentación de settings y hooks de Claude Code</p></div>
+    <p>El banco quiere dos cosas que deben cumplirse en cada ejecución: que Claude nunca use <code>WebFetch</code> (la tool que descarga páginas web) y que todo archivo TypeScript editado pase por el formateador. Escrito en CLAUDE.md, es solo una guía que Claude normalmente sigue:</p>
+<pre><span class="cm"># .claude/CLAUDE.md  (guía: NO garantiza nada)</span>
+<span class="bad">- Nunca uses WebFetch.</span>
+<span class="bad">- Formatea siempre los .ts con Prettier después de editarlos.</span></pre>
+    <p>En <code>.claude/settings.json</code> el bloqueo lo aplica el cliente, y el formateo lo ejecuta un hook en el evento <code>PostToolUse</code> (después de cada uso de una tool). El <code>matcher</code> elige las tools; el <code>if</code> filtra por tool y argumento a la vez.</p>
+<pre>{
+  "permissions": {
+    <span class="ok">"deny": ["WebFetch"]</span>                <span class="cm">// el cliente lo bloquea siempre</span>
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        <span class="ok">"matcher": "Edit|Write",</span>         <span class="cm">// qué tools</span>
+        "hooks": [
+          {
+            "type": "command",
+            <span class="ok">"if": "Edit(*.ts)",</span>           <span class="cm">// solo archivos TypeScript</span>
+            "command": "jq -r '.tool_input.file_path' | xargs npx prettier --write"
+          }
+        ]
+      }
+    ]
+  }
+}</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Los comentarios <code>//</code> están solo para explicar: JSON no admite comentarios, quítalos en un archivo real. El hook recibe por la entrada estándar un JSON con los datos de la llamada; <code>jq</code> saca la ruta del archivo. Si las dos reglas siguieran solo en CLAUDE.md, un conflicto con otra instrucción o una sesión larga podrían hacer que Claude las ignore; en <code>settings.json</code> no dependen de lo que Claude decida.</p></div>
+    <p class="question">Si un desarrollador escribe en su CLAUDE.md de usuario "puedes usar WebFetch", ¿qué pasa con el bloqueo de settings.json?</p>
+  </article>
+</section>
+
+<!-- ================= @ IMPORTS ================= -->
+<section id="imports">
+  <div class="section-head">
+    <h2>Organización modular con @ path imports</h2>
+    <p class="en">Modular Organisation with @ path imports</p>
+  </div>
+  <p>Cuando un CLAUDE.md pasa de unos cientos de líneas, se vuelve difícil de mantener. La sintaxis <code>@</code> te permite repartirlo en varios archivos y hacer referencia a esos archivos desde el archivo principal. La directiva es simplemente <code>@</code> seguido de una ruta. No existe la palabra clave <code>@import</code>, aunque muchas páginas en internet la escriban así.</p>
+  <p>Por ejemplo:</p>
+<pre><span class="cm"># .claude/CLAUDE.md</span>
+
+Coding standards:
+
+@./standards/naming-conventions.md
+@./standards/error-handling.md
+@./standards/testing-requirements.md</pre>
+  <p>Al cargar, el archivo que nombra cada línea <code>@&lt;ruta&gt;</code> se inserta en línea (<em>inlined</em>) dentro del CLAUDE.md. Los CLAUDE.md de cada paquete pueden importar solo los estándares que les corresponden. El paquete del API importa las convenciones del API y el paquete de frontend importa las reglas de componentes. Ningún estándar se duplica. El API de pagos del banco hace lo mismo.</p>
+  <p>La documentación dice que los archivos importados se cargan junto con el CLAUDE.md que los referencia. El archivo se inserta en el momento en que Claude lee tu CLAUDE.md, como si hubieras pegado su texto ahí. Dividir un CLAUDE.md de 600 líneas en seis imports de 100 líneas hace que el código fuente sea más cómodo de trabajar. Pero el contexto sigue teniendo el mismo tamaño. Para que el contexto de cada sesión sea más pequeño, usa <code>.claude/rules/</code> con frontmatter de alcance por rutas (<em>path-scoped frontmatter</em>: un bloque de ajustes al principio del archivo que lista las rutas a las que se aplica) (Task Statement 3.3). Esos archivos solo se cargan cuando Claude trabaja en rutas que coinciden.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">@ imports · ordenan el código fuente (ilustración propia)</p><p>600 líneas en un archivo o 6 imports de 100 líneas: el contexto de cada sesión carga las mismas 600 líneas.</p></div>
+    <div class="box ex"><p class="eyebrow">rules/ con paths · achican el contexto (ilustración propia)</p><p>Las reglas del API de pagos solo entran en el contexto cuando Claude trabaja en archivos de <code>packages/api/</code> (Task Statement 3.3).</p></div>
+  </div>
+</section>
+
+<!-- ================= CLAUDE.local.md ================= -->
+<section id="local">
+  <div class="section-head">
+    <h2>CLAUDE.local.md: ajustes solo locales</h2>
+    <p class="en">CLAUDE.local.md, local-only overrides</p>
+  </div>
+  <p><code>CLAUDE.local.md</code> está junto a <code>CLAUDE.md</code> en cualquier nivel de la jerarquía, y se carga de la misma forma. Tres pequeñas diferencias lo separan de <code>CLAUDE.md</code>.</p>
+  <ul>
+    <li><strong>Orden de carga (<em>Loading order</em>).</strong> <code>CLAUDE.local.md</code> se agrega después del <code>CLAUDE.md</code> del mismo nivel, así que tus notas personales son lo último que Claude lee ahí. Eso es orden de carga, no precedencia: el archivo que Claude lee al final no gana una contradicción. Si dos instrucciones entran en conflicto, Claude puede seguir eligiendo cualquiera de las dos.</li>
+    <li><strong>En <code>.gitignore</code> por convención (<em>Gitignored by convention</em>).</strong> El sufijo <code>.local</code> marca archivos que no quieres subir al repositorio (<em>commit</em>). La mayoría de los equipos agregan <code>CLAUDE.local.md</code> a <code>.gitignore</code> para que los cambios personales sigan siendo personales.</li>
+    <li><strong>Para qué sirve (<em>What it's for</em>).</strong> El <code>CLAUDE.md</code> compartido contiene las reglas del equipo. El <code>CLAUDE.local.md</code> que está a su lado contiene tus preferencias personales para este repo, por ejemplo una ruta favorita de scratchpad (carpeta de trabajo temporal), una explicación detallada que pegas una y otra vez, una nota temporal de depuración que borrarás la semana que viene.</li>
+  </ul>
+  <p><code>CLAUDE.local.md</code> es una versión con alcance de proyecto de <code>~/.claude/CLAUDE.md</code>. Una regla del equipo va en <code>CLAUDE.md</code>. La ruta de scratchpad de un desarrollador del banco va en <code>CLAUDE.local.md</code>. Los requisitos de tests, no.</p>
+  <p>Resumen de dónde va cada instrucción del banco (elaboración propia a partir del texto):</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Instrucción del banco</th><th>Archivo</th><th>¿La recibe un compañero nuevo?</th></tr></thead>
+      <tbody>
+        <tr><td>"Prefiero respuestas cortas"</td><td><code>~/.claude/CLAUDE.md</code></td><td><span class="pill open">No</span> está en el home de una persona</td></tr>
+        <tr><td>Reglas de nombres y requisitos de tests</td><td><code>.claude/CLAUDE.md</code> o <code>CLAUDE.md</code> raíz</td><td><span class="pill ok">Sí</span> llega con git</td></tr>
+        <tr><td>Convenciones REST del API de pagos</td><td><code>packages/api/CLAUDE.md</code></td><td><span class="pill ok">Sí</span> llega con git; se aplica en esa carpeta</td></tr>
+        <tr><td>Ruta de scratchpad de un desarrollador</td><td><code>CLAUDE.local.md</code></td><td><span class="pill open">No</span> está en <code>.gitignore</code> por convención</td></tr>
+        <tr><td>Bloquear siempre una tool</td><td><code>settings.json</code> (o un hook)</td><td><span class="pill ok">Sí</span> si es el <code>settings.json</code> del proyecto</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= RULES ================= -->
+<section id="rules">
+  <div class="section-head">
+    <h2>El directorio .claude/rules/</h2>
+    <p class="en">The .claude/rules/ Directory</p>
+  </div>
+  <p>En lugar de un único CLAUDE.md, el directorio <code>.claude/rules/</code> puede contener archivos de reglas por tema.</p>
+  <ul>
+    <li><code>testing.md</code>: nombres de tests, patrones de aserciones (<em>assertion patterns</em>), uso de fixtures (datos de prueba preparados).</li>
+    <li><code>api-conventions.md</code>: nombres de endpoints, esquemas de request y response.</li>
+    <li><code>deployment.md</code>: checklist de despliegue, configuración de entornos.</li>
+  </ul>
+  <p>Cada archivo puede incluir, de forma opcional, frontmatter YAML con alcance por rutas (Task Statement 3.3). Sin frontmatter, los archivos de reglas se cargan en todas las sesiones, así que el <code>testing.md</code> del equipo del banco se cargaría en cada sesión.</p>
+
+  <article class="entry tone-ok" id="ej-mapa">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El repo del banco completo y qué se carga en cada sesión</h3><p class="en">Nombres de archivo ilustrativos; el comportamiento sigue lo que dice la lección</p></div>
+    <p>Este es el mapa de archivos de memoria del banco, con todo lo visto hasta aquí en un solo lugar.</p>
+<pre>~/.claude/CLAUDE.md                     <span class="cm"># usuario: "prefiero respuestas cortas"</span>
+banca-en-linea/
+├── .gitignore                          <span class="cm"># incluye CLAUDE.local.md</span>
+├── CLAUDE.local.md                     <span class="cm"># ruta de scratchpad de un desarrollador</span>
+├── .claude/
+│   ├── CLAUDE.md                       <span class="cm"># proyecto: @./standards/naming.md ...</span>
+│   ├── standards/naming.md             <span class="cm"># se inserta en línea al cargar</span>
+│   ├── settings.json                   <span class="cm"># deny WebFetch (ejemplo A)</span>
+│   └── rules/
+│       ├── testing.md                  <span class="cm"># sin frontmatter: TODAS las sesiones</span>
+│       └── api-conventions.md          <span class="cm"># con paths: packages/api/**</span>
+└── packages/
+    ├── api/CLAUDE.md                   <span class="cm"># directorio: convenciones REST</span>
+    └── web/                            <span class="cm"># frontend: nunca necesita las reglas REST</span></pre>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Archivo</th><th>Sesión iniciada en la raíz</th><th>Sesión iniciada en <code>packages/api/</code></th></tr></thead>
+        <tbody>
+          <tr><td><code>~/.claude/CLAUDE.md</code></td><td><span class="pill ok">Al inicio</span></td><td><span class="pill ok">Al inicio</span></td></tr>
+          <tr><td><code>.claude/CLAUDE.md</code> + <code>standards/naming.md</code></td><td><span class="pill ok">Al inicio</span></td><td><span class="pill ok">Al inicio</span></td></tr>
+          <tr><td><code>CLAUDE.local.md</code></td><td><span class="pill ok">Al inicio</span>, después del <code>CLAUDE.md</code></td><td><span class="pill ok">Al inicio</span></td></tr>
+          <tr><td><code>rules/testing.md</code> (sin paths)</td><td><span class="pill ok">Al inicio</span></td><td><span class="pill ok">Al inicio</span></td></tr>
+          <tr><td><code>rules/api-conventions.md</code> (con paths)</td><td><span class="pill warn">Bajo demanda</span> al leer un archivo de <code>packages/api/</code></td><td><span class="pill warn">Bajo demanda</span> al leer un archivo que coincide</td></tr>
+          <tr><td><code>packages/api/CLAUDE.md</code></td><td><span class="pill warn">Bajo demanda</span> al leer un archivo de esa carpeta</td><td><span class="pill ok">Al inicio</span>, se lee al final</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>"Al inicio" es lo que <code>/context</code> lista bajo <strong>Memory files</strong>. "Bajo demanda" no aparece en esa lista: cuando se carga, la terminal muestra una línea <code>Loaded</code> con su ruta (ver <a href="#diagnostico">Diagnóstico</a>).</p>
+    <p class="question">Un desarrollador inicia Claude en la raíz y pide cambiar un componente de packages/web/. ¿Entran en su contexto las convenciones REST?</p>
+  </article>
+</section>
+
+<!-- ================= COMPACTION ================= -->
+<section id="compactacion">
+  <div class="section-head">
+    <h2>Qué sobrevive a la compactación</h2>
+    <p class="en">What Survives Compaction</p>
+  </div>
+  <p>Cuando <code>/compact</code> resume una sesión larga, el <code>CLAUDE.md</code> de la raíz del proyecto se vuelve a cargar completo. Su ubicación no le da ningún estatus especial. Después de la compactación (<em>compaction</em>), Claude lo vuelve a leer del disco y lo vuelve a inyectar en el contexto. Tus instrucciones nunca formaron parte del historial de la conversación, así que el resumidor no tiene nada ahí que comprimir.</p>
+  <p>Hay dos cosas que no se vuelven a cargar automáticamente: los archivos <code>CLAUDE.md</code> anidados en subdirectorios y los archivos de <code>.claude/rules/</code> con frontmatter <code>paths:</code>. Ambos se cargan bajo demanda (<em>on demand</em>). Por eso se vuelven a cargar la próxima vez que Claude lee un archivo que coincide, no cuando termina la compactación. Cuando una instrucción parece desaparecer después de <code>/compact</code>, este suele ser el motivo. La otra causa posible es una instrucción que solo existió en la conversación. La compactación puede resumir esa instrucción. Una regla de nombres que en el banco solo se escribió en un chat no tiene un archivo que Claude pueda volver a leer.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Instrucción</th><th>Después de <code>/compact</code></th></tr></thead>
+      <tbody>
+        <tr><td><code>CLAUDE.md</code> de la raíz del proyecto</td><td><span class="pill ok">Se relee del disco</span> completo y se reinyecta</td></tr>
+        <tr><td><code>CLAUDE.md</code> anidado en un subdirectorio</td><td><span class="pill warn">Bajo demanda</span> vuelve cuando Claude lee otra vez un archivo de esa carpeta</td></tr>
+        <tr><td>Archivo de <code>.claude/rules/</code> con <code>paths:</code></td><td><span class="pill warn">Bajo demanda</span> vuelve cuando Claude lee un archivo que coincide</td></tr>
+        <tr><td>Regla escrita solo en el chat</td><td><span class="pill crit">Puede perderse</span> el resumen puede comprimirla; no hay archivo que releer</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Tabla de elaboración propia que resume los dos párrafos anteriores.</p>
+</section>
+
+<!-- ================= DIAGNOSING ================= -->
+<section id="diagnostico">
+  <div class="section-head">
+    <h2>Diagnosticar qué se cargó: /memory y /context</h2>
+    <p class="en">Diagnosing What Loaded: /memory and /context</p>
+  </div>
+  <p>Cuando el comportamiento difiere entre sesiones o entre desarrolladores, revisa qué archivos de memoria cargó cada sesión. Si Claude Code sigue las convenciones para un desarrollador del banco y las ignora para otro, esa revisión da la respuesta.</p>
+  <div class="box note">
+    <p class="eyebrow">Estado actual · Current state (verificado el 6 de octubre de 2026)</p>
+    <p>Claude Code reparte el trabajo entre dos comandos. <code>/memory</code> lista tus ubicaciones de CLAUDE.md, CLAUDE.local.md y auto-memory (memoria automática), y abre cualquiera de ellas en tu editor. <code>/context</code> informa de lo que se cargó al iniciar, bajo <strong>Memory files</strong>. Para confirmar que un archivo está cargado, ejecuta <code>/context</code> y lee esa lista. La documentación dice: <em>"check the list under Memory files to verify the CLAUDE.md and CLAUDE.local.md files that should load at launch"</em> ("revisa la lista bajo Memory files para verificar los archivos CLAUDE.md y CLAUDE.local.md que deberían cargarse al iniciar"). Dos tipos de archivo se cargan bajo demanda, así que no están en esa lista. Son un CLAUDE.md en un subdirectorio de tu directorio de trabajo y una regla con frontmatter <code>paths</code> (Task Statement 3.3). Cuando uno de estos archivos se carga, aparece en la terminal una línea <code>Loaded</code> con su ruta.</p>
+  </div>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Ninguno de los dos comandos carga nada. Muestran qué archivos ya están cargados. La configuración se carga automáticamente, según su nivel y su ubicación. Usa estos comandos para diagnosticar, no para activar.</p></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Comando</th><th>Qué hace hoy</th><th>En el examen (guía v1.0)</th></tr></thead>
+      <tbody>
+        <tr><td><code>/memory</code></td><td>Lista las ubicaciones de CLAUDE.md, CLAUDE.local.md y auto-memory, y las abre en tu editor.</td><td><span class="pill tone-info">Respuesta correcta</span> el comando que muestra qué archivos están cargados</td></tr>
+        <tr><td><code>/context</code></td><td>Informa de lo que se cargó al iniciar, bajo <strong>Memory files</strong>.</td><td>No aparece en la guía v1.0; úsalo en el trabajo real</td></tr>
+        <tr><td>Los dos</td><td>No cargan ni activan nada.</td><td>Opción "ejecutar /memory para cargar la configuración": incorrecta</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Tabla de elaboración propia a partir del texto de esta sección y de "En el examen".</p>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+    <p>El diagrama muestra la trampa favorita: las convenciones del equipo están en el archivo personal de Dev A, que git nunca copia, así que Dev B no las recibe aunque trabaje en el mismo repo y el mismo branch.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 335" role="img" aria-labelledby="nm-t">
+        <title id="nm-t">Trampa del compañero nuevo: las reglas de nombres están en ~/.claude/CLAUDE.md de Dev A, que no viaja por git; el repo solo comparte .claude/CLAUDE.md sin las reglas; Dev B clona el repo y obtiene nombres inconsistentes. Solución: mover las reglas a .claude/CLAUDE.md del proyecto.</title>
+        <defs>
+          <marker id="nm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="nm-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="nm-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Máquina de Dev A</text>
+        <text x="375" y="24" class="lane">Repositorio git · mismo branch</text>
+        <text x="740" y="24" class="lane">Máquina de Dev B · llegó hace una semana</text>
+
+        <rect x="10" y="40" width="330" height="210" rx="10" class="z"/>
+        <rect x="375" y="40" width="330" height="210" rx="10" class="z"/>
+        <rect x="740" y="40" width="330" height="210" rx="10" class="z"/>
+
+        <rect x="30" y="60" width="290" height="60" rx="8" class="n-crit"/>
+        <text x="175" y="86" class="t c">~/.claude/CLAUDE.md</text>
+        <text x="175" y="105" class="s c">aquí están las reglas de nombres</text>
+        <rect x="30" y="170" width="290" height="60" rx="8" class="n-info"/>
+        <text x="175" y="196" class="t c">.claude/CLAUDE.md</text>
+        <text x="175" y="215" class="s c">copia del repo, sin las reglas</text>
+
+        <path d="M322 90 H520" class="e-dash"/>
+        <text x="528" y="94" class="flow-crit">no viaja por git</text>
+
+        <rect x="395" y="170" width="290" height="60" rx="8" class="n-info"/>
+        <text x="540" y="196" class="t c">.claude/CLAUDE.md</text>
+        <text x="540" y="215" class="s c">lo único que git comparte</text>
+
+        <rect x="760" y="60" width="290" height="60" rx="8" class="n-neutral"/>
+        <text x="905" y="86" class="t c">~/.claude/CLAUDE.md</text>
+        <text x="905" y="105" class="s c">sin las reglas de Dev A</text>
+        <rect x="760" y="170" width="290" height="60" rx="8" class="n-info"/>
+        <text x="905" y="196" class="t c">.claude/CLAUDE.md</text>
+        <text x="905" y="215" class="s c">el mismo, sin las reglas</text>
+
+        <path d="M395 200 H324" class="e-ok" marker-end="url(#nm-ao)"/>
+        
+        <path d="M685 200 H758" class="e-ok" marker-end="url(#nm-ao)"/>
+        <text x="540" y="156" class="flow c">git pull (Dev A) · git clone (Dev B)</text>
+
+        <rect x="30" y="270" width="290" height="56" rx="8" class="n-ai"/>
+        <text x="175" y="294" class="t c">Sigue las convenciones</text>
+        <text x="175" y="313" class="s c">las lee desde su propio home</text>
+        <rect x="395" y="270" width="290" height="56" rx="8" class="n-art"/>
+        <text x="540" y="294" class="t c">Solución</text>
+        <text x="540" y="313" class="s c">mover las reglas a .claude/CLAUDE.md</text>
+        <rect x="760" y="270" width="290" height="56" rx="8" class="n-crit"/>
+        <text x="905" y="294" class="t c">Nombres inconsistentes</text>
+        <text x="905" y="313" class="s c">el síntoma que describe la pregunta</text>
+
+        <path d="M175 250 V268" class="e" marker-end="url(#nm-a)"/>
+        <path d="M905 250 V268" class="e-crit" marker-end="url(#nm-ac)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Lugar equivocado o síntoma</span>
+      <span class="key"><span class="sw info"></span>Nivel proyecto (compartido por git)</span>
+      <span class="key"><span class="sw ai"></span>Funciona</span>
+      <span class="key"><span class="sw art"></span>Solución</span>
+      <span class="key"><span class="sw dash"></span>No se comparte</span>
+      <span>Diagrama de elaboración propia del escenario que describe la lección.</span>
+    </figcaption>
+  </figure>
+  <p>El examen pregunta una y otra vez qué nivel se aplica dónde, y si sabes detectar el nivel equivocado. Puede aparecer cualquiera de las dos rutas de nivel proyecto.</p>
+  <p>La trampa favorita del Task Statement 3.1 es un miembro nuevo del equipo que no recibe las instrucciones. Durante meses, Claude Code ha seguido las convenciones del equipo para un compañero. Un compañero nuevo clona el repositorio y obtiene resultados inconsistentes que ignoran esas convenciones. La causa raíz siempre es un problema de la jerarquía de configuración. Las convenciones están en la configuración de usuario del primer compañero (<code>~/.claude/CLAUDE.md</code>), no en la configuración del proyecto. La configuración de usuario no se comparte por git, así que el compañero nuevo nunca recibió las convenciones. La solución es mover las convenciones a la configuración de nivel proyecto. En el banco, las reglas de nombres habrían estado en el directorio personal de un desarrollador.</p>
+  <p>Diagnostica este caso de inmediato: cuando una pregunta junta "<em>new team member</em>" (miembro nuevo del equipo) con "<em>inconsistent behaviour</em>" (comportamiento inconsistente), revisa dónde está guardada la configuración.</p>
+  <p>El examen también evalúa que los comandos de diagnóstico no cargan nada.</p>
+  <div class="box anti">
+    <p class="eyebrow">En el examen, responde /memory · On the exam, answer /memory</p>
+    <p>La guía del examen (v1.0) es anterior a la separación entre los dos comandos. Trata <code>/memory</code> como el comando que muestra qué archivos están cargados. Da <code>/memory</code> como respuesta correcta. En el uso real, ejecuta <code>/context</code>.</p>
+  </div>
+  <p>Fuente de los detalles de <code>/memory</code> y <code>/context</code>: documentación de memoria de Claude Code (<a href="https://code.claude.com/docs/en/memory">code.claude.com/docs/en/memory</a>).</p>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"New team member not receiving Claude Code instructions despite working on the same repo and branch"</blockquote>
+    <p><strong>Un miembro nuevo del equipo no recibe las instrucciones de Claude Code aunque trabaja en el mismo repo y el mismo branch.</strong> Las instrucciones están en la configuración de usuario (<code>~/.claude/CLAUDE.md</code>) en lugar de la de proyecto. El nivel usuario no está bajo control de versiones ni se comparte por git. Muévelas a <code>.claude/CLAUDE.md</code> para que se apliquen a todo el equipo.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Thinking /memory triggers configuration loading"</blockquote>
+    <p><strong>Creer que <code>/memory</code> provoca la carga de la configuración.</strong> La guía del examen trata <code>/memory</code> como un comando de diagnóstico que muestra qué archivos están cargados. La documentación actual (octubre de 2026) dice que <code>/memory</code> lista las ubicaciones de los archivos de memoria y <code>/context</code> muestra lo que se cargó al iniciar. Ninguno activa nada; los archivos se cargan según su lugar en la jerarquía.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Assuming directory-level CLAUDE.md is the best solution for cross-directory conventions"</blockquote>
+    <p><strong>Suponer que un CLAUDE.md de nivel directorio es la mejor solución para convenciones que cruzan directorios.</strong> Un CLAUDE.md de nivel directorio se aplica a un solo directorio. Para convenciones que abarcan muchos directorios (como archivos de test repartidos por todo el código), usa reglas por ruta (<em>path-specific rules</em>) en <code>.claude/rules/</code> con patrones glob (<em>glob patterns</em>, como <code>**/*.test.ts</code>).</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta y explicación de cada opción traducidas del curso: vienen de los datos de la propia página (los que muestra el botón "Check Answer"). El orden de las letras puede variar respecto a la página; identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>El Claude Code de la desarrolladora A sigue a la perfección las convenciones de nombres del API del equipo. El desarrollador B, que entró la semana pasada, obtiene de Claude Code nombres inconsistentes. Los dos trabajan en el mismo repo y el mismo branch. ¿Cuál es la causa raíz más probable?</h3><p class="en">Developer A's Claude Code follows the team's API naming conventions perfectly. Developer B, who joined last week, gets inconsistent naming from Claude Code. Both are working on the same repo, same branch. What is the most likely root cause?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>El desarrollador B necesita instalar un servidor MCP antes de que las reglas de convenciones de nombres estén disponibles para Claude Code.</p><p class="muted">Los servidores MCP aportan integraciones de tools, no configuración de CLAUDE.md. Las convenciones de nombres van en archivos CLAUDE.md.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>El desarrollador B no ha ejecutado <code>/memory</code> para cargar los archivos de configuración en la sesión.</p><p class="muted"><code>/memory</code> es un comando de depuración para verificar qué está cargado, no un comando para provocar la carga. Los archivos de configuración se cargan automáticamente.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Las convenciones de nombres del API están en el CLAUDE.md de nivel usuario de la desarrolladora A, no en la configuración de nivel proyecto.</p><p class="muted">El CLAUDE.md de nivel usuario no está bajo control de versiones ni se comparte por git. La desarrolladora A tiene las instrucciones en local; el desarrollador B, que acaba de llegar, no. Mover las instrucciones a la configuración de proyecto (<code>.claude/CLAUDE.md</code>) lo resolvería.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Las convenciones están en un archivo de <code>.claude/rules/</code> que el editor del desarrollador B no está configurado para cargar, así que nunca llegan a su sesión.</p><p class="muted">Los archivos de reglas de <code>.claude/rules/</code> están bajo control de versiones y los carga Claude Code desde el repositorio, no el editor. En el mismo repo y el mismo branch, los dos desarrolladores tienen exactamente la misma carga de reglas, así que una historia de "el editor no carga las reglas" no puede explicar la diferencia.</p></div>
+    </div>
+    <p class="question">¿Qué dato del enunciado ("mismo repo, mismo branch") descarta D y apunta a un archivo que está fuera del repositorio?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye una configuración de CLAUDE.md en varios niveles</h2>
+    <p class="en">Build Exercise: Build a Multi-Level CLAUDE.md Configuration · Principiante · 30 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón) vienen de los datos de la página; ábrelas solo si las necesitas. El ejemplo B de esta página muestra el resultado final esperado.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué aprenderás</p><ul>
+      <li>Entender la jerarquía de tres niveles de CLAUDE.md (usuario, proyecto, directorio) y cuándo usar cada uno.</li>
+      <li>Configurar estándares de proyecto modulares con <code>@</code> path imports.</li>
+      <li>Usar <code>.claude/rules/</code> para archivos de reglas por tema.</li>
+      <li>Diagnosticar problemas de alcance de la configuración con <code>/context</code> (la guía del examen nombra <code>/memory</code>).</li>
+      <li>Identificar la causa raíz cuando un miembro nuevo del equipo no recibe las instrucciones.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>CLAUDE.md de proyecto con los estándares comunes.</li>
+        <li>CLAUDE.md de directorio en <code>/packages/api/</code>.</li>
+        <li><code>.claude/rules/testing.md</code> con las convenciones de tests.</li>
+        <li><code>@</code> import de <code>./standards/naming.md</code>.</li>
+        <li><code>/context</code> en distintos directorios.</li>
+        <li>Mover una convención al nivel usuario y comprobar el límite.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un <code>.claude/CLAUDE.md</code> de nivel proyecto con estándares de código comunes: convenciones de nombres, patrones de manejo de errores y un checklist de revisión de código</h3><p class="en">Create a project-level .claude/CLAUDE.md with universal coding standards: naming conventions, error handling patterns, and a code review checklist</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La configuración de nivel proyecto es donde van los estándares de todo el equipo. El examen evalúa si pones aquí las convenciones compartidas en lugar de en la configuración de usuario, que es el escenario de mala configuración más común.</dd>
+      <dt>Qué deberías ver</dt><dd>Un archivo <code>.claude/CLAUDE.md</code> en la raíz del repositorio con al menos tres secciones: convenciones de nombres, patrones de manejo de errores y un checklist de revisión de código. Al ejecutar <code>/context</code> en la raíz del proyecto, este archivo aparece bajo Memory files.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Piensa en qué directorio hace que la configuración esté bajo control de versiones y se comparta por git.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>El archivo de nivel proyecto está en <code>.claude/CLAUDE.md</code> o en la raíz del repositorio como <code>CLAUDE.md</code>. Las dos son ubicaciones válidas de nivel proyecto.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Crea el archivo en <code>.claude/CLAUDE.md</code> con un contenido como este:</p>
+<pre># Coding Standards
+
+## Naming Conventions
+- Use camelCase for variables and functions
+- Use PascalCase for classes and components
+
+## Error Handling
+- Always use typed error classes
+- Never swallow exceptions silently
+
+## Code Review Checklist
+- Verify test coverage for new functions
+- Check for hardcoded credentials</pre>
+      <p class="muted">Traducción del contenido: estándares de código; nombres: camelCase para variables y funciones, PascalCase para clases y componentes; errores: usar siempre clases de error tipadas, nunca silenciar excepciones; revisión: verificar la cobertura de tests de las funciones nuevas, buscar credenciales escritas en el código.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Crea un CLAUDE.md de nivel directorio en un subdirectorio <code>/packages/api/</code> con convenciones propias del API (nombres de endpoints REST, requisitos de esquemas de request y response)</h3><p class="en">Create a directory-level CLAUDE.md in a /packages/api/ subdirectory with API-specific conventions (REST endpoint naming, request/response schema requirements)</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La configuración de nivel directorio limita las convenciones a un paquete concreto. El examen evalúa si sabes que un CLAUDE.md de nivel directorio se aplica solo dentro de ese directorio, no en todo el proyecto.</dd>
+      <dt>Qué deberías ver</dt><dd>Un archivo CLAUDE.md dentro de <code>/packages/api/</code> con convenciones propias de REST. Cuando inicias Claude Code desde <code>/packages/api/</code>, <code>/context</code> lista bajo Memory files tanto el archivo de nivel proyecto como el de nivel directorio.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Los CLAUDE.md de nivel directorio están dentro de subdirectorios y se aplican solo cuando trabajas en ese directorio.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Crea <code>/packages/api/CLAUDE.md</code> con convenciones propias del paquete del API que difieran de las convenciones de la raíz o las amplíen.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Crea <code>packages/api/CLAUDE.md</code> con un contenido como este:</p>
+<pre># API Conventions
+
+- Use kebab-case for REST endpoint paths
+- All responses must follow the shape: { data, error, metadata }
+- Validate all request bodies with Zod schemas at the handler boundary</pre>
+      <p class="muted">Traducción del contenido: convenciones del API; usar kebab-case en las rutas de los endpoints REST; todas las respuestas deben seguir la forma <code>{ data, error, metadata }</code>; validar todos los cuerpos de request con esquemas Zod en el límite del handler.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Crea <code>.claude/rules/testing.md</code> con convenciones propias de los tests (patrón de nombres de tests, estilo de aserciones, uso de fixtures)</h3><p class="en">Create .claude/rules/testing.md with test-specific conventions (test naming pattern, assertion style, fixture usage)</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El directorio <code>.claude/rules/</code> contiene archivos de reglas por tema que pueden incluir, de forma opcional, frontmatter YAML para el alcance por rutas. Entender este mecanismo se evalúa junto con las reglas por ruta del Task Statement 3.3.</dd>
+      <dt>Qué deberías ver</dt><dd>Un archivo <code>testing.md</code> dentro de <code>.claude/rules/</code> con al menos tres convenciones de tests. Al ejecutar <code>/context</code>, este archivo de reglas aparece bajo Memory files.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Los archivos de reglas van en el directorio <code>.claude/rules/</code> de la raíz del proyecto.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Cada archivo de <code>.claude/rules/</code> es un archivo Markdown independiente. Sin frontmatter YAML de alcance por rutas, se carga en todas las sesiones.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Crea <code>.claude/rules/testing.md</code> con un contenido como este:</p>
+<pre># Test Conventions
+
+- Name tests using the pattern: describe("ModuleName") &gt; it("should behaviour when condition")
+- Use factory functions for test data, not inline literals
+- Mock external services at the module boundary</pre>
+      <p class="muted">Traducción del contenido: convenciones de tests; nombrar los tests con el patrón <code>describe("ModuleName") &gt; it("should behaviour when condition")</code>; usar funciones fábrica para los datos de test, no literales escritos en línea; simular (<em>mock</em>) los servicios externos en el límite del módulo.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Usa un <code>@</code> path import en el CLAUDE.md de nivel proyecto para hacer referencia a un archivo de estándares compartido en <code>./standards/naming.md</code></h3><p class="en">Use an @ path import in the project-level CLAUDE.md to reference a shared standards file at ./standards/naming.md</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La sintaxis de import con <code>@</code> permite organizar las convenciones de forma modular. No existe la palabra clave <code>@import</code>: una ruta precedida de <code>@</code> en su propia línea es el import. Cada paquete puede importar solo los estándares que le corresponden, lo que reduce la duplicación y las diferencias entre copias en los archivos fuente. El examen evalúa si sabes que el mecanismo existe y cómo es realmente la sintaxis.</dd>
+      <dt>Qué deberías ver</dt><dd>El <code>.claude/CLAUDE.md</code> de nivel proyecto contiene una línea que empieza con <code>@</code> y apunta a <code>./standards/naming.md</code>. Existe un archivo aparte en <code>.claude/standards/naming.md</code> (o <code>standards/naming.md</code> relativo al CLAUDE.md) con convenciones de nombres. Al ejecutar <code>/context</code> se confirma que el contenido importado está cargado en línea.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>La sintaxis de import en CLAUDE.md es el carácter <code>@</code> seguido de una ruta relativa o absoluta. Sin palabra clave: la <code>@</code> es la directiva.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Crea un archivo <code>naming.md</code> aparte y haz referencia a él con <code>@./standards/naming.md</code> (en su propia línea) dentro de tu archivo <code>.claude/CLAUDE.md</code>.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Primero crea <code>.claude/standards/naming.md</code> con tus reglas de nombres y después agrega esta línea a <code>.claude/CLAUDE.md</code>:</p>
+<pre>@./standards/naming.md</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Ejecuta <code>/context</code> en distintos directorios para verificar que en cada contexto se cargan los archivos correctos</h3><p class="en">Run /context in different directories to verify the correct files are loaded in each context</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El examen evalúa que el comando de diagnóstico muestra los archivos cargados pero no provoca la carga: la configuración se carga automáticamente según su ubicación. La guía nombra <code>/memory</code> para esto. Estado actual (verificado el 6 de octubre de 2026): Claude Code informa del conjunto cargado en <code>/context</code>, así que eso es lo que ejecutas aquí.</dd>
+      <dt>Qué deberías ver</dt><dd>Iniciado desde la raíz del proyecto, <code>/context</code> muestra bajo Memory files el CLAUDE.md de nivel proyecto y los archivos de reglas. Iniciado desde <code>/packages/api/</code>, también lista el CLAUDE.md de nivel directorio. El contenido del archivo de estándares importado aparece como parte de la configuración de nivel proyecto.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Muévete a distintos directorios y ejecuta <code>/context</code> en cada uno para comparar los archivos cargados.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Ejecuta <code>/context</code> en una sesión iniciada en la raíz del repo; después inicia una sesión nueva desde <code>/packages/api/</code> y vuelve a ejecutar <code>/context</code>.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Ejecuta estos comandos en orden:</p>
+<pre>1. cd /your-project &amp;&amp; claude, then /context
+2. cd /your-project/packages/api &amp;&amp; claude, then /context
+Compare the output lists to confirm directory-level scoping.</pre>
+      <p class="muted">Traducción: 1) <code>cd /your-project &amp;&amp; claude</code> y luego <code>/context</code>; 2) <code>cd /your-project/packages/api &amp;&amp; claude</code> y luego <code>/context</code>. Compara las dos listas para confirmar el alcance de nivel directorio.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-6">
+    <div class="head"><div class="big">6</div><p class="eyebrow">Paso 6</p><h3>Mueve una convención del nivel proyecto al nivel usuario (<code>~/.claude/CLAUDE.md</code>) y verifica que la sesión de otro usuario NO la recibe, lo que confirma el límite del alcance</h3><p class="en">Move one convention from project-level to user-level (~/.claude/CLAUDE.md) and verify that a different user session does NOT pick it up — confirming the scoping boundary</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Este es el escenario de la trampa favorita del examen. Cuando las convenciones están en la configuración de usuario, los miembros nuevos del equipo que clonan el repo no las reciben. Comprobar este límite de forma experimental te ayuda a recordar el concepto.</dd>
+      <dt>Qué deberías ver</dt><dd>Después de mover una convención a <code>~/.claude/CLAUDE.md</code>, tu propio <code>/context</code> la muestra cargada. Una segunda sesión de usuario simulada (o un clon nuevo sin la configuración de tu directorio personal) NO muestra esa convención. Esto confirma el límite del alcance.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>La configuración de usuario está en <code>~/.claude/CLAUDE.md</code> y nunca se comparte por git.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Mueve una convención de nombres de <code>.claude/CLAUDE.md</code> a <code>~/.claude/CLAUDE.md</code>. Después revisa <code>/context</code> en una sesión nueva o pide a un compañero que ejecute <code>/context</code> en su máquina.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Mueve una regla a <code>~/.claude/CLAUDE.md</code>:</p>
+<pre># Personal Preferences
+- Always use verbose variable names</pre>
+      <p>Después verifica: tu <code>/context</code> la muestra, pero un compañero que clona el repo desde cero no la verá en la salida de su <code>/context</code>.</p>
+      <p class="muted">Traducción del contenido: preferencias personales; usar siempre nombres de variables descriptivos (largos).</p>
+    </details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Nivel usuario</td><td><code>~/.claude/CLAUDE.md</code>. Solo tú, fuera del repo, git no lo comparte. Solo preferencias personales (verbosidad, estilo, atajos).</td></tr>
+        <tr><td>Nivel proyecto</td><td><code>.claude/CLAUDE.md</code> o <code>CLAUDE.md</code> en la raíz (las dos válidas). En el repo, llega a todos con clone o pull. Estándares del equipo.</td></tr>
+        <tr><td>Nivel directorio</td><td><code>CLAUDE.md</code> en un subdirectorio, como <code>packages/api/</code>. Solo al trabajar en esa carpeta.</td></tr>
+        <tr><td>Orden de carga</td><td>Se concatenan del más amplio al más específico (usuario, proyecto, directorio). Orden de carga, no precedencia.</td></tr>
+        <tr><td>Conflictos</td><td>Ninguno gana con garantía: Claude puede elegir al azar. Rechazar "more specific scope wins" y "user-level overrides project-level".</td></tr>
+        <tr><td>Regla obligatoria</td><td>A <code>settings.json</code> (lo aplica el cliente) o a un hook (<code>matcher</code> + <code>if</code> con <code>Tool(specifier)</code>). CLAUDE.md es guía, llega como user message.</td></tr>
+        <tr><td><code>settings.json</code></td><td>Precedencia estricta: managed policy &gt; local &gt; project &gt; user.</td></tr>
+        <tr><td><code>@</code> path imports</td><td><code>@</code> + ruta en su propia línea; no existe <code>@import</code>. Se insertan en línea al cargar: ordenan el código fuente, no achican el contexto.</td></tr>
+        <tr><td><code>CLAUDE.local.md</code></td><td>Al lado de <code>CLAUDE.md</code>, se lee después de él, en <code>.gitignore</code> por convención. Preferencias personales para un repo.</td></tr>
+        <tr><td><code>.claude/rules/</code></td><td>Archivos por tema. Sin frontmatter: todas las sesiones. Con <code>paths</code>: solo en rutas que coinciden (3.3). Para convenciones que cruzan directorios.</td></tr>
+        <tr><td>Compactación</td><td>El <code>CLAUDE.md</code> de la raíz se relee del disco. Los anidados y las rules con <code>paths</code> vuelven bajo demanda. Lo escrito solo en el chat puede perderse.</td></tr>
+        <tr><td><code>/memory</code> y <code>/context</code></td><td>No cargan nada. Examen: <code>/memory</code> muestra lo cargado. Hoy: <code>/context</code> (Memory files); lo bajo demanda sale como línea <code>Loaded</code>.</td></tr>
+        <tr><td>Compañero nuevo + comportamiento inconsistente</td><td>Las convenciones están en el <code>~/.claude/CLAUDE.md</code> de otro. Solución: moverlas al nivel proyecto.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>user-level / project-level / directory-level</td><td>nivel usuario / proyecto / directorio</td><td>Los tres niveles de CLAUDE.md.</td></tr>
+        <tr><td>scope / scoping</td><td>alcance / delimitar el alcance</td><td>A quién y dónde se aplica una instrucción.</td></tr>
+        <tr><td>version-controlled</td><td>bajo control de versiones</td><td>Guardado en git y compartido con el equipo.</td></tr>
+        <tr><td>home directory</td><td>directorio personal</td><td><code>~</code>; fuera de cualquier repo.</td></tr>
+        <tr><td>load order</td><td>orden de carga</td><td>En qué orden se leen los archivos; no decide conflictos.</td></tr>
+        <tr><td>strict precedence</td><td>precedencia estricta</td><td>La tiene <code>settings.json</code>, no CLAUDE.md.</td></tr>
+        <tr><td>concatenated</td><td>concatenados</td><td>Unidos uno tras otro en el mismo contexto.</td></tr>
+        <tr><td>override</td><td>sobrescribir, anular</td><td>Lo que CLAUDE.md no hace entre niveles.</td></tr>
+        <tr><td>enforcement / enforced</td><td>aplicación obligatoria / aplicado</td><td><code>settings.json</code> y hooks; CLAUDE.md no.</td></tr>
+        <tr><td>managed policy</td><td>política gestionada</td><td>Ajustes de la organización; siempre ganan en <code>settings.json</code>.</td></tr>
+        <tr><td>hook / matcher</td><td>gancho / selector</td><td>Comando en un evento fijo / campo que nombra las tools.</td></tr>
+        <tr><td>permission rule syntax</td><td>sintaxis de reglas de permisos</td><td>Forma <code>Tool(specifier)</code>, como <code>Edit(*.ts)</code>.</td></tr>
+        <tr><td>@ path import</td><td>import por ruta con @</td><td><code>@./ruta.md</code>; no existe <code>@import</code>.</td></tr>
+        <tr><td>inlined</td><td>insertado en línea</td><td>Como si pegaras el texto en ese punto.</td></tr>
+        <tr><td>frontmatter</td><td>bloque de cabecera</td><td>YAML al inicio del archivo, por ejemplo con <code>paths</code>.</td></tr>
+        <tr><td>path-scoped / path-specific rules</td><td>reglas con alcance por rutas</td><td>Solo se cargan en rutas que coinciden (3.3).</td></tr>
+        <tr><td>glob pattern</td><td>patrón glob</td><td>Patrón de rutas como <code>**/*.test.ts</code>.</td></tr>
+        <tr><td>gitignored</td><td>ignorado por git</td><td>Listado en <code>.gitignore</code>; no se sube.</td></tr>
+        <tr><td>compaction</td><td>compactación</td><td><code>/compact</code> resume una sesión larga.</td></tr>
+        <tr><td>on demand</td><td>bajo demanda</td><td>Se carga cuando Claude lee un archivo que coincide.</td></tr>
+        <tr><td>memory files</td><td>archivos de memoria</td><td>Lista de <code>/context</code> con lo cargado al iniciar.</td></tr>
+        <tr><td>root cause</td><td>causa raíz</td><td>Lo que pide la pregunta de práctica.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > h3 + p.en { margin-top: -20px; color: var(--muted); font-style: italic; font-size: .95rem; }</style>
+  <div class="section-head">
+    <h2>Concept check: CLAUDE.md tiene tres niveles y /memory solo los muestra, en 2 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Este bloque viene de las infografías &quot;Concept check&quot; de la lección 3.1 en la plataforma de Wizeline, redibujadas y traducidas. Se lee en orden: primero las tarjetas de conceptos clave y después las trampas del examen. En las trampas, rojo es la respuesta incorrecta típica y verde la correcta.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Cuatro ideas resumen la lección: los tres niveles de CLAUDE.md, los imports con @, la carpeta .claude/rules/ y lo que hace (y no hace) /memory.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 154" role="img" aria-labelledby="cc1-t">
+        <title id="cc1-t">Conceptos clave de la lección 3.1: 01 3 niveles, Usuario · proyecto · directorio; 02 @ imports, @ruta en su propia línea; 03 .claude/rules/, Archivos por tema, alcance por ruta opcional; 04 /memory, Muestra los archivos cargados, no los carga</title>
+        <rect x="10" y="10" width="233" height="134" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="40" r="15" class="b-violet"/><text x="38" y="44" class="bn c">01</text>
+        <text x="62" y="45" class="t">3 niveles</text>
+        <text x="26" y="71" class="s" style="fill:var(--ink)">Usuario · proyecto · directorio</text>
+        <text x="26" y="92" class="s" font-style="italic">“3 levels · User · project ·</text>
+        <text x="26" y="109" class="s" font-style="italic">directory”</text>
+        <rect x="259" y="10" width="233" height="134" rx="10" class="n-neutral"/>
+        <circle cx="287" cy="40" r="15" class="b-violet"/><text x="287" y="44" class="bn c">02</text>
+        <text x="311" y="45" class="t">@ imports</text>
+        <text x="275" y="71" class="s" style="fill:var(--ink)">@ruta en su propia línea</text>
+        <text x="275" y="92" class="s" font-style="italic">“@ imports · @path on its own</text>
+        <text x="275" y="109" class="s" font-style="italic">line”</text>
+        <rect x="508" y="10" width="233" height="134" rx="10" class="n-neutral"/>
+        <circle cx="536" cy="40" r="15" class="b-violet"/><text x="536" y="44" class="bn c">03</text>
+        <text x="560" y="45" class="t">.claude/rules/</text>
+        <text x="524" y="71" class="s" style="fill:var(--ink)">Archivos por tema, alcance por</text>
+        <text x="524" y="88" class="s" style="fill:var(--ink)">ruta opcional</text>
+        <text x="524" y="109" class="s" font-style="italic">“.claude/rules/ · Topic files,</text>
+        <text x="524" y="126" class="s" font-style="italic">optional path scope”</text>
+        <rect x="757" y="10" width="233" height="134" rx="10" class="n-neutral"/>
+        <circle cx="785" cy="40" r="15" class="b-violet"/><text x="785" y="44" class="bn c">04</text>
+        <text x="809" y="45" class="t">/memory</text>
+        <text x="773" y="71" class="s" style="fill:var(--ink)">Muestra los archivos cargados,</text>
+        <text x="773" y="88" class="s" style="fill:var(--ink)">no los carga</text>
+        <text x="773" y="109" class="s" font-style="italic">“/memory · Shows loaded files,</text>
+        <text x="773" y="126" class="s" font-style="italic">doesn&#x27;t load them”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span>
+      <span>Cada tarjeta: título y resumen en español; debajo, en cursiva, el texto original en inglés de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila enfrenta una respuesta incorrecta típica con la correcta. Las cuatro giran alrededor de dónde vive cada archivo y qué alcanza.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 326" role="img" aria-labelledby="cc3-t">
+        <title id="cc3-t">Trampas del examen de la lección 3.1: incorrecto: A un compañero nuevo le faltan las reglas; correcto: Moverlas al nivel de proyecto; incorrecto: Solo hay una ubicación de proyecto; correcto: .claude/CLAUDE.md o la raíz; incorrecto: El archivo de un directorio cubre todo lo anidado; correcto: Solo ese directorio; incorrecto: /memory carga la configuración; correcto: Solo la muestra</title>
+        <defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="18" class="lane">Incorrecto</text>
+        <text x="540" y="18" class="lane">Correcto</text>
+        <rect x="10" y="30" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="61" r="11" class="b-crit"/><text x="34" y="65" class="bn c">×</text>
+        <text x="56" y="57" class="t">A un compañero nuevo le faltan las reglas</text>
+        <text x="56" y="76" class="s">“New teammate missing rules”</text>
+        <path d="M462 61 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="30" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="61" r="11" class="b-ok"/><path d="M559 61.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="57" class="t">Moverlas al nivel de proyecto</text>
+        <text x="586" y="76" class="s">“Move to project level”</text>
+        <rect x="10" y="104" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="135" r="11" class="b-crit"/><text x="34" y="139" class="bn c">×</text>
+        <text x="56" y="131" class="t">Solo hay una ubicación de proyecto</text>
+        <text x="56" y="150" class="s">“Only one project location”</text>
+        <path d="M462 135 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="104" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="135" r="11" class="b-ok"/><path d="M559 135.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="131" class="t">.claude/CLAUDE.md o la raíz</text>
+        <text x="586" y="150" class="s">“.claude/CLAUDE.md or root”</text>
+        <rect x="10" y="178" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="209" r="11" class="b-crit"/><text x="34" y="213" class="bn c">×</text>
+        <text x="56" y="205" class="t">El archivo de un directorio cubre todo lo anidado</text>
+        <text x="56" y="224" class="s">“Directory file covers all nested”</text>
+        <path d="M462 209 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="178" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="209" r="11" class="b-ok"/><path d="M559 209.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="205" class="t">Solo ese directorio</text>
+        <text x="586" y="224" class="s">“That directory only”</text>
+        <rect x="10" y="252" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="283" r="11" class="b-crit"/><text x="34" y="287" class="bn c">×</text>
+        <text x="56" y="279" class="t">/memory carga la configuración</text>
+        <text x="56" y="298" class="s">“/memory loads config”</text>
+        <path d="M462 283 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="252" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="283" r="11" class="b-ok"/><path d="M559 283.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="279" class="t">Solo la muestra</text>
+        <text x="586" y="298" class="s">“It only reveals”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Respuesta incorrecta típica</span>
+      <span class="key"><span class="sw ai"></span>Respuesta correcta</span>
+      <span>Debajo de cada frase, entre comillas, el original en inglés tal como aparece en la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 3.1 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas. El sitio solo muestra dos infografías para esta lección (sin flujo de trabajo).</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "3.1 CLAUDE.md Hierarchy, Scoping, and Modular Organisation" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/3-claude-code-config/3-1-claude-md-hierarchy">aicertguides.com/learn/3-claude-code-config/3-1-claude-md-hierarchy</a> (consultado el 9 de diciembre de 2026). La respuesta y las explicaciones del Practice Scenario y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos incrustados en la página, no del texto visible. La fecha "verificado el 6 de octubre de 2026" es la del curso; no se volvió a comprobar.</p>
+  <p>Fuentes listadas en la página: <a href="https://code.claude.com/docs/en/memory">How Claude remembers your project (CLAUDE.md and auto memory)</a> · <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 3.1</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=12">CCAR-F Exam Guide v1.0: Task Statement 3.1</a>.</p>
+  <p>Elaboración propia (no viene del curso): los dos diagramas, el ejemplo adicional A (<code>settings.json</code> con <code>deny</code> y un hook con <code>matcher</code> e <code>if</code>; código ilustrativo, no ejecutado: revisa la ubicación exacta del campo <code>if</code> en la documentación de hooks), el ejemplo adicional B (mapa de archivos del banco y tabla de carga; nombres de archivo inventados), las comparaciones "@ imports / rules con paths", las tablas de resumen (dónde va cada instrucción, compactación, comandos), las traducciones del contenido de las pistas, las preguntas guía, la tabla de repaso y el glosario.</p>
+  <p>Anterior: <a href="../2-tool-design-mcp/2-5-built-in-tools.html">2.5 Built-in Tools</a> · Siguiente: <a href="3-2-slash-commands-skills.html">3.2 Custom Slash Commands and Skills</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

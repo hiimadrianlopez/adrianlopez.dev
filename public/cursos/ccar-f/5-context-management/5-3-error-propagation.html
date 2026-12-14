@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5.3 Propagación de errores en sistemas multi-agente (Error Propagation in Multi-Agent Systems) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas "Stuck? Get a nudge" del Build Exercise (solo esta página) */
+  details.hint { border: 1px solid var(--line); border-left: 3px solid var(--info); border-radius: 6px; background: var(--surface); padding: 10px 14px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--info); }
+  details.hint[open] summary { margin-bottom: 8px; }
+  details.hint > * + * { margin-top: 8px; }
+  .hints { display: grid; gap: 10px; }
+  .step-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 640px) { .step-meta { grid-template-columns: 1fr; } }
+  .eyebrow code, th code { text-transform: none; letter-spacing: 0; }
+  @media print { details.hint { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="5-2-escalation-ambiguity.html">Anterior: 5.2</a>
+  <a class="here" href="#">5.3 Error Propagation</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#contexto">Error estructurado</a>
+  <a href="#anti-patrones">Anti-patrones</a>
+  <a href="#vacio">Falla vs vacío</a>
+  <a href="#cobertura">Cobertura</a>
+  <a href="#recuperacion-local">Recuperación local</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="5-4-codebase-exploration.html">Siguiente: 5.4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 5 · Lección 5.3 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Un subagente que falla debe decir qué intentó, qué obtuvo y qué más se puede probar</h1>
+  <p class="en">Error Propagation in Multi-Agent Systems</p>
+  <p class="lede">En un sistema multi-agente, la forma en que el error de un subagent llega al coordinador decide si el sistema se recupera bien o falla en silencio. La respuesta correcta es el contexto de error estructurado: tipo de falla, acción intentada, resultados parciales y alternativas. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada, el ejercicio con sus pistas y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Cuatro elementos, siempre</b><span>Tipo de falla, qué se intentó, resultados parciales y enfoques alternativos. Con eso el coordinador decide.</span></div>
+    <div class="verdict"><b>Dos anti-patrones, ambos catastróficos</b><span>Vacío marcado como éxito (supresión silenciosa) o detener todo el pipeline (terminación del flujo).</span></div>
+    <div class="verdict warn"><b>Vacío válido no es falla de acceso</b><span>La falla de acceso pide considerar un reintento; el resultado vacío válido ya es la respuesta.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés. El JSON y el código se dejan como en el original; solo se traducen los comentarios.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>30 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>En un sistema multi-agente (<em>multi-agent system</em>), un coordinador (<em>coordinator</em>) reparte tareas entre subagents (subagentes) y combina sus resultados. La <strong>propagación de errores</strong> (<em>error propagation</em>) es la forma en que la falla de un subagent (un timeout, un error de permisos, una consulta no válida) llega al coordinador. Esta propagación decide si el sistema se recupera con elegancia (<em>recovers gracefully</em>) o falla en silencio (<em>fails silently</em>). Una <strong>falla de acceso</strong> (<em>access failure</em>) significa que una tool nunca llegó a sus datos. Un <strong>resultado vacío válido</strong> (<em>valid empty result</em>) significa que la tool llegó a los datos, ejecutó la consulta y no encontró nada.</p>
+  <p>Esta lección usa un único ejemplo de principio a fin, basado en el sistema de investigación multi-agente (<em>multi-agent research system</em>) de la guía del examen, que escribe reportes de investigación. Para un reporte sobre políticas de energía renovable, cinco subagents buscan cada uno en una fuente distinta. El subagent que busca en una base de datos académica sufre un timeout (se agota el tiempo de espera).</p>
+</section>
+
+<!-- ================= STRUCTURED ERROR CONTEXT ================= -->
+<section id="contexto">
+  <div class="section-head">
+    <h2>Contexto de error estructurado</h2>
+    <p class="en">Structured Error Context</p>
+    <p>El diagrama sigue el ejemplo del curso de izquierda a derecha: cuatro búsquedas terminan bien, la académica falla tras reintentar sola y devuelve un error con los cuatro elementos, y el coordinador decide con esa información.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 400" role="img" aria-labelledby="ep-t">
+        <title id="ep-t">El coordinador reparte cinco búsquedas. Cuatro subagentes terminan bien y sus resultados se conservan. El subagente de la base académica sufre un timeout, reintenta localmente y devuelve un error estructurado con tipo de falla, acción intentada, resultados parciales y alternativas. El coordinador decide la recuperación y la síntesis lleva una anotación de cobertura.</title>
+        <defs>
+          <marker id="ep-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ep-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="ep-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="ep-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="22" class="lane">Coordinador</text>
+        <text x="220" y="22" class="lane">Subagents (5 fuentes)</text>
+        <text x="490" y="22" class="lane">Qué devuelven</text>
+        <text x="780" y="22" class="lane">Recuperación y síntesis</text>
+
+        <rect x="10" y="180" width="160" height="60" rx="8" class="n-info"/>
+        <text x="90" y="206" class="t c">Coordinador</text><text x="90" y="225" class="s c">reparte 5 búsquedas</text>
+
+        <rect x="220" y="40" width="210" height="46" rx="8" class="n-ai"/>
+        <text x="325" y="59" class="t c">Fuente 1</text><text x="325" y="76" class="s c">búsqueda completa</text>
+        <rect x="220" y="96" width="210" height="46" rx="8" class="n-ai"/>
+        <text x="325" y="115" class="t c">Fuente 2</text><text x="325" y="132" class="s c">búsqueda completa</text>
+        <rect x="220" y="152" width="210" height="46" rx="8" class="n-ai"/>
+        <text x="325" y="171" class="t c">Fuente 3</text><text x="325" y="188" class="s c">búsqueda completa</text>
+        <rect x="220" y="208" width="210" height="46" rx="8" class="n-ai"/>
+        <text x="325" y="227" class="t c">Fuente 4</text><text x="325" y="244" class="s c">búsqueda completa</text>
+        <rect x="220" y="300" width="210" height="46" rx="8" class="n-crit"/>
+        <text x="325" y="319" class="t c">Base académica</text><text x="325" y="336" class="s c">timeout (transitorio)</text>
+        <text x="325" y="366" class="flow-crit c">reintentos locales: 1 s, 2 s, 4 s</text>
+        <text x="325" y="382" class="s c">siguen fallando: propaga</text>
+
+        <path d="M170 210 C195 210 195 63 218 63" class="e" marker-end="url(#ep-a)"/>
+        <path d="M170 210 C195 210 195 119 218 119" class="e" marker-end="url(#ep-a)"/>
+        <path d="M170 210 C195 210 195 175 218 175" class="e" marker-end="url(#ep-a)"/>
+        <path d="M170 210 C195 210 195 231 218 231" class="e" marker-end="url(#ep-a)"/>
+        <path d="M170 210 C195 210 195 323 218 323" class="e" marker-end="url(#ep-a)"/>
+
+        <rect x="490" y="120" width="230" height="60" rx="8" class="n-ai"/>
+        <text x="605" y="146" class="t c">4 búsquedas terminadas</text><text x="605" y="165" class="s c">se conservan, no se descartan</text>
+        <path d="M430 63 C460 63 460 150 488 150" class="e-ok" marker-end="url(#ep-ao)"/>
+        <path d="M430 119 C460 119 460 150 488 150" class="e-ok" marker-end="url(#ep-ao)"/>
+        <path d="M430 175 C460 175 460 150 488 150" class="e-ok" marker-end="url(#ep-ao)"/>
+        <path d="M430 231 C460 231 460 150 488 150" class="e-ok" marker-end="url(#ep-ao)"/>
+
+        <rect x="490" y="267" width="230" height="112" rx="8" class="n-art"/>
+        <text x="505" y="289" class="t">Error estructurado</text>
+        <text x="505" y="310" class="s">1 · failureType: transient</text>
+        <text x="505" y="328" class="s">2 · attemptedAction: query, fechas</text>
+        <text x="505" y="346" class="s">3 · partialResults: 1 documento</text>
+        <text x="505" y="364" class="s">4 · alternativeApproaches: 3</text>
+        <path d="M430 323 H488" class="e-crit" marker-end="url(#ep-ac)"/>
+
+        <rect x="780" y="267" width="290" height="112" rx="8" class="n-gate"/>
+        <text x="795" y="289" class="t">El coordinador decide</text>
+        <text x="795" y="310" class="s">reintentar la misma consulta (o modificada)</text>
+        <text x="795" y="328" class="s">probar una alternativa</text>
+        <text x="795" y="346" class="s">seguir con los resultados parciales</text>
+        <text x="795" y="364" class="s">escalar</text>
+        <path d="M720 323 H778" class="e-acc" marker-end="url(#ep-aa)"/>
+
+        <rect x="780" y="120" width="290" height="60" rx="8" class="n-art"/>
+        <text x="925" y="146" class="t c">Síntesis del reporte</text><text x="925" y="165" class="s c">con anotación de cobertura</text>
+        <path d="M720 150 H778" class="e-ok" marker-end="url(#ep-ao)"/>
+        <path d="M925 267 V182" class="e-acc" marker-end="url(#ep-aa)"/>
+        <text x="935" y="230" class="flow">parciales o lo recuperado</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Coordinador</span>
+      <span class="key"><span class="sw ai"></span>Trabajo completo</span>
+      <span class="key"><span class="sw crit"></span>Falla</span>
+      <span class="key"><span class="sw art"></span>Lo que viaja al coordinador y la salida</span>
+      <span class="key"><span class="sw gate"></span>Decisión de recuperación</span>
+      <span>Nombres de las fuentes 1 a 4 genéricos; el curso no las nombra.</span>
+    </figcaption>
+  </figure>
+
+  <p>Un subagent que falla debe devolver un <strong>contexto de error estructurado</strong> (<em>structured error context</em>) con cuatro elementos. La razón es que el coordinador solo puede tomar una decisión inteligente sobre la recuperación a partir de lo que el subagent le dice.</p>
+
+  <article class="entry tone-accent" id="el1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Elemento 1</p><h3>Tipo de falla</h3><p class="en">Failure type</p></div>
+    <p>Las fallas transitorias (<em>transient</em>: un timeout, un rate limit) pueden tener éxito al reintentar. Un <strong>rate limit</strong> (límite de tasa) es un tope a cuántas solicitudes acepta un servicio en un tiempo dado. Las fallas de validación (<em>validation</em>: input incorrecto) necesitan una consulta corregida. Las fallas de negocio (<em>business</em>: la violación de una regla) necesitan escalamiento o una alternativa. Las fallas de permisos (<em>permission</em>: acceso denegado) no se pueden reintentar sin cambios de autorización. El timeout de la base académica es transitorio.</p>
+  </article>
+
+  <article class="entry tone-accent" id="el2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Elemento 2</p><h3>Qué se intentó</h3><p class="en">What was attempted</p></div>
+    <p>Da la consulta concreta, los parámetros y el sistema de destino. El coordinador no puede ajustar una consulta que no ve. <em>"Searched the academic database for 'renewable energy policy', 2022 to 2024"</em> ("busqué en la base académica 'renewable energy policy', de 2022 a 2024") es accionable. <em>"Search failed"</em> ("la búsqueda falló") no lo es.</p>
+  </article>
+
+  <article class="entry tone-accent" id="el3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Elemento 3</p><h3>Resultados parciales obtenidos antes de la falla</h3><p class="en">Partial results gathered before failure</p></div>
+    <p>Si el subagent obtuvo algunos resultados antes del timeout (un documento en el ejemplo de abajo), esos resultados siguen siendo útiles. Descartarlos porque la operación falló es un desperdicio.</p>
+  </article>
+
+  <article class="entry tone-accent" id="el4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Elemento 4</p><h3>Posibles enfoques alternativos</h3><p class="en">Potential alternative approaches</p></div>
+    <p>El subagent conoce su dominio, así que puede sugerir otra fuente, términos de búsqueda más amplios o resultados en caché (<em>cached results</em>, guardados de antes). El ejemplo de abajo sugiere un rango de fechas más estrecho, una segunda base de datos y resultados en caché. Estas sugerencias ayudan al coordinador a elegir una estrategia de recuperación.</p>
+  </article>
+
+<pre>{
+  "status": "partial_failure",
+  "failureType": "transient",
+  "attemptedAction": {
+    "tool": "search_academic_db",
+    "query": "renewable energy policy",
+    "dateRange": "2022-2024"
+  },
+  "partialResults": [
+    {
+      "title": "EU Renewable Energy Directive 2023",
+      "source": "EUR-Lex",
+      "retrieved": true
+    }
+  ],
+  "alternativeApproaches": [
+    "Retry with narrower date range (2023-2024)",           <span class="cm">// reintentar con un rango de fechas más estrecho</span>
+    "Search alternative database: government_publications", <span class="cm">// buscar en otra base: publicaciones de gobierno</span>
+    "Use cached results from previous research session"     <span class="cm">// usar resultados en caché de una sesión anterior</span>
+  ]
+}</pre>
+  <p class="muted">Los comentarios a la derecha son traducción propia; no forman parte del JSON original (JSON no admite comentarios).</p>
+
+  <p>Tras el timeout de un subagent, esta estructura le da al coordinador lo que necesita para decidir: reintentar la misma consulta, probar una alternativa, seguir con los resultados parciales o escalar. El coordinador de investigación podría conservar el único resultado parcial y buscar en la base <code>government_publications</code>.</p>
+</section>
+
+<!-- ================= TWO ANTI-PATTERNS ================= -->
+<section id="anti-patrones">
+  <div class="section-head">
+    <h2>Los dos anti-patrones</h2>
+    <p class="en">The Two Anti-Patterns</p>
+    <p>Los dos anti-patrones (enfoques comunes que no funcionan) son catastróficos, cada uno a su manera. El diagrama compara, con el mismo timeout, qué termina leyendo el usuario en cada caso.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 360" role="img" aria-labelledby="ap-t">
+        <title id="ap-t">El mismo timeout en tres enfoques. Supresión silenciosa: devuelve vacío marcado como éxito, el coordinador cree que no hay nada y el reporte sale sin fuentes académicas sin que nadie lo note. Terminación del flujo: la excepción detiene el pipeline, se descartan cuatro búsquedas y no hay reporte. Propagación estructurada: error con cuatro elementos, el coordinador evalúa y el reporte lleva una anotación de cobertura.</title>
+        <defs>
+          <marker id="ap-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ap-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="ap-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="22" class="lane">Anti-patrón 1 · supresión silenciosa</text>
+        <text x="370" y="22" class="lane">Anti-patrón 2 · terminación del flujo</text>
+        <text x="730" y="22" class="lane">Correcto · propagación estructurada</text>
+
+        <!-- Columna 1 -->
+        <rect x="10" y="40" width="340" height="56" rx="8" class="n-human"/>
+        <text x="180" y="66" class="t c">Timeout en la base académica</text><text x="180" y="85" class="s c">el mismo punto de partida</text>
+        <rect x="10" y="120" width="340" height="56" rx="8" class="n-crit"/>
+        <text x="180" y="146" class="t c">Devuelve vacío como éxito</text><text x="180" y="165" class="s c">{ "results": [], "status": "success" }</text>
+        <rect x="10" y="200" width="340" height="56" rx="8" class="n-crit"/>
+        <text x="180" y="226" class="t c">El coordinador cree que no hay nada</text><text x="180" y="245" class="s c">no reintenta ni prueba alternativas</text>
+        <rect x="10" y="280" width="340" height="56" rx="8" class="n-crit"/>
+        <text x="180" y="306" class="t c">Reporte sin fuentes académicas</text><text x="180" y="325" class="s c">parece completo: nadie ve el hueco</text>
+        <path d="M180 96 V118" class="e-crit" marker-end="url(#ap-ac)"/>
+        <path d="M180 176 V198" class="e-crit" marker-end="url(#ap-ac)"/>
+        <path d="M180 256 V278" class="e-crit" marker-end="url(#ap-ac)"/>
+
+        <!-- Columna 2 -->
+        <rect x="370" y="40" width="340" height="56" rx="8" class="n-human"/>
+        <text x="540" y="66" class="t c">Timeout en la base académica</text><text x="540" y="85" class="s c">el mismo punto de partida</text>
+        <rect x="370" y="120" width="340" height="56" rx="8" class="n-crit"/>
+        <text x="540" y="146" class="t c">La excepción sube hasta arriba</text><text x="540" y="165" class="s c">todo el pipeline se detiene</text>
+        <rect x="370" y="200" width="340" height="56" rx="8" class="n-crit"/>
+        <text x="540" y="226" class="t c">Se descartan 4 búsquedas terminadas</text><text x="540" y="245" class="s c">respuesta desproporcionada</text>
+        <rect x="370" y="280" width="340" height="56" rx="8" class="n-crit"/>
+        <text x="540" y="306" class="t c">No hay reporte</text><text x="540" y="325" class="s c">y no hay forma de recuperarse</text>
+        <path d="M540 96 V118" class="e-crit" marker-end="url(#ap-ac)"/>
+        <path d="M540 176 V198" class="e-crit" marker-end="url(#ap-ac)"/>
+        <path d="M540 256 V278" class="e-crit" marker-end="url(#ap-ac)"/>
+
+        <!-- Columna 3 -->
+        <rect x="730" y="40" width="340" height="56" rx="8" class="n-human"/>
+        <text x="900" y="66" class="t c">Timeout en la base académica</text><text x="900" y="85" class="s c">el mismo punto de partida</text>
+        <rect x="730" y="120" width="340" height="56" rx="8" class="n-art"/>
+        <text x="900" y="146" class="t c">Error estructurado</text><text x="900" y="165" class="s c">tipo, intento, parciales, alternativas</text>
+        <rect x="730" y="200" width="340" height="56" rx="8" class="n-gate"/>
+        <text x="900" y="226" class="t c">El coordinador evalúa el impacto</text><text x="900" y="245" class="s c">recuperación dirigida o seguir con parciales</text>
+        <rect x="730" y="280" width="340" height="56" rx="8" class="n-ai"/>
+        <text x="900" y="306" class="t c">Reporte con anotación de cobertura</text><text x="900" y="325" class="s c">el hueco queda a la vista</text>
+        <path d="M900 96 V118" class="e" marker-end="url(#ap-a)"/>
+        <path d="M900 176 V198" class="e" marker-end="url(#ap-a)"/>
+        <path d="M900 256 V278" class="e-ok" marker-end="url(#ap-ao)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Mismo punto de partida</span>
+      <span class="key"><span class="sw crit"></span>Consecuencia del anti-patrón</span>
+      <span class="key"><span class="sw art"></span>Error estructurado</span>
+      <span class="key"><span class="sw gate"></span>Decisión del coordinador</span>
+      <span class="key"><span class="sw ai"></span>Resultado correcto</span>
+      <span>Diagrama de elaboración propia a partir del texto del curso.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-accent" id="ap1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Anti-patrón 1</p><h3>Supresión silenciosa: devolver resultados vacíos marcados como éxito</h3><p class="en">Silent suppression: returning empty results marked as success</p></div>
+    <p>Este es el peor anti-patrón. El subagent sufre un timeout pero devuelve <code>{ "results": [], "status": "success" }</code>. El coordinador cree que la búsqueda se ejecutó y no encontró nada, así que no reintentará ni probará alternativas. La síntesis del coordinador omite en silencio un área entera. La salida parece completa, pero le falta contenido crítico: el reporte no tiene fuentes académicas.</p>
+    <p>La supresión silenciosa es especialmente peligrosa porque es invisible: nadie puede detectar los huecos. Un lector del reporte de investigación no puede ver que la base académica nunca respondió.</p>
+  </article>
+
+  <article class="entry tone-accent" id="ap2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Anti-patrón 2</p><h3>Terminación del flujo: matar todo el pipeline por una sola falla</h3><p class="en">Workflow termination: killing the entire pipeline on a single failure</p></div>
+    <p>Un subagent sufre un timeout y todo el pipeline (la cadena completa de pasos) se cae. Los otros cuatro terminaron con éxito, pero sus resultados se descartan. Esta respuesta desproporcionada desperdicia trabajo terminado y no deja ninguna forma de recuperarse. El sistema de investigación pierde cuatro búsquedas terminadas porque una base de datos es lenta.</p>
+  </article>
+
+  <p>El enfoque que evita ambos anti-patrones es la <strong>propagación estructurada de errores</strong> (<em>structured error propagation</em>). El subagent informa lo que pasó. El coordinador evalúa el efecto de la falla. El sistema continúa con resultados parciales o con una recuperación dirigida (<em>targeted recovery</em>).</p>
+</section>
+
+<!-- ================= ACCESS FAILURE VS VALID EMPTY ================= -->
+<section id="vacio">
+  <div class="section-head">
+    <h2>Falla de acceso frente a resultado vacío válido</h2>
+    <p class="en">Access Failure vs Valid Empty Result</p>
+    <p>El diagrama hace dos preguntas en orden: primero si la consulta llegó a la fuente y se ejecutó, y solo después si encontró algo.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 320" role="img" aria-labelledby="fv-t">
+        <title id="fv-t">Árbol de decisión: si la consulta no llegó a la fuente o no se ejecutó, es una falla de acceso y se considera un reintento. Si se ejecutó y no hay coincidencias, es un resultado vacío válido y no se reintenta. Si hay coincidencias, se devuelven los resultados.</title>
+        <defs>
+          <marker id="fv-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="fv-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="fv-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="10" y="70" width="200" height="60" rx="8" class="n-human"/>
+        <text x="110" y="96" class="t c">Subagente consulta</text><text x="110" y="115" class="s c">la base académica</text>
+
+        <polygon points="370,50 480,100 370,150 260,100" class="n-gate"/>
+        <text x="370" y="97" class="t c">¿Llegó a la fuente</text><text x="370" y="115" class="t c">y se ejecutó?</text>
+
+        <polygon points="680,50 790,100 680,150 570,100" class="n-gate"/>
+        <text x="680" y="97" class="t c">¿Hay</text><text x="680" y="115" class="t c">coincidencias?</text>
+
+        <rect x="860" y="70" width="210" height="60" rx="8" class="n-ai"/>
+        <text x="965" y="96" class="t c">Resultados</text><text x="965" y="115" class="s c">status: success</text>
+
+        <rect x="250" y="220" width="240" height="84" rx="8" class="n-crit"/>
+        <text x="370" y="244" class="t c">Falla de acceso</text>
+        <text x="370" y="264" class="s c">timeout, conexión, permiso denegado</text>
+        <text x="370" y="282" class="s c">shouldRetry: true</text>
+        <text x="370" y="298" class="s c">considerar reintento</text>
+
+        <rect x="560" y="220" width="240" height="84" rx="8" class="n-ai"/>
+        <text x="680" y="244" class="t c">Resultado vacío válido</text>
+        <text x="680" y="264" class="s c">results: [] con status: success</text>
+        <text x="680" y="282" class="s c">shouldRetry: false</text>
+        <text x="680" y="298" class="s c">es la respuesta: no reintentar</text>
+
+        <path d="M210 100 H258" class="e" marker-end="url(#fv-a)"/>
+        <path d="M480 100 H568" class="e-ok" marker-end="url(#fv-ao)"/>
+        <text x="524" y="90" class="flow c">sí</text>
+        <path d="M790 100 H858" class="e-ok" marker-end="url(#fv-ao)"/>
+        <text x="824" y="90" class="flow c">sí</text>
+        <path d="M370 150 V218" class="e-crit" marker-end="url(#fv-ac)"/>
+        <text x="382" y="190" class="flow-crit">no</text>
+        <path d="M680 150 V218" class="e-ok" marker-end="url(#fv-ao)"/>
+        <text x="692" y="190" class="flow">no</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Pregunta que decide</span>
+      <span class="key"><span class="sw crit"></span>La búsqueda no se ejecutó</span>
+      <span class="key"><span class="sw ai"></span>La búsqueda se ejecutó (con o sin coincidencias)</span>
+      <span>Diagrama de elaboración propia a partir del texto del curso.</span>
+    </figcaption>
+  </figure>
+
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Falla de acceso · Access failure</p><p>La tool no pudo llegar a la fuente de datos por un timeout, un error de conexión o un permiso denegado. La búsqueda no se ejecutó. Considera reintentar con los mismos parámetros o con parámetros modificados.</p></div>
+    <div class="box tip"><p class="eyebrow">Resultado vacío válido · Valid empty result</p><p>La tool llegó a la fuente, ejecutó la consulta y no encontró coincidencias. Ese resultado es la respuesta, y no hace falta reintentar porque el sistema funcionó bien. Cuando la base académica no tiene artículos que coincidan con la consulta, este resultado es la respuesta verdadera: no hay ninguno que encontrar.</p></div>
+  </div>
+
+  <p>Confundir las fallas de acceso con los resultados vacíos válidos causa dos problemas.</p>
+  <ul>
+    <li>Tratar las fallas de acceso como resultados vacíos válidos significa que nunca reintentas cuando deberías.</li>
+    <li>Tratar los resultados vacíos válidos como fallas de acceso significa que pierdes tiempo reintentando una consulta que siempre devolverá nada.</li>
+  </ul>
+
+<pre><span class="cm"># Falla de acceso: considerar reintento</span>
+{
+    "status": "error",
+    "failureType": "transient",
+    "message": "Connection timeout after 30s",
+    "shouldRetry": True
+}
+
+<span class="cm"># Resultado vacío válido: no hace falta reintentar</span>
+{
+    "status": "success",
+    "results": [],
+    "message": "Query executed successfully. No matching records found.",
+    "shouldRetry": False
+}</pre>
+  <p class="muted">Mensajes: "Connection timeout after 30s" = "timeout de conexión tras 30 s"; "Query executed successfully. No matching records found." = "consulta ejecutada con éxito; no se encontraron registros que coincidan".</p>
+</section>
+
+<!-- ================= COVERAGE ANNOTATIONS ================= -->
+<section id="cobertura">
+  <div class="section-head">
+    <h2>Anotaciones de cobertura</h2>
+    <p class="en">Coverage Annotations</p>
+  </div>
+  <p>Cuando un agente de síntesis (<em>synthesis agent</em>) combina los hallazgos de los subagents, la salida debe señalar qué áreas temáticas están bien respaldadas y cuáles tienen huecos. Si la búsqueda en la base académica falló, el reporte debe decirlo.</p>
+  <div class="box ex"><p class="eyebrow">Ejemplo del curso</p><p>"La sección sobre estudios académicos es limitada porque la base de datos académica no estaba disponible."</p><blockquote class="orig">"Section on academic studies is limited because the academic database was unavailable."</blockquote></div>
+  <p>Una <strong>anotación de cobertura</strong> (<em>coverage annotation</em>) como esta es mucho mejor que omitir el tema en silencio. Las anotaciones de cobertura le dicen al consumidor de la salida qué está cubierto por completo y dónde están las limitaciones conocidas. Sin ellas, un hueco parece un tema irrelevante, no una fuente no disponible.</p>
+</section>
+
+<!-- ================= LOCAL RECOVERY ================= -->
+<section id="recuperacion-local">
+  <div class="section-head">
+    <h2>Recuperación local para fallas transitorias</h2>
+    <p class="en">Local Recovery for Transient Failures</p>
+  </div>
+  <p>Los subagents deben recuperarse localmente de las fallas transitorias (lógica de reintento, fuentes de respaldo o <em>fallback</em>, respuestas de menor calidad) antes de propagar errores. Propaga solo los errores que el subagent no puede resolver localmente, e incluye siempre lo que el subagent intentó y cualquier resultado parcial.</p>
+  <p>La recuperación local reduce la complejidad del coordinador. Cada subagent maneja sus propias fallas transitorias y escala solo las persistentes, así que el coordinador no tiene que gestionar la lógica de reintento de cada subagent. El subagent de la base académica reintenta su búsqueda y reporta el timeout solo si los reintentos también fallan.</p>
+
+  <article class="entry tone-ok" id="ej-subagente">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El subagente académico en Python: reintenta, conserva parciales y distingue vacío de falla</h3><p class="en">Código ilustrativo, no probado; <code>search_academic_db</code> y <code>SearchTimeout</code> son inventados</p></div>
+    <p>Este código junta en un solo lugar las tres ideas que más se confunden: el reintento es local (el coordinador no lo ve), un resultado vacío sale en el primer intento como éxito y sin reintento, y solo un timeout persistente se propaga, con los cuatro elementos y los parciales acumulados.</p>
+<pre>import time
+
+def academic_subagent(query: str, date_range: str, max_retries: int = 3) -&gt; dict:
+    attempted = {"tool": "search_academic_db", "query": query, "dateRange": date_range}
+    partial = []
+    for attempt in range(max_retries):
+        try:
+            results = search_academic_db(query, date_range)    <span class="cm"># llegó a la fuente y se ejecutó</span>
+            <span class="ok">if not results:</span>                                    <span class="cm"># resultado vacío válido: ES la respuesta</span>
+                return {"status": "success", "results": [],
+                        "message": "Query executed successfully. No matching records found.",
+                        "shouldRetry": False}
+            return {"status": "success", "results": results, "shouldRetry": False}
+        except SearchTimeout as err:                           <span class="cm"># falla de acceso: no se ejecutó</span>
+            partial.extend(err.partial_results)                <span class="cm"># guardar lo que alcanzó a traer</span>
+            time.sleep(2 ** attempt)                           <span class="cm"># 1 s, 2 s, 4 s: recuperación local</span>
+
+    <span class="cm"># Agotó los reintentos: propagar con los cuatro elementos (nunca "search unavailable")</span>
+    return {
+        "status": "partial_failure" if partial else "error",
+        "failureType": "transient",                              <span class="cm"># 1</span>
+        "attemptedAction": attempted,                            <span class="cm"># 2</span>
+        "partialResults": partial,                               <span class="cm"># 3</span>
+        "alternativeApproaches": [                               <span class="cm"># 4</span>
+            "Retry with narrower date range (2023-2024)",
+            "Search alternative database: government_publications",
+            "Use cached results from previous research session",
+        ],
+        "shouldRetry": True,
+    }</pre>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Lo que NO hace</p><p>No hace <code>except: return {"results": [], "status": "success"}</code> (supresión silenciosa) ni <code>raise</code> hasta el nivel superior (terminación del flujo). Tampoco reintenta cuando la lista viene vacía.</p></div>
+      <div class="box tip"><p class="eyebrow">Qué fijarse</p><p><code>status</code> es <code>partial_failure</code> si hay al menos un documento (como el de EUR-Lex) y <code>error</code> si no hay nada; en los dos casos el coordinador recibe los cuatro elementos.</p></div>
+    </div>
+    <p class="question">Si la base académica responde en el segundo intento con una lista vacía, ¿qué devuelve la función y por qué no vuelve a intentar?</p>
+  </article>
+
+  <article class="entry tone-ok" id="ej-cobertura">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Cómo queda la sección de cobertura del reporte sobre energía renovable</h3><p class="en">Fuentes y cifras ilustrativas</p></div>
+    <p>Supón que el coordinador conservó el documento de EUR-Lex y que la búsqueda alternativa en <code>government_publications</code> devolvió una lista vacía válida (no había nada más). El reporte termina con una sección como esta, separada de los hallazgos.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Área temática</th><th>Estado</th><th>Motivo</th></tr></thead>
+        <tbody>
+          <tr><td>Noticias recientes</td><td><span class="pill ok">well-supported</span></td><td>12 fuentes.</td></tr>
+          <tr><td>Informes de la industria</td><td><span class="pill ok">well-supported</span></td><td>8 fuentes.</td></tr>
+          <tr><td>Datos estadísticos</td><td><span class="pill ok">well-supported</span></td><td>5 fuentes.</td></tr>
+          <tr><td>Análisis de think tanks</td><td><span class="pill ok">well-supported</span></td><td>6 fuentes.</td></tr>
+          <tr><td>Estudios académicos</td><td><span class="pill warn">limited</span></td><td>La base académica no respondió tras 3 reintentos (timeout). Solo 1 documento recuperado (EU Renewable Energy Directive 2023, EUR-Lex). La búsqueda alternativa en <code>government_publications</code> se ejecutó y no encontró coincidencias.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box note"><p class="eyebrow">Por qué importa</p><p>El lector sabe dos cosas distintas: que la base académica <strong>no respondió</strong> (falla de acceso, puede valer la pena repetir más tarde) y que en publicaciones de gobierno <strong>no había nada</strong> (vacío válido, no hace falta repetir). Sin la anotación, ambos casos se verían igual: un reporte sin estudios académicos.</p></div>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa el contexto de error estructurado, los dos anti-patrones (de forma explícita) y las fallas de acceso frente a los resultados vacíos válidos (de forma directa). La mayoría de los desarrolladores se equivocan con esta última distinción. Cuando una pregunta describe el timeout de un subagent, la respuesta correcta hace que el subagent devuelva contexto de error estructurado. Ese contexto le permite al coordinador decidir cómo recuperarse.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>El contexto de error estructurado permite que el coordinador se recupere de forma inteligente. Evita la supresión silenciosa y la terminación del flujo. Las fallas de acceso piden que consideres un reintento. Los resultados vacíos válidos, no.</p><blockquote class="orig">"Structured error context lets the coordinator recover intelligently. Avoid silent suppression and workflow termination. Access failures need you to consider a retry. Valid empty results do not."</blockquote></div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Catching a timeout and returning empty results marked as successful"</blockquote>
+    <p><strong>Capturar un timeout y devolver resultados vacíos marcados como exitosos.</strong> El coordinador cree que la búsqueda tuvo éxito y no encontró nada, así que no intenta alternativas. Devuelve contexto de error estructurado (tipo de falla, consulta intentada, resultados parciales, alternativas) para que el coordinador pueda reintentar o seguir con los resultados parciales.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Terminating the entire research pipeline when one subagent times out"</blockquote>
+    <p><strong>Terminar todo el pipeline de investigación cuando un subagent sufre un timeout.</strong> La terminación del flujo desperdicia los resultados parciales de los otros subagents que terminaron con éxito. El coordinador debe evaluar la falla y decidir una recuperación dirigida.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Returning a generic 'search unavailable' status after retry exhaustion"</blockquote>
+    <p><strong>Devolver un estado genérico "search unavailable" ("búsqueda no disponible") tras agotar los reintentos.</strong> Los errores genéricos le ocultan al coordinador la consulta, los resultados parciales y los enfoques alternativos. El contexto de error estructurado permite una recuperación informada; los estados genéricos la impiden.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Retrying a valid empty result because it looks like a failure"</blockquote>
+    <p><strong>Reintentar un resultado vacío válido porque parece una falla.</strong> Un resultado vacío válido significa que la consulta se ejecutó con éxito y no encontró coincidencias. ESO es la respuesta. Reintentar desperdicia tiempo y recursos en una consulta que siempre devolverá nada.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas del curso. La respuesta y las explicaciones vienen de los datos de la página (las muestra el botón "Check Answer"); el orden de las letras en la página puede variar, así que reconoce cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un subagent de búsqueda web en un sistema de investigación multi-agente sufre un timeout mientras investiga un tema complejo. Tienes que diseñar cómo vuelve esta información de la falla al coordinador. ¿Qué enfoque permite mejor una recuperación inteligente?</h3><p class="en">A web search subagent in a multi-agent research system times out while researching a complex topic. You need to design how this failure information flows back to the coordinator. Which approach best enables intelligent recovery?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Capturar el timeout y devolver un conjunto de resultados vacío marcado como exitoso.</p><p class="muted">La supresión silenciosa impide cualquier recuperación. El coordinador cree que la búsqueda tuvo éxito y no encontró nada, así que no intentará alternativas.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Propagar la excepción a un manejador de nivel superior que detiene todo el flujo de investigación.</p><p class="muted">La terminación del flujo desperdicia los resultados parciales de otros subagents que pueden haber terminado con éxito.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Devolver contexto de error estructurado que incluya el tipo de falla, la consulta intentada, los resultados parciales y posibles enfoques alternativos.</p><p class="muted">Esto le da al coordinador todo lo que necesita para decidir: reintentar con una consulta modificada, probar un enfoque alternativo o seguir con los resultados parciales.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Implementar reintento automático con backoff exponencial y devolver un estado genérico "search unavailable" solo después de agotar todos los reintentos.</p><p class="muted">El estado genérico le oculta al coordinador un contexto valioso e impide decisiones de recuperación informadas.</p></div>
+    </div>
+    <div class="box note"><p class="eyebrow">Nota (elaboración propia)</p><p>La opción D es la trampa más fina: el reintento local con backoff es correcto (ver <a href="#recuperacion-local">Recuperación local</a>); lo que la hace incorrecta es lo que devuelve al final, un estado genérico en lugar de los cuatro elementos.</p></div>
+    <p class="question">¿Qué opción tiene la mitad correcta (el reintento local) y la mitad incorrecta (lo que propaga)?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un sistema de propagación estructurada de errores</h2>
+    <p class="en">Build Exercise: Build a Structured Error Propagation System · Advanced · 50 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" ("¿Atascado? Pide un empujón") vienen de los datos de la página; ábrelas solo si las necesitas.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender</p><ul>
+      <li>Diseñar contexto de error estructurado con los cuatro elementos requeridos: tipo de falla, acción intentada, resultados parciales y enfoques alternativos.</li>
+      <li>Distinguir las fallas de acceso (timeout, error de conexión) de los resultados vacíos válidos (consulta exitosa, sin coincidencias).</li>
+      <li>Identificar y evitar los dos anti-patrones: supresión silenciosa y terminación del flujo.</li>
+      <li>Implementar lógica de reintento local para fallas transitorias antes de propagar al coordinador.</li>
+      <li>Agregar anotaciones de cobertura a la salida de síntesis para ser transparente sobre los huecos de información.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Esquema de error estructurado.</li>
+        <li>Subagent que distingue falla de acceso de vacío válido.</li>
+        <li>Reintento local con backoff exponencial.</li>
+        <li>Coordinador que decide la recuperación.</li>
+        <li>Anotaciones de cobertura en la síntesis.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Define un esquema de error estructurado con los campos: <code>failureType</code> (transient/validation/business/permission), <code>attemptedAction</code> (tool, query, parameters), <code>partialResults</code> (array con cualquier dato obtenido) y <code>alternativeApproaches</code> (estrategias de recuperación sugeridas)</h3><p class="en">Define a structured error schema with fields: failureType (transient/validation/business/permission), attemptedAction (tool, query, parameters), partialResults (array of any retrieved data), and alternativeApproaches (suggested recovery strategies)</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>El contexto de error estructurado permite una recuperación inteligente del coordinador. Los cuatro elementos le dan al coordinador todo lo que necesita para decidir: reintentar, probar una alternativa, seguir con resultados parciales o escalar. Los mensajes de error genéricos como "search unavailable" impiden toda recuperación informada.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una interfaz de TypeScript o un JSON Schema con <code>failureType</code> como enum de las cuatro categorías, <code>attemptedAction</code> como objeto con tool/query/parameters, <code>partialResults</code> como array y <code>alternativeApproaches</code> como array de strings. Cada campo debe tener una descripción que explique su propósito.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Los cuatro tipos de falla corresponden a estrategias de recuperación distintas: transient = reintentar, validation = corregir el input, business = escalar, permission = hace falta un cambio de autorización.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Incluye el campo <code>status</code> con los valores <code>success</code>, <code>partial_failure</code> y <code>error</code> para distinguir la falla completa del éxito parcial con algunos resultados obtenidos.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>interface StructuredError {
+  status: "error" | "partial_failure";
+  failureType: "transient" | "validation" | "business" | "permission";
+  attemptedAction: {
+    tool: string;
+    query: string;
+    parameters: Record&lt;string, unknown&gt;;
+  };
+  partialResults: Array&lt;{ title: string; source: string; retrieved: boolean }&gt;;
+  alternativeApproaches: string[];
+  message: string;
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa un subagent que distinga en su reporte de errores las fallas de acceso (timeout, error de conexión) de los resultados vacíos válidos (consulta exitosa, sin coincidencias)</h3><p class="en">Implement a subagent that distinguishes access failures (timeout, connection error) from valid empty results (successful query, no matches) in its error reporting</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Confundir las fallas de acceso con los resultados vacíos válidos es un error crítico que el examen evalúa de forma directa. Las fallas de acceso significan que la consulta no se ejecutó y debe reintentarse. Los resultados vacíos válidos significan que la consulta tuvo éxito y no encontró nada, y ESO es la respuesta. Tratarlos igual lleva a no reintentar nunca cuando deberías, o a perder tiempo reintentando consultas que siempre devolverán nada.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una función de subagent que captura excepciones (timeouts, errores de conexión) y las reporta como fallas de acceso con <code>shouldRetry: true</code>. Las consultas exitosas que no devuelven resultados se reportan como <code>success</code>, con un array de resultados vacío y <code>shouldRetry: false</code>.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Usa <code>try/catch</code> para separar los errores de infraestructura (fallas de acceso) de los resultados vacíos (la consulta tuvo éxito, no se encontró nada). El bloque <code>catch</code> maneja las fallas de acceso; la respuesta vacía exitosa es un resultado válido.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Incluye el indicador <code>shouldRetry</code> en el esquema de tu respuesta. Las fallas de acceso deben tener <code>true</code>; los resultados vacíos válidos, <code>false</code>.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>async function searchSubagent(query, dateRange) {
+  try {
+    const results = await searchDatabase(query, dateRange);
+    if (results.length === 0) {
+      <span class="cm">// Resultado vacío válido: la consulta se ejecutó, sin coincidencias</span>
+      return {
+        status: "success",
+        results: [],
+        message: "Query executed successfully. No matching records found.",
+        shouldRetry: false
+      };
+    }
+    return { status: "success", results, shouldRetry: false };
+  } catch (error) {
+    <span class="cm">// Falla de acceso: la consulta no se ejecutó</span>
+    return {
+      status: "error",
+      failureType: "transient",
+      message: `Connection timeout after 30s: ${error.message}`,
+      shouldRetry: true,
+      attemptedAction: { tool: "search_database", query, parameters: { dateRange } },
+      partialResults: [],
+      alternativeApproaches: ["Retry with narrower date range", "Try alternative database"]
+    };
+  }
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Construye lógica de reintento local para fallas transitorias dentro del subagent (3 reintentos con backoff exponencial, donde la espera se duplica tras cada intento fallido) antes de propagar al coordinador</h3><p class="en">Build local retry logic for transient failures within the subagent (3 retries with exponential backoff, where the wait doubles after each failed attempt) before propagating to the coordinator</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Los subagents deben manejar sus propias fallas transitorias de forma local antes de escalar. Esto reduce la complejidad del coordinador, ya que el coordinador no necesita gestionar la lógica de reintento de cada posible falla transitoria en cada subagent. Solo deben propagarse las fallas persistentes que quedan tras el reintento local.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Un envoltorio (<em>wrapper</em>) de reintento con backoff exponencial (por ejemplo, 1 s, 2 s, 4 s) que intenta la operación hasta 3 veces antes de propagar el error estructurado al coordinador. Los resultados parciales obtenidos antes de la falla deben conservarse entre reintentos.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Usa backoff exponencial para no saturar un servicio que se está recuperando. La espera debe duplicarse con cada reintento.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Acumula los resultados parciales entre reintentos. Si el intento 1 obtiene 2 de 5 fuentes y el intento 2 obtiene 1 más, el error propagado debe incluir los 3 resultados parciales.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>async function withRetry(fn, maxRetries = 3) {
+  let lastError = null;
+  let allPartialResults = [];
+
+  for (let attempt = 0; attempt &lt; maxRetries; attempt++) {
+    try {
+      const result = await fn();
+      return result;
+    } catch (error) {
+      lastError = error;
+      if (error.partialResults) {
+        allPartialResults.push(...error.partialResults);
+      }
+      const delay = Math.pow(2, attempt) * 1000; <span class="cm">// 1 s, 2 s, 4 s</span>
+      await new Promise(resolve =&gt; setTimeout(resolve, delay));
+    }
+  }
+
+  <span class="cm">// Reintentos agotados: propagar el error estructurado</span>
+  return {
+    status: "error",
+    failureType: "transient",
+    message: `Failed after ${maxRetries} retries: ${lastError.message}`,
+    partialResults: allPartialResults,
+    alternativeApproaches: ["Try alternative data source", "Proceed with partial results"]
+  };
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Crea un coordinador que reciba errores estructurados y decida entre reintentar con una consulta modificada, un enfoque alternativo o seguir con resultados parciales</h3><p class="en">Create a coordinator that receives structured errors and decides between retry with modified query, alternative approach, or proceed with partial results</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>El coordinador es quien toma las decisiones inteligentes de recuperación. Con contexto de error estructurado puede tomar decisiones informadas en lugar de aplicar una sola regla a todas las fallas. Este es el enfoque correcto que evita ambos anti-patrones: la supresión silenciosa (ignorar las fallas) y la terminación del flujo (matar el pipeline por una falla).</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una función de coordinador que examina el tipo de falla, revisa los resultados parciales, evalúa los enfoques alternativos y selecciona la estrategia de recuperación adecuada. Debe manejar los cuatro tipos de falla de forma distinta y nunca suprimir errores en silencio.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Asigna a cada tipo de falla una estrategia de recuperación por defecto: transient = reintentar con modificación, validation = corregir los parámetros de la consulta, business = escalar, permission = alertar al administrador.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Cuando existan resultados parciales, el coordinador debe evaluar si bastan para seguir sin los datos completos o si el reintento vale la latencia adicional.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>async function coordinatorRecovery(error) {
+  switch (error.failureType) {
+    case "transient":
+      if (error.partialResults.length &gt;= 3) {
+        return { action: "proceed_partial", data: error.partialResults };
+      }
+      if (error.alternativeApproaches.length &gt; 0) {
+        return { action: "try_alternative", approach: error.alternativeApproaches[0] };
+      }
+      return { action: "retry_modified", modification: "narrower query" };
+    case "validation":
+      return { action: "fix_query", details: error.message };
+    case "permission":
+      return { action: "alert_admin", details: error.attemptedAction };
+    case "business":
+      return { action: "escalate_human", context: error };
+  }
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Agrega anotaciones de cobertura a la salida de síntesis que indiquen qué hallazgos están bien respaldados y qué áreas temáticas tienen huecos por fuentes no disponibles</h3><p class="en">Add coverage annotations to synthesis output noting which findings are well-supported versus which topic areas have gaps due to unavailable sources</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Las anotaciones de cobertura le permiten al consumidor saber qué cubre el reporte por completo y dónde hay limitaciones conocidas. Sin ellas, un hueco parece un tema que no era relevante, en lugar de una fuente que no estaba disponible. Esta transparencia es mucho mejor que omitir temas en silencio.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una salida de síntesis que incluye una sección de cobertura con cada área temática y el estado de la calidad de sus datos: <code>well-supported</code> (bien respaldada), <code>limited</code> (limitada, con el motivo) o <code>unavailable</code> (no disponible, con el motivo). Los temas de los subagents que fallaron deben anotarse de forma explícita, no omitirse en silencio.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Incluye las anotaciones de cobertura como una sección dedicada de la salida de síntesis, separada de los hallazgos.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Para cada tema, indica si está cubierto por completo, parcialmente (con explicación) o no disponible (con qué falló y por qué). Así cada hueco se muestra como una limitación documentada que los lectores pueden ver.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function addCoverageAnnotations(synthesis, subagentResults) {
+  const coverage = subagentResults.map(result =&gt; {
+    if (result.status === "success" &amp;&amp; result.results.length &gt; 0) {
+      return { topic: result.topic, status: "well-supported", sources: result.results.length };
+    }
+    if (result.status === "partial_failure") {
+      return { topic: result.topic, status: "limited", reason: `Only ${result.partialResults.length} of expected sources available` };
+    }
+    return { topic: result.topic, status: "unavailable", reason: result.message };
+  });
+
+  return {
+    ...synthesis,
+    coverageAnnotations: coverage,
+    caveat: coverage.filter(c =&gt; c.status !== "well-supported")
+      .map(c =&gt; `Section on ${c.topic} is ${c.status}: ${c.reason}`)
+      .join("\n")
+  };
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <div class="box note"><p class="eyebrow">Nota (elaboración propia)</p><p>En la pista 3 del paso 5, un resultado vacío válido (<code>success</code> con 0 resultados) cae en la última rama y se marca como <code>unavailable</code> con el mensaje "Query executed successfully...". Si quieres respetar la distinción de la lección, agrega una rama propia para ese caso (por ejemplo, "consultado, sin coincidencias"), como en el ejemplo adicional B.</p></div>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Error propagation</td><td>Cómo llega la falla de un subagent al coordinador. Decide si el sistema se recupera con elegancia o falla en silencio.</td></tr>
+        <tr><td>Structured error context</td><td>Cuatro elementos: <code>failureType</code>, <code>attemptedAction</code>, <code>partialResults</code>, <code>alternativeApproaches</code>. Es la respuesta correcta cuando la pregunta describe un timeout de subagent.</td></tr>
+        <tr><td>Cuatro tipos de falla</td><td>transient: puede funcionar al reintentar. validation: corregir la consulta. business: escalar o alternativa. permission: no reintentar sin cambio de autorización.</td></tr>
+        <tr><td>Silent suppression</td><td>El peor anti-patrón: vacío + <code>success</code> tras un timeout. El coordinador no reintenta; el hueco es invisible.</td></tr>
+        <tr><td>Workflow termination</td><td>Matar todo el pipeline por una falla: se pierden las búsquedas terminadas y no hay recuperación.</td></tr>
+        <tr><td>Access failure</td><td>La consulta no se ejecutó (timeout, conexión, permiso). <code>shouldRetry: true</code>: considerar reintento.</td></tr>
+        <tr><td>Valid empty result</td><td>La consulta se ejecutó y no hubo coincidencias. ES la respuesta. <code>shouldRetry: false</code>. Reintentarlo es una trampa.</td></tr>
+        <tr><td>"search unavailable"</td><td>Estado genérico tras agotar reintentos: incorrecto aunque el reintento con backoff sea correcto, porque oculta el contexto.</td></tr>
+        <tr><td>Recuperación local</td><td>El subagent reintenta (backoff 1 s, 2 s, 4 s), usa fallbacks y propaga solo lo persistente, con lo intentado y los parciales.</td></tr>
+        <tr><td>Coverage annotations</td><td>La síntesis dice qué está bien respaldado y qué tiene huecos y por qué. Sin ellas, un hueco parece un tema irrelevante.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>error propagation</td><td>propagación de errores</td><td>Cómo sube un error del subagent al coordinador.</td></tr>
+        <tr><td>coordinator</td><td>coordinador</td><td>Agente que reparte tareas y combina resultados.</td></tr>
+        <tr><td>subagent</td><td>subagente</td><td>Agente que hace una parte del trabajo.</td></tr>
+        <tr><td>structured error context</td><td>contexto de error estructurado</td><td>Los cuatro elementos que acompañan la falla.</td></tr>
+        <tr><td>failure type</td><td>tipo de falla</td><td>transient, validation, business, permission.</td></tr>
+        <tr><td>transient failure</td><td>falla transitoria</td><td>Timeout, rate limit: puede funcionar al reintentar.</td></tr>
+        <tr><td>rate limit</td><td>límite de tasa</td><td>Tope de solicitudes por unidad de tiempo.</td></tr>
+        <tr><td>partial results</td><td>resultados parciales</td><td>Lo obtenido antes de la falla.</td></tr>
+        <tr><td>alternative approaches</td><td>enfoques alternativos</td><td>Otra fuente, otros términos, caché.</td></tr>
+        <tr><td>silent suppression</td><td>supresión silenciosa</td><td>Ocultar la falla como éxito vacío.</td></tr>
+        <tr><td>workflow termination</td><td>terminación del flujo</td><td>Detener todo el pipeline por una falla.</td></tr>
+        <tr><td>access failure</td><td>falla de acceso</td><td>La tool no llegó a los datos.</td></tr>
+        <tr><td>valid empty result</td><td>resultado vacío válido</td><td>Consulta ejecutada sin coincidencias.</td></tr>
+        <tr><td>coverage annotation</td><td>anotación de cobertura</td><td>Nota sobre qué está cubierto y qué no.</td></tr>
+        <tr><td>targeted recovery</td><td>recuperación dirigida</td><td>Recuperar solo la parte que falló.</td></tr>
+        <tr><td>exponential backoff</td><td>espera exponencial</td><td>La espera se duplica en cada reintento.</td></tr>
+        <tr><td>retry exhaustion</td><td>agotamiento de reintentos</td><td>Se usaron todos los intentos permitidos.</td></tr>
+        <tr><td>fallback source</td><td>fuente de respaldo</td><td>Fuente alternativa si la principal falla.</td></tr>
+        <tr><td>recover gracefully / fail silently</td><td>recuperarse con elegancia / fallar en silencio</td><td>Los dos desenlaces posibles.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -22px; } section.extra > h3 { margin-top: 8px; }</style>
+  <div class="section-head">
+    <h2>Concept check: un error útil dice qué falló, qué se intentó y qué quedó a medias</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas redibujan y traducen las infografías "Concept check" de la plataforma de Wizeline para la lección 5.3: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen, cada una con su corrección.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las seis ideas de la lección: qué lleva un error estructurado, los dos anti-patrones extremos y cómo recuperarse sin perder trabajo.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 214" role="img" aria-labelledby="cc53k-t">
+        <title id="cc53k-t">Conceptos clave de la lección 5.3: 01 Contexto de error estructurado, Tipo · intento · parcial · alternativas; 02 Supresión silenciosa, Lo peor: un vacío marcado como éxito; 03 Terminar el workflow, Tira a la basura el trabajo terminado; 04 Falla ≠ vacío, Reintentar una, aceptar el otro; 05 Anotaciones de cobertura, Decir dónde están los vacíos; 06 Recuperación local, Reintentar antes de propagar</title>
+        
+        <rect x="10" y="10" width="316" height="88" rx="10" class="n-violet"/>
+        <circle cx="38" cy="38" r="14" class="b-violet"/><text x="38" y="42" class="bn c">01</text>
+        <text x="64" y="43" class="t">Contexto de error estructurado</text>
+        <text x="64" y="60" class="s" font-style="italic">(Structured error context)</text>
+        <text x="64" y="85" class="s" style="fill:var(--ink)">Tipo · intento · parcial · alternativas</text>
+        <rect x="342" y="10" width="316" height="88" rx="10" class="n-violet"/>
+        <circle cx="370" cy="38" r="14" class="b-violet"/><text x="370" y="42" class="bn c">02</text>
+        <text x="396" y="43" class="t">Supresión silenciosa</text>
+        <text x="396" y="60" class="s" font-style="italic">(Silent suppression)</text>
+        <text x="396" y="85" class="s" style="fill:var(--ink)">Lo peor: un vacío marcado como éxito</text>
+        <rect x="674" y="10" width="316" height="88" rx="10" class="n-violet"/>
+        <circle cx="702" cy="38" r="14" class="b-violet"/><text x="702" y="42" class="bn c">03</text>
+        <text x="728" y="43" class="t">Terminar el workflow</text>
+        <text x="728" y="60" class="s" font-style="italic">(Workflow termination)</text>
+        <text x="728" y="85" class="s" style="fill:var(--ink)">Tira a la basura el trabajo terminado</text>
+        <rect x="10" y="114" width="316" height="88" rx="10" class="n-violet"/>
+        <circle cx="38" cy="142" r="14" class="b-violet"/><text x="38" y="146" class="bn c">04</text>
+        <text x="64" y="147" class="t">Falla ≠ vacío</text>
+        <text x="64" y="164" class="s" font-style="italic">(Failure ≠ empty)</text>
+        <text x="64" y="189" class="s" style="fill:var(--ink)">Reintentar una, aceptar el otro</text>
+        <rect x="342" y="114" width="316" height="88" rx="10" class="n-violet"/>
+        <circle cx="370" cy="142" r="14" class="b-violet"/><text x="370" y="146" class="bn c">05</text>
+        <text x="396" y="147" class="t">Anotaciones de cobertura</text>
+        <text x="396" y="164" class="s" font-style="italic">(Coverage annotations)</text>
+        <text x="396" y="189" class="s" style="fill:var(--ink)">Decir dónde están los vacíos</text>
+        <rect x="674" y="114" width="316" height="88" rx="10" class="n-violet"/>
+        <circle cx="702" cy="142" r="14" class="b-violet"/><text x="702" y="146" class="bn c">06</text>
+        <text x="728" y="147" class="t">Recuperación local</text>
+        <text x="728" y="164" class="s" font-style="italic">(Local recovery)</text>
+        <text x="728" y="189" class="s" style="fill:var(--ink)">Reintentar antes de propagar</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Título en español, original en inglés entre paréntesis y la frase de la infografía traducida.</span></figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>Qué pasa cuando falla la llamada a un subagent: primero se intenta recuperar en local; solo si no se puede, el error estructurado sube al coordinador. El recuadro punteado muestra lo que nunca se hace.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 360" role="img" aria-labelledby="cc53w-t">
+        <title id="cc53w-t">Flujo de la lección 5.3: falla la llamada al subagent; primero recuperación local (reintento, fallback). Si se recuperó, continuar. Si no, error estructurado (tipo, intento, parcial, alternativas) al coordinador, que decide (reintento, alternativa) y produce un informe con los vacíos señalados mediante anotaciones de cobertura. Nunca: vacío como éxito ni matar el pipeline.</title>
+        <defs>
+        <marker id="cc53w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="150" width="160" height="62" rx="10" class="n-human"/>
+        <text x="90" y="176" class="t c">Falla la llamada</text>
+        <text x="90" y="194" class="t c">al subagent</text>
+        <rect x="200" y="150" width="170" height="62" rx="10" class="n-violet"/>
+        <text x="285" y="178" class="t c">Recuperación local</text>
+        <text x="285" y="196" class="s c">reintento · fallback</text>
+        <rect x="400" y="150" width="170" height="62" rx="10" class="n-gate"/>
+        <text x="485" y="185" class="t c">¿Se recuperó?</text>
+        <rect x="400" y="20" width="170" height="50" rx="10" class="n-ai"/>
+        <text x="485" y="49" class="t c">Continuar</text>
+        <rect x="605" y="140" width="180" height="82" rx="10" class="n-violet"/>
+        <text x="695" y="170" class="t c">Error estructurado</text>
+        <text x="695" y="188" class="s c">tipo · intento ·</text>
+        <text x="695" y="203" class="s c">parcial · alternativas</text>
+        <rect x="815" y="150" width="175" height="62" rx="10" class="n-violet"/>
+        <text x="902" y="178" class="t c">El coordinador decide</text>
+        <text x="902" y="196" class="s c">reintento · alternativa</text>
+        <rect x="815" y="268" width="175" height="78" rx="10" class="n-ai"/>
+        <text x="902" y="294" class="t c">Informe con los</text>
+        <text x="902" y="312" class="t c">vacíos señalados</text>
+        <text x="902" y="330" class="s c">anotaciones de cobertura</text>
+        <rect x="400" y="268" width="170" height="78" rx="10" class="n-neutral" style="stroke-dasharray:6 4"/>
+        <text x="485" y="296" class="t c">Nunca</text>
+        <text x="485" y="314" class="s c">vacío como éxito ·</text>
+        <text x="485" y="329" class="s c">matar el pipeline</text>
+        <path d="M170 181 H196" class="e" marker-end="url(#cc53w-a)"/>
+        <path d="M370 181 H396" class="e" marker-end="url(#cc53w-a)"/>
+        <path d="M485 150 V74" class="e" marker-end="url(#cc53w-a)"/>
+        <text x="493" y="116" class="flow">sí</text>
+        <path d="M570 181 H601" class="e" marker-end="url(#cc53w-a)"/>
+        <text x="586" y="172" class="flow c">no</text>
+        <path d="M785 181 H811" class="e" marker-end="url(#cc53w-a)"/>
+        <path d="M902 212 V264" class="e" marker-end="url(#cc53w-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw violet"></span>Paso</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw ai"></span>Resultado correcto</span><span class="key"><span class="sw dash"></span>Nunca</span><span>Textos originales: Subagent call fails · Local recovery / retry · fallback · Recovered? · Continue · Structured error / type · attempt · partial · alternatives · Coordinator decides / retry · alternative · Report with gaps noted / coverage annotations · Never / empty as success · kill pipeline.</span></figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro respuestas tentadoras y su corrección. Fíjate en la última: reintentar un resultado vacío es tan erróneo como tratar una falla como vacío.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 336" role="img" aria-labelledby="cc53x-t">
+        <title id="cc53x-t">Trampas del examen de la lección 5.3: incorrecto: Mensaje genérico “Search unavailable”; correcto: Error estructurado; incorrecto: Vacío como éxito; correcto: Reportar la falla; incorrecto: Matar el pipeline; correcto: Conservar los resultados parciales; incorrecto: Reintentar resultados vacíos; correcto: El vacío es la respuesta</title>
+        <defs>
+        <marker id="cc53x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="20" class="lane">Incorrecto</text>
+        <text x="550" y="20" class="lane">Correcto</text>
+        <rect x="10" y="32" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="64" r="12" class="b-crit"/>
+        <text x="36" y="69" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="59" class="t">Mensaje genérico “Search unavailable”</text>
+        <text x="60" y="78" class="s">"Search unavailable"</text>
+        <rect x="550" y="32" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="64" r="12" class="b-ok"/>
+        <path d="M570.5 64.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="59" class="t">Error estructurado</text>
+        <text x="600" y="78" class="s">"Structured error"</text>
+        <path d="M458 64 H540" class="e" marker-end="url(#cc53x-a)"/>
+        <rect x="10" y="108" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="140" r="12" class="b-crit"/>
+        <text x="36" y="145" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="135" class="t">Vacío como éxito</text>
+        <text x="60" y="154" class="s">"Empty as success"</text>
+        <rect x="550" y="108" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="140" r="12" class="b-ok"/>
+        <path d="M570.5 140.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="135" class="t">Reportar la falla</text>
+        <text x="600" y="154" class="s">"Report the failure"</text>
+        <path d="M458 140 H540" class="e" marker-end="url(#cc53x-a)"/>
+        <rect x="10" y="184" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="216" r="12" class="b-crit"/>
+        <text x="36" y="221" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="211" class="t">Matar el pipeline</text>
+        <text x="60" y="230" class="s">"Kill the pipeline"</text>
+        <rect x="550" y="184" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="216" r="12" class="b-ok"/>
+        <path d="M570.5 216.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="211" class="t">Conservar los resultados parciales</text>
+        <text x="600" y="230" class="s">"Keep partial results"</text>
+        <path d="M458 216 H540" class="e" marker-end="url(#cc53x-a)"/>
+        <rect x="10" y="260" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="292" r="12" class="b-crit"/>
+        <text x="36" y="297" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="287" class="t">Reintentar resultados vacíos</text>
+        <text x="60" y="306" class="s">"Retry empty results"</text>
+        <rect x="550" y="260" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="292" r="12" class="b-ok"/>
+        <path d="M570.5 292.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="287" class="t">El vacío es la respuesta</text>
+        <text x="600" y="306" class="s">"Empty is the answer"</text>
+        <path d="M458 292 H540" class="e" marker-end="url(#cc53x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Respuesta incorrecta</span><span class="key"><span class="sw ai"></span>Respuesta correcta</span><span>Debajo de cada frase, el original en inglés entre comillas.</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 5.3 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "5.3 Error Propagation in Multi-Agent Systems" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/5-context-management/5-3-error-propagation">aicertguides.com/learn/5-context-management/5-3-error-propagation</a> (consultado el 9 de diciembre de 2026). La respuesta del Practice Scenario, las explicaciones por opción y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos de la página, no del texto visible. No se incluyen las partes interactivas (Concept Check, Build Coach, Mark Complete).</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 5, Task Statement 5.3</a> · <a href="https://www.anthropic.com/research/multi-agent-research-system">Anthropic Multi-Agent Patterns</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=21">CCAR-F Exam Guide v1.0, Task Statement 5.3</a>.</p>
+  <p>Elaboración propia (no viene del curso): los tres diagramas, los ejemplos adicionales A (código Python ilustrativo, no probado) y B (fuentes y cifras inventadas), los nombres genéricos de las fuentes 1 a 4, los comentarios traducidos dentro del JSON y el código, las notas sobre la opción D y sobre la pista 3 del paso 5, las preguntas guía, la tabla de repaso y el glosario.</p>
+  <p>Anterior: <a href="5-2-escalation-ambiguity.html">5.2 Escalation &amp; Ambiguity Resolution</a>. Siguiente: <a href="5-4-codebase-exploration.html">5.4 Codebase Exploration &amp; Context Degradation</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

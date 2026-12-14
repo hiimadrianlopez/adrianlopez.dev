@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Revisión del curso frente a la Exam Guide · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Extras de esta página (solo variables de la hoja base) */
+  .verdict-line { font-size: 1.02rem; padding: 12px 16px; border-left: 3px solid var(--crit); background: var(--surface); }
+  .verdict-line b { color: var(--crit); }
+  .entry .head .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .entry .where { color: var(--muted); font-size: .92rem; }
+  .entry .bank { color: var(--muted); font-size: .9rem; }
+  .entry .box.anti p:last-child, .entry .box.note p:last-child { font-size: .97rem; }
+  section > h3 { margin-top: 8px; }
+  td.sev { width: 82px; }
+  td.les { width: 170px; }
+  .table-scroll td code { white-space: nowrap; }
+  td .en-bullet { font-style: italic; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="../index.html">Portada del curso</a>
+  <a href="index.html">Práctica tipo examen</a>
+  <a class="here" href="#">Revisión del curso</a>
+  <a href="#primero">Lo que te haría fallar</a>
+  <a href="#tabla">Todos los hallazgos</a>
+  <a href="#huecos">Huecos</a>
+  <a href="#banco">Banco verificado</a>
+  <a href="#matices">Matices</a>
+  <a href="#nota">Nota final</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Práctica tipo examen · revisión del curso · 9 de diciembre de 2026</p>
+  <h1>Veinte frases de los apuntes contradicen la guía oficial; el banco de práctica ya las corrige</h1>
+  <p class="verdict-line"><b>Veredicto:</b> 35 errores en los apuntes (2 de gravedad alta, 18 media y 15 baja) y 16 huecos parciales frente a la Exam Guide v1.0. El banco de 215 preguntas se contestó a ciegas con 215 de 215 aciertos y se corrigieron 15 preguntas.</p>
+  <p class="lede">Cinco agentes revisaron las 30 lecciones contra la <i>Exam Guide</i> oficial v1.0 (Anthropic, julio de 2026) mientras escribían un banco de 215 preguntas tipo examen. Otros cinco contestaron ese banco a ciegas y lo pulieron. Este reporte junta lo que encontraron: primero los 20 errores de gravedad alta y media, con la frase correcta para el examen; después todos los hallazgos por dominio, los huecos frente a la guía y el resultado de la verificación del banco.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Dos errores altos</b><span>1.7: no reanudar "si cambiaron archivos". 3.1: "no existe <code>@import</code>". Los dos te harían descartar una opción correcta.</span></div>
+    <div class="verdict warn"><b>Dieciocho medios, la mayoría fuera del texto traducido</b><span>15 de los 20 altos y medios están en títulos, Concept check, Quick reference o ejercicios.</span></div>
+    <div class="verdict info"><b>Banco: 215 de 215 a ciegas</b><span>Sin discrepancias con la clave. Se corrigieron 15 preguntas, casi todas por pistas de longitud.</span></div>
+  </div>
+</header>
+
+<section id="mapa">
+  <div class="section-head">
+    <h2>El Dominio 4 acumula más errores y huecos; el 3 tiene uno de los dos altos</h2>
+    <p>Cada fila es un dominio. A la izquierda, los errores en los apuntes por gravedad, con el total al final de la barra; a la derecha, los bullets de la guía que las lecciones cubren solo en parte.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 340" role="img" aria-labelledby="rb-t">
+        <title id="rb-t">Errores y huecos por dominio. Dominio 1: 1 alto, 4 medios, 4 bajos y 2 huecos. Dominio 2: 2 medios, 4 bajos y 2 huecos. Dominio 3: 1 alto, 2 medios, 2 bajos y 3 huecos. Dominio 4: 6 medios, 2 bajos y 5 huecos. Dominio 5: 4 medios, 3 bajos y 4 huecos. Total: 35 errores y 16 huecos.</title>
+        <text x="280" y="24" class="lane">Errores en los apuntes</text>
+        <text x="740" y="24" class="lane">Huecos frente a la guía</text>
+        <line x1="705" y1="36" x2="705" y2="290" class="grid-line"/>
+        <text x="10" y="57" class="t">Dominio 1</text><text x="10" y="74" class="s">Agentic Architecture</text>
+        <rect x="280" y="44" width="36" height="30" rx="4" class="b-crit"/>
+        <text x="298" y="64" class="on-bar c">1</text>
+        <rect x="316" y="44" width="144" height="30" rx="4" class="b-warn"/>
+        <text x="388" y="64" class="on-bar c">4</text>
+        <rect x="460" y="44" width="144" height="30" rx="4" class="bar-muted"/>
+        <text x="532" y="64" class="on-bar c" style="fill:var(--ink)">4</text>
+        <text x="614" y="64" class="t">9</text>
+        <rect x="740" y="44" width="72" height="30" rx="4" class="b-info"/>
+        <text x="776" y="64" class="on-bar c">2</text>
+        <text x="10" y="107" class="t">Dominio 2</text><text x="10" y="124" class="s">Tool Design &amp; MCP</text>
+        <rect x="280" y="94" width="72" height="30" rx="4" class="b-warn"/>
+        <text x="316" y="114" class="on-bar c">2</text>
+        <rect x="352" y="94" width="144" height="30" rx="4" class="bar-muted"/>
+        <text x="424" y="114" class="on-bar c" style="fill:var(--ink)">4</text>
+        <text x="506" y="114" class="t">6</text>
+        <rect x="740" y="94" width="72" height="30" rx="4" class="b-info"/>
+        <text x="776" y="114" class="on-bar c">2</text>
+        <text x="10" y="157" class="t">Dominio 3</text><text x="10" y="174" class="s">Claude Code Config</text>
+        <rect x="280" y="144" width="36" height="30" rx="4" class="b-crit"/>
+        <text x="298" y="164" class="on-bar c">1</text>
+        <rect x="316" y="144" width="72" height="30" rx="4" class="b-warn"/>
+        <text x="352" y="164" class="on-bar c">2</text>
+        <rect x="388" y="144" width="72" height="30" rx="4" class="bar-muted"/>
+        <text x="424" y="164" class="on-bar c" style="fill:var(--ink)">2</text>
+        <text x="470" y="164" class="t">5</text>
+        <rect x="740" y="144" width="108" height="30" rx="4" class="b-info"/>
+        <text x="794" y="164" class="on-bar c">3</text>
+        <text x="10" y="207" class="t">Dominio 4</text><text x="10" y="224" class="s">Prompt Engineering</text>
+        <rect x="280" y="194" width="216" height="30" rx="4" class="b-warn"/>
+        <text x="388" y="214" class="on-bar c">6</text>
+        <rect x="496" y="194" width="72" height="30" rx="4" class="bar-muted"/>
+        <text x="532" y="214" class="on-bar c" style="fill:var(--ink)">2</text>
+        <text x="578" y="214" class="t">8</text>
+        <rect x="740" y="194" width="180" height="30" rx="4" class="b-info"/>
+        <text x="830" y="214" class="on-bar c">5</text>
+        <text x="10" y="257" class="t">Dominio 5</text><text x="10" y="274" class="s">Context Management</text>
+        <rect x="280" y="244" width="144" height="30" rx="4" class="b-warn"/>
+        <text x="352" y="264" class="on-bar c">4</text>
+        <rect x="424" y="244" width="108" height="30" rx="4" class="bar-muted"/>
+        <text x="478" y="264" class="on-bar c" style="fill:var(--ink)">3</text>
+        <text x="542" y="264" class="t">7</text>
+        <rect x="740" y="244" width="144" height="30" rx="4" class="b-info"/>
+        <text x="812" y="264" class="on-bar c">4</text>
+        <text x="280" y="318" class="s">Total: 35 errores · 2 altos · 18 medios · 15 bajos</text>
+        <text x="740" y="318" class="s">Total: 16 huecos parciales</text>
+        </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Gravedad alta</span>
+      <span class="key"><span class="sw gate"></span>Gravedad media</span>
+      <span class="key"><span class="sw human"></span>Gravedad baja</span>
+      <span class="key"><span class="sw info"></span>Hueco parcial frente a la guía</span>
+      <span>Cifras tomadas de <code>practica/revision/d1-hallazgos.md</code> a <code>d5-hallazgos.md</code>.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="primero">
+  <div class="section-head">
+    <h2>Primero, lo que te haría fallar en el examen</h2>
+    <p>Los 20 hallazgos de gravedad alta y media, en orden de dominio. En cada uno: lo que dicen tus apuntes (caja roja), lo que dice la guía o el cuerpo de la lección (caja azul) y la frase que conviene recordar (caja verde). El color de la tarjeta indica el dominio, con los mismos colores que la portada.</p>
+  </div>
+  <article class="entry tone-accent" id="h01">
+    <div class="head"><div class="big">1</div><p class="eyebrow meta"><span>Dominio 1</span><span class="pill crit">Alta</span><a href="../1-agentic-architecture/1-7-session-state-resumption.html">Lección 1.7</a></p><h3>Si el contexto sigue válido, se reanuda y se informa del cambio</h3><p class="where">Título H1 y Concept check (flujo y trampa "Resume after files changed")</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>H1: "Si los archivos cambiaron, no reanudes: empieza de cero con un resumen". Trampa del Concept check: "Incorrecto: Reanudar después de que cambiaron los archivos. Correcto: Fresh start + resumen".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>El criterio es cuánto del contexto quedó obsoleto, no si cambió algún archivo: "Choosing between session resumption (when prior context is mostly valid)…" e "Informing a resumed session about specific file changes for targeted re-analysis…". El propio cuerpo de la lección (opción 1 y trampa 2) dice lo mismo.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Si el contexto previo sigue siendo válido en su mayor parte, reanuda (<code>--resume</code>) y dile al agente qué archivos cambiaron. Fresh start + resumen solo cuando los tool results quedaron obsoletos en su mayoría (cambiaron archivos núcleo).</p></div>
+    <p class="bank">En el banco: 1.7-04 y una opción de 1.7-06 enseñan "reanudar e informar del cambio"; 1.7-01 y 1.7-05, "fresh start + resumen" cuando cambiaron archivos núcleo.</p>
+  </article>
+  <article class="entry tone-accent" id="h02">
+    <div class="head"><div class="big">2</div><p class="eyebrow meta"><span>Dominio 1</span><span class="pill warn">Media</span><a href="../1-agentic-architecture/1-4-workflow-enforcement-handoff.html">Lección 1.4</a></p><h3>Si falta la verificación, el gate bloquea y se verifica; no se escala</h3><p class="where">Concept check, "Flujo de trabajo" (texto y diagrama)</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"sin él, la acción queda bloqueada y se escala con un handoff de cinco campos"; diagrama <code>no / bloqueado → Escalar</code>.</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>Cuando falta la verificación, el gate devuelve un error que le indica al modelo llamar primero a <code>get_customer</code>, y el modelo reintenta (sección "Cómo funciona un prerequisite gate" de la lección y la guía).</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Prerrequisito pendiente: bloquear y verificar primero. Escalar es para lo que el agente no puede resolver, no para un paso que falta.</p></div>
+  </article>
+  <article class="entry tone-accent" id="h03">
+    <div class="head"><div class="big">3</div><p class="eyebrow meta"><span>Dominio 1</span><span class="pill warn">Media</span><a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html">Lección 1.5</a></p><h3>El estado del control AML es por sesión, no de módulo</h3><p class="where">Build Exercise, paso 5, pistas 2 y 3</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"Mantén una bandera (<i>flag</i>) con alcance de módulo" y <code>const amlState = { passed: false };</code> a nivel de módulo.</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>Estado con alcance de sesión, como pide la pista 1 del mismo paso y explica la 1.4 ("debe persistir… dentro de la misma sesión, pero no compartirse entre sesiones"). Con una bandera de módulo, el control AML aprobado de un cliente habilitaría la transferencia de otro.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>El estado de un prerrequisito (por ejemplo, el control AML) es <i>session-scoped state</i>: vive en la sesión y no se comparte entre sesiones.</p></div>
+    <p class="bank">En el banco: 1.5-07 usa "session-scoped state".</p>
+  </article>
+  <article class="entry tone-accent" id="h04">
+    <div class="head"><div class="big">4</div><p class="eyebrow meta"><span>Dominio 1</span><span class="pill warn">Media</span><a href="../1-agentic-architecture/1-quick-reference.html">Quick reference D1</a></p><h3>El handoff lleva cinco campos, con el importe del reembolso</h3><p class="where">Sección 5 "Human-in-the-loop"</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>4 campos de handoff: "ID del cliente, Resumen, Causa raíz, Acción recomendada".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>Falta el importe del reembolso. La guía lo nombra de forma explícita: "customer ID, root cause, refund amount, recommended action". La lección 1.4 lista 5 campos.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Un handoff completo lleva ID del cliente, resumen, causa raíz, importe del reembolso (<i>refund amount</i>) y acción recomendada. Desconfía de una opción sin el importe.</p></div>
+  </article>
+  <article class="entry tone-accent" id="h05">
+    <div class="head"><div class="big">5</div><p class="eyebrow meta"><span>Dominio 1</span><span class="pill warn">Media</span><a href="../1-agentic-architecture/1-quick-reference.html">Quick reference D1</a></p><h3>Un clasificador aparte es sobreingeniería antes de probar el prompt</h3><p class="where">Sección 5, nota "Escala cuando hay"</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"Un puntaje de un <b>clasificador</b> por debajo de un umbral por categoría es un disparador válido".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>En la pregunta de muestra 3 de la guía, "a separate classifier model trained on historical tickets" es incorrecta por sobreingeniería cuando todavía no se probó el prompt con criterios explícitos y few-shot.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Primero, criterios de escalación explícitos y ejemplos few-shot en el prompt. Un clasificador aparte es sobreingeniería si eso no se ha probado.</p></div>
+  </article>
+  <article class="entry tone-ok" id="h06">
+    <div class="head"><div class="big">6</div><p class="eyebrow meta"><span>Dominio 2</span><span class="pill warn">Media</span><a href="../2-tool-design-mcp/2-1-tool-schema-design.html">Lección 2.1</a></p><h3>"4-5 tools" es un ejemplo de la guía, no un umbral</h3><p class="where">Concept check, concepto 03 y flujo de trabajo</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"Primero cuenta las tools: Más de 4–5 tools: dividir o consolidar".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>La propia lección y la 2.3 dicen que 18 frente a 4-5 es una ilustración de la guía, no un umbral. Con la regla literal, un agente con 6 tools parecidas se trataría como un problema estructural y no de descripciones.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>"18 frente a 4-5" es un ejemplo de la guía, no un límite. Si pocas tools se confunden entre sí, arregla primero las descripciones.</p></div>
+  </article>
+  <article class="entry tone-ok" id="h07">
+    <div class="head"><div class="big">7</div><p class="eyebrow meta"><span>Dominio 2</span><span class="pill warn">Media</span><a href="../2-tool-design-mcp/2-5-built-in-tools.html">Lección 2.5</a></p><h3>Sin ancla única para Edit, el examen pide Read + Write</h3><p class="where">Build Exercise, "Qué aprenderás" y paso 5</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"Elegir Edit como tool principal de modificación y ampliar el ancla (o usar <code>replace_all</code>) cuando Edit informa una coincidencia no única".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>El bullet de la guía es "Using Read to load full file contents followed by Write when Edit cannot find unique anchor text". El paso 5 lo aclara al final, pero el título y "Qué aprenderás" no.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>En el examen: si Edit no encuentra un ancla única, la respuesta es Read + Write. Ampliar <code>old_string</code> o <code>replace_all</code> es la práctica actual del producto, no la respuesta de la guía.</p></div>
+    <p class="bank">En el banco: 2.5-04 descarta de forma explícita las dos vías alternativas para que Read + Write sea la única correcta.</p>
+  </article>
+  <article class="entry tone-violet" id="h08">
+    <div class="head"><div class="big">8</div><p class="eyebrow meta"><span>Dominio 3</span><span class="pill crit">Alta</span><a href="../3-claude-code-config/3-1-claude-md-hierarchy.html">Lección 3.1</a></p><h3>@import es el nombre correcto del mecanismo en el examen</h3><p class="where">"Organización modular con @ path imports" y paso 4 del ejercicio</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"No existe la palabra clave <code>@import</code>, aunque muchas páginas en internet la escriban así."</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>La guía v1.0 llama así al mecanismo: "The @import syntax for referencing external files…" y "Using @import to selectively include…". El examen lo va a escribir de esa forma.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>"@import" es el nombre correcto del mecanismo en el examen (en el archivo se escribe <code>@ruta</code>). Si una opción dice "use @import to include…", no la descartes como función inventada.</p></div>
+    <p class="bank">En el banco: 3.1-03, 3.1-04 y 3.3-03 usan "@import" en enunciados y opciones.</p>
+  </article>
+  <article class="entry tone-violet" id="h09">
+    <div class="head"><div class="big">9</div><p class="eyebrow meta"><span>Dominio 3</span><span class="pill warn">Media</span><a href="../3-claude-code-config/3-1-claude-md-hierarchy.html">Lección 3.1</a></p><h3>Un CLAUDE.md de directorio no cubre archivos de otros directorios</h3><p class="where">Concept check, trampa "Directory file covers all nested"; Quick reference D3, sección 1</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>Concept check: incorrecto "El archivo de un directorio cubre todo lo anidado", correcto "Solo ese directorio". Quick reference: "El directorio y lo que está debajo". Las dos notas se contradicen.</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>La documentación habla de CLAUDE.md "in subtrees" (el directorio y sus subdirectorios). Lo que evalúa la guía es otra cosa: un CLAUDE.md de directorio está atado a un solo árbol y no cubre archivos repartidos en muchos (Q6: "CLAUDE.md files are directory-bound").</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Un CLAUDE.md de directorio vale para ese árbol, pero no para archivos de otros directorios. Para convenciones repartidas por todo el repo, reglas por ruta con globs (lección 3.3).</p></div>
+  </article>
+  <article class="entry tone-violet" id="h10">
+    <div class="head"><div class="big">10</div><p class="eyebrow meta"><span>Dominio 3</span><span class="pill warn">Media</span><a href="../3-claude-code-config/3-6-cicd-integration.html">Lección 3.6</a></p><h3>La revisión incremental informa lo nuevo y lo que sigue sin atender</h3><p class="where">"Contexto de revisión incremental"</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>Pide informar "Issues from the previous findings that are still present" y, en el mismo prompt, "Do NOT re-report previous findings the developer has already reviewed and chosen not to act on".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>Las dos instrucciones chocan: un hallazgo que el desarrollador decidió no atender sigue presente. La guía dice solo "report only new or still-unaddressed issues to avoid duplicate comments".</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Revisión incremental: informa solo los problemas nuevos o que siguen sin atender (<i>new or still-unaddressed</i>), para no duplicar comentarios.</p></div>
+    <p class="bank">En el banco: 3.6-05 usa la fórmula de la guía.</p>
+  </article>
+  <article class="entry tone-info" id="h11">
+    <div class="head"><div class="big">11</div><p class="eyebrow meta"><span>Dominio 4</span><span class="pill warn">Media</span><a href="../4-prompt-engineering/4-5-batch-processing.html">Lección 4.5</a></p><h3>Un documento que superó el contexto se divide; <code>max_tokens</code> no lo arregla</h3><p class="where">"Manejo de fallos en un batch" (código), ejercicio paso 3 y tabla de repaso</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p><code>max_tokens: 8192,  // increased for oversized docs</code>; "un <code>max_tokens</code> mayor"; repaso: "más <code>max_tokens</code>".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p><code>max_tokens</code> limita la salida, no el contexto de entrada. La guía pide "chunking documents that exceeded context limits". Subir <code>max_tokens</code> sirve para respuestas truncadas (<code>stop_reason: "max_tokens"</code>).</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Documento que superó el contexto: reenvía solo los fallidos (por <code>custom_id</code>) aplicando chunking. "Resubmit with higher max_tokens" es un distractor.</p></div>
+    <p class="bank">En el banco: 4.5-05 pone "higher max_tokens" como distractor.</p>
+  </article>
+  <article class="entry tone-info" id="h12">
+    <div class="head"><div class="big">12</div><p class="eyebrow meta"><span>Dominio 4</span><span class="pill warn">Media</span><a href="../4-prompt-engineering/4-4-validation-retry-loops.html">Lección 4.4</a></p><h3>Totales que no cuadran se reintentan; fuentes que se contradicen van a revisión</h3><p class="where">"Trampas del examen", trampa 3</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"Extrae ambos valores usando <code>calculated_total</code> y <code>stated_total</code> o un indicador <code>conflict_detected</code>, y después envía el caso a revisión."</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>Junta dos casos que la guía separa. Si <code>calculated_total</code> ≠ <code>stated_total</code> porque el modelo omitió una partida (documento A del Practice Scenario), se hace retry con el error. <code>conflict_detected</code> es para cuando la propia fuente se contradice, y ese caso va a revisión.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Totales que no cuadran por una partida omitida: retry con el error. Fuente que se contradice: <code>conflict_detected</code>, ambos valores y revisión humana.</p></div>
+    <p class="bank">En el banco: 4.4-01 y 4.4-06 siguen esta separación.</p>
+  </article>
+  <article class="entry tone-info" id="h13">
+    <div class="head"><div class="big">13</div><p class="eyebrow meta"><span>Dominio 4</span><span class="pill warn">Media</span><a href="../4-prompt-engineering/4-4-validation-retry-loops.html">Lección 4.4</a></p><h3><code>detected_pattern</code> va en hallazgos de revisión, no en partidas de factura</h3><p class="where">"Ejercicio práctico", paso 1, "Qué deberías ver"</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"un campo de texto <code>detected_pattern</code> en cada hallazgo del array <code>line_items</code>".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p><code>detected_pattern</code> va en los hallazgos de una revisión de código, no en las partidas de una factura: "Adding detected_pattern fields to structured findings to enable analysis of false positive patterns when developers dismiss findings".</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p><code>detected_pattern</code> se agrega a los hallazgos estructurados de una revisión para analizar los falsos positivos que los desarrolladores descartan.</p></div>
+  </article>
+  <article class="entry tone-info" id="h14">
+    <div class="head"><div class="big">14</div><p class="eyebrow meta"><span>Dominio 4</span><span class="pill warn">Media</span><a href="../4-prompt-engineering/4-6-multi-pass-review.html">Lección 4.6</a></p><h3>La confianza se calibra con casos etiquetados, no con otra instancia</h3><p class="where">"Ejercicio práctico", paso 5</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"Usa una instancia separada de Claude [...] y compara su evaluación con las puntuaciones de confianza originales, para calibrar", presentado como "el método que el examen identifica como correcto".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>El cuerpo de la lección y la guía calibran con conjuntos de validación etiquetados (casos con respuesta conocida). La opinión de otra instancia es una revisión independiente, no una etiqueta de verdad.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>El umbral de confianza se calibra con un conjunto de validación etiquetado. Otra instancia de Claude sirve para revisar, no para calibrar.</p></div>
+    <p class="bank">En el banco: 4.6-05 y 4.6-07 calibran con conjuntos etiquetados.</p>
+  </article>
+  <article class="entry tone-info" id="h15">
+    <div class="head"><div class="big">15</div><p class="eyebrow meta"><span>Dominio 4</span><span class="pill warn">Media</span><a href="../4-prompt-engineering/4-quick-reference.html">Quick reference D4</a></p><h3>Los campos nullable evitan la invención; no la provocan</h3><p class="where">Sección 3 "Diseño del esquema e invención de datos"</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>En la columna "Provoca invención": "<code>nullable: true</code> (de OpenAPI, se rechaza)".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>Que esa sintaxis no sea válida en JSON Schema no significa que provoque invención. El examen da los campos "optional (nullable)" como la respuesta correcta para evitar que el modelo invente datos.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Los campos opcionales (<i>nullable</i>) previenen la invención. Concepto y sintaxis son cosas distintas: en JSON Schema se escribe <code>["string", "null"]</code>.</p></div>
+  </article>
+  <article class="entry tone-info" id="h16">
+    <div class="head"><div class="big">16</div><p class="eyebrow meta"><span>Dominio 4</span><span class="pill warn">Media</span><a href="../4-prompt-engineering/4-quick-reference.html">Quick reference D4</a></p><h3>El retry lleva el documento original, la extracción fallida y los errores</h3><p class="where">Sección 5 "Retry con feedback del error"</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"Falla → retry: con el prompt original + la salida fallida + el error específico. Corregible: formato que no coincide, campo que falta."</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>La guía dice "the original document, the failed extraction, and specific validation errors": documento, no prompt. Y "campo que falta" es ambiguo: si el dato no está en la fuente, el retry no sirve, que es justo el límite que más evalúa la 4.4.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Retry = documento original + extracción fallida + errores de validación concretos. Solo corrige errores de formato o estructura; si el dato no está en la fuente, reintentar no sirve.</p></div>
+  </article>
+  <article class="entry" style="--c: var(--warn); --cbg: var(--warn-bg)" id="h17">
+    <div class="head"><div class="big">17</div><p class="eyebrow meta"><span>Dominio 5</span><span class="pill warn">Media</span><a href="../5-context-management/5-3-error-propagation.html">Lección 5.3</a></p><h3>Un permiso denegado no se reintenta como un timeout</h3><p class="where">"Falla de acceso frente a resultado vacío válido" (diagrama y callout)</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"Falla de acceso: timeout, conexión, permiso denegado · shouldRetry: true · considerar reintento".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>La misma lección dice que "las fallas de permisos [...] no se pueden reintentar sin cambios de autorización". El ejemplo de la guía es "timeouts needing retry decisions".</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Timeout o conexión: el coordinador decide si reintenta. Permiso denegado: no se reintenta igual; hace falta un cambio de autorización o escalar.</p></div>
+    <p class="bank">En el banco: 5.3-03 y 5.3-06 usan solo timeouts y fallas de conexión como fallas de acceso.</p>
+  </article>
+  <article class="entry" style="--c: var(--warn); --cbg: var(--warn-bg)" id="h18">
+    <div class="head"><div class="big">18</div><p class="eyebrow meta"><span>Dominio 5</span><span class="pill warn">Media</span><a href="../5-context-management/5-quick-reference.html">Quick reference D5</a></p><h3>Se resume la conversación, no los hechos transaccionales</h3><p class="where">"Trampas del examen"</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>Trampa "Summarise the conversation to save context". Incorrecto: resumir; correcto: bloques de hechos.</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>Generaliza de más. La 5.1 dice que la tienda "puede resumir el resto de la conversación y conservar cada detalle transaccional", y la 5.4 recomienda <code>/compact</code>, que también resume.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Lo que no se resume son los hechos transaccionales (importes, fechas, IDs): van en un <i>case facts block</i>. El resto de la conversación sí se puede resumir.</p></div>
+  </article>
+  <article class="entry" style="--c: var(--warn); --cbg: var(--warn-bg)" id="h19">
+    <div class="head"><div class="big">19</div><p class="eyebrow meta"><span>Dominio 5</span><span class="pill warn">Media</span><a href="../5-context-management/5-quick-reference.html">Quick reference D5</a></p><h3>Respuestas inconsistentes en sesiones largas son degradación del contexto</h3><p class="where">"Reglas de decisión", fila 7</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"model contradicts itself" → "Empezar de cero + inyectar un resumen".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>Según la guía (5.4), las "inconsistent answers" en sesiones largas son degradación del contexto y se contrarrestan con scratchpad files, subagents y <code>/compact</code>. La 5.4 marca "reiniciar sin guardar estado" como trampa.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Respuestas inconsistentes en una sesión larga = degradación del contexto: scratchpad, subagents o <code>/compact</code>. Empezar de cero solo si antes guardas el estado (scratchpad o manifiesto).</p></div>
+    <p class="bank">En el banco: 5.4-02 usa el síntoma "inconsistent answers".</p>
+  </article>
+  <article class="entry" style="--c: var(--warn); --cbg: var(--warn-bg)" id="h20">
+    <div class="head"><div class="big">20</div><p class="eyebrow meta"><span>Dominio 5</span><span class="pill warn">Media</span><a href="../5-context-management/5-6-information-provenance.html">Lección 5.6</a></p><h3>Fechas distintas no prueban una tendencia</h3><p class="where">Concept check ("Flujo de trabajo" y trampa "Dates differ = conflict")</p></div>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Qué dicen los apuntes</p><p>"¿Fechas distintas? Sí → Reportar como tendencia"; "Correcto: Es una tendencia".</p></div>
+      <div class="box note"><p class="eyebrow">Qué dice la guía</p><p>Fechas distintas no bastan para concluir una tendencia: la propia lección dice que IEA (12 %) y BNEF (8 %) pueden diferir por periodos y metodologías distintos. La guía pide fechas "to prevent temporal differences from being misinterpreted as contradictions" y anotar ambos valores con su atribución.</p></div>
+    </div>
+    <div class="box tip"><p class="eyebrow">Frase para recordar</p><p>Con fechas distintas, informa ambos valores con fuente y fecha, y usa las fechas para interpretar la diferencia. Nunca "es una tendencia" por sí sola.</p></div>
+    <p class="bank">En el banco: 5.6-01 y 5.6-04 se corrigieron en la verificación para no repetir "fechas distintas = tendencia".</p>
+  </article>
+</section>
+
+<section id="tabla">
+  <div class="section-head">
+    <h2>Todos los hallazgos, por dominio</h2>
+    <p>Los 35 errores o contradicciones, con su gravedad. Alta: te haría fallar una pregunta. Media: puede empujarte a elegir mal. Baja: imprecisión o inconsistencia sin efecto probable en el examen. "QR" es el Quick reference del dominio.</p>
+  </div>
+  <h3>Dominio 1 · Agentic Architecture &amp; Orchestration</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Gravedad</th><th>Lección</th><th>Dónde</th><th>Problema</th></tr></thead>
+    <tbody>
+      <tr><td class="sev"><span class="pill crit">Alta</span></td><td class="les"><a href="../1-agentic-architecture/1-7-session-state-resumption.html">Lección 1.7</a></td><td>H1 y Concept check</td><td>Generaliza "si cambiaron archivos, no reanudes"; la guía reanuda e informa si el contexto sigue válido en su mayor parte.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../1-agentic-architecture/1-4-workflow-enforcement-handoff.html">Lección 1.4</a></td><td>Concept check, flujo</td><td>Manda escalar cuando el gate bloquea; lo correcto es verificar primero (<code>get_customer</code>) y reintentar.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html">Lección 1.5</a></td><td>Build Exercise, paso 5</td><td>Estado AML como bandera con alcance de módulo; debe ser estado por sesión.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../1-agentic-architecture/1-quick-reference.html">Quick reference D1</a></td><td>Sección 5</td><td>Handoff de 4 campos: falta el importe del reembolso (<i>refund amount</i>).</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../1-agentic-architecture/1-quick-reference.html">Quick reference D1</a></td><td>Sección 5</td><td>Clasificador como disparador válido de escalación; la muestra 3 lo da como sobreingeniería.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../1-agentic-architecture/1-6-task-decomposition.html">Lección 1.6</a></td><td>"En el examen" y ejercicio, paso 6</td><td>Atribuye al examen detalles (<code>forEach</code>, puntero nulo, inyección SQL) que no están en la pregunta oficial 12.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html">Lección 1.5</a></td><td>Ejemplo adicional A</td><td><code>created_at</code> "05/03/2024" frente a "15/03/2024" del stub para el mismo envío SHP-7.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../1-agentic-architecture/1-quick-reference.html">Quick reference D1</a></td><td>Sección 5, estrategias</td><td>Mezcla reintento de falla transitoria con el validation-retry loop del Dominio 4.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../1-agentic-architecture/1-quick-reference.html">Quick reference D1</a></td><td>Sección 2</td><td>Separa "Secuencial" y "Pipeline"; la guía los trata como un solo patrón (<i>prompt chaining</i>).</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Dominio 2 · Tool Design &amp; MCP Integration</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Gravedad</th><th>Lección</th><th>Dónde</th><th>Problema</th></tr></thead>
+    <tbody>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../2-tool-design-mcp/2-1-tool-schema-design.html">Lección 2.1</a></td><td>Concept check, concepto 03</td><td>"Más de 4–5 tools: dividir o consolidar" como umbral; es una ilustración, no un límite.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../2-tool-design-mcp/2-5-built-in-tools.html">Lección 2.5</a></td><td>Build Exercise, paso 5</td><td>Enseña ampliar el ancla o <code>replace_all</code>; la respuesta del examen es Read + Write.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../2-tool-design-mcp/2-1-tool-schema-design.html">Lección 2.1</a></td><td>Tabla de los cinco elementos, fila 4</td><td>Pone lo que devuelve la tool (<i>outputs</i>) como caso límite.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../2-tool-design-mcp/2-3-tool-distribution-choice.html">Lección 2.3</a></td><td>Concept check, concepto 01</td><td>"4–5 tools por agente" como regla.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../2-tool-design-mcp/2-2-structured-error-responses.html">Lección 2.2</a></td><td>Build Exercise, paso 5, pista 2</td><td>"Registra la ruta de escalamiento y detente" choca con la trampa 5 (no abandonar la tarea).</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../2-tool-design-mcp/2-2-structured-error-responses.html">Lección 2.2</a></td><td>Falla de acceso frente a vacío válido</td><td>Mete la falla de autenticación con las transitorias; un 401 es <code>permission</code>, no reintentable.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Dominio 3 · Claude Code Configuration &amp; Workflows</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Gravedad</th><th>Lección</th><th>Dónde</th><th>Problema</th></tr></thead>
+    <tbody>
+      <tr><td class="sev"><span class="pill crit">Alta</span></td><td class="les"><a href="../3-claude-code-config/3-1-claude-md-hierarchy.html">Lección 3.1</a></td><td>@ path imports y ejercicio, paso 4</td><td>"No existe la palabra clave <code>@import</code>"; la guía usa "@import syntax".</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../3-claude-code-config/3-1-claude-md-hierarchy.html">3.1 / QR3</a></td><td>Concept check y Quick reference</td><td>Se contradicen sobre el alcance de un CLAUDE.md de directorio.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../3-claude-code-config/3-6-cicd-integration.html">Lección 3.6</a></td><td>Revisión incremental</td><td>Pide informar lo que sigue presente y a la vez no repetir lo que el desarrollador decidió no atender.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../3-claude-code-config/3-2-slash-commands-skills.html">Lección 3.2</a></td><td>Personalización de skills</td><td>Override con el mismo nombre; la guía pide un nombre distinto en <code>~/.claude/skills/</code>.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../3-claude-code-config/3-quick-reference.html">Quick reference D3</a></td><td>Sección 6, regla 5, y sección 2</td><td>Sugiere que los argumentos son propios de los comandos; la guía pone <code>argument-hint</code> en las skills.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Dominio 4 · Prompt Engineering &amp; Structured Output</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Gravedad</th><th>Lección</th><th>Dónde</th><th>Problema</th></tr></thead>
+    <tbody>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../4-prompt-engineering/4-5-batch-processing.html">Lección 4.5</a></td><td>Código, ejercicio y repaso</td><td>Más <code>max_tokens</code> para documentos que superaron el contexto; la guía pide chunking.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../4-prompt-engineering/4-4-validation-retry-loops.html">Lección 4.4</a></td><td>Trampa 3</td><td>Mezcla discrepancia de totales (retry) con fuente contradictoria (<code>conflict_detected</code> y revisión).</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../4-prompt-engineering/4-4-validation-retry-loops.html">Lección 4.4</a></td><td>Ejercicio, paso 1</td><td><code>detected_pattern</code> en <code>line_items</code>; va en hallazgos de revisión de código.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../4-prompt-engineering/4-6-multi-pass-review.html">Lección 4.6</a></td><td>Ejercicio, paso 5</td><td>Calibra con otra instancia; la guía calibra con conjuntos de validación etiquetados.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../4-prompt-engineering/4-quick-reference.html">Quick reference D4</a></td><td>Sección 3</td><td><code>nullable: true</code> en la columna "Provoca invención".</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../4-prompt-engineering/4-quick-reference.html">Quick reference D4</a></td><td>Sección 5</td><td>Retry con "prompt original" (es documento original) y "campo que falta" como corregible.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../4-prompt-engineering/4-quick-reference.html">Quick reference D4</a></td><td>Sección 2, Estado actual</td><td>Lista de modelos con error 400 distinta de la de la 4.3 (faltan Fable 5.2 y Mythos 5.2).</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../4-prompt-engineering/4-4-validation-retry-loops.html">Lección 4.4</a></td><td>Concept check, flujo</td><td>"Devolver null, no reintentar" omite la revisión humana del Practice Scenario.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Dominio 5 · Context Management &amp; Reliability</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Gravedad</th><th>Lección</th><th>Dónde</th><th>Problema</th></tr></thead>
+    <tbody>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../5-context-management/5-3-error-propagation.html">Lección 5.3</a></td><td>Falla de acceso frente a vacío válido</td><td>Permiso denegado con <code>shouldRetry: true</code>; la misma lección dice que no se reintenta sin cambiar la autorización.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../5-context-management/5-quick-reference.html">Quick reference D5</a></td><td>Trampas del examen</td><td>"Summarise the conversation" como trampa general; lo incorrecto es resumir los hechos transaccionales.</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../5-context-management/5-quick-reference.html">Quick reference D5</a></td><td>Reglas de decisión, fila 7</td><td>"Model contradicts itself" → empezar de cero; la guía lo trata como degradación (scratchpad, subagents, <code>/compact</code>).</td></tr>
+      <tr><td class="sev"><span class="pill warn">Media</span></td><td class="les"><a href="../5-context-management/5-6-information-provenance.html">Lección 5.6</a></td><td>Concept check</td><td>"Fechas distintas = tendencia"; hay que informar ambos valores con fuente y fecha.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../5-context-management/5-3-error-propagation.html">Lección 5.3</a></td><td>Build Exercise, paso 2</td><td>"Debe reintentarse" convierte una decisión del coordinador en un automatismo.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../5-context-management/5-quick-reference.html">Quick reference D5</a></td><td>TL;DR y pestaña 3</td><td>Mezcla un 401 (fuera del alcance del examen) con fallas transitorias.</td></tr>
+      <tr><td class="sev"><span class="pill open">Baja</span></td><td class="les"><a href="../5-context-management/5-5-human-review-calibration.html">Lección 5.5</a></td><td>Concept check, concepto 01</td><td>"97 % puede ocultar un 45 %": el 45 % es una precisión, no una tasa de error (la lección habla de 40 % de error).</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="huecos">
+  <div class="section-head">
+    <h2>Dieciséis bullets de la guía que las lecciones cubren solo en parte</h2>
+    <p>Los revisores marcaron los 16 como cobertura parcial; ninguno como ausente del todo. El bullet va en inglés, como aparece en la guía; la última columna dice qué falta y qué conviene tener presente. El banco ya incluye preguntas sobre varios de ellos (por ejemplo, las cuatro de la 4.2 y la 5.4-02).</p>
+  </div>
+  <h3>Dominio 1 · Agentic Architecture &amp; Orchestration</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Lección</th><th>Bullet de la guía</th><th>Qué falta</th></tr></thead>
+    <tbody>
+      <tr><td class="les"><a href="../1-agentic-architecture/1-7-session-state-resumption.html">Lección 1.7</a></td><td><span class="en-bullet">"Informing a resumed session about specific file changes for targeted re-analysis rather than requiring full re-exploration"</span></td><td>El camino "reanudar e informar del cambio" aparece en una sola frase, sin ejemplo. Caso tipo: cambió un helper periférico, el resto del análisis es válido, se usa <code>--resume</code> y se nombra el archivo cambiado.</td></tr>
+      <tr><td class="les"><a href="../1-agentic-architecture/1-4-workflow-enforcement-handoff.html">Lección 1.4</a></td><td><span class="en-bullet">"Implementing programmatic prerequisites that block downstream tool calls until prerequisite steps have completed"</span></td><td>La lección solo pone el gate en <code>process_refund</code>. La muestra 1 de la guía (12 % de casos con <code>lookup_order</code> llamado solo con el nombre) bloquea también <code>lookup_order</code>: el gate aplica a toda tool que dependa de la identidad.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">El resto de los bullets de 1.1 a 1.7 tienen cobertura completa.</p>
+  <h3>Dominio 2 · Tool Design &amp; MCP Integration</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Lección</th><th>Bullet de la guía</th><th>Qué falta</th></tr></thead>
+    <tbody>
+      <tr><td class="les"><a href="../2-tool-design-mcp/2-1-tool-schema-design.html">Lección 2.1</a></td><td><span class="en-bullet">"Writing tool descriptions that clearly differentiate each tool's purpose, expected inputs, outputs, and when to use it versus similar alternatives"</span></td><td>Los "cinco elementos" no nombran las salidas (<i>outputs</i>), aunque los ejemplos las incluyen. Recuerda: qué hace, entradas, qué devuelve y cuándo usarla frente a otras.</td></tr>
+      <tr><td class="les"><a href="../2-tool-design-mcp/2-1-tool-schema-design.html">Lección 2.1</a></td><td><span class="en-bullet">"Splitting generic tools into purpose-specific tools… (e.g., splitting a generic analyze_document into extract_data_points, summarize_content, and verify_claim_against_source)"</span></td><td>El ejemplo oficial solo aparece en una línea de "En el examen"; el desarrollo usa <code>manage_order</code>. Apréndete el ejemplo de <code>analyze_document</code>.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">En 2.2, 2.4 y 2.5 no hay huecos.</p>
+  <h3>Dominio 3 · Claude Code Configuration &amp; Workflows</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Lección</th><th>Bullet de la guía</th><th>Qué falta</th></tr></thead>
+    <tbody>
+      <tr><td class="les"><a href="../3-claude-code-config/3-1-claude-md-hierarchy.html">Lección 3.1</a></td><td><span class="en-bullet">"Using @import to selectively include relevant standards files in each package's CLAUDE.md based on maintainer domain knowledge"</span></td><td>Falta el matiz de que el criterio es el conocimiento del responsable del paquete, y el término "@import".</td></tr>
+      <tr><td class="les"><a href="../3-claude-code-config/3-5-iterative-refinement.html">Lección 3.5</a></td><td><span class="en-bullet">"Providing specific test cases with example input and expected output to fix edge case handling (e.g., null values in migration scripts)"</span></td><td>Solo aparece como un FAIL de ejemplo (<code>testMigrationHandlesNullValues</code>). Es una técnica propia: ante un edge case, da un test con input y output esperado.</td></tr>
+      <tr><td class="les"><a href="../3-claude-code-config/3-6-cicd-integration.html">Lección 3.6</a></td><td><span class="en-bullet">"Providing existing test files in context so test generation avoids suggesting duplicate scenarios already covered by the test suite"</span></td><td>Un solo párrafo, sin ejemplo ni trampa. Recuerda: pasar los tests existentes evita escenarios duplicados.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Los demás bullets de 3.1 a 3.6 tienen cobertura completa.</p>
+  <h3>Dominio 4 · Prompt Engineering &amp; Structured Output</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Lección</th><th>Bullet de la guía</th><th>Qué falta</th></tr></thead>
+    <tbody>
+      <tr><td class="les"><a href="../4-prompt-engineering/4-2-few-shot-prompting.html">Lección 4.2</a></td><td><span class="en-bullet">"The role of few-shot examples in demonstrating ambiguous-case handling (e.g., tool selection for ambiguous requests, branch-level test coverage gaps)"</span></td><td>Cubre la selección de tools; no menciona la cobertura de tests por rama (función con todas las líneas cubiertas y la rama de error sin test).</td></tr>
+      <tr><td class="les"><a href="../4-prompt-engineering/4-2-few-shot-prompting.html">Lección 4.2</a></td><td><span class="en-bullet">"Using few-shot examples to demonstrate correct handling of varied document structures (inline citations vs bibliographies, methodology sections vs embedded details)"</span></td><td>"Citas en línea frente a bibliografías" aparece de pasada; "methodology sections vs embedded details" no aparece.</td></tr>
+      <tr><td class="les"><a href="../4-prompt-engineering/4-2-few-shot-prompting.html">Lección 4.2</a></td><td><span class="en-bullet">"Including few-shot examples that demonstrate specific desired output format (location, issue, severity, suggested fix) to achieve consistency"</span></td><td>Habla de formato consistente en general, sin los cuatro elementos: ubicación, problema, severidad y corrección sugerida.</td></tr>
+      <tr><td class="les"><a href="../4-prompt-engineering/4-2-few-shot-prompting.html">Lección 4.2</a></td><td><span class="en-bullet">"The effectiveness of few-shot examples for reducing hallucination in extraction tasks (e.g., handling informal measurements, varied document structures)"</span></td><td>"forty copies at six pounds each" es una medida informal, pero el concepto <i>informal measurements</i> no se nombra.</td></tr>
+      <tr><td class="les"><a href="../4-prompt-engineering/4-3-structured-output.html">Lección 4.3</a></td><td><span class="en-bullet">"Defining extraction tools with JSON schemas as input parameters and extracting structured data from the tool_use response"</span></td><td>Solo el ejemplo adicional B (elaboración propia) muestra cómo leer <code>input</code> del bloque <code>tool_use</code> en <code>response.content</code>; el texto del curso no lo explica.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">4.1, 4.4, 4.5 y 4.6 cubren todos sus bullets.</p>
+  <h3>Dominio 5 · Context Management &amp; Reliability</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Lección</th><th>Bullet de la guía</th><th>Qué falta</th></tr></thead>
+    <tbody>
+      <tr><td class="les"><a href="../5-context-management/5-2-escalation-ambiguity.html">Lección 5.2</a></td><td><span class="en-bullet">"Escalating when policy is ambiguous or silent on the customer's specific request"</span></td><td>La lección define el gap solo como política que "no dice nada". Una política ambigua también se escala.</td></tr>
+      <tr><td class="les"><a href="../5-context-management/5-2-escalation-ambiguity.html">Lección 5.2</a></td><td><span class="en-bullet">"policy exceptions/gaps (not just complex cases)"</span></td><td>Falta decir que la complejidad, por sí sola, no es un trigger de escalación: decide que la política calle o que haga falta una excepción.</td></tr>
+      <tr><td class="les"><a href="../5-context-management/5-4-codebase-exploration.html">Lección 5.4</a></td><td><span class="en-bullet">"Context degradation in extended sessions: models start giving inconsistent answers and referencing 'typical patterns'"</span></td><td>Solo describe el síntoma de los "typical patterns". Las "inconsistent answers" también son síntoma de degradación.</td></tr>
+      <tr><td class="les"><a href="../5-context-management/5-1-context-window-management.html">Lección 5.1</a></td><td><span class="en-bullet">"Progressive summarization risks: condensing [...] customer-stated expectations into vague summaries"</span></td><td>Nombra las expectativas del cliente, pero todos los ejemplos son importes, fechas e IDs. Caso tipo: "el cliente dijo que lo necesita antes del viernes".</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">El revisor no señaló huecos en el resto de los bullets del dominio.</p>
+</section>
+
+<section id="banco">
+  <div class="section-head">
+    <h2>El banco aguantó la prueba a ciegas: 215 de 215</h2>
+    <p>De izquierda a derecha, cómo se hizo la revisión. Los hallazgos van a este reporte; el banco sigue a la guía donde los apuntes se apartan (flecha punteada) y luego cinco verificadores lo contestan sin ver la clave.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 245" role="img" aria-labelledby="pr-t">
+        <title id="pr-t">Cómo se hizo la revisión: las 30 lecciones y la Exam Guide v1.0 pasan por 5 revisores, uno por dominio. Cada revisor produce hallazgos (35 errores y 16 huecos), que terminan en este reporte sin modificar las lecciones, y un banco de 215 preguntas que sigue a la guía. Cinco verificadores contestan el banco a ciegas: 215 de 215 aciertos y 15 preguntas corregidas.</title>
+        <defs>
+          <marker id="pr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="pr-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="90" width="200" height="62" rx="8" class="n-human"/>
+        <text x="110" y="116" class="t c">30 lecciones</text><text x="110" y="135" class="s c">+ Exam Guide v1.0</text>
+        <rect x="250" y="90" width="200" height="62" rx="8" class="n-ai"/>
+        <text x="350" y="116" class="t c">5 revisores</text><text x="350" y="135" class="s c">uno por dominio</text>
+        <rect x="500" y="20" width="230" height="62" rx="8" class="n-crit"/>
+        <text x="615" y="46" class="t c">Hallazgos</text><text x="615" y="65" class="s c">35 errores · 16 huecos</text>
+        <rect x="500" y="160" width="230" height="62" rx="8" class="n-art"/>
+        <text x="615" y="186" class="t c">Banco de 215 preguntas</text><text x="615" y="205" class="s c">sigue a la guía donde difieren</text>
+        <rect x="780" y="20" width="290" height="62" rx="8" class="n-violet"/>
+        <text x="925" y="46" class="t c">Este reporte</text><text x="925" y="65" class="s c">las lecciones no se modificaron</text>
+        <polygon points="850,151 920,191 850,231 780,191" class="n-gate"/>
+        <text x="850" y="187" class="t c">5 verificadores</text><text x="850" y="204" class="s c">a ciegas</text>
+        <rect x="950" y="160" width="120" height="62" rx="8" class="n-ai"/>
+        <text x="1010" y="186" class="t c">215 de 215</text><text x="1010" y="205" class="s c">15 corregidas</text>
+        <path d="M210 121 H248" class="e" marker-end="url(#pr-a)"/>
+        <path d="M450 112 H475 V51 H498" class="e" marker-end="url(#pr-a)"/>
+        <path d="M450 130 H475 V191 H498" class="e" marker-end="url(#pr-a)"/>
+        <path d="M730 51 H778" class="e-acc" marker-end="url(#pr-aa)"/>
+        <path d="M730 191 H778" class="e" marker-end="url(#pr-a)"/>
+        <path d="M920 191 H948" class="e" marker-end="url(#pr-a)"/>
+        <path d="M615 82 V158" class="e-dash" marker-end="url(#pr-a)"/>
+        <text x="627" y="118" class="flow">decisiones del banco</text>
+        <text x="627" y="133" class="flow">(se sigue a la guía)</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Entrada</span>
+      <span class="key"><span class="sw ai"></span>Trabajo de los agentes y resultado</span>
+      <span class="key"><span class="sw crit"></span>Errores y huecos</span>
+      <span class="key"><span class="sw art"></span>Banco de preguntas</span>
+      <span class="key"><span class="sw gate"></span>Verificación a ciegas</span>
+      <span class="key"><span class="sw violet"></span>Este reporte</span>
+    </figcaption>
+  </figure>
+  <p>Cada verificador contestó las preguntas de su dominio solo con el archivo sin clave y la guía, y después comparó con la clave. No hubo ninguna discrepancia. Revisó además cada pregunta: exactitud frente a la guía, una sola respuesta defendible, pistas involuntarias (longitud, matices, absolutos), traducción y explicaciones por opción. El banco tiene 12 muestras oficiales de la guía, 29 Practice Scenario del curso y 174 preguntas originales.</p>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Dominio</th><th>Preguntas</th><th>A ciegas</th><th>Corregidas</th><th>Seguridad del verificador</th></tr></thead>
+    <tbody>
+      <tr><td>Dominio 1 · Agentic Architecture &amp; Orchestration</td><td>49</td><td><span class="pill ok">49 de 49</span></td><td>5</td><td>Seguridad media en 1.3-01, 1.7-05 y 1.7-06; las tres respaldadas por la guía y la lección.</td></tr>
+      <tr><td>Dominio 2 · Tool Design &amp; MCP Integration</td><td>40</td><td><span class="pill ok">40 de 40</span></td><td>2</td><td>Seguridad media solo en 2.2-05; la clave resultó la única defendible.</td></tr>
+      <tr><td>Dominio 3 · Claude Code Configuration &amp; Workflows</td><td>42</td><td><span class="pill ok">42 de 42</span></td><td>3</td><td>Seguridad alta en las 42.</td></tr>
+      <tr><td>Dominio 4 · Prompt Engineering &amp; Structured Output</td><td>42</td><td><span class="pill ok">42 de 42</span></td><td>2</td><td>Seguridad media solo en 4.2-04; la clave coincide con la guía.</td></tr>
+      <tr><td>Dominio 5 · Context Management &amp; Reliability</td><td>42</td><td><span class="pill ok">42 de 42</span></td><td>3</td><td>Seguridad media en 5.2-06, 5.4-06 y 5.5-06.</td></tr>
+      <tr><td><b>Total</b></td><td><b>215</b></td><td><span class="pill ok">215 de 215</span></td><td><b>15</b></td><td>Sin discrepancias con la clave en ningún dominio.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="layers">
+    <article class="layer tone-accent"><p class="eyebrow">8 preguntas</p><h3>Pista por longitud</h3><p>La correcta era mucho más larga o más corta que los distractores. Se ajustó el largo sin cambiar el sentido.</p></article>
+    <article class="layer tone-info"><p class="eyebrow">3 preguntas</p><h3>Explicación</h3><p>Un <code>why</code> impreciso o sin verbo principal; dos de ellos repetían "fechas distintas = tendencia".</p></article>
+    <article class="layer tone-violet"><p class="eyebrow">2 preguntas</p><h3>Exactitud o dos respuestas defendibles</h3><p>1.7-07 incluía conclusiones obsoletas en la correcta; 5.2-06 admitía dos lecturas.</p></article>
+    <article class="layer tone-ok"><p class="eyebrow">2 preguntas</p><h3>Traducción</h3><p>Español coloquial o poco natural en dos opciones.</p></article>
+  </div>
+  <h3>Las 15 preguntas corregidas</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Pregunta</th><th>Motivo</th><th>Problema y corrección</th></tr></thead>
+    <tbody>
+      <tr><td><code>1.7-07</code></td><td>Exactitud</td><td>La correcta incluía las conclusiones obsoletas de los tres archivos cambiados; ahora dice "still-valid conclusions on the 47 unchanged files".</td></tr>
+      <tr><td><code>1.4-02</code></td><td>Pista por longitud</td><td>Correcta de 125 caracteres frente a distractores de 97 y 79; se alargaron los distractores.</td></tr>
+      <tr><td><code>1.4-04</code></td><td>Explicación</td><td>El <code>why</code> de la correcta era una frase sin verbo principal.</td></tr>
+      <tr><td><code>1.5-03</code></td><td>Traducción</td><td>"igual recibieron" pasa a "aun así recibieron".</td></tr>
+      <tr><td><code>1.4-03</code></td><td>Traducción</td><td>"mayor de $200" pasa a "de más de $200".</td></tr>
+      <tr><td><code>2.2-01</code></td><td>Pista por longitud y explicación</td><td>Correcta de 133 caracteres frente a 74–107; además, el <code>why</code> del distractor confundía un resultado vacío válido con un error.</td></tr>
+      <tr><td><code>2.4-01</code></td><td>Pista por longitud</td><td>Correcta de 130 caracteres frente a 65–89 y la única con matices; se alargaron los distractores.</td></tr>
+      <tr><td><code>3.1-05</code></td><td>Pista por longitud</td><td>La correcta era bastante más corta (46 frente a 59–66 caracteres).</td></tr>
+      <tr><td><code>3.2-05</code></td><td>Pista por longitud</td><td>La correcta era la más corta (62 frente a 71–78).</td></tr>
+      <tr><td><code>3.4-03</code></td><td>Pista por longitud</td><td>La correcta era la más corta (79 frente a 89–100).</td></tr>
+      <tr><td><code>4.1-01</code></td><td>Pista por longitud</td><td>Correcta de 124 caracteres frente a 62–76; los distractores ahora miden 101–119.</td></tr>
+      <tr><td><code>4.2-01</code></td><td>Pista por longitud</td><td>Correcta de 102 frente a 62–68; los distractores ahora miden 93–103.</td></tr>
+      <tr><td><code>5.2-06</code></td><td>Dos respuestas defendibles</td><td>"only covers purchases made on your site" podía leerse como exclusión documentada; ahora "says nothing about resellers" es un vacío inequívoco.</td></tr>
+      <tr><td><code>5.6-01</code></td><td>Explicación</td><td>El <code>why</code> daba por hecho que la diferencia de fechas explica la de cifras; ahora pide anotar el conflicto con atribución.</td></tr>
+      <tr><td><code>5.6-04</code></td><td>Explicación</td><td>El <code>why</code> repetía "fechas distintas = tendencia"; ahora informa ambos valores con sus fechas.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">La 2.2-01 cuenta como pista por longitud, aunque también se corrigió su explicación. Los validadores de los cinco dominios terminaron sin errores; la única advertencia es intencional (la 2.1 no incluye su Practice Scenario porque es casi igual a la muestra oficial Q2).</p>
+</section>
+
+<section id="matices">
+  <div class="section-head">
+    <h2>Matices que conviene saber aunque no sean errores</h2>
+    <p>Observaciones menores de los revisores que pueden cambiar cómo lees una opción en el examen.</p>
+  </div>
+  <div class="layers three">
+    <article class="layer tone-accent"><p class="eyebrow">Dominio 1</p><h3>Agentic Architecture &amp; Orchestration</h3><ul><li>La guía nunca dice "PreToolUse": habla de "tool call interception hooks". La opción correcta puede usar cualquiera de los dos nombres.</li><li>La 1.1 rechaza reemplazar el historial por un resumen y la 1.7 recomienda empezar de cero con un resumen: no se contradicen; una pasa dentro de un loop en curso y la otra entre sesiones.</li><li>En el examen la tool de subagents es "Task tool" (<code>allowedTools</code> con "Task"), no <code>Agent</code>.</li></ul></article>
+    <article class="layer tone-ok"><p class="eyebrow">Dominio 2</p><h3>Tool Design &amp; MCP Integration</h3><ul><li>El coordinador de la 2.3 usa la tool <code>Agent</code>; la guía (apéndice) dice "subagent spawning via Task tool".</li><li>El diagrama del Concept check de la 2.4 omite la rama "existe un servidor de la comunidad pero no cubre los flujos del equipo → construir".</li></ul></article>
+    <article class="layer tone-violet"><p class="eyebrow">Dominio 3</p><h3>Claude Code Configuration &amp; Workflows</h3><ul><li>La 3.6 dice que el examen evalúa append frente a replace y una lista de flags; nada de eso está en la guía. Para CI, la guía solo nombra <code>-p</code>/<code>--print</code>, <code>--output-format json</code> y <code>--json-schema</code>.</li><li>"Cuatro o cinco preguntas sobre GitHub Actions" es un dato anecdótico del curso; la guía no nombra GitHub Actions ni los worktrees.</li><li>El orden de carga de CLAUDE.md y la precedencia vienen de la documentación; la guía no los evalúa.</li></ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Dominio 4</p><h3>Prompt Engineering &amp; Structured Output</h3><ul><li>En el examen, <code>tool_use</code> con JSON schemas elimina los errores de sintaxis; <code>strict: true</code> es detalle del producto.</li><li>Few-shot: la guía habla de 2 a 4 ejemplos, no de 3 a 5 como la documentación actual.</li><li>La regla 9 del Quick reference D4 (documento grande → pasadas por archivo) mezcla la 4.6 con el <i>lost in the middle</i> del Dominio 5.</li></ul></article>
+    <article class="layer" style="--c: var(--warn)"><p class="eyebrow">Dominio 5</p><h3>Context Management &amp; Reliability</h3><ul><li>El Quick reference D5 dice que el modelo "ignora la información reciente"; es al revés: la atención se desplaza hacia lo reciente y se pierden los hallazgos antiguos.</li><li>La 5.6 usa 12 % (2023) y 8 % (2024) en el Practice Scenario y el caso inverso en "Conciencia temporal": no es un error, pero estudiarlos seguidos confunde.</li><li>El examen usa ortografía americana ("summarization"), no la británica de los apuntes.</li></ul></article>
+  </div>
+</section>
+
+<section id="nota">
+  <div class="section-head">
+    <h2>Las lecciones no se modificaron: estudia con este reporte al lado</h2>
+    <p>Decisión del usuario: solo reporte, sin tocar los apuntes.</p>
+  </div>
+  <div class="box note"><p class="eyebrow">Nota final</p><p>Las 30 lecciones y los cinco Quick reference siguen tal como estaban, con los errores descritos arriba. El banco de preguntas, en cambio, ya sigue a la guía en todos los puntos donde los apuntes se apartan: reanudar e informar del cambio (1.7), estado por sesión (1.5), Read + Write (2.5), "@import" (3.1), chunking y no <code>max_tokens</code> (4.5), calibración con conjuntos etiquetados (4.6), permiso denegado fuera de los reintentos (5.3) y fechas sin "es una tendencia" (5.6). Si al practicar una respuesta del banco choca con tus apuntes, manda la guía.</p></div>
+  <div class="box tip"><p class="eyebrow">Siguiente paso</p><p>Practica en la <a href="index.html">app de práctica tipo examen</a> y repasa estas 20 frases antes del simulacro de 60 preguntas.</p></div>
+</section>
+
+<footer>
+  <p>Fuentes: <code>practica/revision/d1-hallazgos.md</code> a <code>d5-hallazgos.md</code> (revisión de las lecciones contra la guía) y <code>d1-verificacion.md</code> a <code>d5-verificacion.md</code> (verificación a ciegas del banco), todos del 9 de diciembre de 2026. Fuente de contraste: <i>Claude Certified Architect – Foundations Exam Guide</i> v1.0 (Anthropic, julio de 2026), copia en <code>fuentes/ccar-f-exam-guide-v1.0.pdf</code>. Las citas en inglés de la guía son las que recogieron los revisores; no se volvieron a cotejar una por una para este reporte.</p>
+  <p>Elaboración propia: la agrupación, los títulos de cada hallazgo, la "frase para recordar" (redactada a partir de la corrección que propone cada revisor), los dos diagramas y la clasificación de las 15 correcciones en cuatro motivos.</p>
+  <p>Portada: <a href="../index.html">index.html</a> · Práctica: <a href="index.html">practica/index.html</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

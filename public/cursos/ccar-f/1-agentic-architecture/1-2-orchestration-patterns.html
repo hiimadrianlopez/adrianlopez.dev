@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.2 Orquestación multiagente (Multi-Agent Orchestration) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Extras de esta página: pistas plegables del Build Exercise y ficha del paso */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 10px 14px; }
+  details.hint > summary { cursor: pointer; font-weight: 600; color: var(--info); }
+  details.hint[open] { display: grid; gap: 10px; }
+  details.hint[open] > summary { margin-bottom: 2px; }
+  .step-meta { display: grid; gap: 8px; }
+  .step-meta p b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">1.2 Multi-Agent Orchestration</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#hub">Hub-and-spoke</a>
+  <a href="#aislamiento">Aislamiento</a>
+  <a href="#coordinador">Coordinador</a>
+  <a href="#descomposicion">Descomposición</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-1-agentic-loops.html">Anterior: 1.1</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="1-3-subagent-invocation-context.html">Siguiente: 1.3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 1 · Lección 1.2 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Todo pasa por el coordinador, y cada subagent sabe solo lo que el coordinador le pone en el prompt</h1>
+  <p class="en">Multi-Agent Orchestration</p>
+  <p class="lede">En la orquestación multiagente, un coordinador divide una tarea compleja y reparte las partes entre subagents especializados. El examen evalúa un solo patrón, hub-and-spoke: los subagents nunca se hablan entre sí, no heredan nada del coordinador y, cuando al informe le faltan temas enteros, la culpa es de la descomposición del coordinador. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con sus explicaciones y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Toda comunicación pasa por el hub</b><span>Nunca de subagent a subagent, ni siquiera "por eficiencia". Así hay observabilidad, errores uniformes y flujo controlado.</span></div>
+    <div class="verdict"><b>Aislamiento: nada se hereda</b><span>Un subagent no ve el historial, el system prompt ni otros resultados del coordinador. Todo va explícito en su prompt.</span></div>
+    <div class="verdict warn"><b>Falta alcance: mira la descomposición</b><span>Si cada subagent cumplió y aun así faltan categorías, la causa raíz es lo que el coordinador asignó.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>31 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>La <strong>orquestación multiagente</strong> (<em>multi-agent orchestration</em>) consiste en varios agentes de Claude que trabajan juntos en una tarea compleja. Un agente <strong>coordinador</strong> (<em>coordinator</em>) recibe la tarea y la divide en partes. Los <strong>subagents</strong> (subagentes) se encargan cada uno de una tarea especializada, como la búsqueda web (<em>web search</em>), el análisis de documentos (<em>document analysis</em>), la síntesis (<em>synthesis</em>: combinar los hallazgos en un solo relato) o la generación de informes (<em>report generation</em>). En el patrón <strong>hub-and-spoke</strong> (centro y radios, como una rueda), el coordinador es el hub (el centro) y los subagents son los radios (<em>spokes</em>). Cuando el coordinador divide una tarea en subtemas, el resultado es su <strong>descomposición</strong> (<em>decomposition</em>).</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: un banco cuyo equipo de estrategia tiene un sistema de investigación. El equipo quiere un informe sobre por qué los clientes cierran sus cuentas. El sistema tiene un coordinador y los cuatro subagents mencionados arriba.</p>
+</section>
+
+<!-- ================= HUB-AND-SPOKE ================= -->
+<section id="hub">
+  <div class="section-head">
+    <h2>La arquitectura hub-and-spoke</h2>
+    <p class="en">Hub-and-Spoke Architecture</p>
+    <p>El diagrama muestra el sistema del banco: cada radio va en los dos sentidos (instrucciones hacia el subagent, resultados de vuelta al coordinador), y la línea roja tachada es la comunicación directa que el patrón prohíbe.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 400" role="img" aria-labelledby="hs-t">
+        <title id="hs-t">Patrón hub-and-spoke del banco: el coordinador en el centro conectado en ambos sentidos con cuatro subagents (búsqueda web, análisis de documentos, síntesis y generación de informe); la comunicación directa entre búsqueda web y síntesis está prohibida</title>
+        <defs>
+          <marker id="hs-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="22" class="lane">Sistema de investigación del banco</text>
+        <text x="540" y="60" class="s c">cada radio: instrucciones del coordinador</text>
+        <text x="540" y="78" class="s c">y resultados de vuelta al coordinador</text>
+
+        <rect x="40" y="40" width="260" height="60" rx="8" class="n-ai"/>
+        <text x="170" y="66" class="t c">Búsqueda web</text><text x="170" y="85" class="s c">subagent · web search</text>
+        <rect x="780" y="40" width="260" height="60" rx="8" class="n-ai"/>
+        <text x="910" y="66" class="t c">Análisis de documentos</text><text x="910" y="85" class="s c">subagent · document analysis</text>
+        <rect x="40" y="320" width="260" height="60" rx="8" class="n-ai"/>
+        <text x="170" y="346" class="t c">Síntesis</text><text x="170" y="365" class="s c">subagent · synthesis</text>
+        <rect x="780" y="320" width="260" height="60" rx="8" class="n-ai"/>
+        <text x="910" y="346" class="t c">Generación de informe</text><text x="910" y="365" class="s c">subagent · report generation</text>
+
+        <rect x="400" y="170" width="280" height="80" rx="10" class="n-art"/>
+        <text x="540" y="204" class="t-lg c">Coordinador (hub)</text>
+        <text x="540" y="228" class="s c">descompone · delega · agrega · enruta</text>
+
+        <path d="M302 80 L440 168" class="e-acc" marker-start="url(#hs-aa)" marker-end="url(#hs-aa)"/>
+        <path d="M778 80 L640 168" class="e-acc" marker-start="url(#hs-aa)" marker-end="url(#hs-aa)"/>
+        <path d="M302 340 L440 252" class="e-acc" marker-start="url(#hs-aa)" marker-end="url(#hs-aa)"/>
+        <path d="M778 340 L640 252" class="e-acc" marker-start="url(#hs-aa)" marker-end="url(#hs-aa)"/>
+
+        <text x="540" y="284" class="s c">un único punto de control:</text>
+        <text x="540" y="300" class="s c">observabilidad, errores, flujo</text>
+
+        <path d="M170 104 V316" class="e-crit" style="stroke-dasharray:6 5"/>
+        <path d="M156 196 L184 224 M184 196 L156 224" class="e-crit" style="stroke-width:3"/>
+        <text x="196" y="206" class="flow-crit">prohibido: subagent a subagent</text>
+        <text x="196" y="224" class="s">aunque se ofrezca "por eficiencia"</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Coordinador (hub)</span>
+      <span class="key"><span class="sw ai"></span>Subagent (spoke)</span>
+      <span class="key"><span class="sw crit"></span>Comunicación directa prohibida</span>
+      <span>Doble flecha: instrucciones de ida, resultados de vuelta, siempre por el coordinador.</span>
+    </figcaption>
+  </figure>
+
+  <p>El coordinador recibe la tarea inicial y la descompone. Decide qué subagents invocar y les pasa contexto. Agrega (<em>aggregates</em>) sus resultados, maneja los errores y enruta (<em>routes</em>) la información entre ellos. Cada subagent recibe instrucciones del coordinador y le devuelve resultados a él.</p>
+  <p>Toda la comunicación pasa por el coordinador. Los subagents nunca se comunican directamente entre sí, ya sea por eficiencia, por comodidad o por cualquier otra razón. El subagent de búsqueda web del banco devuelve sus hallazgos al coordinador, nunca directamente al subagent de síntesis.</p>
+  <p>Un único hub aporta tres cosas. Un mensaje directo entre subagents se las saltaría (<em>bypass</em>).</p>
+  <div class="layers three">
+    <article class="layer tone-accent"><p class="eyebrow">1 · Observability</p><h3>Observabilidad</h3><p>Puedes registrar (<em>log</em>) y monitorear cada mensaje en un solo lugar.</p></article>
+    <article class="layer tone-accent"><p class="eyebrow">2 · Consistent error handling</p><h3>Manejo de errores consistente</h3><p>El coordinador aplica políticas uniformes de recuperación de errores.</p></article>
+    <article class="layer tone-accent"><p class="eyebrow">3 · Controlled information flow</p><h3>Flujo de información controlado</h3><p>El coordinador decide qué contexto recibe cada subagent.</p></article>
+  </div>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>La restricción arquitectónica básica de la orquestación hub-and-spoke es esta: toda la comunicación entre subagents pasa por el coordinador.</p><blockquote class="orig">"The basic architectural constraint of hub-and-spoke orchestration is this: all communication between subagents routes through the coordinator."</blockquote></div>
+</section>
+
+<!-- ================= ISOLATION ================= -->
+<section id="aislamiento">
+  <div class="section-head">
+    <h2>El principio crítico de aislamiento</h2>
+    <p class="en">The Critical Isolation Principle</p>
+  </div>
+  <p>El aislamiento (<em>isolation</em>) es la idea peor entendida de los sistemas multiagente. Los subagents no heredan automáticamente el historial de conversación del coordinador. Un subagent nuevo empieza solo con lo que el coordinador incluye explícitamente en el prompt del subagent. No tiene acceso a:</p>
+  <ul>
+    <li>El system prompt del coordinador (salvo que se incluya explícitamente).</li>
+    <li>Los mensajes anteriores de la conversación del coordinador.</li>
+    <li>Los resultados de otros subagents (salvo que el coordinador se los pase).</li>
+    <li>Ninguna "memoria compartida" (<em>shared memory</em>) ni estado global (<em>global state</em>).</li>
+  </ul>
+  <p>Los subagents tampoco comparten memoria entre invocaciones. Si el coordinador invoca dos veces al subagent de búsqueda web, la segunda invocación no sabe nada de la primera.</p>
+  <p>Por eso el coordinador pone explícitamente en el prompt de cada subagent toda la información que ese subagent necesita. No hay un almacén compartido donde un subagent pueda encontrar información. El subagent de síntesis del banco necesita los resultados de la búsqueda web, así que el coordinador los pone en el prompt del subagent de síntesis.</p>
+  <p>El diagrama compara lo que tiene el coordinador con lo que ve el subagent de síntesis: solo cruza lo que el coordinador copia en el prompt.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 350" role="img" aria-labelledby="is-t">
+        <title id="is-t">Aislamiento: el system prompt y los mensajes del coordinador no se heredan, la memoria compartida no existe; solo los resultados que el coordinador copia en el prompt llegan al subagent de síntesis, que no ve nada más</title>
+        <defs>
+          <marker id="is-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="26" class="lane">Contexto del coordinador</text>
+        <text x="630" y="26" class="lane">Lo que ve el subagent de síntesis</text>
+        <rect x="10" y="40" width="440" height="295" rx="10" class="z"/>
+        <rect x="630" y="40" width="440" height="295" rx="10" class="z-acc"/>
+
+        <rect x="30" y="60" width="400" height="44" rx="6" class="n-neutral"/>
+        <text x="46" y="87" class="t">System prompt del coordinador</text>
+        <rect x="30" y="114" width="400" height="44" rx="6" class="n-neutral"/>
+        <text x="46" y="141" class="t">Mensajes anteriores de su conversación</text>
+        <rect x="30" y="168" width="400" height="44" rx="6" class="n-ai"/>
+        <text x="46" y="195" class="t">Resultados de la búsqueda web</text>
+        <rect x="30" y="222" width="400" height="44" rx="6" class="n-crit" style="stroke-dasharray:5 4"/>
+        <text x="46" y="249" class="t">Memoria compartida o estado global</text>
+        <text x="414" y="249" class="flow-crit" text-anchor="end">no existe</text>
+        <text x="30" y="292" class="s">Segunda invocación del mismo subagent:</text>
+        <text x="30" y="310" class="s">no recuerda nada de la primera.</text>
+
+        <path d="M432 82 H590" class="e-crit" style="stroke-dasharray:6 5"/>
+        <path d="M590 74 L606 90 M606 74 L590 90" class="e-crit" style="stroke-width:3"/>
+        <path d="M432 136 H590" class="e-crit" style="stroke-dasharray:6 5"/>
+        <path d="M590 128 L606 144 M606 128 L590 144" class="e-crit" style="stroke-width:3"/>
+        <text x="511" y="113" class="flow-crit c">no se heredan</text>
+        <path d="M432 190 H648" class="e-acc" marker-end="url(#is-aa)"/>
+        <text x="540" y="180" class="flow-acc c">copiado explícitamente</text>
+        <text x="540" y="208" class="flow-acc c">en el prompt</text>
+
+        <rect x="650" y="60" width="400" height="190" rx="8" class="n-violet"/>
+        <text x="666" y="86" class="t">Prompt del subagent (lo único que recibe)</text>
+        <text x="666" y="114" class="s">· Tarea: sintetizar las causas de cierre de cuentas</text>
+        <text x="666" y="137" class="s">· Objetivo general del informe</text>
+        <text x="666" y="160" class="s">· Resultados de la búsqueda web (copiados)</text>
+        <text x="666" y="183" class="s">· Resultados de la encuesta de clientes (copiados)</text>
+        <text x="666" y="206" class="s">· Formato de salida esperado</text>
+        <text x="666" y="232" class="s">Si el coordinador no lo escribe aquí, no existe.</text>
+        <rect x="650" y="266" width="400" height="48" rx="8" class="n-neutral"/>
+        <text x="850" y="295" class="t c">Nada más: empieza desde cero</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Prompt del subagent</span>
+      <span class="key"><span class="sw ai"></span>Información que sí se pasa</span>
+      <span class="key"><span class="sw crit"></span>No se hereda o no existe</span>
+      <span>Excepción de producto: el fork (ver <a href="#examen">En el examen</a>). Contenido del prompt ilustrativo.</span>
+    </figcaption>
+  </figure>
+  <p>Claude Code y el Agent SDK actuales tienen una excepción a esta regla, el fork (bifurcación). La última nota de <a href="#examen">En el examen</a> la explica.</p>
+
+  <div class="box anti">
+    <p class="eyebrow">Trampa del examen · Exam Trap</p>
+    <p>Cuando un sistema multiagente produce una salida incompleta o incorrecta, rastrea el fallo hasta su origen. Antes de culpar al subagent que produjo la salida, revisa si el coordinador le dio a ese subagent la entrada correcta.</p>
+    <blockquote class="orig">"When a multi-agent system produces incomplete or incorrect output, trace the failure to its origin. Before you blame the subagent that produced the output, check whether the coordinator gave that subagent the right input."</blockquote>
+  </div>
+
+  <article class="entry tone-ok" id="ej-prompt">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El coordinador del banco arma el prompt de síntesis</h3><p class="en">Python con el SDK de Anthropic; código ilustrativo, no probado contra la API</p></div>
+    <p>La versión con el error supone que el subagent de síntesis "ya sabe" lo que encontró la búsqueda web, como si compartieran memoria. El subagent recibe una tarea sin datos y produce un informe vacío o inventado; el fallo parece del subagent, pero su origen es el coordinador.</p>
+<pre><span class="cm"># CON ERROR: supone memoria compartida; el subagent no tiene los hallazgos</span>
+<span class="bad">synthesis_prompt = "Sintetiza los hallazgos de la investigación en un informe."</span></pre>
+    <p>La versión correcta copia en el prompt todo lo que el subagent necesita: la tarea, el objetivo, los resultados de los otros subagents y el formato. Cada llamada a <code>messages.create</code> empieza de cero, así que lo que no está en <code>system</code> o en <code>messages</code> no existe para el subagent.</p>
+<pre>def invoke_synthesis(web_results: str, survey_results: str) -&gt; str:
+    <span class="cm"># CORRECTO: el coordinador pasa explícitamente todo el contexto</span>
+    <span class="ok">synthesis_prompt = f"""Tarea: sintetiza por qué los clientes cierran sus cuentas.</span>
+<span class="ok">Objetivo del informe: lo pidió el equipo de estrategia del banco.</span>
+<span class="ok">Hallazgos de búsqueda web (noticias de bancos competidores):</span>
+<span class="ok">{web_results}</span>
+<span class="ok">Hallazgos del análisis de documentos (encuesta de clientes):</span>
+<span class="ok">{survey_results}</span>
+<span class="ok">Formato: una sección por causa, con la fuente de cada afirmación."""</span>
+    response = client.messages.create(
+        model=MODEL, max_tokens=2048,
+        system=SYNTHESIS_SYSTEM_PROMPT,        <span class="cm"># el del subagent, no el del coordinador</span>
+        messages=[{"role": "user", "content": synthesis_prompt}],
+    )
+    return "".join(b.text for b in response.content if b.type == "text")</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Los resultados de la búsqueda web viajan por el coordinador: el subagent de búsqueda se los devuelve a él, y él los copia en el prompt de síntesis. Esto cumple a la vez el aislamiento (todo explícito) y el hub-and-spoke (nada de subagent a subagent).</p></div>
+    <p class="question">Si el informe de síntesis no menciona nada de la encuesta de clientes, ¿qué revisas primero: el subagent de síntesis o el prompt que armó el coordinador?</p>
+  </article>
+</section>
+
+<!-- ================= COORDINATOR RESPONSIBILITIES ================= -->
+<section id="coordinador">
+  <div class="section-head">
+    <h2>Las responsabilidades del coordinador</h2>
+    <p class="en">Coordinator Responsibilities</p>
+    <p>El coordinador tiene cuatro responsabilidades. El diagrama las sitúa en el recorrido del informe del banco: los números coinciden con las tarjetas de abajo.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="rc-t">
+        <title id="rc-t">Recorrido del coordinador: selecciona subagents según la consulta (una pregunta factual simple va solo a búsqueda web), reparte fuentes distintas entre búsqueda web y análisis de documentos, sintetiza, evalúa la cobertura y, si hay huecos, vuelve a delegar con consultas dirigidas</title>
+        <defs>
+          <marker id="rc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="rc-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="rc-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <rect x="10" y="110" width="160" height="60" rx="8" class="n-human"/>
+        <text x="90" y="136" class="t c">Consulta</text><text x="90" y="155" class="s c">¿por qué cierran cuentas?</text>
+
+        <polygon points="280,90 370,140 280,190 190,140" class="n-gate"/>
+        <text x="280" y="137" class="t c">¿Qué necesita?</text><text x="280" y="155" class="s c">selección dinámica</text>
+        <circle cx="280" cy="72" r="12" class="b-warn"/><text x="280" y="76" class="bn c">1</text>
+
+        <rect x="410" y="80" width="200" height="60" rx="8" class="n-ai"/>
+        <text x="510" y="106" class="t c">Búsqueda web</text><text x="510" y="125" class="s c">noticias de competidores</text>
+        <rect x="410" y="160" width="200" height="60" rx="8" class="n-ai"/>
+        <text x="510" y="186" class="t c">Análisis de documentos</text><text x="510" y="205" class="s c">encuesta de clientes</text>
+        <circle cx="410" cy="80" r="12" class="b-ok"/><text x="410" y="84" class="bn c">2</text>
+
+        <rect x="650" y="120" width="140" height="60" rx="8" class="n-violet"/>
+        <text x="720" y="146" class="t c">Síntesis</text><text x="720" y="165" class="s c">borrador del informe</text>
+
+        <polygon points="910,100 1000,150 910,200 820,150" class="n-gate"/>
+        <text x="910" y="147" class="t c">¿Cobertura?</text><text x="910" y="165" class="s c">evalúa huecos</text>
+        <circle cx="985" cy="112" r="12" class="b-crit"/><text x="985" y="116" class="bn c">3</text>
+
+        <rect x="830" y="250" width="160" height="56" rx="8" class="n-art"/>
+        <text x="910" y="274" class="t c">Respuesta / informe</text><text x="910" y="292" class="s c">cobertura suficiente</text>
+
+        <rect x="410" y="250" width="200" height="56" rx="8" class="n-ai"/>
+        <text x="510" y="274" class="t c">Solo búsqueda web</text><text x="510" y="292" class="s c">tasa de interés actual</text>
+
+        <path d="M170 140 H188" class="e" marker-end="url(#rc-a)"/>
+        <path d="M370 140 H388 V110 H408" class="e" marker-end="url(#rc-a)"/>
+        <path d="M388 140 V190 H408" class="e" marker-end="url(#rc-a)"/>
+        <path d="M610 110 H630 V150 H648" class="e" marker-end="url(#rc-a)"/>
+        <path d="M610 190 H630 V150" class="e"/>
+        <path d="M790 150 H818" class="e" marker-end="url(#rc-a)"/>
+        <path d="M910 200 V248" class="e-acc" marker-end="url(#rc-aa)"/>
+        <text x="920" y="230" class="flow-acc">suficiente</text>
+
+        <path d="M280 190 V278 H408" class="e-dash" marker-end="url(#rc-a)"/>
+        <text x="292" y="232" class="flow">pregunta</text><text x="292" y="248" class="flow">factual simple</text>
+        <path d="M610 278 H828" class="e-dash" marker-end="url(#rc-a)"/>
+        <text x="720" y="270" class="flow c">sin síntesis</text>
+
+        <path d="M910 100 V40 H510 V78" class="e-crit" marker-end="url(#rc-ac)"/>
+        <text x="710" y="60" class="flow-crit c">huecos: volver a delegar con consulta dirigida</text>
+        <text x="710" y="76" class="s c">ej. reseñas de la app móvil, y otra vez síntesis</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Decisión del coordinador</span>
+      <span class="key"><span class="sw ai"></span>Subagent de investigación</span>
+      <span class="key"><span class="sw violet"></span>Subagent de síntesis</span>
+      <span class="key"><span class="sw art"></span>Salida</span>
+      <span>1 selección dinámica, 2 partición, 3 refinamiento iterativo. La 4 (enrutamiento centralizado) es que todas estas flechas pasan por el coordinador.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-accent" id="r1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Responsabilidad 1</p><h3>Selección dinámica de subagents</h3><p class="en">Dynamic subagent selection</p></div>
+    <p>El coordinador analiza qué requiere una consulta (<em>query</em>) y selecciona solo los subagents que necesita. Una pregunta factual simple podría necesitar solo búsqueda web, no toda la cadena de investigación, análisis y síntesis. Un coordinador que envía cada consulta por todos los subagents desperdicia tiempo y recursos. Si un analista pregunta solo por la tasa de interés actual del banco central, el coordinador invoca únicamente al subagent de búsqueda web.</p>
+  </article>
+  <article class="entry tone-accent" id="r2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Responsabilidad 2</p><h3>Partición del alcance de la investigación</h3><p class="en">Research scope partitioning</p></div>
+    <p>El coordinador divide (<em>partitions</em>) el alcance de la investigación para minimizar el trabajo duplicado. Asigna a cada subagent subtemas o tipos de fuente distintos, como artículos académicos para uno y artículos de noticias para otro. Ningún par de subagents busca en las mismas fuentes. Para el informe de cierre de cuentas, un subagent busca noticias sobre bancos competidores mientras otro analiza la encuesta de clientes del banco.</p>
+  </article>
+  <article class="entry tone-accent" id="r3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Responsabilidad 3</p><h3>Loops de refinamiento iterativo</h3><p class="en">Iterative refinement loops</p></div>
+    <p>El coordinador evalúa la salida de la síntesis en busca de huecos (<em>gaps</em>). Si está incompleta, vuelve a delegar (<em>re-delegates</em>) en los subagents de búsqueda y análisis con consultas dirigidas (<em>targeted queries</em>). Vuelve a invocar la síntesis y repite el ciclo hasta que la cobertura sea suficiente. Si el primer borrador no dice nada sobre la app móvil, el coordinador envía una búsqueda dirigida de reseñas de la app y vuelve a ejecutar la síntesis.</p>
+  </article>
+  <article class="entry tone-accent" id="r4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Responsabilidad 4</p><h3>Enrutamiento centralizado de la comunicación</h3><p class="en">Centralised communication routing</p></div>
+    <p>Toda la comunicación de los subagents pasa por el coordinador, para tener observabilidad, manejo de errores consistente y flujo de información controlado.</p>
+  </article>
+</section>
+
+<!-- ================= NARROW DECOMPOSITION ================= -->
+<section id="descomposicion">
+  <div class="section-head">
+    <h2>El fallo de la descomposición estrecha</h2>
+    <p class="en">The Narrow Decomposition Failure</p>
+  </div>
+  <p>Una descomposición de la tarea demasiado estrecha (<em>overly narrow task decomposition</em>) por parte del coordinador lleva a una cobertura incompleta de los temas de investigación amplios. Cada subagent investiga solo lo que se le asigna. Un subtema que nadie tiene asignado nunca se investiga.</p>
+  <p>El coordinador del banco divide "¿por qué los clientes cierran sus cuentas?" en comisiones y tasas de interés. El subagent de búsqueda web busca a fondo lo que el coordinador le asignó. El subagent de síntesis sintetiza todo lo que recibe. El informe no dice nada sobre el cierre de sucursales, la app móvil ni la atención al cliente. El coordinador no le preguntó a ningún subagent por esas causas.</p>
+  <p>El árbol muestra esa descomposición: las ramas sólidas son las que el coordinador asignó; las punteadas son causas que nadie recibió y que por eso no llegan al informe.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 340" role="img" aria-labelledby="nd-t">
+        <title id="nd-t">Descomposición estrecha del banco: el tema se divide solo en comisiones y tasas de interés, que se investigan y llegan a la síntesis; cierre de sucursales, app móvil y atención al cliente no se asignan y quedan como hueco de cobertura originado en la descomposición</title>
+        <defs>
+          <marker id="nd-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="nd-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="nd-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="340" y="20" width="400" height="56" rx="8" class="n-art"/>
+        <text x="540" y="44" class="t c">¿Por qué los clientes cierran sus cuentas?</text>
+        <text x="540" y="63" class="s c">tema amplio que recibe el coordinador</text>
+        <text x="10" y="96" class="zone-label">Descomposición del coordinador</text>
+
+        <path d="M540 78 V108" class="e"/>
+        <path d="M540 108 H105 V138" class="e-acc" marker-end="url(#nd-aa)"/>
+        <path d="M540 108 H322 V138" class="e-acc" marker-end="url(#nd-aa)"/>
+        <path d="M540 108 V138" class="e-dash" marker-end="url(#nd-a)"/>
+        <path d="M540 108 H973 V138" class="e-dash" marker-end="url(#nd-a)"/>
+        <path d="M756 108 V138" class="e-dash" marker-end="url(#nd-a)"/>
+
+        <rect x="10" y="140" width="190" height="60" rx="8" class="n-ai"/>
+        <text x="105" y="166" class="t c">Comisiones</text><text x="105" y="185" class="s c">asignado</text>
+        <rect x="227" y="140" width="190" height="60" rx="8" class="n-ai"/>
+        <text x="322" y="166" class="t c">Tasas de interés</text><text x="322" y="185" class="s c">asignado</text>
+        <rect x="444" y="140" width="190" height="60" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="539" y="166" class="t c">Cierre de sucursales</text><text x="539" y="185" class="s c">no asignado</text>
+        <rect x="661" y="140" width="190" height="60" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="756" y="166" class="t c">App móvil</text><text x="756" y="185" class="s c">no asignado</text>
+        <rect x="878" y="140" width="190" height="60" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="973" y="166" class="t c">Atención al cliente</text><text x="973" y="185" class="s c">no asignado</text>
+
+        <text x="539" y="230" class="flow-crit c">nadie lo investiga</text>
+        <text x="756" y="230" class="flow-crit c">nadie lo investiga</text>
+        <text x="973" y="230" class="flow-crit c">nadie lo investiga</text>
+
+        <path d="M105 200 V258" class="e-ok" marker-end="url(#nd-ao)"/>
+        <path d="M322 200 V258" class="e-ok" marker-end="url(#nd-ao)"/>
+        <text x="115" y="234" class="flow">investigado a fondo</text>
+
+        <rect x="10" y="260" width="407" height="62" rx="8" class="n-violet"/>
+        <text x="213" y="287" class="t c">Síntesis e informe</text>
+        <text x="213" y="306" class="s c">solo hablan de comisiones y tasas de interés</text>
+
+        <rect x="444" y="260" width="624" height="62" rx="8" class="n-crit"/>
+        <text x="756" y="287" class="t c">Hueco de cobertura: el origen es la descomposición</text>
+        <text x="756" y="306" class="s c">no la búsqueda ni la síntesis: ningún subagent recibió estos temas</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Subtema asignado</span>
+      <span class="key"><span class="sw dash"></span>Subtema que nadie recibió</span>
+      <span class="key"><span class="sw violet"></span>Síntesis</span>
+      <span class="key"><span class="sw crit"></span>Causa raíz</span>
+      <span>Las causas no asignadas son las del ejemplo del curso.</span>
+    </figcaption>
+  </figure>
+  <p>Cuando los subagents ejecutan correctamente sus tareas asignadas pero falta cobertura, la causa raíz (<em>root cause</em>) es lo que el coordinador les asignó. El fallo está en la descomposición del coordinador, no en ningún subagent posterior (<em>downstream</em>, que trabaja después en la cadena). Así que, cuando un informe omite categorías enteras, revisa la descomposición antes de culpar a los subagents. Si la salida está incompleta en alcance (<em>scope</em>), no en profundidad (<em>depth</em>), la descomposición es casi siempre la causa raíz.</p>
+  <p>La solución es una descomposición que cubra toda la amplitud (<em>breadth</em>) del tema. Mejores consultas de búsqueda no arreglarían el problema, y tampoco un subagent de síntesis más capaz. Más subagents recibirían asignaciones igual de estrechas.</p>
+
+  <article class="entry tone-ok" id="ej-diagnostico">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Diagnóstico por síntoma: dónde mirar primero</h3><p class="en">Casos del banco; la regla de la primera fila es del curso, las demás son aplicación propia de los principios de la lección</p></div>
+    <p>La pregunta del examen casi siempre describe un síntoma y pide la causa raíz. Esta tabla lleva cada síntoma del sistema del banco a la responsabilidad del coordinador que falló. En todas las filas, el primer lugar donde mirar es el coordinador, no el subagent que produjo la salida.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Síntoma en el sistema del banco</th><th>Tipo de fallo</th><th>Dónde mirar primero</th><th>Arreglo</th></tr></thead>
+        <tbody>
+          <tr><td>El informe no menciona la app móvil ni las sucursales, pero lo que trata está bien investigado.</td><td><span class="pill tone-accent">Alcance</span></td><td>La descomposición del coordinador.</td><td>Descomponer cubriendo toda la amplitud del tema.</td></tr>
+          <tr><td>La síntesis ignora la encuesta de clientes que sí se analizó.</td><td><span class="pill tone-violet">Aislamiento</span></td><td>El prompt que el coordinador armó para la síntesis.</td><td>Copiar explícitamente los resultados de la encuesta en ese prompt.</td></tr>
+          <tr><td>Dos subagents devuelven las mismas noticias de competidores.</td><td><span class="pill tone-info">Partición</span></td><td>Las fuentes que el coordinador asignó a cada uno.</td><td>Repartir fuentes o subtemas distintos.</td></tr>
+          <tr><td>La pregunta por la tasa de interés tarda como un informe completo.</td><td><span class="pill tone-info">Selección</span></td><td>La selección de subagents del coordinador.</td><td>Invocar solo búsqueda web.</td></tr>
+          <tr><td>El primer borrador tiene un hueco y nadie lo corrige.</td><td><span class="pill tone-info">Refinamiento</span></td><td>El loop de evaluación del coordinador.</td><td>Volver a delegar con una consulta dirigida y repetir la síntesis.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box tip"><p class="eyebrow">Regla para el examen</p><p>Primero pregúntate: ¿cada subagent hizo bien lo que le pidieron? Si la respuesta es sí y aun así falta algo, el fallo está en lo que el coordinador pidió o pasó, no en quien lo ejecutó.</p></div>
+    <p class="question">El informe trata las comisiones con mucho detalle, pero no dice nada de la atención al cliente. ¿Es un problema de alcance o de profundidad, y qué cambias?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa un solo patrón de orquestación: hub-and-spoke, con un coordinador en el centro. Evalúa las cuatro responsabilidades del coordinador. La comunicación directa entre subagents es la respuesta incorrecta, incluso cuando una opción la ofrece como una forma de hacer el sistema más eficiente. El examen evalúa a menudo la confusión sobre el aislamiento.</p>
+  <p>El conjunto de preguntas de ejemplo de la guía del examen incluye una pregunta (la pregunta 7) en la que un coordinador descompone <em>"impact of AI on creative industries"</em> (el impacto de la IA en las industrias creativas) solo en subtemas de artes visuales. Esta descomposición omite por completo la música, la escritura y el cine. La causa raíz es la descomposición de la tarea que hizo el coordinador. El examen espera que rastrees el fallo hasta su origen, no que culpes a los subagents.</p>
+
+  <div class="box note" id="estado-actual">
+    <p class="eyebrow">Estado actual · Current state (verificado el 6 de octubre de 2026)</p>
+    <p>En Claude Code, un subagent puede a su vez lanzar (<em>spawn</em>) subagents, hasta tres capas por debajo de la conversación principal. Así que la regla estricta de hub-and-spoke, que los subagents nunca se comunican directamente entre sí, es una simplificación para el examen, no un límite fijo del producto.</p>
+  </div>
+  <div class="box note" id="fork">
+    <p class="eyebrow">Estado actual · Current state (verificado el 29 de octubre de 2026)</p>
+    <p>Claude Code y el Agent SDK tienen ahora una excepción al aislamiento, el <strong>fork</strong>. Un fork es un subagent que copia toda la conversación del coordinador al empezar. Tiene el system prompt, las tools, el modelo y el historial de mensajes del coordinador, así que también ve los resultados de subagents que el coordinador ya tenga. Los forks están activados por defecto desde Claude Code v2.1.302, y esto incluye el Agent SDK. Así que Claude puede elegir iniciar un fork. Como el system prompt y las tools coinciden, su primera request reutiliza la caché de prompt (<em>prompt cache</em>) del coordinador. Para una tarea que necesita el mismo contexto, un fork cuesta menos que un subagent nuevo, que construye su propia caché. Sus propias llamadas a tools se quedan dentro de él, y solo su resultado final vuelve al coordinador.</p>
+    <p>Cualquier otro subagent, incluido uno personalizado (<em>custom</em>) como cada uno de los cuatro del banco, sigue empezando desde cero con solo su prompt. Ese es el caso que describe la guía del examen v1.0 y el que evalúa el examen, así que responde con la regla de aislamiento. No confundas un fork con <code>fork_session</code> de la lección 1.3, que ramifica una sesión reanudada. Tampoco lo confundas con <code>context: fork</code> de una skill, de la lección 3.2. Esa skill se ejecuta en un subagent que empieza sin el historial de la conversación.</p>
+  </div>
+  <p>Comparación de los cuatro casos que menciona la nota (tabla de elaboración propia; el contenido de cada celda sale del texto de la lección):</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Caso</th><th>Con qué empieza</th><th>Qué hay que recordar</th><th>Examen v1.0</th></tr></thead>
+      <tbody>
+        <tr><td>Subagent normal o personalizado<span class="why">los cuatro del banco</span></td><td>Solo su prompt.</td><td>Aislamiento: el coordinador pasa todo explícitamente.</td><td><span class="pill tone-accent">Evaluado</span></td></tr>
+        <tr><td>Fork<span class="why">Claude Code y Agent SDK, desde v2.1.302</span></td><td>Copia de toda la conversación del coordinador: system prompt, tools, modelo, historial y resultados que ya tenga.</td><td>Reutiliza la caché del coordinador; sus llamadas a tools se quedan dentro; solo vuelve su resultado final.</td><td><span class="pill open">Estado actual</span></td></tr>
+        <tr><td><code>fork_session</code><span class="why">lección 1.3</span></td><td>Una sesión reanudada.</td><td>La ramifica; no es el fork de subagents.</td><td><span class="pill open">Otra lección</span></td></tr>
+        <tr><td><code>context: fork</code> de una skill<span class="why">lección 3.2</span></td><td>Sin el historial de la conversación.</td><td>La skill se ejecuta en un subagent aislado.</td><td><span class="pill open">Otra lección</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Blaming downstream subagents for coverage gaps when the coordinator's task decomposition was too narrow"</blockquote>
+    <p><strong>Culpar a los subagents posteriores de los huecos de cobertura cuando la descomposición de la tarea del coordinador fue demasiado estrecha.</strong> Los subagents investigan lo que se les asigna. Si el coordinador solo asigna la solar y la eólica como subtemas de energía renovable, ningún subagent puede cubrir la geotérmica ni la mareomotriz. Rastrea los fallos hasta su origen: la descomposición del coordinador.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Assuming subagents share memory or inherit the coordinator's conversation history"</blockquote>
+    <p><strong>Suponer que los subagents comparten memoria o heredan el historial de conversación del coordinador.</strong> Un subagent no hereda el historial de conversación del coordinador, su system prompt ni los resultados de otros subagents. Empieza con lo que el coordinador pone en su prompt, así que pásale ahí explícitamente todo lo que necesita.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Proposing direct inter-subagent communication as an efficiency improvement"</blockquote>
+    <p><strong>Proponer la comunicación directa entre subagents como mejora de eficiencia.</strong> Los mensajes directos se saltan la observabilidad, el manejo de errores consistente y el flujo de información controlado del coordinador, así que la guía del examen enruta toda la comunicación de los subagents por el coordinador. La documentación actual del SDK (octubre de 2026) también permite que un subagent envíe mensajes a otros agentes con nombre mediante <code>SendMessage</code>.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Routing every query through the full subagent pipeline and caching the unused subagents' results to cut cost"</blockquote>
+    <p><strong>Enviar cada consulta por toda la cadena (<em>pipeline</em>) de subagents y guardar en caché los resultados de los subagents que no se usan para reducir costos.</strong> Invocar subagents que una consulta no necesita añade latencia y sobrecarga de llamadas a la API, con caché o sin ella. Haz que el coordinador analice cada consulta e invoque solo los subagents que necesita, como solo búsqueda web para una consulta factual simple.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicaciones traducidas de la propia página del curso. Las letras siguen el orden en que la página muestra las opciones.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un sistema de investigación multiagente produce un informe sobre "tecnologías de energía renovable" que solo cubre la solar y la eólica, y omite la geotérmica, la mareomotriz, la biomasa y la fusión nuclear. Cada subagent produjo una cobertura exhaustiva de su tema asignado. ¿Dónde está la causa raíz?</h3><p class="en">A multi-agent research system produces a report on 'renewable energy technologies' that only covers solar and wind, missing geothermal, tidal, biomass, and nuclear fusion. Each subagent produced thorough coverage of its assigned topic. Where is the root cause?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>El subagent de síntesis no auditó sus entradas en busca de huecos de cobertura, así que redactó la solar y la eólica como si fueran todo el campo.</p><p class="muted">El agente de síntesis solo puede trabajar con la investigación que recibe. Una auditoría de cobertura señalaría la omisión, pero no puede sintetizar temas que nunca se investigaron.</p></div>
+      <div class="box tip"><p class="eyebrow">B · correcta</p><p>La descomposición de la tarea del coordinador asignó solo la solar y la eólica, y omitió las demás categorías renovables.</p><p class="muted">El coordinador es responsable de descomponer el tema amplio en subtemas. Si solo asigna la solar y la eólica, ningún agente posterior puede cubrir las categorías que faltan. Rastrea los fallos hasta su origen.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>El subagent de análisis de documentos no tenía acceso a fuentes sobre geotérmica, mareomotriz, biomasa y fusión, así que esas categorías nunca entraron en el informe.</p><p class="muted">La disponibilidad de fuentes no es la causa raíz. El coordinador nunca le pidió a ningún agente que investigara la geotérmica, la mareomotriz, la biomasa o la fusión, así que ningún arreglo en el acceso a fuentes ayudaría.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>El subagent de búsqueda web definió sus consultas con un alcance demasiado estrecho, así que la geotérmica, la mareomotriz, la biomasa y la fusión nunca aparecieron en los resultados que devolvió.</p><p class="muted">El subagent de búsqueda web investigó lo que se le asignó y devolvió una cobertura exhaustiva de esa asignación. El problema es qué se le asignó, no qué tan estrechamente buscó.</p></div>
+    </div>
+    <p class="question">La frase "cada subagent produjo una cobertura exhaustiva de su tema asignado" descarta tres opciones de golpe. ¿Por qué?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un coordinador de investigación hub-and-spoke</h2>
+    <p class="en">Build Exercise: Build a Hub-and-Spoke Research Coordinator · Dificultad: intermedia (Intermediate) · 60 minutos</p>
+    <p>Traducido de la página del curso, incluidas las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón), que se despliegan al hacer clic. El código de las pistas es el del curso, en TypeScript, sin cambios.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué aprenderás · What you'll learn</p><ul>
+    <li>Cómo la arquitectura hub-and-spoke centraliza toda la comunicación en un coordinador.</li>
+    <li>Por qué el aislamiento de los subagents implica que cada pieza de contexto debe pasarse explícitamente.</li>
+    <li>Cómo implementar una descomposición amplia de la tarea que evite una descomposición tan estrecha que se omitan subtemas enteros.</li>
+    <li>Cómo los loops de refinamiento iterativo detectan y rellenan huecos de cobertura.</li>
+    <li>Por qué rastrear los fallos hasta la descomposición del coordinador es el enfoque de diagnóstico correcto.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un agente coordinador que acepte como entrada un tema de investigación amplio</h3><p class="en">Create a coordinator agent that accepts a broad research topic as input</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el coordinador es el hub central de la arquitectura hub-and-spoke. El examen evalúa si entiendes que el coordinador es dueño de la descomposición de la tarea, la selección de subagents y la agregación de resultados, no los subagents.</p>
+      <p><b>Lo que deberías ver:</b> una función coordinadora que acepta un string de tema y devuelve un informe de investigación estructurado. Debe tener un system prompt que defina su rol como el hub que orquesta.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Piensa en qué responsabilidades tiene el coordinador: descomposición, delegación, agregación y refinamiento. ¿Qué necesita la configuración inicial?</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>El coordinador necesita un system prompt, una lista de definiciones de subagents disponibles y lógica para procesar un tema a través de las fases de descomposición, delegación y agregación.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>const coordinator = {
+  systemPrompt: "You are a research coordinator. Decompose topics into comprehensive subtopics, delegate to specialist subagents, aggregate results, and identify coverage gaps.",
+  subagents: [webSearchAgent, docAnalysisAgent],
+  async research(topic: string) {
+    const subtopics = await this.decompose(topic);
+    <span class="cm">// delegation and aggregation follow</span>
+  }
+};</pre>
+      <p class="muted">El system prompt dice: "Eres un coordinador de investigación. Descompón los temas en subtemas exhaustivos, delega en subagents especialistas, agrega los resultados e identifica huecos de cobertura". El comentario: "después vienen la delegación y la agregación".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa la lógica de descomposición que divida el tema en al menos 5 subtemas distintos que cubran toda su amplitud</h3><p class="en">Implement task decomposition logic that breaks the topic into at least 5 distinct subtopics covering the full breadth of the subject</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> la descomposición estrecha es un patrón de fallo específico del examen. El coordinador que solo asigna la solar y la eólica para energía renovable omite categorías enteras. El examen espera que reconozcas que una salida incompleta se origina en la descomposición del coordinador.</p>
+      <p><b>Lo que deberías ver:</b> una función de descomposición que produce 5 o más subtemas para cualquier tema amplio. Para energía renovable, debe cubrir como mínimo solar, eólica, geotérmica, mareomotriz, biomasa y fusión.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>¿Cómo asegurarías la amplitud? Considera pedirle al coordinador en el prompt que enumere explícitamente las categorías antes de acotar.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Usa un enfoque en dos fases: primero genera categorías amplias y luego valida que no falte ningún área importante. El prompt del coordinador debe indicarle al modelo que considere todas las subcategorías principales del tema.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>async decompose(topic: string): Promise&lt;string[]&gt; {
+  const response = await client.messages.create({
+    model: "claude-sonnet-5-5",
+    max_tokens: 1024,
+    messages: [{
+      role: "user",
+      content: `List ALL major subtopics for: ${topic}. Ensure comprehensive breadth — missing an entire category is a critical failure. Return as JSON array.`
+    }]
+  });
+  return JSON.parse(response.content.find(b =&gt; b.type === "text").text);
+}</pre>
+      <p class="muted">El prompt dice: "Enumera TODOS los subtemas principales de: ${topic}. Asegura una amplitud exhaustiva: omitir una categoría entera es un fallo crítico. Devuélvelo como un array JSON".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Lanza dos subagents (búsqueda web y análisis de documentos) con paso explícito de contexto: incluye toda la información relevante en el prompt de cada uno</h3><p class="en">Spawn two subagents (web search and document analysis) with explicit context passing — include all relevant information in each subagent prompt</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el aislamiento de los subagents significa que no hay memoria compartida ni contexto heredado. El examen evalúa esto mucho: si un subagent produce malos resultados, revisa si el coordinador le dio suficiente contexto, no si el subagent en sí tiene fallos.</p>
+      <p><b>Lo que deberías ver:</b> dos invocaciones de subagents en las que cada uno recibe el subtema asignado completo, el objetivo de la investigación y cualquier contexto relevante de agentes anteriores, todo incluido explícitamente en el prompt.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Recuerda: los subagents empiezan sin contexto. ¿Qué información necesitan para hacer bien su trabajo?</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>El prompt de cada subagent debe incluir: el subtema específico asignado, el objetivo general de la investigación como contexto, el formato de salida esperado y cualquier hallazgo previo relevante para su tarea. No supongas que el subagent sabe nada.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>async delegateToSubagent(agent: AgentDefinition, subtopic: string, context: string) {
+  return await client.messages.create({
+    model: "claude-sonnet-5-5",
+    max_tokens: 2048,
+    system: agent.systemPrompt,
+    messages: [{
+      role: "user",
+      content: `Research subtopic: ${subtopic}\nBroader goal: ${context}\nReturn structured findings with source URLs and confidence levels.`
+    }]
+  });
+}</pre>
+      <p class="muted">El prompt dice: "Investiga el subtema: ... Objetivo general: ... Devuelve hallazgos estructurados con las URL de las fuentes y niveles de confianza".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Agrega los resultados de ambos subagents y evalúa si la cobertura está completa</h3><p class="en">Aggregate results from both subagents and evaluate coverage completeness</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el coordinador debe evaluar si los resultados combinados cubren toda la amplitud del tema original. Aquí empieza el refinamiento iterativo: los huecos detectados aquí disparan una nueva delegación.</p>
+      <p><b>Lo que deberías ver:</b> una función de agregación que combina los resultados de ambos subagents y produce una evaluación de cobertura que lista qué subtemas están bien cubiertos, parcialmente cubiertos o ausentes.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>¿Qué necesita revisar el coordinador? Compara los subtemas asignados con los hallazgos realmente devueltos.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Construye un mapa de cobertura: para cada subtema original, revisa si los resultados agregados contienen hallazgos sustanciales. Marca cualquier subtema sin hallazgos o con solo cobertura superficial.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>async evaluateCoverage(subtopics: string[], results: Finding[]): Promise&lt;CoverageReport&gt; {
+  const covered = subtopics.filter(st =&gt;
+    results.some(r =&gt; r.subtopic === st &amp;&amp; r.findings.length &gt; 0)
+  );
+  const gaps = subtopics.filter(st =&gt; !covered.includes(st));
+  return { covered, gaps, completeness: covered.length / subtopics.length };
+}</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Implementa un loop de refinamiento iterativo: si hay huecos de cobertura, vuelve a delegar con consultas dirigidas hasta que la cobertura sea suficiente</h3><p class="en">Implement an iterative refinement loop: if the coordinator identifies coverage gaps, re-delegate to subagents with targeted queries and re-invoke until coverage is sufficient</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el refinamiento iterativo es una responsabilidad central del coordinador que evalúa el examen. Una sola ronda de delegación no basta: el coordinador debe evaluar la salida y volver a delegar para los huecos. Esto distingue a un coordinador de un simple despachador (<em>dispatcher</em>).</p>
+      <p><b>Lo que deberías ver:</b> un loop que revisa la cobertura, identifica huecos, envía consultas dirigidas de seguimiento a los subagents para los subtemas que faltan y vuelve a evaluar hasta alcanzar un umbral de cobertura o un número máximo de iteraciones.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>¿Qué dispara otra iteración? ¿Qué detiene el loop?</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>El loop continúa mientras la cobertura esté por debajo de un umbral (por ejemplo, 90 %). Cada iteración apunta solo a los huecos, no a los subtemas ya cubiertos. Un número máximo de iteraciones evita loops infinitos.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>let coverage = await this.evaluateCoverage(subtopics, allResults);
+let iterations = 0;
+while (coverage.completeness &lt; 0.9 &amp;&amp; iterations &lt; 3) {
+  for (const gap of coverage.gaps) {
+    const newResults = await this.delegateToSubagent(webSearchAgent, gap, topic);
+    allResults.push(...newResults);
+  }
+  coverage = await this.evaluateCoverage(subtopics, allResults);
+  iterations++;
+}</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-6">
+    <div class="head"><div class="big">6</div><p class="eyebrow">Paso 6</p><h3>Prueba con el tema "renewable energy technologies" y verifica que la salida final cubra solar, eólica, geotérmica, mareomotriz, biomasa y fusión</h3><p class="en">Test with the topic renewable energy technologies and verify that the final output covers solar, wind, geothermal, tidal, biomass, and fusion</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> este caso de prueba concreto coincide con el patrón del examen en el que una descomposición demasiado estrecha omite subtemas. Si tu salida solo cubre la solar y la eólica, la causa raíz es la descomposición del coordinador: exactamente el diagnóstico que espera el examen.</p>
+      <p><b>Lo que deberías ver:</b> un informe de investigación final con secciones sustanciales sobre los seis tipos de energía: solar, eólica, geotérmica, mareomotriz, biomasa y fusión. La evaluación de cobertura debe mostrar un 100 % de completitud.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Ejecuta tu coordinador y revisa la salida. Si faltan categorías, ¿en qué punto de la cadena falló?</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Si a la salida le faltan categorías, rastrea hacia atrás: ¿la descomposición las incluía? Si no, arregla la descomposición. Si sí, ¿los subagents recibieron la asignación? Revisa el paso de contexto.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>const report = await coordinator.research("renewable energy technologies");
+const required = ["solar", "wind", "geothermal", "tidal", "biomass", "fusion"];
+const missing = required.filter(cat =&gt;
+  !report.sections.some(s =&gt; s.topic.toLowerCase().includes(cat))
+);
+console.log(missing.length === 0 ? "Full coverage" : `Missing: ${missing.join(", ")}`);</pre>
+      <p class="muted">Imprime "Full coverage" (cobertura completa) o "Missing: ..." (faltan: ...).</p>
+    </details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Coordinator / subagents</td><td>El coordinador recibe la tarea, la descompone, elige subagents, les pasa contexto, agrega resultados, maneja errores y enruta. Cada subagent hace una tarea especializada.</td></tr>
+        <tr><td>Hub-and-spoke</td><td>Único patrón que evalúa el examen. Toda comunicación pasa por el coordinador; nunca de subagent a subagent, ni "por eficiencia".</td></tr>
+        <tr><td>Por qué un solo hub</td><td>Observabilidad, manejo de errores consistente y flujo de información controlado. La comunicación directa se los salta.</td></tr>
+        <tr><td>Aislamiento</td><td>Un subagent no hereda el historial, el system prompt ni los resultados de otros subagents; no hay memoria compartida ni estado global; no recuerda invocaciones anteriores. Todo va explícito en su prompt.</td></tr>
+        <tr><td>Rastrear hasta el origen</td><td>Antes de culpar al subagent que produjo la salida, revisa si el coordinador le dio la entrada correcta.</td></tr>
+        <tr><td>Selección dinámica</td><td>Invocar solo los subagents que la consulta necesita. Pregunta factual simple: solo búsqueda web. Pasar todo por la cadena completa (con o sin caché) añade latencia y llamadas.</td></tr>
+        <tr><td>Partición del alcance</td><td>Subtemas o tipos de fuente distintos por subagent para evitar trabajo duplicado.</td></tr>
+        <tr><td>Refinamiento iterativo</td><td>Evaluar la síntesis, volver a delegar con consultas dirigidas solo para los huecos, volver a sintetizar hasta que la cobertura sea suficiente.</td></tr>
+        <tr><td>Descomposición estrecha</td><td>Falta alcance (no profundidad) y cada subagent cumplió: la causa raíz es la descomposición. No se arregla con mejores consultas, mejor síntesis ni más subagents. Ejemplos: solar y eólica; IA en industrias creativas solo con artes visuales (pregunta 7).</td></tr>
+        <tr><td>Fork y estado actual</td><td>El fork copia toda la conversación del coordinador, pero el examen v1.0 evalúa la regla de aislamiento. Los subagents pueden anidarse hasta tres capas y el SDK tiene <code>SendMessage</code>: para el examen, hub-and-spoke estricto.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>multi-agent orchestration</td><td>orquestación multiagente</td><td>Varios agentes de Claude trabajando en una tarea compleja.</td></tr>
+        <tr><td>coordinator</td><td>coordinador</td><td>Agente que recibe la tarea, la divide y dirige a los subagents.</td></tr>
+        <tr><td>subagent</td><td>subagente</td><td>Agente con una tarea especializada que responde al coordinador.</td></tr>
+        <tr><td>hub-and-spoke</td><td>centro y radios</td><td>El coordinador es el hub; los subagents, los spokes.</td></tr>
+        <tr><td>decomposition</td><td>descomposición</td><td>División de la tarea en subtemas que hace el coordinador.</td></tr>
+        <tr><td>overly narrow decomposition</td><td>descomposición demasiado estrecha</td><td>Deja subtemas sin asignar: huecos de cobertura.</td></tr>
+        <tr><td>synthesis</td><td>síntesis</td><td>Combinar los hallazgos en un solo relato.</td></tr>
+        <tr><td>aggregate</td><td>agregar, consolidar</td><td>Reunir los resultados de varios subagents.</td></tr>
+        <tr><td>route</td><td>enrutar</td><td>Llevar la información de un punto a otro (siempre por el coordinador).</td></tr>
+        <tr><td>bypass</td><td>saltarse, evitar</td><td>Lo que hace un mensaje directo con los beneficios del hub.</td></tr>
+        <tr><td>observability</td><td>observabilidad</td><td>Poder registrar y monitorear cada mensaje en un lugar.</td></tr>
+        <tr><td>consistent error handling</td><td>manejo de errores consistente</td><td>Políticas uniformes de recuperación de errores.</td></tr>
+        <tr><td>controlled information flow</td><td>flujo de información controlado</td><td>El coordinador decide qué contexto recibe cada subagent.</td></tr>
+        <tr><td>isolation</td><td>aislamiento</td><td>El subagent solo tiene lo que va en su prompt.</td></tr>
+        <tr><td>shared memory / global state</td><td>memoria compartida / estado global</td><td>No existen entre subagents.</td></tr>
+        <tr><td>invocation</td><td>invocación</td><td>Cada vez que el coordinador llama a un subagent; no comparten memoria.</td></tr>
+        <tr><td>dynamic subagent selection</td><td>selección dinámica de subagents</td><td>Invocar solo los necesarios.</td></tr>
+        <tr><td>research scope partitioning</td><td>partición del alcance de la investigación</td><td>Subtemas o fuentes distintos por subagent.</td></tr>
+        <tr><td>iterative refinement loop</td><td>loop de refinamiento iterativo</td><td>Evaluar, volver a delegar, volver a sintetizar.</td></tr>
+        <tr><td>re-delegate / targeted query</td><td>volver a delegar / consulta dirigida</td><td>Pedido específico para cubrir un hueco.</td></tr>
+        <tr><td>coverage gap</td><td>hueco de cobertura</td><td>Subtema que falta en el resultado.</td></tr>
+        <tr><td>root cause</td><td>causa raíz</td><td>Origen real del fallo.</td></tr>
+        <tr><td>downstream</td><td>posterior (en la cadena)</td><td>Subagents que trabajan después del coordinador.</td></tr>
+        <tr><td>scope / depth / breadth</td><td>alcance / profundidad / amplitud</td><td>Falta de alcance: mirar la descomposición.</td></tr>
+        <tr><td>pipeline</td><td>cadena, canalización</td><td>Secuencia completa de subagents.</td></tr>
+        <tr><td>spawn</td><td>lanzar, crear</td><td>Un subagent que crea otros subagents.</td></tr>
+        <tr><td>fork</td><td>bifurcación</td><td>Subagent que copia toda la conversación del coordinador.</td></tr>
+        <tr><td>prompt cache</td><td>caché de prompt</td><td>Reutilizada por el fork en su primera request.</td></tr>
+        <tr><td>dispatcher</td><td>despachador</td><td>Reparte tareas sin evaluar ni refinar; no es un coordinador.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <div class="section-head">
+    <h2>Concept check: todo pasa por el coordinador, en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas vienen de las infografías "Concept check" de la plataforma de Wizeline, redibujados con el diseño de estos apuntes y traducidos. Se leen en orden: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen. Todo lo violeta es material adicional.</p>
+  </div>
+
+  <div class="section-head"><h3>Conceptos clave</h3><p class="en">Key concepts</p></div>
+  <p>Las cuatro ideas de la lección, en tarjetas numeradas: título en español, original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 160" role="img" aria-labelledby="cc12k-t">
+        <title id="cc12k-t">Conceptos clave de la lección 1.2: 01 Hub-and-spoke: Todo el tráfico pasa por el coordinador; 02 Aislamiento: Sin historial ni memoria compartidos; 03 Funciones del coordinador: Seleccionar · particionar · refinar · enrutar; 04 Descomposición estrecha: Las categorías omitidas empiezan en el coordinador</title>
+        <defs><marker id="cc12k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc12k-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc12k-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="10" width="230" height="140" rx="10" class="n-violet"/>
+        <circle cx="40" cy="42" r="15" class="b-violet"/><text x="40" y="46" class="bn c">01</text>
+        <text x="66" y="45" class="t">Hub-and-spoke</text>
+        <text x="26" y="89" class="s" style="fill:var(--ink)">Todo el tráfico pasa por el</text>
+        <text x="26" y="106" class="s" style="fill:var(--ink)">coordinador</text>
+        <rect x="260" y="10" width="230" height="140" rx="10" class="n-violet"/>
+        <circle cx="290" cy="42" r="15" class="b-violet"/><text x="290" y="46" class="bn c">02</text>
+        <text x="316" y="45" class="t">Aislamiento</text>
+        <text x="316" y="63" class="s" style="font-style:italic">Isolation</text>
+        <text x="276" y="89" class="s" style="fill:var(--ink)">Sin historial ni memoria</text>
+        <text x="276" y="106" class="s" style="fill:var(--ink)">compartidos</text>
+        <rect x="510" y="10" width="230" height="140" rx="10" class="n-violet"/>
+        <circle cx="540" cy="42" r="15" class="b-violet"/><text x="540" y="46" class="bn c">03</text>
+        <text x="566" y="45" class="t">Funciones del</text>
+        <text x="566" y="64" class="t">coordinador</text>
+        <text x="566" y="82" class="s" style="font-style:italic">Coordinator duties</text>
+        <text x="526" y="108" class="s" style="fill:var(--ink)">Seleccionar · particionar ·</text>
+        <text x="526" y="125" class="s" style="fill:var(--ink)">refinar · enrutar</text>
+        <rect x="760" y="10" width="230" height="140" rx="10" class="n-violet"/>
+        <circle cx="790" cy="42" r="15" class="b-violet"/><text x="790" y="46" class="bn c">04</text>
+        <text x="816" y="45" class="t">Descomposición</text>
+        <text x="816" y="64" class="t">estrecha</text>
+        <text x="816" y="82" class="s" style="font-style:italic">Narrow decomposition</text>
+        <text x="776" y="108" class="s" style="fill:var(--ink)">Las categorías omitidas empiezan</text>
+        <text x="776" y="125" class="s" style="fill:var(--ink)">en el coordinador</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Debajo de cada título, el original en inglés en cursiva.</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Flujo de trabajo</h3><p class="en">Workflow</p></div>
+  <p>El coordinador selecciona y particiona; cada subagent recibe solo el contexto explícito que se le pasa. Al final el coordinador revisa si quedan huecos de cobertura: si los hay, vuelve a delegar; si no, entrega la respuesta final.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 385" role="img" aria-labelledby="cc12w-t">
+        <title id="cc12w-t">Flujo hub-and-spoke: consulta, coordinador, tres subagents con contexto explícito, revisión de huecos de cobertura; si hay huecos vuelve a delegar, si no, respuesta final.</title>
+        <defs><marker id="cc12w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc12w-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc12w-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="150" width="130" height="60" rx="8" class="n-human"/><text x="75" y="185" class="t c">Consulta</text>
+        <rect x="170" y="150" width="170" height="60" rx="8" class="n-info"/><text x="255" y="177" class="t c">Coordinador</text><text x="255" y="194" class="s c">seleccionar · particionar</text>
+        <rect x="390" y="30" width="190" height="60" rx="8" class="n-info"/><text x="485" y="57" class="t c">Subagent</text><text x="485" y="74" class="s c">solo contexto explícito</text>
+        <rect x="390" y="150" width="190" height="60" rx="8" class="n-info"/><text x="485" y="177" class="t c">Subagent</text><text x="485" y="194" class="s c">solo contexto explícito</text>
+        <rect x="390" y="270" width="190" height="60" rx="8" class="n-info"/><text x="485" y="297" class="t c">Subagent</text><text x="485" y="314" class="s c">solo contexto explícito</text>
+        <rect x="630" y="150" width="190" height="60" rx="8" class="n-gate"/><text x="725" y="177" class="t c">¿Huecos de cobertura?</text><text x="725" y="194" class="s c">revisados por el coordinador</text>
+        <rect x="860" y="150" width="130" height="60" rx="8" class="n-ai"/><text x="925" y="185" class="t c">Respuesta final</text>
+        <path d="M140 180H168" class="e" marker-end="url(#cc12w-a)"/>
+        <path d="M340 180H365V60H388" class="e" marker-end="url(#cc12w-a)"/>
+        <path d="M365 180H388" class="e" marker-end="url(#cc12w-a)"/>
+        <path d="M365 180V300H388" class="e" marker-end="url(#cc12w-a)"/>
+        <path d="M580 60H605V180M580 300H605V180" class="e"/>
+        <path d="M605 180H628" class="e" marker-end="url(#cc12w-a)"/>
+        <path d="M580 180H605" class="e" marker-end="url(#cc12w-a)"/>
+        <path d="M820 180H858" class="e-ok" marker-end="url(#cc12w-ao)"/>
+        <text x="839" y="172" class="flow-acc" style="text-anchor:middle">no</text>
+        <path d="M725 210V370H255V212" class="e-dash" marker-end="url(#cc12w-a)"/>
+        <text x="490" y="362" class="flow-acc" style="text-anchor:middle">sí: volver a delegar</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw info"></span>Agente</span><span class="key"><span class="sw gate"></span>Decisión del coordinador</span><span class="key"><span class="sw ai"></span>Resultado</span><span class="key"><span class="sw dash"></span>Ciclo de re-delegación</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Trampas del examen</h3><p class="en">Exam traps</p></div>
+  <p>Cada fila es una trampa: a la izquierda, la opción incorrecta; a la derecha, la correcta. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 332" role="img" aria-labelledby="cc12x-t">
+        <title id="cc12x-t">Trampas del examen de la lección 1.2, incorrecto a la izquierda y correcto a la derecha: Los subagents hablan entre sí directamente → Enrutar a través del coordinador; Suponer memoria compartida → Pasar el contexto explícitamente; Ejecutar siempre el pipeline completo → Elegir los agentes según la consulta; Agregar más subagents → Corregir la descomposición</title>
+        <defs><marker id="cc12x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc12x-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc12x-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto</text>
+        <text x="550" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="67" r="11" class="b-crit"/><text x="34" y="71.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="62" class="t">Los subagents hablan entre sí directamente</text>
+        <text x="58" y="79" class="s">“Subagents talk directly”</text>
+        <rect x="550" y="36" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="67" r="11" class="b-ok"/><path d="M568 67l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="62" class="t">Enrutar a través del coordinador</text>
+        <text x="598" y="79" class="s">“Route via coordinator”</text>
+        <path d="M466 67H536" class="e" marker-end="url(#cc12x-a)"/>
+        <rect x="10" y="110" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="141" r="11" class="b-crit"/><text x="34" y="145.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="136" class="t">Suponer memoria compartida</text>
+        <text x="58" y="153" class="s">“Assume shared memory”</text>
+        <rect x="550" y="110" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="141" r="11" class="b-ok"/><path d="M568 141l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="136" class="t">Pasar el contexto explícitamente</text>
+        <text x="598" y="153" class="s">“Pass context explicitly”</text>
+        <path d="M466 141H536" class="e" marker-end="url(#cc12x-a)"/>
+        <rect x="10" y="184" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="215" r="11" class="b-crit"/><text x="34" y="219.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="210" class="t">Ejecutar siempre el pipeline completo</text>
+        <text x="58" y="227" class="s">“Always run full pipeline”</text>
+        <rect x="550" y="184" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="215" r="11" class="b-ok"/><path d="M568 215l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="210" class="t">Elegir los agentes según la consulta</text>
+        <text x="598" y="227" class="s">“Select agents per query”</text>
+        <path d="M466 215H536" class="e" marker-end="url(#cc12x-a)"/>
+        <rect x="10" y="258" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="289" r="11" class="b-crit"/><text x="34" y="293.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="284" class="t">Agregar más subagents</text>
+        <text x="58" y="301" class="s">“Add more subagents”</text>
+        <rect x="550" y="258" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="289" r="11" class="b-ok"/><path d="M568 289l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="284" class="t">Corregir la descomposición</text>
+        <text x="598" y="301" class="s">“Fix the decomposition”</text>
+        <path d="M466 289H536" class="e" marker-end="url(#cc12x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Incorrecto (opción trampa)</span><span class="key"><span class="sw ai"></span>Correcto</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 1.2 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "1.2 Multi-Agent Orchestration" del curso, texto original extraído de la página (consultado el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/1-agentic-architecture/1-2-orchestration-patterns">aicertguides.com/learn/1-agentic-architecture/1-2-orchestration-patterns</a>. La respuesta correcta y las explicaciones del Practice Scenario, la dificultad del Build Exercise y las pistas "Stuck? Get a nudge" se leyeron de los datos de la misma página. La traducción es del texto original de aicertguides.com.</p>
+  <p>Fuentes listadas en la página: <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK Overview</a> · <a href="https://code.claude.com/docs/en/sub-agents">Claude Code: Create custom subagents</a> · <a href="https://code.claude.com/docs/en/agent-sdk/subagents">Agent SDK: Subagents in the SDK</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=4">CCAR-F Exam Guide v1.0: Scenario 3, Multi-Agent Research System</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=6">CCAR-F Exam Guide v1.0: Task Statement 1.2</a>.</p>
+  <p>Elaboración propia (no viene del curso): ejemplos adicionales A (prompt de síntesis en Python) y B (diagnóstico por síntoma), los cuatro diagramas, la tabla comparativa del fork, las traducciones de los prompts del código del ejercicio, las preguntas guía, la tabla de repaso y el glosario. El código de Python no se ejecutó contra la API; revísalo con la documentación del SDK. Las versiones de Claude Code y las fechas de "Estado actual" son las que indica la lección; no se verificaron por separado.</p>
+  <p>Anterior: <a href="1-1-agentic-loops.html">1.1 Agentic Loops</a>. Siguiente: <a href="1-3-subagent-invocation-context.html">1.3 Subagent Invocation and Context Passing</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

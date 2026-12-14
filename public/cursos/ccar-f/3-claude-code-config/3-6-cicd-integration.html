@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3.6 Integración con CI/CD (CI/CD Integration) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas plegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; margin-top: 8px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] summary { margin-bottom: 6px; }
+  details.hint p { margin: 6px 0 0; }
+  details.hint pre { margin-top: 8px; }
+  .entry dl.see { margin: 0; display: grid; gap: 8px; }
+  .entry dl.see dt { font-weight: 600; }
+  .entry dl.see dd { margin: 0; }
+  svg .x-mark { stroke: var(--crit); stroke-width: 2.4; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">3.6 CI/CD Integration</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#flag-p">-p</a>
+  <a href="#salida-json">JSON</a>
+  <a href="#aislamiento">Aislamiento</a>
+  <a href="#incremental">Incremental</a>
+  <a href="#flags">Flags</a>
+  <a href="#github-actions">Actions</a>
+  <a href="#batch">Batch</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="3-5-iterative-refinement.html">Anterior: 3.5</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="3-quick-reference.html">Quick reference</a>
+  <a href="../4-prompt-engineering/4-1-system-prompts.html">Siguiente: 4.1</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 3 · Lección 3.6 · actualizado el 9 de diciembre de 2026</p>
+  <h1>En CI, Claude Code corre con <code>-p</code>, devuelve JSON validado y revisa el código en una sesión distinta de la que lo escribió</h1>
+  <p class="en">CI/CD Integration</p>
+  <p class="lede">En un pipeline nadie teclea ni lee la pantalla. Por eso Claude Code necesita el modo no interactivo (<code>-p</code>), una salida que una máquina pueda procesar (<code>--output-format json</code> con <code>--json-schema</code>), una revisión independiente de la generación, contexto de revisiones anteriores para no repetir hallazgos y el contexto del proyecto en CLAUDE.md. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con su explicación y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Sin <code>-p</code>, el job se cuelga</b><span>Es el dato más evaluado del Dominio 3 (Sample Question 10). <code>CLAUDE_HEADLESS</code> y <code>--batch</code> no existen.</span></div>
+    <div class="verdict"><b>Salida para máquinas</b><span><code>--output-format json</code> + <code>--json-schema</code>: los datos validados están en <code>structured_output</code>, no en el nivel superior.</span></div>
+    <div class="verdict warn"><b>Revisión independiente; Batch solo si nadie espera</b><span>Otra sesión revisa mejor que la que generó. La Batch API (hasta 24 h) nunca para checks bloqueantes antes del merge.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>44 min</b></span><span>Tiempo para completar la lección: <b>90 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Claude Code es normalmente una herramienta interactiva para desarrolladores. En modo interactivo espera entrada por teclado y muestra una interfaz de conversación. Un <strong>pipeline de CI/CD</strong> (integración y entrega continuas) es un trabajo automatizado (<em>job</em>) que se ejecuta cuando un evento lo dispara, por ejemplo un cambio en el código. Una ejecución sin ninguna persona presente se llama <strong>headless</strong> (sin interfaz). En un pipeline, Claude Code se convierte en una herramienta automatizada de revisión y generación.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una <strong>aseguradora</strong> con un sitio web para clientes. Cada pull request (PR, solicitud de cambios) sobre el código del sitio inicia un pipeline. El equipo quiere que Claude Code revise cada PR dentro de ese pipeline.</p>
+
+  <p>El diagrama resume el pipeline de revisión que la aseguradora arma a lo largo de la lección (elaboración propia a partir del texto). Se lee de izquierda a derecha; los números remiten a las secciones de abajo, y la línea punteada de abajo es el ciclo de la revisión incremental.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 360" role="img" aria-labelledby="ci-t">
+        <title id="ci-t">Pipeline de revisión de un PR: el push dispara un job de CI headless, que ejecuta claude -p con salida JSON y esquema, leyendo CLAUDE.md y los hallazgos previos. Si existe structured_output, los hallazgos se publican como comentarios en línea, se filtran por severidad y se guardan para el siguiente push; si no existe, el job falla.</title>
+        <defs>
+          <marker id="ci-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ci-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="ci-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="ci-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Pipeline de revisión de PR · aseguradora</text>
+
+        <rect x="10" y="92" width="150" height="56" rx="8" class="n-human"/>
+        <text x="85" y="118" class="t c">Push al PR</text><text x="85" y="137" class="s c">el evento dispara el job</text>
+
+        <rect x="190" y="92" width="180" height="56" rx="8" class="n-info"/>
+        <text x="280" y="118" class="t c">Job de CI headless</text><text x="280" y="137" class="s c">sin teclado ni persona</text>
+
+        <rect x="400" y="82" width="240" height="76" rx="8" class="n-ai"/>
+        <text x="520" y="106" class="t c">claude -p</text>
+        <text x="520" y="126" class="s c">--output-format json</text>
+        <text x="520" y="143" class="s c">--json-schema '...'</text>
+        <circle cx="400" cy="82" r="12" class="b-acc"/><text x="400" y="86" class="bn c">1</text>
+        <circle cx="640" cy="82" r="12" class="b-acc"/><text x="640" y="86" class="bn c">2</text>
+
+        <polygon points="760,70 850,120 760,170 670,120" class="n-gate"/>
+        <text x="760" y="117" class="t c">¿structured</text><text x="760" y="135" class="t c">_output?</text>
+
+        <rect x="880" y="40" width="190" height="44" rx="8" class="n-art"/>
+        <text x="975" y="67" class="t c">Comentarios en línea</text>
+        <rect x="880" y="98" width="190" height="44" rx="8" class="n-art"/>
+        <text x="975" y="125" class="t c">Filtrar por severidad</text>
+        <rect x="880" y="156" width="190" height="44" rx="8" class="n-art"/>
+        <text x="975" y="183" class="t c">Guardar hallazgos</text>
+
+        <rect x="400" y="240" width="115" height="56" rx="8" class="n-violet"/>
+        <text x="457" y="266" class="t c">CLAUDE.md</text><text x="457" y="285" class="s c">contexto</text>
+        <circle cx="400" cy="240" r="12" class="b-violet"/><text x="400" y="244" class="bn c">5</text>
+
+        <rect x="525" y="240" width="115" height="56" rx="8" class="n-violet"/>
+        <text x="582" y="266" class="t c">Hallazgos</text><text x="582" y="285" class="s c">previos</text>
+        <circle cx="640" cy="240" r="12" class="b-violet"/><text x="640" y="244" class="bn c">4</text>
+
+        <rect x="685" y="230" width="150" height="56" rx="8" class="n-crit"/>
+        <text x="760" y="256" class="t c">Fallar el job</text><text x="760" y="275" class="s c">exit 1, no publicar</text>
+
+        <path d="M160 120 H188" class="e" marker-end="url(#ci-a)"/>
+        <path d="M370 120 H398" class="e" marker-end="url(#ci-a)"/>
+        <path d="M640 120 H668" class="e" marker-end="url(#ci-a)"/>
+        <path d="M457 240 V160" class="e" marker-end="url(#ci-a)"/>
+        <path d="M582 240 V160" class="e" marker-end="url(#ci-a)"/>
+        <path d="M850 120 H862 M862 62 V178" class="e-ok"/>
+        <path d="M862 62 H878" class="e-ok" marker-end="url(#ci-ao)"/>
+        <path d="M862 120 H878" class="e-ok" marker-end="url(#ci-ao)"/>
+        <path d="M862 178 H878" class="e-ok" marker-end="url(#ci-ao)"/>
+        <text x="852" y="104" class="flow-acc">sí</text>
+        <path d="M760 170 V228" class="e-crit" marker-end="url(#ci-ac)"/>
+        <text x="770" y="204" class="flow-crit">no</text>
+        <path d="M975 200 V325 H582 V298" class="e-dash" marker-end="url(#ci-a)"/>
+        <text x="780" y="345" class="flow c">siguiente push: los hallazgos guardados entran como PREVIOUS_FINDINGS</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Ejecución sin persona</span>
+      <span class="key"><span class="sw ai"></span>Llamada a Claude Code</span>
+      <span class="key"><span class="sw violet"></span>Contexto que entra</span>
+      <span class="key"><span class="sw gate"></span>Comprobación</span>
+      <span class="key"><span class="sw art"></span>Usos de la salida</span>
+      <span class="key"><span class="sw crit"></span>Fallo controlado</span>
+      <span>1 = <a href="#flag-p">-p</a> · 2 = <a href="#salida-json">salida JSON</a> · 4 = <a href="#incremental">revisión incremental</a> · 5 = <a href="#claude-md">CLAUDE.md</a>. El punto 3, <a href="#aislamiento">aislamiento de sesiones</a>, tiene su propio diagrama.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= -p FLAG ================= -->
+<section id="flag-p">
+  <div class="section-head">
+    <h2>El flag <code>-p</code>: modo no interactivo</h2>
+    <p class="en">The -p Flag: Non-Interactive Mode</p>
+  </div>
+  <p>Un pipeline de CI no tiene teclado. Sin el flag <code>-p</code>, el job se cuelga para siempre: espera una entrada que nunca llega. El primer job de revisión de la aseguradora se colgó así.</p>
+<pre><span class="cm"># INCORRECTO: se cuelga en CI</span>
+<span class="bad">claude "Analyse this pull request for security issues"</span>
+
+<span class="cm"># CORRECTO: se ejecuta de forma no interactiva</span>
+<span class="ok">claude -p "Analyse this pull request for security issues"</span></pre>
+  <p>El flag <code>-p</code> (también <code>--print</code>) cambia Claude Code a <strong>modo print</strong> (<em>print mode</em>). Claude Code procesa el prompt, escribe el resultado en stdout y termina, sin esperar entrada del usuario. <strong>Stdout</strong> es la salida estándar (<em>standard output</em>), el canal donde un programa de línea de comandos escribe su texto. Ejecutar Claude Code en CI con <code>-p</code> evita que se cuelgue esperando entrada interactiva. La aseguradora agrega <code>-p</code> y su job termina.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Para llamadas por CLI en CI, usa <code>claude -p</code>. Si los logs muestran a Claude esperando entrada, falta el flag.</p></div>
+</section>
+
+<!-- ================= STRUCTURED OUTPUT ================= -->
+<section id="salida-json">
+  <div class="section-head">
+    <h2>Salida estructurada para CI</h2>
+    <p class="en">Structured Output for CI</p>
+  </div>
+  <p>En CI, ningún humano lee la salida. Sistemas automatizados la procesan para publicar comentarios en línea en el PR (<em>inline PR comments</em>), actualizar paneles (<em>dashboards</em>) o disparar flujos posteriores (<em>downstream workflows</em>). Por eso la salida tiene que poder procesarla una máquina (<em>machine-parseable</em>). La aseguradora quiere que cada hallazgo (<em>finding</em>) se publique en la línea exacta a la que se refiere. Dos flags trabajan juntos para lograrlo.</p>
+  <ul>
+    <li><code>--output-format json</code>: devuelve la salida de la ejecución como un <strong>sobre JSON</strong> (<em>JSON envelope</em>), que es un único objeto JSON, no como texto legible para personas. El sobre contiene el texto del resultado, el ID de sesión y metadatos de costo y uso.</li>
+    <li><code>--json-schema</code>: valida la salida final del agente contra un JSON Schema (solo en modo print).</li>
+  </ul>
+<pre>claude -p \
+  --output-format json \
+  --json-schema '{"type":"object","properties":{"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"line":{"type":"integer"},"severity":{"type":"string"},"message":{"type":"string"}}}}}}' \
+  "Review this PR for security issues"</pre>
+  <p>Los datos que cumplen el esquema aparecen en el campo <code>structured_output</code> del sobre. Extráelos con <code>jq '.structured_output'</code>, no desde el nivel superior. <code>jq</code> es una herramienta de línea de comandos que lee JSON. Una ejecución que termina sin una salida estructurada válida, por ejemplo porque Claude rechazó la solicitud, no tiene campo <code>structured_output</code>. Así que comprueba que el campo esté antes de usarlo. Puedes usar los hallazgos validados de cuatro maneras:</p>
+  <ul>
+    <li>Procesarlos por programa (<em>parse programmatically</em>).</li>
+    <li>Publicarlos como comentarios en línea del PR, en el archivo y la línea exactos.</li>
+    <li>Filtrarlos por severidad para distintos canales de notificación.</li>
+    <li>Seguirlos a lo largo de varias ejecuciones de revisión.</li>
+  </ul>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Forma del sobre (ilustración propia, valores inventados)</p>
+<pre>{
+  "result": "Found 1 issue ...",
+  "session_id": "…",
+  "total_cost_usd": 0.04,
+  "structured_output": {
+    "findings": [{ "file": "src/auth/middleware.ts",
+      "line": 42, "severity": "critical",
+      "message": "Token not verified" }]
+  }
+}</pre></div>
+    <div class="box ex"><p class="eyebrow">Qué leer (elaboración propia)</p><p>El texto de <code>result</code> es para personas. El pipeline lee solo <code>.structured_output.findings</code>, después de comprobar con <code>jq -e '.structured_output'</code> que el campo existe. Los nombres exactos de los campos de costo y uso pueden variar: revísalos en la documentación de headless.</p></div>
+  </div>
+</section>
+
+<!-- ================= SESSION ISOLATION ================= -->
+<section id="aislamiento">
+  <div class="section-head">
+    <h2>Aislamiento del contexto de sesión</h2>
+    <p class="en">Session Context Isolation</p>
+  </div>
+  <p>Cuando Claude escribe código en una sesión, acumula <strong>contexto de razonamiento</strong> (<em>reasoning context</em>): por qué eligió este enfoque, qué compromisos (<em>trade-offs</em>) consideró, qué alternativas descartó. Una revisión en la misma sesión conserva todo ese contexto. Por eso es menos probable que la revisión cuestione decisiones que Claude ya se justificó a sí mismo. Eso hace que la sesión que generó el código sea menos eficaz para revisar sus propios cambios, y el efecto es medible.</p>
+  <p>La solución es una llamada separada a Claude Code para la revisión. Esa llamada no tiene acceso al contexto de razonamiento de la sesión de generación. La llamada de revisión juzga solo el código, sin el sesgo de la justificación previa. En la aseguradora, una llamada <code>claude -p</code> escribe el middleware de autenticación del sitio web. Una segunda llamada, independiente, revisa ese middleware.</p>
+<pre><span class="cm"># Paso 1: generar el código (sesión A)</span>
+claude -p "Implement the authentication middleware"
+
+<span class="cm"># Paso 2: revisar el código (sesión B: independiente, sin contexto compartido)</span>
+claude -p "Review the authentication middleware for security issues, error handling gaps, and edge cases"</pre>
+  <p>El diagrama muestra qué pasa de una sesión a la otra (elaboración propia): solo el código. El contexto de razonamiento se queda en la sesión A.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 290" role="img" aria-labelledby="is-t">
+        <title id="is-t">Dos llamadas independientes: la sesión A genera el middleware y acumula contexto de razonamiento; solo el código generado pasa a la sesión B, que revisa sin ese contexto y cuestiona las decisiones de A.</title>
+        <defs>
+          <marker id="is-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="28" class="lane">Sesión A · claude -p (generar)</text>
+        <text x="690" y="28" class="lane">Sesión B · claude -p (revisar)</text>
+
+        <rect x="10" y="40" width="380" height="235" rx="10" class="z"/>
+        <rect x="30" y="58" width="340" height="56" rx="8" class="n-ai"/>
+        <text x="200" y="84" class="t c">Implementar el middleware</text><text x="200" y="103" class="s c">de autenticación del sitio</text>
+        <text x="30" y="140" class="s">Contexto de razonamiento (se queda en A)</text>
+        <rect x="30" y="150" width="340" height="30" rx="6" class="n-neutral"/><text x="46" y="170" class="s" style="fill:var(--ink)">Por qué eligió este enfoque</text>
+        <rect x="30" y="188" width="340" height="30" rx="6" class="n-neutral"/><text x="46" y="208" class="s" style="fill:var(--ink)">Trade-offs que consideró</text>
+        <rect x="30" y="226" width="340" height="30" rx="6" class="n-neutral"/><text x="46" y="246" class="s" style="fill:var(--ink)">Alternativas que descartó</text>
+
+        <rect x="450" y="70" width="180" height="56" rx="8" class="n-art"/>
+        <text x="540" y="96" class="t c">Código generado</text><text x="540" y="115" class="s c">src/auth/middleware.ts</text>
+        <path d="M390 98 H448" class="e-acc" marker-end="url(#is-a)"/>
+        <path d="M630 98 H688" class="e-acc" marker-end="url(#is-a)"/>
+        <text x="540" y="150" class="flow-acc c">solo pasa el código</text>
+
+        <path d="M372 203 H600" class="e-crit" style="stroke-dasharray:5 4"/>
+        <line x1="604" y1="193" x2="624" y2="213" class="x-mark"/><line x1="624" y1="193" x2="604" y2="213" class="x-mark"/>
+        <text x="500" y="192" class="flow-crit c">el contexto no pasa</text>
+
+        <rect x="690" y="40" width="380" height="235" rx="10" class="z"/>
+        <rect x="710" y="58" width="340" height="56" rx="8" class="n-info"/>
+        <text x="880" y="84" class="t c">Revisar el middleware</text><text x="880" y="103" class="s c">seguridad, manejo de errores, casos límite</text>
+        <rect x="710" y="150" width="340" height="56" rx="8" class="n-ai"/>
+        <text x="880" y="176" class="t c">Juzga solo el código</text><text x="880" y="195" class="s c">sin el sesgo de la justificación previa</text>
+        <text x="880" y="240" class="s c">Cuestiona decisiones que A daba por buenas</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Trabajo de Claude</span>
+      <span class="key"><span class="sw info"></span>Revisión independiente</span>
+      <span class="key"><span class="sw art"></span>Lo único que comparten</span>
+      <span>Las dos son llamadas <code>claude -p</code> separadas; la sesión B no usa <code>--continue</code> ni <code>--resume</code> de la sesión A.</span>
+    </figcaption>
+  </figure>
+  <p>El aislamiento del contexto de sesión se conecta con el Dominio 4 (arquitecturas de revisión con varias instancias, <em>multi-instance review architectures</em>) y el Dominio 5 (gestión del contexto, <em>context management</em>).</p>
+</section>
+
+<!-- ================= INCREMENTAL REVIEW ================= -->
+<section id="incremental">
+  <div class="section-head">
+    <h2>Contexto de revisión incremental</h2>
+    <p class="en">Incremental Review Context</p>
+  </div>
+  <p>Las revisiones automatizadas se ejecutan en cada push. Sin contexto sobre las revisiones anteriores, cada ejecución analiza todo el PR desde el principio y vuelve a informar los mismos hallazgos. Un problema corregido desaparece solo de los hallazgos, porque el código cambiado ya no lo provoca. Los problemas que siguen volviendo son los que el desarrollador vio y decidió no cambiar. Un nuevo análisis sin contexto no puede distinguir esos problemas de los problemas nuevos, así que los marca en cada push.</p>
+  <p>Supón que un desarrollador de la aseguradora mantiene a propósito una lista fija en el código (<em>hard-coded</em>) de códigos de país. Cada revisión vuelve a marcar la lista. La solución es incluir los hallazgos previos en el contexto y pedirle a Claude que informe solo los problemas nuevos o los que siguen sin atender.</p>
+<pre>claude -p \
+  --output-format json \
+  "Review this PR. Here are the findings from the previous review:
+  ${PREVIOUS_FINDINGS}
+
+  Report ONLY:
+  1. New issues not in the previous findings
+  2. Issues from the previous findings that are still present
+
+  Do NOT re-report previous findings the developer has already reviewed and chosen not to act on."</pre>
+  <p class="muted">Traducción del prompt: "Revisa este PR. Estos son los hallazgos de la revisión anterior: [hallazgos]. Informa SOLO: 1. problemas nuevos que no estén en los hallazgos anteriores; 2. problemas de los hallazgos anteriores que sigan presentes. NO vuelvas a informar hallazgos anteriores que el desarrollador ya revisó y decidió no atender."</p>
+  <p>Los comentarios duplicados reducen la confianza de los desarrolladores. Si cada push trae los mismos cinco comentarios, se hayan corregido o no los problemas, los desarrolladores dejan de leerlos. El contexto de revisión incremental mantiene alta la proporción de comentarios útiles.</p>
+</section>
+
+<!-- ================= CLAUDE.md ================= -->
+<section id="claude-md">
+  <div class="section-head">
+    <h2>CLAUDE.md como contexto para CI</h2>
+    <p class="en">CLAUDE.md for CI Context</p>
+  </div>
+  <p>En CI, Claude Code lee los archivos CLAUDE.md del proyecto exactamente igual que en modo interactivo. Por eso CLAUDE.md es la manera de darle a una ejecución de CI contexto específico del proyecto:</p>
+  <ul>
+    <li><strong>Estándares de testing</strong> (<em>testing standards</em>): qué hace bueno a un test, qué patrones seguir, qué evitar.</li>
+    <li><strong>Fixtures disponibles</strong> (<em>available fixtures</em>, datos de prueba preparados): qué fixtures existen, cómo usarlas, qué datos contienen.</li>
+    <li><strong>Criterios de revisión</strong> (<em>review criteria</em>): qué es un hallazgo crítico frente a un problema menor de estilo.</li>
+    <li><strong>Cobertura de tests existente</strong> (<em>existing test coverage</em>): qué está cubierto ya, para no sugerir tests duplicados.</li>
+  </ul>
+  <p>Sin este contexto, la generación de tests en CI produce código repetitivo de poco valor (<em>boilerplate</em>). Con él, los tests generados siguen los patrones del equipo y agregan cobertura real. Si el CLAUDE.md de la aseguradora nombra sus <em>factories</em> de test (funciones que fabrican datos de prueba), las ejecuciones de CI las usan.</p>
+<pre><span class="cm"># .claude/CLAUDE.md — sección relevante para CI</span>
+## Testing Standards
+
+- Tests must use the factory pattern from test/factories/ for data creation
+- Integration tests connect to the test database via test/setup/db.ts
+- Do not test private implementation details — test public API contracts
+- Coverage target: 80% branch coverage for new code
+- Available fixtures: test/fixtures/users.json, test/fixtures/orders.json</pre>
+  <p class="muted">Traducción: los tests deben usar el patrón factory de <code>test/factories/</code> para crear datos; los tests de integración se conectan a la base de datos de prueba mediante <code>test/setup/db.ts</code>; no probar detalles privados de implementación, sino contratos de la API pública; objetivo de cobertura: 80 % de cobertura de ramas para el código nuevo; fixtures disponibles: <code>users.json</code> y <code>orders.json</code>.</p>
+  <div class="box note"><p class="eyebrow">Estado actual · Current state (verificado el 14 de noviembre de 2026)</p><p><code>--bare</code> es el modo mínimo, que omite los hooks, los servidores MCP y el CLAUDE.md del proyecto. Una ejecución <code>claude -p</code> lee CLAUDE.md solo cuando se ejecuta sin <code>--bare</code>. La <a href="https://code.claude.com/docs/en/headless#start-faster-with-bare-mode">documentación de headless</a> recomienda <code>--bare</code> para llamadas desde scripts que no necesitan hooks. La documentación también dice que <code>--bare</code> será el valor por defecto de <code>-p</code> en una versión futura. Sin <code>--bare</code>, una ejecución <code>-p</code> también ejecuta los hooks del <code>.claude/settings.json</code> del proyecto y conecta los servidores MCP de su <code>.mcp.json</code>. Lo hace incluso en una carpeta que nunca marcaste como de confianza (<em>trusted</em>). En el examen, responde CLAUDE.md como la manera de darle contexto del proyecto a una ejecución de CI.</p></div>
+</section>
+
+<!-- ================= CLI FLAGS ================= -->
+<section id="flags">
+  <div class="section-head">
+    <h2>Referencia de flags de la CLI</h2>
+    <p class="en">CLI Flags Reference</p>
+  </div>
+  <p>Además de <code>-p</code>, otros flags controlan una ejecución headless: el formato de salida, el system prompt y el alcance de los permisos y las tools. Estos flags funcionan con <code>claude -p</code> en CI y con el comando interactivo <code>claude</code>.</p>
+
+  <h3>Flags del system prompt <span class="muted" style="font-weight:400;font-style:italic">· System prompt flags</span></h3>
+  <p>Claude Code tiene cuatro.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Flag</th><th>Efecto</th></tr></thead>
+      <tbody>
+        <tr><td><code>--system-prompt "&lt;text&gt;"</code></td><td>Reemplaza todo el system prompt por defecto.</td></tr>
+        <tr><td><code>--system-prompt-file &lt;path&gt;</code></td><td>Reemplaza el prompt por defecto con el contenido de un archivo.</td></tr>
+        <tr><td><code>--append-system-prompt "&lt;text&gt;"</code></td><td>Agrega texto al final del prompt por defecto.</td></tr>
+        <tr><td><code>--append-system-prompt-file &lt;path&gt;</code></td><td>Agrega el contenido de un archivo al final del prompt por defecto.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El system prompt por defecto contiene la guía de uso de tools de Claude Code, sus instrucciones de seguridad y sus convenciones de código. Agregar (<em>append</em>) conserva todo ese contenido, así que solo aportas lo que cambia. Usa append cuando Claude deba seguir siendo un asistente de código que además sigue tus reglas extra. Reemplazar (<em>replace</em>) descarta todo el prompt por defecto, así que tú te haces responsable de todo lo que la tarea siga necesitando. Usa replace cuando la identidad o el modelo de permisos sea distinto del de Claude Code, como un agente que no programa dentro de un pipeline que ninguna persona vigila. El revisor de la aseguradora sigue siendo un asistente de código, así que usa append.</p>
+  <div class="cols">
+    <div class="box ex"><p class="eyebrow">Append · conservar y sumar</p><p>Asistente de código + reglas extra (criterios de revisión de la aseguradora). Mantiene la guía de tools, la seguridad y las convenciones por defecto.</p></div>
+    <div class="box before"><p class="eyebrow">Replace · empezar de cero</p><p>Identidad o modelo de permisos distinto (agente que no programa, en un pipeline sin supervisión). Tú cubres todo lo que la tarea necesite.</p></div>
+  </div>
+
+  <h3>Salida headless y límites (modo print) <span class="muted" style="font-weight:400;font-style:italic">· Headless output and limits</span></h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Flag</th><th>Efecto</th></tr></thead>
+      <tbody>
+        <tr><td><code>--output-format text|json|stream-json</code></td><td>Forma de la salida para <code>-p</code>; <code>json</code> y <code>stream-json</code> los puede procesar una máquina.</td></tr>
+        <tr><td><code>--input-format text|stream-json</code></td><td>Forma de la entrada para <code>-p</code>.</td></tr>
+        <tr><td><code>--json-schema '&lt;schema&gt;'</code></td><td>Salida validada contra un esquema para <code>-p</code>; con <code>--output-format json</code> queda en el campo <code>structured_output</code> del sobre.</td></tr>
+        <tr><td><code>--max-turns &lt;n&gt;</code></td><td>Limita el número de turnos agénticos y luego termina.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Permisos, tools y contexto <span class="muted" style="font-weight:400;font-style:italic">· Permissions, tools, and context</span></h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Flag</th><th>Efecto</th></tr></thead>
+      <tbody>
+        <tr><td><code>--permission-mode &lt;mode&gt;</code></td><td>Empieza en <code>default</code>, <code>acceptEdits</code>, <code>plan</code>, <code>auto</code>, <code>dontAsk</code>, <code>bypassPermissions</code> o <code>manual</code> (un alias de <code>default</code>, v2.1.200+).</td></tr>
+        <tr><td><code>--allowedTools "&lt;rules&gt;"</code></td><td>Tools que se ejecutan sin pedir permiso, por ejemplo <code>"Bash(git diff *)" "Read"</code>.</td></tr>
+        <tr><td><code>--disallowedTools "&lt;rules&gt;"</code></td><td>Reglas de denegación; un nombre de tool solo, sin regla, quita la tool del contexto por completo.</td></tr>
+        <tr><td><code>--tools "Bash,Edit,Read"</code></td><td>Restringe qué tools integradas están disponibles.</td></tr>
+        <tr><td><code>--add-dir &lt;path&gt;</code></td><td>Agrega un directorio que Claude puede leer y editar (da acceso a archivos, no descubrimiento de configuración).</td></tr>
+        <tr><td><code>--model &lt;alias|name&gt;</code></td><td>Define el modelo de la sesión (<code>sonnet</code>, <code>opus</code> o un nombre completo de modelo).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Sesión y arranque <span class="muted" style="font-weight:400;font-style:italic">· Session and start-up</span></h3>
+  <p><code>-c</code> / <code>--continue</code> retoma la conversación más reciente del directorio actual, y <code>-r</code> / <code>--resume &lt;id|name&gt;</code> retoma una sesión concreta. <code>--bare</code> es el modo mínimo. Omite el descubrimiento automático de hooks, skills, plugins, servidores MCP, memoria automática (<em>auto memory</em>) y CLAUDE.md, así que las llamadas desde scripts arrancan más rápido. Claude conserva solo las tools Bash y de lectura y edición de archivos. Úsalo para una ejecución desde script rápida y predecible que no necesita la configuración del proyecto. La revisión de la aseguradora necesita su CLAUDE.md, así que no usa <code>--bare</code>.</p>
+</section>
+
+<!-- ================= GITHUB ACTIONS ================= -->
+<section id="github-actions">
+  <div class="section-head">
+    <h2>GitHub Actions: Claude Code como paso de un workflow</h2>
+    <p class="en">GitHub Actions: Claude Code as a Workflow Step</p>
+  </div>
+  <div class="box note"><p class="eyebrow">Más allá de la guía · Beyond the guide</p><p>El Task Statement 3.6 describe la integración con CI/CD mediante el flag <code>-p</code>, los formatos de salida y el aislamiento de sesiones. Nunca nombra GitHub Actions. Verificado contra la página de GitHub Actions de la documentación de Claude Code el 16 de septiembre de 2026.</p></div>
+  <p>La integración de Anthropic para pipelines es una GitHub Action, <code>anthropics/claude-code-action@v1</code>. La action ejecuta Claude Code de forma no interactiva dentro de un job de un workflow. Está construida sobre el Agent SDK y acepta los mismos flags de la CLI que una ejecución headless <code>claude -p</code>. Dos ajustes controlan cómo se comporta un workflow.</p>
+  <p><strong>El modo depende del input <code>prompt</code>.</strong> Sin <code>prompt</code>, la action se ejecuta en <strong>modo interactivo</strong>. Espera la frase disparadora (<em>trigger phrase</em>, <code>@claude</code> por defecto) en un comentario de un issue o de un PR y responde ahí. CLAUDE.md no reemplaza a un <code>prompt</code> que falta: Claude lee CLAUDE.md como contexto específico del proyecto en cada ejecución, con o sin <code>prompt</code>. Con un <code>prompt</code>, la action se ejecuta en <strong>modo automatización</strong>, sin esperar una mención. Se ejecuta con cualquier evento que haya iniciado el workflow, como la apertura de un PR o un horario cron. La action escribe su resultado en el log de la ejecución del workflow, salvo que el prompt le diga que publique en otro sitio y tenga una tool para publicar. Con un prompt de texto plano, Claude no tiene acceso al shell ni a la API de GitHub hasta que el workflow le concede las tools que necesita. El workflow las concede con <code>--allowedTools</code> en <code>claude_args</code> o con una regla <code>permissions.allow</code> en el input <code>settings</code>. La aseguradora quiere una revisión en cada PR nuevo. Así que define un <code>prompt</code> que pide comentarios y concede una tool que puede publicarlos.</p>
+  <p><strong>Los flags de la CLI van por <code>claude_args</code>.</strong> No hay un input separado de la action para el system prompt, la lista de tools permitidas ni el límite de turnos. Pasas los flags de las tablas de referencia como una sola cadena: <code>--append-system-prompt</code>, <code>--allowedTools</code>, <code>--max-turns</code>, <code>--model</code>, <code>--mcp-config</code>. Así que para agregar criterios de revisión sin reemplazar el comportamiento por defecto, usa <code>--append-system-prompt</code> dentro de <code>claude_args</code>, igual que en la línea de comandos. De los inputs anteriores a la v1, <code>custom_instructions</code> pasó a ser <code>--append-system-prompt</code> y <code>direct_prompt</code> pasó a ser <code>prompt</code>. El input <code>mode</code> desapareció porque la action ahora deduce el modo.</p>
+<pre>name: Claude Code
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+jobs:
+  claude:
+    if: contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: |
+            --append-system-prompt "Review against the checklist in CLAUDE.md. Report only critical findings."
+            --allowedTools "Read,Grep,Glob,Bash(git diff *)"
+            --max-turns 10</pre>
+  <p class="muted">Este workflow no tiene <code>prompt</code>, así que está en modo interactivo: responde a los comentarios que mencionan <code>@claude</code>. El <code>--append-system-prompt</code> dice: "Revisa contra la checklist de CLAUDE.md. Informa solo hallazgos críticos".</p>
+  <p>Cómo obtiene Claude los archivos: <code>actions/checkout</code> pone el repositorio en el <em>runner</em> (la máquina que ejecuta el job), así que sin ese paso no hay nada en disco que leer. Claude lee el PR en sí mediante las tools de GitHub que proporciona la action. El bloque <code>permissions</code> limita lo que Claude puede escribir de vuelta. La action necesita <code>id-token: write</code> para su autenticación por defecto como GitHub App. <code>actions: read</code> permite a Claude ver los resultados de CI en el PR. La credencial es un secreto del repositorio (<em>repository secret</em>), nunca un valor literal en el archivo. El secreto es <code>anthropic_api_key</code> para una clave de API o <code>claude_code_oauth_token</code> para un token de suscripción.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>¿Hay prompt?</th><th>Modo</th><th>Cuándo se ejecuta</th><th>Dónde queda el resultado</th></tr></thead>
+      <tbody>
+        <tr><td>Ausente</td><td><span class="pill tone-accent">Interactivo</span></td><td>Cuando un comentario de issue o PR contiene la frase disparadora (<code>@claude</code>).</td><td>Responde en ese comentario.</td></tr>
+        <tr><td>Presente</td><td><span class="pill tone-accent">Automatización</span></td><td>Con el evento que inició el workflow (PR abierto, cron...), sin mención.</td><td>En el log del workflow, salvo que el prompt pida publicar y tenga una tool concedida para hacerlo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Tabla de resumen: elaboración propia a partir del texto.</p>
+</section>
+
+<!-- ================= WORKTREES ================= -->
+<section id="worktrees">
+  <div class="section-head">
+    <h2>Sesiones en paralelo con git worktrees</h2>
+    <p class="en">Parallel Sessions with Git Worktrees</p>
+  </div>
+  <div class="box note"><p class="eyebrow">Más allá de la guía · Beyond the guide</p><p>Verificado contra la página de worktrees de la documentación de Claude Code el 16 de septiembre de 2026.</p></div>
+  <p>Un <strong>git worktree</strong> es un segundo directorio de trabajo para el mismo repositorio. Tiene su propia rama y comparte el mismo historial. Si cada sesión de Claude Code se ejecuta en su propio worktree, las ediciones de una sesión nunca cambian archivos de otra. Así, tres sesiones pueden extraer a la vez tres servicios de un monolito. Pueden hacer commits en el mismo repositorio sin sobrescribir los archivos de las otras. Cada sesión tiene además su propio presupuesto de contexto completo. La aseguradora podría dividir así su sitio web en cotizaciones (<em>quotes</em>), pólizas (<em>policies</em>) y siniestros (<em>claims</em>), con una sesión para cada parte.</p>
+  <p><code>claude --worktree &lt;name&gt;</code> crea un worktree en <code>.claude/worktrees/&lt;name&gt;/</code> sobre una rama llamada <code>worktree-&lt;name&gt;</code>. Después inicia la sesión dentro de ese worktree. <code>git worktree add ../project-feature -b feature</code> hace lo mismo de forma manual, con una ruta y una rama que eliges tú.</p>
+  <p>Nada bloquea un archivo compartido. Las sesiones se coordinan por orden: la primera sesión hace merge, y la segunda hace rebase sobre el resultado antes de cambiar el archivo compartido. Hacer <strong>rebase</strong> es volver a aplicar los commits de una rama encima del historial más nuevo. Un subagent personalizado puede ejecutarse en su propio worktree con <code>isolation: worktree</code> en su frontmatter. Así, las ediciones de subagents en paralelo tampoco se sobrescriben entre sí.</p>
+<pre><span class="cm"># Ilustración propia: tres sesiones de la aseguradora, una por servicio</span>
+claude --worktree quotes      <span class="cm"># .claude/worktrees/quotes/   rama worktree-quotes</span>
+claude --worktree policies    <span class="cm"># .claude/worktrees/policies/ rama worktree-policies</span>
+claude --worktree claims      <span class="cm"># .claude/worktrees/claims/   rama worktree-claims</span></pre>
+</section>
+
+<!-- ================= EXISTING TESTS ================= -->
+<section id="tests-existentes">
+  <div class="section-head">
+    <h2>Dar los tests existentes para evitar duplicados</h2>
+    <p class="en">Providing Existing Tests to Avoid Duplication</p>
+  </div>
+  <p>Cuando la generación de tests se ejecuta en CI, incluye en el contexto los archivos de test existentes. Sin ellos, Claude Code puede sugerir tests que ya existen. Esos tests duplicados desperdician el tiempo de revisión de los desarrolladores. Con los archivos de test existentes, Claude puede encontrar huecos de cobertura en lugar de duplicar escenarios que ya existen. Si la aseguradora ya prueba sus cálculos de precios, la ejecución busca huecos en otra parte.</p>
+</section>
+
+<!-- ================= BATCH VS REAL-TIME ================= -->
+<section id="batch">
+  <div class="section-head">
+    <h2>Batch API frente a tiempo real en workflows de CI</h2>
+    <p class="en">Batch API vs Real-Time for CI Workflows</p>
+  </div>
+  <p>La <strong>Message Batches API</strong> ofrece un ahorro de costo del 50 %, pero el procesamiento tarda hasta 24 horas y no tiene un SLA de latencia garantizado. Un <strong>SLA</strong> es un acuerdo de nivel de servicio (<em>service level agreement</em>), el compromiso de un proveedor con un nivel de servicio. Este compromiso entre costo y tiempo da una regla clara para elegir la API.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tipo de workflow</th><th>API elegida</th><th>Motivo</th></tr></thead>
+      <tbody>
+        <tr><td>Checks antes del merge (bloqueantes)<span class="why">Pre-merge checks (blocking)</span></td><td><span class="pill tone-accent">Tiempo real (síncrona)</span></td><td>Los desarrolladores esperan los resultados.</td></tr>
+        <tr><td>Reportes nocturnos de deuda técnica<span class="why">Overnight technical debt reports</span></td><td><span class="pill tone-info">Batch API</span></td><td>No es urgente; 50 % de ahorro.</td></tr>
+        <tr><td>Auditoría semanal del código<span class="why">Weekly code audit</span></td><td><span class="pill tone-info">Batch API</span></td><td>Programada; tolera la latencia.</td></tr>
+        <tr><td>Generación nocturna de tests<span class="why">Nightly test generation</span></td><td><span class="pill tone-info">Batch API</span></td><td>Corre de noche; se revisa a la mañana siguiente.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Los checks antes del merge son <strong>workflows bloqueantes</strong> (<em>blocking workflows</em>): los desarrolladores no pueden hacer merge hasta que el check termine. La Batch API no da ninguna garantía de latencia, así que no sirve para checks antes del merge. La revisión de PR de la aseguradora se ejecuta en tiempo real, mientras que su auditoría semanal del código puede usar la Batch API.</p>
+  <p class="question">¿Alguien está esperando el resultado para poder seguir? Si la respuesta es sí, tiempo real; si no, Batch API.</p>
+</section>
+
+<!-- ================= EXTRA EXAMPLES ================= -->
+<section id="ejemplos">
+  <div class="section-head">
+    <h2>Ejemplos adicionales</h2>
+    <p>Dos casos de la aseguradora que juntan las piezas de la lección. Son elaboración propia y no se ejecutaron en un pipeline real.</p>
+  </div>
+
+  <article class="entry tone-ok" id="ej-script">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Un script de revisión completo: <code>-p</code>, esquema, comprobación, severidad e historial</h3><p class="en">Bash ilustrativo, no probado; los nombres de archivo son inventados</p></div>
+    <p>El punto que más cuesta es encadenar todo sin romper nada: leer <code>structured_output</code> (no el nivel superior), fallar si no existe, separar lo crítico y guardar los hallazgos para el siguiente push. El script de la aseguradora hace eso en cinco bloques.</p>
+<pre><span class="cm">#!/usr/bin/env bash</span>
+set -euo pipefail
+
+SCHEMA='{"type":"object","properties":{"findings":{"type":"array","items":{"type":"object",
+  "properties":{"file":{"type":"string"},"line":{"type":"integer"},
+  "severity":{"type":"string"},"message":{"type":"string"}}}}}}'
+
+<span class="cm"># 1) Hallazgos del push anterior (artifact de CI); vacío la primera vez</span>
+PREV=$(cat previous-findings.json 2&gt;/dev/null || echo '{"findings":[]}')
+
+<span class="cm"># 2) Revisión no interactiva (-p), sin --bare para que lea CLAUDE.md</span>
+<span class="ok">claude -p --output-format json --json-schema "$SCHEMA"</span> \
+  "Review this PR. Previous findings: $PREV
+   Report ONLY new issues and previous issues that are still present." \
+  &gt; output.json
+
+<span class="cm"># 3) Sin structured_output (por ejemplo, Claude rechazó la solicitud): fallar, no publicar nada</span>
+jq -e '.structured_output' output.json &gt; /dev/null || { echo "Sin structured_output"; exit 1; }
+
+<span class="cm"># 4) Filtrar por severidad: lo crítico va al canal de seguridad, todo va al PR</span>
+jq '[.structured_output.findings[] | select(.severity == "critical")]' output.json &gt; critical.json
+jq -r '.structured_output.findings[] | "\(.file):\(.line) [\(.severity)] \(.message)"' output.json
+
+<span class="cm"># 5) Guardar para el siguiente push (subir como artifact de CI)</span>
+jq '.structured_output' output.json &gt; previous-findings.json</pre>
+    <div class="box anti"><p class="eyebrow">Los dos errores que este script evita</p><p><code>jq '.findings'</code> sobre el sobre devuelve <code>null</code>: los datos validados están bajo <code>structured_output</code>. Y sin la comprobación del bloque 3, una ejecución rechazada dejaría el job "en verde" sin haber revisado nada.</p></div>
+    <p class="question">Si el desarrollador deja a propósito la lista fija de códigos de país, ¿en qué bloque del script se evita que vuelva a aparecer como comentario?</p>
+  </article>
+
+  <article class="entry tone-ok" id="ej-workflow">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El mismo revisor en GitHub Actions, ahora en modo automatización</h3><p class="en">YAML ilustrativo, no probado; revisa los nombres de tools e inputs en la documentación de la action</p></div>
+    <p>El workflow de la lección no tiene <code>prompt</code>, así que solo responde cuando alguien escribe <code>@claude</code>. La aseguradora quiere una revisión en cada PR sin que nadie la pida. Basta con agregar un <code>prompt</code> y disparar el workflow con <code>pull_request</code>: el modo pasa a automatización. Como el prompt pide publicar comentarios, el workflow le concede una tool que pueda hacerlo.</p>
+<pre>name: Claude PR review
+on:
+  pull_request:
+    types: [opened, synchronize]   <span class="cm"># sin mención: corre al abrir el PR y en cada push</span>
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6     <span class="cm"># sin esto no hay archivos en disco</span>
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          <span class="ok">prompt: |</span>                    <span class="cm"># con prompt: modo automatización</span>
+            Review this PR for security issues and post each finding
+            as a comment on the PR.
+          claude_args: |
+            --append-system-prompt "Use the review criteria in CLAUDE.md."
+            --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(gh pr comment *)"
+            --max-turns 10</pre>
+    <div class="cols">
+      <div class="box before"><p class="eyebrow">Sin <code>prompt</code> (lección)</p><p>Modo interactivo. Espera <code>@claude</code> en un comentario. CLAUDE.md se lee igual, pero no sustituye al prompt.</p></div>
+      <div class="box ex"><p class="eyebrow">Con <code>prompt</code> (este ejemplo)</p><p>Modo automatización. Corre con el evento <code>pull_request</code>. Sin <code>Bash(gh pr comment *)</code> (u otra tool para publicar), el resultado solo quedaría en el log del workflow.</p></div>
+    </div>
+    <p class="question">¿Qué dos cambios convierten el workflow de la lección en una revisión automática de cada PR?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa cinco conceptos dentro del Task Statement 3.6. El flag <code>-p</code> es el dato que se evalúa de forma más directa en todo el Dominio 3. Es la pregunta 10 de las preguntas de ejemplo oficiales (<em>Sample Question 10</em>). La pregunta muestra un job de CI que se cuelga mientras Claude espera entrada, y pide la solución. La respuesta es siempre <code>-p</code>: pura memorización. <code>CLAUDE_HEADLESS=true</code> y <code>--batch</code> no existen. Redirigir stdin desde <code>/dev/null</code> no resuelve correctamente el modo interactivo de Claude Code.</p>
+  <p>El examen evalúa el aislamiento de sesiones específicamente en escenarios de CI/CD. También espera que conozcas los flags headless, y evalúa append frente a replace. La pregunta de ejemplo 11 evalúa directamente la decisión sobre la Batch API.</p>
+  <p>GitHub Actions y los worktrees están fuera de la guía, pero vale la pena conocerlos. Tres lectores que hicieron el examen dicen que tuvieron cuatro o cinco preguntas sobre GitHub Actions. La guía no menciona los worktrees. Pero las refactorizaciones grandes se ejecutan con sesiones paralelas de Claude Code, así que las preguntas de práctica incluyen worktrees.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Concepto evaluado (Task Statement 3.6)</th><th>Respuesta que buscan</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>Job de CI colgado esperando entrada</td><td><code>claude -p</code> (Sample Question 10)</td></tr>
+        <tr><td class="n"><span class="num">2</span></td><td>Aislamiento de sesiones en CI/CD</td><td>Una llamada independiente para revisar, sin el contexto de la generación</td></tr>
+        <tr><td class="n"><span class="num">3</span></td><td>Flags headless</td><td><code>--output-format json</code>, <code>--json-schema</code>, <code>--max-turns</code>, <code>--allowedTools</code>...</td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td>Append frente a replace</td><td>Append si sigue siendo asistente de código; replace si cambia la identidad o los permisos</td></tr>
+        <tr><td class="n"><span class="num">5</span></td><td>Batch API (Sample Question 11)</td><td>Tiempo real para checks bloqueantes; Batch para nocturnos y semanales</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Tabla de resumen: elaboración propia a partir del párrafo anterior.</p>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Choosing CLAUDE_HEADLESS=true, --batch or stdin redirection to stop a CI job waiting for input"</blockquote>
+    <p><strong>Elegir <code>CLAUDE_HEADLESS=true</code>, <code>--batch</code> o redirigir stdin para que un job de CI deje de esperar entrada.</strong> <code>CLAUDE_HEADLESS</code> y <code>--batch</code> no existen, y redirigir stdin es un truco de Unix que no resuelve correctamente la sintaxis de comandos de Claude Code. El flag <code>-p</code> procesa el prompt, escribe el resultado en stdout y termina sin esperar entrada del usuario.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Assuming self-review in the same session is as effective as independent review"</blockquote>
+    <p><strong>Suponer que la autorrevisión en la misma sesión es tan eficaz como una revisión independiente.</strong> La misma sesión conserva el contexto de razonamiento de la generación del código, lo que hace menos probable que cuestione sus propias decisiones. Una instancia de revisión independiente, sin ese contexto, es más eficaz para encontrar problemas.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Using the Batch API for pre-merge CI checks"</blockquote>
+    <p><strong>Usar la Batch API para checks de CI antes del merge.</strong> La Message Batches API tarda hasta 24 horas en procesar y no tiene SLA de latencia. Los checks antes del merge son workflows bloqueantes en los que los desarrolladores esperan los resultados. Usa la API en tiempo real para los checks bloqueantes y la Batch API para análisis nocturnos o semanales que no bloquean.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Reviewing only the new commit's diff, or resuming the first run's session, to stop repeated findings"</blockquote>
+    <p><strong>Revisar solo el diff del commit nuevo, o retomar la sesión de la primera ejecución, para dejar de repetir hallazgos.</strong> Un diff incremental oculta hallazgos que el autor todavía no atendió, y una sesión retomada arrastra los resultados de tools ya obsoletos de la primera ejecución sobre código que cambió desde entonces. Pasa los hallazgos previos a una ejecución nueva sobre todo el PR y pide solo los problemas nuevos o sin atender.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 5</p>
+    <blockquote class="orig">"Running the test-generation step with --output-format json and --json-schema to stop duplicate or low-value tests"</blockquote>
+    <p><strong>Usar salida estructurada para dejar de recibir tests duplicados o de poco valor.</strong> La salida JSON validada facilita parsear y publicar las propuestas, pero no cambia qué tests considera el modelo que faltan ni cuáles valen la pena. Los duplicados vienen de que el modelo no ve la suite existente: incluye los archivos de test existentes en el contexto del paso. Los tests de poco valor (por ejemplo, aserciones sobre helpers privados) vienen de que no conoce los criterios del proyecto: documenta en CLAUDE.md los estándares de testing, qué hace valioso a un test y las fixtures disponibles. Si la pregunta pide &quot;two changes&quot; que ataquen las causas raíz, son esas dos; añadir una etapa de revisión solo filtra el síntoma. (Elaboración propia a partir de una pregunta de práctica.)</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta y explicación de cada opción traducidas del curso: vienen de los datos de la propia página (los que muestra el botón "Check Answer"). El orden de las letras puede variar respecto a la página; identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un script de un pipeline de CI ejecuta <code>claude "Analyse this PR"</code>, pero el job se cuelga indefinidamente. Los logs muestran que Claude Code está esperando entrada interactiva. ¿Cuál es la solución correcta?</h3><p class="en">A CI pipeline script runs 'claude "Analyse this PR"' but the job hangs indefinitely. Logs show Claude Code is waiting for interactive input. What is the correct fix?</p></div>
+    <div class="option-grid">
+      <div class="box tip"><p class="eyebrow">A · correcta</p><p>Agregar el flag <code>-p</code>: <code>claude -p "Analyse this PR"</code>.</p><p class="muted">El flag <code>-p</code> (<code>--print</code>) es la manera documentada de ejecutar Claude Code en modo no interactivo. Procesa el prompt, envía el resultado a stdout y termina sin esperar entrada del usuario.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Agregar el flag <code>--batch</code>: <code>claude --batch "Analyse this PR"</code>.</p><p class="muted"><code>--batch</code> no es un flag real de la CLI de Claude Code. Esta opción hace referencia a una función que no existe.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Redirigir stdin desde <code>/dev/null</code>: <code>claude "Analyse this PR" &lt; /dev/null</code>.</p><p class="muted">La redirección de stdin de Unix no resuelve correctamente el modo interactivo de Claude Code. El flag <code>-p</code> es el enfoque correcto y documentado.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Definir la variable de entorno <code>CLAUDE_HEADLESS=true</code> antes de ejecutar el comando.</p><p class="muted"><code>CLAUDE_HEADLESS</code> no es una variable de entorno real de Claude Code. Esta opción hace referencia a una función que no existe.</p></div>
+    </div>
+    <p class="question">¿Cuáles de las opciones incorrectas inventan algo que no existe, y cuál usa algo real pero insuficiente?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: monta un pipeline de CI/CD con Claude Code</h2>
+    <p class="en">Build Exercise: Set Up a CI/CD Pipeline with Claude Code · Avanzado · 45 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón) vienen de los datos de la página; ábrelas solo si las necesitas. El código de las pistas se deja en inglés, como en el original. El ejemplo adicional A es una base posible para los pasos 1, 2, 3 y 6.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué aprenderás</p><ul>
+      <li>Usar el flag <code>-p</code> para ejecutar Claude Code de forma no interactiva en pipelines de CI.</li>
+      <li>Configurar salida JSON estructurada con <code>--output-format json</code> y <code>--json-schema</code>.</li>
+      <li>Implementar el aislamiento del contexto de sesión entre la generación de código y la revisión.</li>
+      <li>Montar una revisión incremental para eliminar hallazgos duplicados entre ejecuciones.</li>
+      <li>Dar contexto del proyecto mediante CLAUDE.md a Claude Code invocado desde CI.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Script de CI con <code>claude -p</code> para analizar el PR.</li>
+        <li><code>--output-format json</code> y <code>--json-schema</code> con <code>file</code>, <code>line</code>, <code>severity</code>, <code>message</code>.</li>
+        <li>Procesar el JSON y publicar comentarios en línea en el PR.</li>
+        <li>Sección de CI en CLAUDE.md: estándares, fixtures, criterios.</li>
+        <li>Dos llamadas separadas: generación y revisión independiente.</li>
+        <li>Revisión incremental: guardar hallazgos y pasarlos a la siguiente ejecución.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Escribe un script de CI que ejecute Claude Code con el flag <code>-p</code> para analizar el PR de forma no interactiva</h3><p class="en">Write a CI script that runs Claude Code with the -p flag for non-interactive PR analysis</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El flag <code>-p</code> es el dato más directamente evaluable del Dominio 3. Sin él, el job de CI se cuelga indefinidamente esperando entrada interactiva. Es la pregunta 10 de las preguntas de ejemplo oficiales.</dd>
+      <dt>Qué deberías ver</dt><dd>Un script de CI (YAML de GitHub Actions, GitLab CI o similar) que invoca <code>claude -p</code> con un prompt de revisión. El job termina con éxito sin colgarse. La salida se imprime en stdout y el sistema de CI la captura.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>El flag <code>-p</code> (también <code>--print</code>) cambia Claude Code de modo interactivo a modo print. Sin él, los jobs de CI se cuelgan.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Agrega <code>-p</code> justo después del comando <code>claude</code> en tu script de CI. El prompt va después, como argumento de texto.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Ejemplo de step de GitHub Actions:</p>
+<pre>- name: Review PR
+  run: |
+    claude -p "Analyse the changes in this pull request for security issues, error handling gaps, and test coverage."
+  env:
+    ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}</pre></details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Agrega <code>--output-format json</code> y <code>--json-schema</code> para producir hallazgos estructurados con los campos <code>file</code>, <code>line</code>, <code>severity</code> y <code>message</code></h3><p class="en">Add --output-format json and --json-schema to produce structured findings with file, line, severity, and message fields</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La salida de CI tiene que poder procesarla una máquina. Los sistemas automatizados necesitan JSON estructurado para publicar comentarios en línea en el PR, filtrar por severidad y seguir los hallazgos entre ejecuciones. Las herramientas posteriores no pueden procesar de forma fiable una salida de texto legible para personas.</dd>
+      <dt>Qué deberías ver</dt><dd>La salida de Claude Code es un sobre JSON cuyo campo <code>structured_output</code> cumple el esquema indicado. Cada hallazgo tiene los campos <code>file</code>, <code>line</code>, <code>severity</code> y <code>message</code>. Pasar la salida por <code>jq .structured_output</code> extrae los datos validados sin errores.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Agrega <code>--output-format json</code> y <code>--json-schema</code> con una cadena de JSON Schema que defina la estructura de salida esperada. Los datos validados aparecen en el sobre, no en el nivel superior.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>El flag <code>--json-schema</code> recibe un JSON Schema como argumento de texto. Define propiedades para <code>file</code>, <code>line</code>, <code>severity</code> y <code>message</code>. Lee el resultado del campo <code>structured_output</code> del sobre JSON.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Actualiza tu comando de CI:</p>
+<pre>claude -p \
+  --output-format json \
+  --json-schema '{"type":"object","properties":{"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"line":{"type":"integer"},"severity":{"type":"string"},"message":{"type":"string"}}}}}}' \
+  "Review this PR for security issues"</pre></details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Configura el pipeline para procesar la salida JSON y publicar los hallazgos como comentarios en línea en el PR</h3><p class="en">Configure the pipeline to parse the JSON output and post findings as inline PR comments</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Los comentarios en línea en el archivo y la línea exactos dan retroalimentación accionable. Los comentarios genéricos a nivel de PR se ignoran. La salida JSON estructurada hace posible comentar en línea con precisión.</dd>
+      <dt>Qué deberías ver</dt><dd>Cada hallazgo de la salida JSON aparece como comentario en línea en el PR, en el archivo y la línea exactos. Los niveles de severidad se ven. Los desarrolladores ven el hallazgo en contexto, junto al código al que se refiere.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Procesa la salida JSON y usa la API de tu plataforma de CI (GitHub, GitLab) para publicar comentarios de revisión en ubicaciones concretas de archivo y línea.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Usa <code>jq</code> para extraer los hallazgos de la salida JSON y luego recórrelos para publicar comentarios de revisión en el PR mediante la API de GitHub o la CLI <code>gh</code>.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Ejemplo de script de pipeline (los comentarios del código dicen: "detenerse si la ejecución terminó sin salida estructurada" y "publicar como comentario en línea del PR con gh api"):</p>
+<pre>FINDINGS=$(claude -p --output-format json --json-schema '...' "Review this PR")
+# Stop if the run ended without structured output
+echo "$FINDINGS" | jq -e '.structured_output' &gt; /dev/null || exit 1
+echo "$FINDINGS" | jq -r '.structured_output.findings[] | "\(.file):\(.line) [\(.severity)] \(.message)"' | while read finding; do
+  # Post as inline PR comment using gh api
+  gh api repos/:owner/:repo/pulls/:pr/comments ...
+done</pre></details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Agrega a CLAUDE.md una sección que documente los estándares de testing, las fixtures disponibles y los criterios de revisión para Claude Code invocado desde CI</h3><p class="en">Add a section to CLAUDE.md documenting testing standards, available fixtures, and review criteria for CI-invoked Claude Code</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Claude Code lee CLAUDE.md en CI igual que en modo interactivo (verificado el 14 de noviembre de 2026: una ejecución con <code>--bare</code> lo omite). Sin contexto del proyecto, la generación de tests invocada desde CI produce boilerplate de poco valor. Con los estándares de testing y la documentación de las fixtures, los tests generados siguen los patrones del equipo.</dd>
+      <dt>Qué deberías ver</dt><dd>El archivo CLAUDE.md contiene una sección relevante para CI, claramente marcada, con los estándares de testing, las rutas de las fixtures disponibles y los criterios de severidad de la revisión. Claude Code invocado desde CI produce tests que usan las factories y fixtures documentadas en lugar de boilerplate genérico.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Agrega una sección dedicada a tu <code>.claude/CLAUDE.md</code> con la información que Claude Code invocado desde CI necesita para producir una salida de calidad.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Incluye: patrones de nombres de tests, funciones factory disponibles, rutas de los archivos de fixtures, objetivos de cobertura y qué es un hallazgo de revisión crítico frente a uno menor.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Agrega a <code>.claude/CLAUDE.md</code> (Critical: problemas de seguridad, riesgo de pérdida de datos, saltarse la autenticación; Major: falta de manejo de errores, casos límite sin cubrir; Minor: convenciones de nombres, inconsistencias de estilo):</p>
+<pre>## Testing Standards (CI Context)
+
+- Use factory functions from test/factories/ for data creation
+- Integration tests use the test database via test/setup/db.ts
+- Do not test private implementation details
+- Coverage target: 80% branch coverage for new code
+- Available fixtures: test/fixtures/users.json, test/fixtures/orders.json
+
+## Review Criteria
+- Critical: security issues, data loss risk, authentication bypass
+- Major: missing error handling, uncovered edge cases
+- Minor: naming conventions, style inconsistencies</pre></details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Monta dos invocaciones separadas de Claude Code: una para generar código y otra, independiente, para revisarlo (sin contexto de sesión compartido)</h3><p class="en">Set up two separate Claude Code invocations: one for code generation and an independent one for review (no shared session context)</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La misma sesión que generó el código es menos eficaz para revisarlo, porque conserva un contexto de razonamiento que la inclina a favor de sus propias decisiones. Las instancias de revisión independientes juzgan solo el código, sin el sesgo de las justificaciones anteriores.</dd>
+      <dt>Qué deberías ver</dt><dd>Dos invocaciones <code>claude -p</code> distintas en el script de CI: una para generar y otra para revisar. No comparten contexto de sesión. La invocación de revisión analiza el código generado de forma independiente. Los hallazgos de la revisión son más completos que los de una autorrevisión en la misma sesión.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Cada invocación <code>claude -p</code> crea una sesión independiente. Asegúrate de que la invocación de revisión no haga referencia a la sesión de generación ni la continúe.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Ejecuta la generación y la revisión como pasos separados de tu pipeline de CI. Cada uno es una llamada <code>claude -p</code> independiente con su propio prompt.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Pasos del pipeline de CI (el prompt de revisión dice: "Revisa el archivo de test en <code>src/auth/middleware.test.ts</code> buscando huecos de cobertura, casos límite y calidad de las aserciones. No supongas que los tests son correctos"):</p>
+<pre># Step 1: Generate (Session A)
+- name: Generate tests
+  run: claude -p "Generate unit tests for src/auth/middleware.ts"
+
+# Step 2: Review (Session B — independent)
+- name: Review generated tests
+  run: claude -p "Review the test file at src/auth/middleware.test.ts for coverage gaps, edge cases, and assertion quality. Do not assume the tests are correct."</pre></details>
+  </article>
+
+  <article class="entry tone-info" id="paso-6">
+    <div class="head"><div class="big">6</div><p class="eyebrow">Paso 6</p><h3>Implementa la revisión incremental: guarda los hallazgos previos, inclúyelos en la siguiente revisión y pídele a Claude que informe solo los problemas nuevos o todavía sin atender</h3><p class="en">Implement incremental review: store previous findings, include them in the next review run, and instruct Claude to report only new or still-unaddressed issues</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Sin contexto incremental, cada ejecución de revisión analiza todo el PR desde cero y produce comentarios duplicados. Los comentarios duplicados reducen la confianza de los desarrolladores: cuando los mismos cinco problemas aparecen en cada push, se hayan corregido o no, los desarrolladores dejan de leerlos.</dd>
+      <dt>Qué deberías ver</dt><dd>La primera ejecución de revisión produce hallazgos y los guarda (como artifact JSON o como archivo). Las ejecuciones siguientes incluyen los hallazgos previos en el contexto. La salida contiene solo problemas nuevos o problemas que siguen sin atender. Los problemas ya corregidos no vuelven a aparecer como comentarios.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Guarda los hallazgos de la revisión como artifact de CI después de cada ejecución. En las ejecuciones siguientes, recupera los hallazgos previos e inclúyelos en el contexto del prompt.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Guarda la salida JSON como artifact de CI. En la siguiente ejecución, cárgala e inclúyela en el prompt con instrucciones de informar solo los problemas nuevos o que siguen presentes.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Patrón de implementación (los comentarios dicen: "cargar los hallazgos previos si existen", "ejecutar la revisión con contexto incremental" y "guardar los hallazgos actuales para la siguiente ejecución"):</p>
+<pre># Load previous findings if they exist
+PREV=$(cat previous-findings.json 2&gt;/dev/null || echo "[]")
+
+# Run review with incremental context
+claude -p --output-format json \
+  "Review this PR. Previous findings: $PREV
+  Report ONLY:
+  1. New issues not in previous findings
+  2. Issues from previous findings still present
+  Do NOT re-report fixed issues."
+
+# Save current findings for next run
+cp output.json previous-findings.json</pre>
+    <p class="muted">Nota (elaboración propia): tal como está, el comando no escribe <code>output.json</code>; en un pipeline real hay que redirigir la salida (<code>&gt; output.json</code>) y guardar solo <code>.structured_output</code>, como en el ejemplo adicional A.</p></details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td><code>-p</code> / <code>--print</code></td><td>Modo no interactivo: procesa el prompt, escribe en stdout y termina. Si el job de CI se cuelga esperando entrada, falta <code>-p</code>. Sample Question 10.</td></tr>
+        <tr><td>Distractores de <code>-p</code></td><td><code>CLAUDE_HEADLESS=true</code> y <code>--batch</code> no existen; <code>&lt; /dev/null</code> no resuelve el modo interactivo.</td></tr>
+        <tr><td><code>--output-format json</code></td><td>Devuelve un sobre JSON (resultado, ID de sesión, costo y uso), procesable por máquina.</td></tr>
+        <tr><td><code>--json-schema</code></td><td>Valida la salida (solo modo print). Los datos están en <code>structured_output</code>: <code>jq '.structured_output'</code>. Comprobar que exista antes de usarlo.</td></tr>
+        <tr><td>Aislamiento de sesión</td><td>La sesión que generó el código revisa peor (sesgo por su propio razonamiento). Revisar con una llamada <code>claude -p</code> independiente.</td></tr>
+        <tr><td>Revisión incremental</td><td>Pasar los hallazgos previos a una ejecución nueva sobre todo el PR y pedir solo nuevos o sin atender. No revisar solo el diff ni retomar la sesión anterior.</td></tr>
+        <tr><td>CLAUDE.md en CI</td><td>Se lee igual que en interactivo: estándares de testing, fixtures, criterios de revisión, cobertura existente. <code>--bare</code> lo omite.</td></tr>
+        <tr><td>Append frente a replace</td><td>Append conserva el prompt por defecto (asistente de código + reglas extra). Replace lo descarta (identidad o permisos distintos).</td></tr>
+        <tr><td>GitHub Actions</td><td><code>anthropics/claude-code-action@v1</code>. Sin <code>prompt</code>: modo interactivo (<code>@claude</code>); con <code>prompt</code>: automatización. Flags por <code>claude_args</code>. Secreto, nunca literal.</td></tr>
+        <tr><td>Worktrees</td><td>Un directorio y una rama por sesión; sin bloqueos: la primera hace merge, la segunda rebase. <code>claude --worktree &lt;name&gt;</code>; subagents con <code>isolation: worktree</code>.</td></tr>
+        <tr><td>Tests existentes</td><td>Incluirlos en el contexto para buscar huecos de cobertura y no duplicar tests.</td></tr>
+        <tr><td>Tests duplicados + de poco valor en CI</td><td>Dos causas raíz: tests existentes en contexto + estándares y fixtures en CLAUDE.md. JSON/<code>--json-schema</code> no influye.</td></tr>
+        <tr><td>Batch API</td><td>50 % más barata, hasta 24 h, sin SLA. Nunca para checks bloqueantes antes del merge; sí para nocturnos y semanales. Sample Question 11.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>CI/CD pipeline</td><td>pipeline de integración y entrega continuas</td><td>Job automatizado que dispara un evento.</td></tr>
+        <tr><td>headless</td><td>sin interfaz, sin persona</td><td>Ejecución sin nadie presente.</td></tr>
+        <tr><td>print mode (<code>-p</code>)</td><td>modo print, no interactivo</td><td>Procesa, escribe en stdout y termina.</td></tr>
+        <tr><td>stdout / stdin</td><td>salida / entrada estándar</td><td>Canales de texto de un programa de terminal.</td></tr>
+        <tr><td>hang</td><td>colgarse</td><td>Quedarse esperando para siempre.</td></tr>
+        <tr><td>machine-parseable</td><td>procesable por máquina</td><td>JSON, no texto para personas.</td></tr>
+        <tr><td>JSON envelope</td><td>sobre JSON</td><td>Objeto con resultado, sesión, costo y <code>structured_output</code>.</td></tr>
+        <tr><td>finding</td><td>hallazgo</td><td>Problema que informa la revisión.</td></tr>
+        <tr><td>inline PR comment</td><td>comentario en línea del PR</td><td>Comentario en un archivo y una línea concretos.</td></tr>
+        <tr><td>session context isolation</td><td>aislamiento del contexto de sesión</td><td>Revisar en una sesión distinta de la que generó.</td></tr>
+        <tr><td>reasoning context</td><td>contexto de razonamiento</td><td>Por qué, trade-offs, alternativas descartadas.</td></tr>
+        <tr><td>incremental review</td><td>revisión incremental</td><td>Con los hallazgos previos en el contexto.</td></tr>
+        <tr><td>fixture / factory</td><td>datos de prueba / fábrica de datos</td><td>Lo que CLAUDE.md debe nombrar para tests útiles.</td></tr>
+        <tr><td>boilerplate</td><td>código repetitivo</td><td>Tests genéricos de poco valor.</td></tr>
+        <tr><td>append / replace (system prompt)</td><td>agregar / reemplazar</td><td>Conservar el prompt por defecto o descartarlo.</td></tr>
+        <tr><td>trigger phrase</td><td>frase disparadora</td><td><code>@claude</code> en modo interactivo de la action.</td></tr>
+        <tr><td>runner</td><td>máquina del job</td><td>Donde <code>actions/checkout</code> deja el repositorio.</td></tr>
+        <tr><td>repository secret</td><td>secreto del repositorio</td><td>Donde va la clave de API.</td></tr>
+        <tr><td>git worktree</td><td>directorio de trabajo adicional</td><td>Misma historia, otra rama y otra carpeta.</td></tr>
+        <tr><td>rebase</td><td>rebase (reaplicar commits)</td><td>Rehacer la rama sobre el historial más nuevo.</td></tr>
+        <tr><td>Message Batches API</td><td>API de lotes de mensajes</td><td>50 % más barata, hasta 24 h.</td></tr>
+        <tr><td>SLA (service level agreement)</td><td>acuerdo de nivel de servicio</td><td>La Batch API no garantiza latencia.</td></tr>
+        <tr><td>blocking workflow / pre-merge check</td><td>workflow bloqueante / check antes del merge</td><td>Alguien espera el resultado: tiempo real.</td></tr>
+        <tr><td>artifact</td><td>artefacto de CI</td><td>Archivo que el pipeline guarda entre ejecuciones.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > h3 + p.en { margin-top: -20px; color: var(--muted); font-style: italic; font-size: .95rem; }</style>
+  <div class="section-head">
+    <h2>Concept check: en CI, claude -p con salida JSON y un revisor independiente, en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Este bloque viene de las infografías &quot;Concept check&quot; de la lección 3.6 en la plataforma de Wizeline, redibujadas y traducidas. Se lee en orden: primero las tarjetas de conceptos clave, luego el flujo de trabajo y al final las trampas del examen. En las trampas, rojo es la respuesta incorrecta típica y verde la correcta.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Siete tarjetas: el flag -p, la salida JSON validada, el revisor independiente, la revisión incremental, el papel de CLAUDE.md en CI, cuándo no usar la Batch API y, como elaboración propia, las dos causas raíz de la generación de tests de poco valor.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 440" role="img" aria-labelledby="cc1-t">
+        <title id="cc1-t">Conceptos clave de la lección 3.6: 01 Flag -p, No interactivo, no se cuelga; 02 Salida JSON, --output-format json + --json-schema; 03 Revisor independiente, Una instancia separada supera a la autorrevisión; 04 Revisión incremental, Solo problemas nuevos o sin atender; 05 CLAUDE.md en CI, Estándares de testing y fixtures; 06 Batch frente a tiempo real, Batch no es para checks antes del merge; 07 Generación de tests en CI: dos causas raíz (elaboración propia), Tests duplicados: falta la suite existente en el contexto; tests de poco valor: faltan estándares y fixtures en CLAUDE.md; --json-schema solo cambia el formato</title>
+        <rect x="10" y="10" width="316" height="134" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="40" r="15" class="b-violet"/><text x="38" y="44" class="bn c">01</text>
+        <text x="62" y="45" class="t">Flag -p</text>
+        <text x="26" y="71" class="s" style="fill:var(--ink)">No interactivo, no se cuelga</text>
+        <text x="26" y="92" class="s" font-style="italic">“-p flag · Non-interactive, no hang”</text>
+        <rect x="342" y="10" width="316" height="134" rx="10" class="n-neutral"/>
+        <circle cx="370" cy="40" r="15" class="b-violet"/><text x="370" y="44" class="bn c">02</text>
+        <text x="394" y="45" class="t">Salida JSON</text>
+        <text x="358" y="71" class="s" style="fill:var(--ink)">--output-format json + --json-schema</text>
+        <text x="358" y="92" class="s" font-style="italic">“JSON output · --output-format json +</text>
+        <text x="358" y="109" class="s" font-style="italic">--json-schema”</text>
+        <rect x="674" y="10" width="316" height="134" rx="10" class="n-neutral"/>
+        <circle cx="702" cy="40" r="15" class="b-violet"/><text x="702" y="44" class="bn c">03</text>
+        <text x="726" y="45" class="t">Revisor independiente</text>
+        <text x="690" y="71" class="s" style="fill:var(--ink)">Una instancia separada supera a la</text>
+        <text x="690" y="88" class="s" style="fill:var(--ink)">autorrevisión</text>
+        <text x="690" y="109" class="s" font-style="italic">“Independent reviewer · Separate instance</text>
+        <text x="690" y="126" class="s" font-style="italic">beats self-review”</text>
+        <rect x="10" y="160" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="190" r="15" class="b-violet"/><text x="38" y="194" class="bn c">04</text>
+        <text x="62" y="195" class="t">Revisión incremental</text>
+        <text x="26" y="221" class="s" style="fill:var(--ink)">Solo problemas nuevos o sin atender</text>
+        <text x="26" y="242" class="s" font-style="italic">“Incremental review · Only new or unaddressed</text>
+        <text x="26" y="259" class="s" font-style="italic">issues”</text>
+        <rect x="342" y="160" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="370" cy="190" r="15" class="b-violet"/><text x="370" y="194" class="bn c">05</text>
+        <text x="394" y="195" class="t">CLAUDE.md en CI</text>
+        <text x="358" y="221" class="s" style="fill:var(--ink)">Estándares de testing y fixtures</text>
+        <text x="358" y="242" class="s" font-style="italic">“CLAUDE.md in CI · Testing standards and</text>
+        <text x="358" y="259" class="s" font-style="italic">fixtures”</text>
+        <rect x="674" y="160" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="702" cy="190" r="15" class="b-violet"/><text x="702" y="194" class="bn c">06</text>
+        <text x="726" y="195" class="t">Batch frente a tiempo real</text>
+        <text x="690" y="221" class="s" style="fill:var(--ink)">Batch no es para checks antes del merge</text>
+        <text x="690" y="242" class="s" font-style="italic">“Batch vs real-time · Batch is not for</text>
+        <text x="690" y="259" class="s" font-style="italic">pre-merge”</text>
+        <rect x="10" y="296" width="980" height="134" rx="10" class="n-art"/>
+        <circle cx="38" cy="326" r="15" class="b-acc"/><text x="38" y="330" class="bn c">07</text>
+        <text x="62" y="331" class="t">Generación de tests en CI: dos causas raíz</text>
+        <text x="26" y="357" class="s" style="fill:var(--ink)">Tests duplicados → no ve la suite existente: pon los archivos de test existentes en el contexto.</text>
+        <text x="26" y="378" class="s" style="fill:var(--ink)">Tests de poco valor (helpers privados) → no conoce los estándares: documéntalos con las fixtures en CLAUDE.md.</text>
+        <text x="26" y="403" class="s" font-style="italic">“Elaboración propia · --json-schema solo cambia el formato, no qué tests propone”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span>
+      <span class="key"><span class="sw art"></span>Elaboración propia (tarjeta 07)</span>
+      <span>Cada tarjeta: título y resumen en español; debajo, en cursiva, el texto original en inglés de la infografía. La tarjeta 07 no viene de la infografía: es elaboración propia a partir de una pregunta de práctica.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El pipeline va de izquierda a derecha: el pull request dispara claude -p, un revisor independiente produce JSON validado y el resultado se publica como comentarios en el PR. Las cajas punteadas son el contexto que se inyecta; el ciclo inferior se repite con cada commit nuevo.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 310" role="img" aria-labelledby="cc2-t">
+        <title id="cc2-t">Flujo de la lección 3.6: un pull request dispara claude -p en modo no interactivo, que alimenta a un revisor independiente distinto de la sesión autora; la salida JSON validada con --json-schema se publica como comentarios inline en el PR. CLAUDE.md aporta los estándares de testing a claude -p, y en cada nuevo commit los hallazgos previos llegan al revisor para que reporte solo problemas nuevos</title>
+        <defs>
+          <marker id="cc2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="cc2-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="60" width="150" height="64" rx="8" class="n-human"/>
+        <text x="85" y="97" class="t c">Pull request</text>
+        <rect x="200" y="60" width="160" height="64" rx="8" class="n-violet"/>
+        <text x="280" y="88" class="t c">claude -p</text><text x="280" y="107" class="s c">no interactivo</text>
+        <rect x="400" y="60" width="190" height="64" rx="8" class="n-violet"/>
+        <text x="495" y="88" class="t c">Revisor independiente</text><text x="495" y="107" class="s c">no la sesión autora</text>
+        <rect x="630" y="60" width="160" height="64" rx="8" class="n-violet"/>
+        <text x="710" y="88" class="t c">Salida JSON</text><text x="710" y="107" class="m c">--json-schema</text>
+        <rect x="830" y="60" width="160" height="64" rx="8" class="n-ai"/>
+        <text x="910" y="88" class="t c">Comentarios inline</text><text x="910" y="107" class="t c">en el PR</text>
+
+        <rect x="200" y="225" width="160" height="60" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="280" y="250" class="t c">CLAUDE.md</text><text x="280" y="269" class="s c">estándares de testing</text>
+        <rect x="385" y="225" width="220" height="60" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="495" y="250" class="t c">Hallazgos previos</text><text x="495" y="269" class="s c">reportar solo problemas nuevos</text>
+
+        <path d="M160 92 H198" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M360 92 H398" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M590 92 H628" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M790 92 H828" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M280 225 V128" class="e-dash" marker-end="url(#cc2-d)"/>
+        <path d="M495 225 V128" class="e-dash" marker-end="url(#cc2-d)"/>
+        <path d="M910 124 V255 H608" class="e" marker-end="url(#cc2-a)"/>
+        <text x="760" y="246" class="flow c">nuevo commit</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Disparador</span>
+      <span class="key"><span class="sw violet"></span>Pasos del pipeline</span>
+      <span class="key"><span class="sw ai"></span>Resultado</span>
+      <span class="key"><span class="sw dash"></span>Contexto que se inyecta</span>
+      <span>Etiqueta del original: "new commit" (nuevo commit).</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro trampas: el job que se cuelga, los flags inventados, la autorrevisión y la Batch API en un check bloqueante.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 326" role="img" aria-labelledby="cc3-t">
+        <title id="cc3-t">Trampas del examen de la lección 3.6: incorrecto: El pipeline de CI se cuelga; correcto: claude -p; incorrecto: CLAUDE_HEADLESS / --batch; correcto: Flags inventados; usa -p; incorrecto: La misma sesión se revisa a sí misma; correcto: Instancia independiente; incorrecto: Batch API para checks antes del merge; correcto: API en tiempo real</title>
+        <defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="18" class="lane">Incorrecto</text>
+        <text x="540" y="18" class="lane">Correcto</text>
+        <rect x="10" y="30" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="61" r="11" class="b-crit"/><text x="34" y="65" class="bn c">×</text>
+        <text x="56" y="57" class="t">El pipeline de CI se cuelga</text>
+        <text x="56" y="76" class="s">“CI pipeline hangs”</text>
+        <path d="M462 61 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="30" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="61" r="11" class="b-ok"/><path d="M559 61.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="57" class="t">claude -p</text>
+        <text x="586" y="76" class="s">“claude -p”</text>
+        <rect x="10" y="104" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="135" r="11" class="b-crit"/><text x="34" y="139" class="bn c">×</text>
+        <text x="56" y="131" class="t">CLAUDE_HEADLESS / --batch</text>
+        <text x="56" y="150" class="s">“CLAUDE_HEADLESS / --batch”</text>
+        <path d="M462 135 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="104" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="135" r="11" class="b-ok"/><path d="M559 135.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="131" class="t">Flags inventados; usa -p</text>
+        <text x="586" y="150" class="s">“Fake flags; use -p”</text>
+        <rect x="10" y="178" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="209" r="11" class="b-crit"/><text x="34" y="213" class="bn c">×</text>
+        <text x="56" y="205" class="t">La misma sesión se revisa a sí misma</text>
+        <text x="56" y="224" class="s">“Same session reviews itself”</text>
+        <path d="M462 209 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="178" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="209" r="11" class="b-ok"/><path d="M559 209.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="205" class="t">Instancia independiente</text>
+        <text x="586" y="224" class="s">“Independent instance”</text>
+        <rect x="10" y="252" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="283" r="11" class="b-crit"/><text x="34" y="287" class="bn c">×</text>
+        <text x="56" y="279" class="t">Batch API para checks antes del merge</text>
+        <text x="56" y="298" class="s">“Batch API for pre-merge”</text>
+        <path d="M462 283 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="252" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="283" r="11" class="b-ok"/><path d="M559 283.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="279" class="t">API en tiempo real</text>
+        <text x="586" y="298" class="s">“Real-time API”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Respuesta incorrecta típica</span>
+      <span class="key"><span class="sw ai"></span>Respuesta correcta</span>
+      <span>Debajo de cada frase, entre comillas, el original en inglés tal como aparece en la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 3.6 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+  <p>Repaso del dominio: <a href="3-quick-reference.html">Quick reference del Dominio 3</a>.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "3.6 CI/CD Integration" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/3-claude-code-config/3-6-cicd-integration">aicertguides.com/learn/3-claude-code-config/3-6-cicd-integration</a> (consultado el 9 de diciembre de 2026). La respuesta y las explicaciones del Practice Scenario y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos incrustados en la página, no del texto visible. Las fechas "verificado el 16 de septiembre y el 14 de noviembre de 2026" son las del curso; no se volvieron a comprobar.</p>
+  <p>Fuentes listadas en la página: <a href="https://code.claude.com/docs/en/cli-reference">Claude Code CLI Reference</a> · <a href="https://code.claude.com/docs/en/headless">Run Claude Code programmatically</a> · <a href="https://code.claude.com/docs/en/github-actions">Claude Code GitHub Actions</a> · <a href="https://code.claude.com/docs/en/worktrees">Claude Code: Run parallel sessions with worktrees</a> · <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 3.6 y Sample Questions 10 y 11</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Anthropic Message Batches API Documentation</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=32">CCAR-F Exam Guide v1.0: Sample Question 10</a>.</p>
+  <p>Elaboración propia (no viene del curso): los dos diagramas, la forma del sobre JSON (valores inventados; los nombres de los campos de costo pueden variar), las cajas append/replace, la tabla de modos de la action, el ejemplo de worktrees con tres servicios, los ejemplos adicionales A (script de revisión) y B (workflow en modo automatización, con la tool <code>Bash(gh pr comment *)</code> elegida por nosotros y no probada), las traducciones de los prompts en inglés, la nota sobre <code>output.json</code> en la pista 3 del paso 6, las tablas de resumen del examen, las preguntas guía, la tabla de repaso y el glosario.</p>
+  <p>Anterior: <a href="3-5-iterative-refinement.html">3.5 Iterative Refinement Techniques</a> · Siguiente: <a href="../4-prompt-engineering/4-1-system-prompts.html">4.1 System Prompts with Explicit Criteria</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

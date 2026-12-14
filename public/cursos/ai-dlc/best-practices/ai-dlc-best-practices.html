@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-DLC Best Practices · las siete buenas prácticas</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/ai-dlc.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">AI-DLC</a>
+  <a class="here" href="#">03 · Best Practices</a>
+  <a href="#procedencia">Procedencia</a>
+  <a href="#lista">Las siete</a>
+  <a href="#p1">P1</a><a href="#p2">P2</a><a href="#p3">P3</a><a href="#p4">P4</a><a href="#p5">P5</a><a href="#p6">P6</a><a href="#p7">P7</a>
+  <a href="#uso">Cómo usarla</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#checklist">Checklist</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Módulo 3 de 8 · Guía de estudio en español · AI-DLC Foundations · fuentes consultadas el 7 de diciembre de 2026</p>
+  <h1>Siete prácticas para que la IA trabaje sobre decisiones revisadas y no sobre suposiciones</h1>
+  <p class="lede">AI-DLC Best Practices: las siete buenas prácticas. Cada práctica evita un problema concreto del desarrollo asistido por IA, desde las tareas demasiado amplias hasta los cambios de comportamiento inadvertidos al refactorizar. Para compararlas, todas se aplican a un mismo caso: una aplicación para reservar proyectores de una oficina, con Ana y Luis como protagonistas.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Delimitar antes de generar</b><span>Planes revisados, reglas decidibles y un alcance explícito evitan que un supuesto llegue al código (prácticas 1, 2 y 4).</span></div>
+    <div class="verdict info"><b>El contexto se mantiene como un artefacto</b><span>Un documento de estado vigente y un inventario con evidencia sustituyen a la memoria de la conversación (prácticas 3 y 6).</span></div>
+    <div class="verdict warn"><b>Procedencia parcial</b><span>La lista se verificó en una publicación de autor en AWS Builder Center, no en las lecciones internas del curso.</span></div>
+  </div>
+</header>
+
+<!-- ============ PROCEDENCIA ============ -->
+<section id="procedencia">
+  <div class="section-head">
+    <h2>La lista es fiable, pero no es una transcripción del curso</h2>
+    <p>Alcance y procedencia: de dónde sale cada parte de esta guía y qué es elaboración propia.</p>
+  </div>
+  <p>El curso localizado es <a href="https://skillbuilder.aws/learn/AURD2VS5ZW/ai-driven-development-lifecycle-foundations-best-practices/YHPY4A5MBU">AI Driven Development Lifecycle Foundations: Best Practices, de AWS Skill Builder</a>. Su ficha reproducida en <a href="https://www.classcentral.com/course/aws-skill-builder-ai-driven-development-lifecycle-foundations-best-practices-575572">Class Central</a> indica que enseña siete prácticas.</p>
+  <div class="box note"><p class="eyebrow">Limitación</p><p><b>No pude acceder a sus lecciones internas para comprobar literalmente las diapositivas.</b> La lista siguiente está verificada en una <a href="https://builder.aws.com/content/35b5OaMGqCxMm3y3yOTjUSnMaj3/the-answer-to-ai-development-chaos-systematic-ai-dlc-practices">publicación de Kuldeep Singh, identificado como empleado de AWS, en AWS Builder Center</a>. Es una publicación de autor, no una transcripción oficial del curso.</p></div>
+  <p>Las explicaciones combinan esa lista con documentación pública de AWS y AWS Labs. Los ejemplos, prompts y criterios de revisión son elaboración propia. La documentación de implementación complementa el estudio; no se presenta como contenido literal del curso.</p>
+  <p>Para facilitar la comparación, las siete prácticas usan un mismo caso: una aplicación para reservar proyectores de una oficina. Cada ejemplo muestra una petición poco clara, una petición mejor definida y el resultado que buscamos. Son situaciones ilustrativas, no resultados de una aplicación ejecutada.</p>
+</section>
+
+<!-- ============ LA LISTA DE SIETE ============ -->
+<section id="lista">
+  <div class="section-head">
+    <h2>Cada práctica responde a un problema distinto</h2>
+    <p>La lista de siete. Debajo del título de cada práctica aparece entre comillas su nombre completo en inglés, verificado en los encabezados de la <a href="https://builder.aws.com/content/35b5OaMGqCxMm3y3yOTjUSnMaj3/the-answer-to-ai-development-chaos-systematic-ai-dlc-practices">publicación de AWS Builder Center</a>.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Práctica en español</th><th>Nombre en inglés</th><th>Grupo</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td><a href="#p1">Descomponer los problemas de varios pasos.</a></td><td class="muted">"Never Single-Shot a Multi-Step Problem"</td><td><span class="pill tone-accent">Delimitar</span></td></tr>
+        <tr><td class="n"><span class="num">2</span></td><td><a href="#p2">Maximizar el significado por token.</a></td><td class="muted">"Maximize Semantics per Token"</td><td><span class="pill tone-accent">Delimitar</span></td></tr>
+        <tr><td class="n"><span class="num info">3</span></td><td><a href="#p3">Renovar el contexto estratégicamente.</a></td><td class="muted">"Refresh Context Strategically"</td><td><span class="pill tone-info">Contexto</span></td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td><a href="#p4">Controlar la ampliación de alcance de la IA.</a></td><td class="muted">"Rein in AI's Overreach"</td><td><span class="pill tone-accent">Delimitar</span></td></tr>
+        <tr><td class="n"><span class="num violet">5</span></td><td><a href="#p5">Aplicar los principios de diseño con cuidado.</a></td><td class="muted">"Design Principles = Handle with Care"</td><td><span class="pill tone-violet">Diseño y código</span></td></tr>
+        <tr><td class="n"><span class="num info">6</span></td><td><a href="#p6">Preparar contexto para sistemas existentes.</a></td><td class="muted">"Brownfield Needs Special Context Building"</td><td><span class="pill tone-info">Contexto</span></td></tr>
+        <tr><td class="n"><span class="num violet">7</span></td><td><a href="#p7">Refactorizar con precisión y conservar las reglas de negocio.</a></td><td class="muted">"Refactor with Surgical Precision"</td><td><span class="pill tone-violet">Diseño y código</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El mapa siguiente relaciona cada práctica con el problema que ayuda a resolver, según la sección final de la guía («Cómo usar esta guía»). Se lee de izquierda a derecha: el color de la práctica indica su grupo.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 425" role="img" aria-labelledby="d1-t">
+        <title id="d1-t">Mapa de las siete prácticas de AI-DLC y el problema que evita cada una</title>
+        <defs>
+          <marker id="d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="20" y="24" class="lane">Práctica</text>
+        <text x="660" y="24" class="lane">Problema que ayuda a evitar</text>
+
+        <rect x="20" y="40" width="560" height="44" rx="8" class="n-art"/>
+        <circle cx="44" cy="62" r="12" class="b-acc"/><text x="44" y="66" class="bn c">1</text>
+        <text x="66" y="58" class="t">Descomponer los problemas de varios pasos</text><text x="66" y="76" class="s">Never Single-Shot a Multi-Step Problem</text>
+        <path d="M580 62 H658" class="e" marker-end="url(#d1-a)"/>
+        <rect x="660" y="40" width="400" height="44" rx="8" class="n-neutral"/><text x="860" y="67" class="t c">Tareas demasiado amplias</text>
+
+        <rect x="20" y="94" width="560" height="44" rx="8" class="n-art"/>
+        <circle cx="44" cy="116" r="12" class="b-acc"/><text x="44" y="120" class="bn c">2</text>
+        <text x="66" y="112" class="t">Maximizar el significado por token</text><text x="66" y="130" class="s">Maximize Semantics per Token</text>
+        <path d="M580 116 H658" class="e" marker-end="url(#d1-a)"/>
+        <rect x="660" y="94" width="400" height="44" rx="8" class="n-neutral"/><text x="860" y="121" class="t c">Requisitos ambiguos</text>
+
+        <rect x="20" y="148" width="560" height="44" rx="8" class="n-info"/>
+        <circle cx="44" cy="170" r="12" class="b-info"/><text x="44" y="174" class="bn c">3</text>
+        <text x="66" y="166" class="t">Renovar el contexto estratégicamente</text><text x="66" y="184" class="s">Refresh Context Strategically</text>
+        <path d="M580 170 H658" class="e" marker-end="url(#d1-a)"/>
+        <rect x="660" y="148" width="400" height="44" rx="8" class="n-neutral"/><text x="860" y="175" class="t c">Contexto desactualizado</text>
+
+        <rect x="20" y="202" width="560" height="44" rx="8" class="n-art"/>
+        <circle cx="44" cy="224" r="12" class="b-acc"/><text x="44" y="228" class="bn c">4</text>
+        <text x="66" y="220" class="t">Controlar la ampliación de alcance de la IA</text><text x="66" y="238" class="s">Rein in AI's Overreach</text>
+        <path d="M580 224 H658" class="e" marker-end="url(#d1-a)"/>
+        <rect x="660" y="202" width="400" height="44" rx="8" class="n-neutral"/><text x="860" y="229" class="t c">Alcance creciente</text>
+
+        <rect x="20" y="256" width="560" height="44" rx="8" class="n-violet"/>
+        <circle cx="44" cy="278" r="12" class="b-violet"/><text x="44" y="282" class="bn c">5</text>
+        <text x="66" y="274" class="t">Aplicar los principios de diseño con cuidado</text><text x="66" y="292" class="s">Design Principles = Handle with Care</text>
+        <path d="M580 278 H658" class="e" marker-end="url(#d1-a)"/>
+        <rect x="660" y="256" width="400" height="44" rx="8" class="n-neutral"/><text x="860" y="283" class="t c">Diseño mal aplicado</text>
+
+        <rect x="20" y="310" width="560" height="44" rx="8" class="n-info"/>
+        <circle cx="44" cy="332" r="12" class="b-info"/><text x="44" y="336" class="bn c">6</text>
+        <text x="66" y="328" class="t">Preparar contexto para sistemas existentes</text><text x="66" y="346" class="s">Brownfield Needs Special Context Building</text>
+        <path d="M580 332 H658" class="e" marker-end="url(#d1-a)"/>
+        <rect x="660" y="310" width="400" height="44" rx="8" class="n-neutral"/><text x="860" y="337" class="t c">Desconocimiento del sistema</text>
+
+        <rect x="20" y="364" width="560" height="44" rx="8" class="n-violet"/>
+        <circle cx="44" cy="386" r="12" class="b-violet"/><text x="44" y="390" class="bn c">7</text>
+        <text x="66" y="382" class="t">Refactorizar con precisión y conservar las reglas de negocio</text><text x="66" y="400" class="s">Refactor with Surgical Precision</text>
+        <path d="M580 386 H658" class="e" marker-end="url(#d1-a)"/>
+        <rect x="660" y="364" width="400" height="44" rx="8" class="n-neutral"/><text x="860" y="391" class="t c">Cambios de comportamiento inadvertidos</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Delimitar la petición (1, 2, 4)</span>
+      <span class="key"><span class="sw info"></span>Gestionar el contexto (3, 6)</span>
+      <span class="key"><span class="sw violet"></span>Diseñar y modificar código (5, 7)</span>
+      <span class="key"><span class="sw neutral"></span>Problema que evita</span>
+      <span>La agrupación por colores es elaboración propia para estudiar; no forma parte del curso.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ============ PRÁCTICA 1 ============ -->
+<section>
+<article class="entry tone-accent" id="p1">
+  <div class="head"><div class="big">1</div><p class="eyebrow">Práctica 1 · Delimitar la petición</p><h3>Descomponer los problemas de varios pasos</h3><p class="en">"Never Single-Shot a Multi-Step Problem"</p></div>
+  <p>Una solicitud de desarrollo puede contener decisiones de producto, diseño, implementación y verificación. Si todas se resuelven juntas, un supuesto incorrecto puede propagarse hasta el código. El documento metodológico de AWS propone que la IA genere un plan, que las personas lo revisen y que las actividades se descompongan progresivamente. Los resultados de cada paso alimentan el siguiente. <a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/aidlc.pdf">Fuente: definición del método AI-DLC, sección «The Workflow»</a>.</p>
+  <p><b>Ejemplo propio: reservar equipos de una oficina.</b> El objetivo es permitir que una persona reserve un proyector.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Petición poco clara</p><p>«Construye toda la aplicación de reservas».</p></div>
+    <div class="box ex"><p class="eyebrow">Petición mejor definida</p><p>«Primero acordemos las reglas de disponibilidad; después diseñemos la reserva y su confirmación; finalmente implementemos y comprobemos cada parte».</p></div>
+  </div>
+  <p>Una división útil sería la del diagrama: la IA propone el plan, una persona lo revisa y, una vez acordado, cada paso produce algo revisable que alimenta al siguiente.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 960 315" role="img" aria-labelledby="d2-t">
+        <title id="d2-t">Flujo de descomposición: solicitud, plan de la IA, revisión humana, plan acordado y cinco pasos encadenados</title>
+        <defs>
+          <marker id="d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="d2-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="20" y="60" width="200" height="60" rx="8" class="n-human"/>
+        <text x="120" y="86" class="t c">Solicitud</text><text x="120" y="105" class="s c">reservar proyectores</text>
+        <path d="M220 90 H258" class="e" marker-end="url(#d2-a)"/>
+        <rect x="260" y="60" width="220" height="60" rx="8" class="n-ai"/>
+        <text x="370" y="86" class="t c">La IA propone un plan</text><text x="370" y="105" class="s c">dependencias, dudas y criterios</text>
+        <path d="M480 90 H528" class="e" marker-end="url(#d2-a)"/>
+        <polygon points="620,46 710,90 620,134 530,90" class="n-gate"/>
+        <text x="620" y="86" class="t c">Revisión</text><text x="620" y="104" class="t c">humana</text>
+        <path d="M710 90 H758" class="e-acc" marker-end="url(#d2-aa)"/>
+        <text x="736" y="74" class="flow-acc c">aprobado</text>
+        <rect x="760" y="60" width="180" height="60" rx="8" class="n-art"/>
+        <text x="850" y="86" class="t c">Plan acordado</text><text x="850" y="105" class="s c">tareas revisables</text>
+        <path d="M620 46 C620 12 370 12 370 58" class="e-dash" marker-end="url(#d2-a)"/>
+        <text x="495" y="50" class="flow c">no: se ajusta el plan</text>
+
+        <path d="M850 120 V164 H102 V198" class="e-acc" marker-end="url(#d2-aa)"/>
+        <text x="480" y="157" class="flow-acc c">se ejecuta paso a paso</text>
+
+        <rect x="20" y="200" width="164" height="78" rx="8" class="n-art"/>
+        <text x="102" y="226" class="t c">Disponibilidad</text><text x="102" y="245" class="s c">acordar qué significa</text><text x="102" y="261" class="s c">estar disponible</text>
+        <rect x="209" y="200" width="164" height="78" rx="8" class="n-art"/>
+        <text x="291" y="226" class="t c">Reserva</text><text x="291" y="245" class="s c">solicitada, confirmada</text><text x="291" y="261" class="s c">y cancelada</text>
+        <rect x="398" y="200" width="164" height="78" rx="8" class="n-crit"/>
+        <text x="480" y="226" class="t c">Simultaneidad</text><text x="480" y="245" class="s c">impedir dos reservas</text><text x="480" y="261" class="s c">en el mismo horario</text>
+        <rect x="587" y="200" width="164" height="78" rx="8" class="n-art"/>
+        <text x="669" y="226" class="t c">Implementación</text><text x="669" y="245" class="s c">flujo de creación</text><text x="669" y="261" class="s c">de la reserva</text>
+        <rect x="776" y="200" width="164" height="78" rx="8" class="n-art"/>
+        <text x="858" y="226" class="t c">Verificación</text><text x="858" y="245" class="s c">conflictos, cancelaciones</text><text x="858" y="261" class="s c">y repeticiones</text>
+        <path d="M184 239 H207" class="e" marker-end="url(#d2-a)"/>
+        <path d="M373 239 H396" class="e" marker-end="url(#d2-a)"/>
+        <path d="M562 239 H585" class="e" marker-end="url(#d2-a)"/>
+        <path d="M751 239 H774" class="e" marker-end="url(#d2-a)"/>
+        <circle cx="22" cy="202" r="12" class="b-acc"/><text x="22" y="206" class="bn c">1</text>
+        <circle cx="211" cy="202" r="12" class="b-acc"/><text x="211" y="206" class="bn c">2</text>
+        <circle cx="400" cy="202" r="12" class="b-crit"/><text x="400" y="206" class="bn c">3</text>
+        <circle cx="589" cy="202" r="12" class="b-acc"/><text x="589" y="206" class="bn c">4</text>
+        <circle cx="778" cy="202" r="12" class="b-acc"/><text x="778" y="206" class="bn c">5</text>
+        <text x="480" y="302" class="flow-crit c">conviene decidirla antes de construir la interfaz</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Persona</span>
+      <span class="key"><span class="sw ai"></span>IA</span>
+      <span class="key"><span class="sw gate"></span>Revisión humana</span>
+      <span class="key"><span class="sw art"></span>Tarea con resultado revisable</span>
+      <span class="key"><span class="sw crit"></span>Decisión de riesgo</span>
+      <span>Las flechas entre pasos indican que el resultado de cada uno alimenta al siguiente.</span>
+    </figcaption>
+  </figure>
+  <ol>
+    <li>Acordar qué significa que un equipo esté disponible.</li>
+    <li>Definir la reserva y sus estados: solicitada, confirmada y cancelada.</li>
+    <li>Resolver cómo impedir dos reservas simultáneas para el mismo horario.</li>
+    <li>Implementar el flujo de creación de reserva.</li>
+    <li>Verificar conflictos, cancelaciones y solicitudes repetidas.</li>
+  </ol>
+  <p>La tercera decisión merece atención antes de construir la interfaz: si dos personas confirman al mismo tiempo, ambas podrían recibir una respuesta satisfactoria aunque solo exista un proyector. Separar el trabajo permite descubrir este problema cuando todavía es barato corregirlo.</p>
+  <div class="box tip"><p class="eyebrow">Resultado que buscamos</p><p>Antes de programar la pantalla, ya existe una regla acordada para Ana y Luis cuando solicitan el mismo proyector a la misma hora: solo una reserva puede confirmarse y la otra debe informar del conflicto.</p></div>
+  <div class="stack"><p class="eyebrow">Prompt de ejemplo</p>
+<pre>Queremos reservar proyectores por intervalos de tiempo.
+Propón un plan con dependencias, dudas y criterio de aceptación por tarea.
+Primero desarrolla únicamente las reglas de disponibilidad.
+Incluye el caso de dos solicitudes simultáneas para el mismo equipo.
+Presenta las decisiones pendientes antes de implementar.</pre></div>
+  <div class="box before"><p class="eyebrow">Cómo evaluar el resultado</p><p>Cada tarea debe producir algo que se pueda revisar: una regla, un contrato, un cambio o una comprobación concreta. «Construir el backend» todavía deja demasiadas decisiones sin delimitar.</p></div>
+  <p class="idea">Cada paso termina en algo que una persona puede revisar antes de que el siguiente lo use.</p>
+</article>
+</section>
+
+<!-- ============ PRÁCTICA 2 ============ -->
+<section>
+<article class="entry tone-accent" id="p2">
+  <div class="head"><div class="big">2</div><p class="eyebrow">Práctica 2 · Delimitar la petición</p><h3>Maximizar el significado por token</h3><p class="en">"Maximize Semantics per Token"</p></div>
+  <p>Un token es una unidad de texto que procesa el modelo. Esta práctica busca que el contexto comunique intención, reglas y relaciones con claridad. El modelo semántico describe qué representa cada elemento y cómo participa en el problema. <a href="https://builder.aws.com/content/35b5OaMGqCxMm3y3yOTjUSnMaj3/the-answer-to-ai-development-chaos-systematic-ai-dlc-practices">Fuente de la práctica: AWS Builder Center</a>.</p>
+  <p>En el método de AWS, los artefactos revisados aportan contexto significativo al trabajo posterior. Su utilidad depende también de poder relacionarlos con las necesidades que les dieron origen. <a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/aidlc.pdf">Fuente: definición del método AI-DLC</a>.</p>
+  <p><b>Ejemplo propio:</b> queremos indicar cuándo se puede confirmar una reserva.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Petición poco clara</p><p>«Haz una buena validación».</p></div>
+    <div class="box ex"><p class="eyebrow">Petición mejor definida</p><p>«Permite reservar a empleados activos, rechaza horarios superpuestos y permite comenzar una reserva exactamente cuando termina otra».</p></div>
+  </div>
+  <div class="stack"><p class="eyebrow">Esta especificación añade el contexto necesario</p>
+<pre><span class="kw">Operación:</span> confirmar la reserva de un proyector.
+<span class="kw">Usuario autorizado:</span> empleado activo.
+<span class="kw">Intervalo:</span> [inicio, fin); el instante final queda disponible.
+<span class="kw">Regla:</span> no puede existir otra reserva confirmada que se solape.
+<span class="kw">Cancelación:</span> libera el intervalo para nuevas reservas.
+<span class="kw">Resultado de conflicto:</span> la segunda solicitud no crea una reserva.
+<span class="kw">Duda pendiente:</span> ¿cuál es la duración máxima permitida?</pre></div>
+  <p>La línea de tiempo muestra la regla aplicada a tres solicitudes. Cada barra es un intervalo; el círculo relleno marca un extremo incluido y el círculo vacío, el instante final que queda libre.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 940 232" role="img" aria-labelledby="d3-t">
+        <title id="d3-t">Línea de tiempo de intervalos inicio-fin: Ana de 10:00 a 11:00 confirmada, Luis de 11:00 a 12:00 permitido y solicitud de 10:30 a 11:30 rechazada por solapamiento</title>
+        <text x="170" y="28" class="s c">9:30</text><text x="290" y="28" class="s c">10:00</text><text x="410" y="28" class="s c">10:30</text><text x="530" y="28" class="s c">11:00</text><text x="650" y="28" class="s c">11:30</text><text x="770" y="28" class="s c">12:00</text><text x="890" y="28" class="s c">12:30</text>
+        <line x1="170" y1="38" x2="170" y2="192" class="grid-line"/><line x1="290" y1="38" x2="290" y2="192" class="grid-line"/><line x1="410" y1="38" x2="410" y2="192" class="grid-line"/><line x1="650" y1="38" x2="650" y2="192" class="grid-line"/><line x1="770" y1="38" x2="770" y2="192" class="grid-line"/><line x1="890" y1="38" x2="890" y2="192" class="grid-line"/>
+        <rect x="410" y="42" width="120" height="146" rx="4" class="z-acc"/>
+        <line x1="530" y1="38" x2="530" y2="196" class="e-dash"/>
+
+        <text x="20" y="62" class="t">Ana</text><text x="20" y="78" class="s">reserva confirmada</text>
+        <rect x="290" y="50" width="240" height="28" rx="4" class="n-ai"/>
+        <text x="410" y="68" class="m c">[10:00, 11:00)</text>
+        <circle cx="290" cy="64" r="5" class="pt-closed"/><circle cx="530" cy="64" r="5" class="pt-open"/>
+
+        <text x="20" y="112" class="t">Luis</text><text x="20" y="128" class="s">nueva solicitud</text>
+        <rect x="530" y="100" width="240" height="28" rx="4" class="n-ai"/>
+        <text x="650" y="118" class="m c">[11:00, 12:00)</text>
+        <circle cx="530" cy="114" r="5" class="pt-closed"/><circle cx="770" cy="114" r="5" class="pt-open"/>
+        <text x="782" y="118" class="flow-ok">permitida</text>
+
+        <text x="20" y="162" class="t">Otra solicitud</text><text x="20" y="178" class="s">de 10:30 a 11:30</text>
+        <rect x="410" y="150" width="240" height="28" rx="4" class="n-crit"/>
+        <text x="530" y="168" class="m c">[10:30, 11:30)</text>
+        <circle cx="410" cy="164" r="5" class="pt-closed"/><circle cx="650" cy="164" r="5" class="pt-open"/>
+        <text x="662" y="168" class="flow-crit">rechazada: coincide de 10:30 a 11:00 con Ana</text>
+
+        <text x="530" y="216" class="flow c">a las 11:00 termina Ana y puede empezar Luis: el instante final queda libre</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Reserva válida</span>
+      <span class="key"><span class="sw crit"></span>Solicitud rechazada</span>
+      <span class="key"><span class="sw zacc"></span>Zona de solapamiento</span>
+      <span>Notación <code>[inicio, fin)</code>: el inicio se incluye y el fin no. Horarios del ejemplo propio.</span>
+    </figcaption>
+  </figure>
+  <div class="box tip"><p class="eyebrow">Resultado que buscamos</p><p>Si Ana reserva de 10:00 a 11:00, Luis puede reservar de 11:00 a 12:00, pero una solicitud de 10:30 a 11:30 se rechaza porque coincide parcialmente con la de Ana.</p></div>
+  <p>La notación <code>[inicio, fin)</code> expresa que el instante final queda libre. Este pequeño detalle aporta más información útil que varios párrafos sobre ofrecer una experiencia excelente.</p>
+  <p>Para trabajar sobre una implementación real, acompaña estas reglas con los archivos y contratos pertinentes. Un resumen de intención no demuestra que el código los cumpla. También conviene conservar las incertidumbres: escribir «pendiente de confirmar» evita que una suposición termine convertida en requisito.</p>
+  <div class="box before"><p class="eyebrow">Cómo evaluar el resultado</p><p>Otra persona debería poder deducir qué debe ocurrir en un caso concreto sin inventar reglas adicionales.</p></div>
+  <p class="idea">Una regla precisa, como [inicio, fin), dice más que varios párrafos de intención.</p>
+</article>
+</section>
+
+<!-- ============ PRÁCTICA 3 ============ -->
+<section>
+<article class="entry tone-info" id="p3">
+  <div class="head"><div class="big">3</div><p class="eyebrow">Práctica 3 · Gestionar el contexto</p><h3>Renovar el contexto estratégicamente</h3><p class="en">"Refresh Context Strategically"</p></div>
+  <p>En una conversación extensa pueden mezclarse requisitos vigentes, propuestas descartadas y resultados intermedios. Una forma de gestionar esta situación consiste en mantener documentos persistentes y proporcionar a cada tarea el material que necesita. El ejemplo oficial de AI-DLC con Amazon Q Developer conserva artefactos de trabajo, registra el progreso y carga instrucciones de etapas según corresponda. <a href="https://aws.amazon.com/blogs/devops/building-with-ai-dlc-using-amazon-q-developer/">Fuente: AWS DevOps Blog, «Workspace Detection»</a>.</p>
+  <p><b>Ejemplo propio:</b> retomamos el trabajo en otra sesión para implementar cancelaciones.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Petición poco clara</p><p>«Continúa con lo que habíamos hablado».</p></div>
+    <div class="box ex"><p class="eyebrow">Petición mejor definida</p><p>«Lee el estado actualizado del proyecto. Implementaremos la cancelación conservando el historial de reservas; revisa primero las decisiones pendientes».</p></div>
+  </div>
+  <p>El ciclo se lee de izquierda a derecha: la primera sesión registra su resultado en un documento persistente, la siguiente lo usa como contexto inicial y, al terminar, lo actualiza.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 960 300" role="img" aria-labelledby="d4-t">
+        <title id="d4-t">Ciclo de contexto: la sesión 1 registra el estado del trabajo, la sesión 2 lo lee como contexto inicial y lo actualiza al terminar</title>
+        <defs>
+          <marker id="d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="d4-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="20" y="104" width="200" height="62" rx="8" class="n-ai"/>
+        <text x="120" y="130" class="t c">Sesión 1</text><text x="120" y="149" class="s c">creación y rechazo de solapes</text>
+        <path d="M220 135 H328" class="e-acc" marker-end="url(#d4-aa)"/>
+        <text x="274" y="127" class="flow-acc c">registra</text>
+        <rect x="330" y="30" width="300" height="210" rx="8" class="n-art"/>
+        <text x="480" y="62" class="t-lg c">Estado del trabajo</text>
+        <text x="354" y="96" class="s" style="fill:var(--ink)">objetivo actual</text>
+        <text x="354" y="120" class="s" style="fill:var(--ink)">reglas y decisiones vigentes</text>
+        <text x="354" y="144" class="s" style="fill:var(--ink)">implementado y verificado</text>
+        <text x="354" y="168" class="s" style="fill:var(--ink)">pendiente</text>
+        <text x="354" y="192" class="s" style="fill:var(--ink)">archivos relevantes</text>
+        <text x="354" y="216" class="s" style="fill:var(--ink)">commit o revisión analizada</text>
+        <path d="M630 135 H738" class="e-acc" marker-end="url(#d4-aa)"/>
+        <text x="684" y="127" class="flow-acc c">contexto inicial</text>
+        <rect x="740" y="104" width="200" height="62" rx="8" class="n-ai"/>
+        <text x="840" y="130" class="t c">Sesión 2</text><text x="840" y="149" class="s c">diseño de la cancelación</text>
+        <path d="M840 166 V266 H480 V242" class="e-dash" marker-end="url(#d4-a)"/>
+        <text x="660" y="286" class="flow c">al terminar: actualiza lo implementado, lo verificado y lo pendiente</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Sesión de trabajo con la IA</span>
+      <span class="key"><span class="sw art"></span>Documento persistente</span>
+      <span class="key"><span class="sw dash"></span>Actualización del estado</span>
+      <span>Cambiar de sesión ayuda cuando el contexto ya está mezclado; no hace falta tras cada interacción.</span>
+    </figcaption>
+  </figure>
+  <div class="stack"><p class="eyebrow">Para dar continuidad al trabajo, prepararíamos este documento</p>
+<pre><span class="kw"># Estado del trabajo</span>
+
+- Objetivo actual: permitir cancelar una reserva confirmada.
+- Regla acordada: los intervalos son [inicio, fin).
+- Decisión vigente: una cancelación conserva el registro histórico.
+- Implementado: creación de reservas y rechazo de solapamientos.
+- Verificado: reservas consecutivas y solicitudes simultáneas.
+- Pendiente: quién puede cancelar reservas de otras personas.
+- Archivos relevantes: servicio de reservas y contrato de la API.
+- Referencia de código: indicar commit o revisión analizada.</pre></div>
+  <p>Este documento permite reanudar el trabajo sin reconstruir toda la conversación. Debe actualizarse cuando cambien las decisiones; una nota antigua también puede inducir errores.</p>
+  <div class="box tip"><p class="eyebrow">Resultado que buscamos</p><p>La propuesta de cancelación cambia el estado de la reserva y conserva su registro, de acuerdo con la decisión documentada. El equipo puede consultar quién había reservado el proyector aunque el horario vuelva a estar disponible.</p></div>
+  <div class="stack"><p class="eyebrow">Prompt de ejemplo</p>
+<pre>Usa el estado del trabajo y el contrato de reservas como contexto inicial.
+Compara las reglas documentadas con el código relevante.
+Señala contradicciones y datos pendientes antes de diseñar la cancelación.
+Al terminar, actualiza lo implementado, lo verificado y lo pendiente.</pre></div>
+  <div class="box before"><p class="eyebrow">Cómo evaluar el resultado</p><p>Una nueva sesión debe poder identificar el objetivo, las decisiones vigentes y el siguiente paso. Cambiar de conversación resulta útil cuando el contexto ya está mezclado; no hace falta hacerlo después de cada interacción.</p></div>
+  <p class="idea">El contexto útil es un documento vigente, no el historial completo de la conversación.</p>
+</article>
+</section>
+
+<!-- ============ PRÁCTICA 4 ============ -->
+<section>
+<article class="entry tone-accent" id="p4">
+  <div class="head"><div class="big">4</div><p class="eyebrow">Práctica 4 · Delimitar la petición</p><h3>Controlar la ampliación de alcance de la IA</h3><p class="en">"Rein in AI's Overreach"</p></div>
+  <p>La petición inicial necesita límites verificables: problema que se quiere resolver, usuarios, resultado esperado y aspectos excluidos de la entrega. La documentación de AI-DLC recoge estas decisiones en la definición de la iniciativa y sus requisitos. Fuentes: <a href="https://awslabs.github.io/aidlc-workflows/reference/04-stages/ideation/">fase de ideación</a> y <a href="https://awslabs.github.io/aidlc-workflows/reference/04-stages/inception/">análisis de requisitos</a>.</p>
+  <p><b>Ejemplo propio:</b> para reservar proyectores en una oficina, un panel de predicción de demanda podría ser interesante, pero su utilidad no demuestra que sea necesario para la primera entrega. Cada capacidad adicional implica decisiones, implementación y mantenimiento.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Petición poco clara</p><p>«Haz una plataforma de reservas completa y agrega lo que consideres útil».</p></div>
+    <div class="box ex"><p class="eyebrow">Petición mejor definida</p><p>«Esta entrega permite consultar disponibilidad, reservar y cancelar. Usa el acceso corporativo existente y deja las recomendaciones y los cobros fuera del alcance».</p></div>
+  </div>
+  <p>El diagrama dibuja la frontera de la entrega: dentro, lo incluido con su condición de aceptación y su restricción; a la derecha, lo que se reutiliza y lo que queda fuera como idea futura.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 960 345" role="img" aria-labelledby="d5-t">
+        <title id="d5-t">Diagrama de alcance: funciones incluidas, condición de aceptación y restricción dentro de la entrega; identidad y catálogo reutilizados; cobros, recomendaciones, otras oficinas y predicción de demanda excluidos</title>
+        <defs>
+          <marker id="d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="20" y="24" class="lane">Dentro del alcance</text>
+        <text x="500" y="24" class="lane">Reutilizado</text>
+        <text x="740" y="24" class="lane">Excluido de esta entrega</text>
+
+        <rect x="20" y="40" width="440" height="250" rx="10" class="z-acc"/>
+        <rect x="36" y="56" width="130" height="58" rx="8" class="n-ai"/>
+        <text x="101" y="82" class="t c">Consultar</text><text x="101" y="101" class="s c">disponibilidad</text>
+        <rect x="174" y="56" width="130" height="58" rx="8" class="n-ai"/>
+        <text x="239" y="82" class="t c">Reservar</text><text x="239" y="101" class="s c">un proyector</text>
+        <rect x="312" y="56" width="130" height="58" rx="8" class="n-ai"/>
+        <text x="377" y="82" class="t c">Cancelar</text><text x="377" y="101" class="s c">una reserva</text>
+        <rect x="36" y="130" width="406" height="74" rx="8" class="n-violet"/>
+        <text x="52" y="156" class="t">Condición de aceptación</text>
+        <text x="52" y="175" class="s">dos solicitudes concurrentes no pueden confirmar</text>
+        <text x="52" y="191" class="s">el mismo equipo y horario</text>
+        <rect x="36" y="218" width="406" height="58" rx="8" class="n-gate"/>
+        <text x="52" y="244" class="t">Restricción</text>
+        <text x="52" y="263" class="s">mantener compatible el contrato que usan los clientes actuales</text>
+
+        <path d="M460 85 H498" class="e" marker-end="url(#d5-a)"/><text x="479" y="78" class="flow c">usa</text>
+        <path d="M460 175 H498" class="e" marker-end="url(#d5-a)"/><text x="479" y="168" class="flow c">usa</text>
+        <rect x="500" y="56" width="200" height="58" rx="8" class="n-info"/>
+        <text x="600" y="82" class="t c">Identidad corporativa</text><text x="600" y="101" class="s c">acceso existente</text>
+        <rect x="500" y="146" width="200" height="58" rx="8" class="n-info"/>
+        <text x="600" y="172" class="t c">Catálogo de equipos</text><text x="600" y="191" class="s c">catálogo existente</text>
+
+        <rect x="740" y="40" width="200" height="250" rx="10" class="z-sub"/>
+        <rect x="756" y="54" width="168" height="44" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/><text x="840" y="81" class="t c">Cobros</text>
+        <rect x="756" y="106" width="168" height="44" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/><text x="840" y="133" class="t c">Recomendaciones</text>
+        <rect x="756" y="158" width="168" height="44" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/><text x="840" y="185" class="t c">Otras oficinas</text>
+        <rect x="756" y="210" width="168" height="44" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/><text x="840" y="237" class="t c">Predicción de demanda</text>
+        <text x="924" y="278" class="zone-label" text-anchor="end">ideas futuras</text>
+
+        <path d="M840 290 V312 H240 V292" class="e-dash" marker-end="url(#d5-a)"/>
+        <text x="540" y="333" class="flow c">solo entra si un requisito acordado lo justifica y se presentan opciones</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw zacc"></span>Frontera de la entrega</span>
+      <span class="key"><span class="sw ai"></span>Incluido</span>
+      <span class="key"><span class="sw info"></span>Reutilizado</span>
+      <span class="key"><span class="sw dash"></span>Excluido</span>
+      <span class="key"><span class="sw violet"></span>Condición de aceptación</span>
+      <span class="key"><span class="sw gate"></span>Restricción</span>
+      <span>La predicción de demanda procede del ejemplo en prosa; el resto, de la tabla siguiente.</span>
+    </figcaption>
+  </figure>
+  <p>Podemos delimitar el cambio así:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Categoría</th><th>Decisión del ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill ok">Incluido</span></td><td>Consultar disponibilidad, reservar y cancelar.</td></tr>
+        <tr><td><span class="pill tone-info">Reutilizado</span></td><td>Identidad corporativa y catálogo existente de equipos.</td></tr>
+        <tr><td><span class="pill open">Excluido de esta entrega</span></td><td>Cobros, recomendaciones y gestión de otras oficinas.</td></tr>
+        <tr><td><span class="pill warn">Restricción</span></td><td>Mantener compatible el contrato que usan los clientes actuales.</td></tr>
+        <tr><td><span class="pill tone-violet">Condición de aceptación</span></td><td>Dos solicitudes concurrentes no pueden confirmar el mismo equipo y horario.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="stack"><p class="eyebrow">Prompt de ejemplo</p>
+<pre>Implementa la cancelación dentro del servicio de reservas existente.
+Conserva los contratos actuales y utiliza la identidad corporativa.
+No agregues cobros ni administración de otras oficinas.
+Si detectas una necesidad que obliga a ampliar el cambio,
+explica qué requisito la exige y presenta opciones antes de incorporarla.</pre></div>
+  <p>La pregunta útil al revisar una propuesta es la siguiente. Una nueva dependencia puede tener una razón válida; esa razón debe ser visible.</p>
+  <p class="question">¿Qué necesidad acordada justifica este componente?</p>
+  <div class="box tip"><p class="eyebrow">Resultado que buscamos</p><p>Ana puede reservar y cancelar un proyector. Cada cambio entregado responde a esas funciones y a sus requisitos, sin añadir un sistema de pagos que nadie solicitó.</p></div>
+  <div class="box before"><p class="eyebrow">Cómo evaluar el resultado</p><p>Los cambios se pueden vincular con requisitos y restricciones concretos. Las ideas futuras quedan registradas sin convertirse automáticamente en trabajo de la entrega actual.</p></div>
+  <p class="idea">Todo componente debe poder señalar la necesidad acordada que lo justifica.</p>
+</article>
+</section>
+
+<!-- ============ PRÁCTICA 5 ============ -->
+<section>
+<article class="entry tone-violet" id="p5">
+  <div class="head"><div class="big">5</div><p class="eyebrow">Práctica 5 · Diseñar y modificar código</p><h3>Aplicar los principios de diseño con cuidado</h3><p class="en">"Design Principles = Handle with Care"</p></div>
+  <p>Nombrar una arquitectura o un patrón no basta para obtener una implementación correcta. Conviene describir responsabilidades, límites e interacciones y revisar cómo se materializan. AI-DLC incorpora técnicas de diseño en su metodología; esta práctica no implica abandonarlas. <a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/aidlc.pdf">Fuente: definición del método AI-DLC, principios y artefactos de diseño</a>.</p>
+  <p>Una ayuda práctica es proporcionar versiones del entorno, ejemplos reales del repositorio y criterios sobre qué patrones deben conservarse o evitarse. La guía de entorno técnico de AWS Labs recomienda documentar precisamente estas restricciones. <a href="https://awslabs.github.io/aidlc-workflows/guide/writing-inputs/technical-environment-guide/">Fuente: guía del entorno técnico</a>.</p>
+  <p><b>Ejemplo propio:</b> supongamos que elegimos separar las reglas de reservas del almacenamiento. Una propuesta que crea carpetas llamadas <code>domain</code> e <code>infrastructure</code> todavía puede dejar consultas a la base de datos dentro de las reglas de disponibilidad.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Petición poco clara</p><p>«Usa patrones modernos y una arquitectura profesional».</p></div>
+    <div class="box ex"><p class="eyebrow">Petición mejor definida</p><p>«Separa el cálculo de solapamientos del acceso a la base de datos y demuestra que podemos probar esa regla de forma independiente».</p></div>
+  </div>
+  <p>A la izquierda, un diseño que solo cambia nombres de carpetas; a la derecha, una separación que se puede comprobar: la prueba del solapamiento llama al cálculo y nunca toca la base de datos.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 960 330" role="img" aria-labelledby="d6-t">
+        <title id="d6-t">Comparación de diseños: reglas que consultan la base de datos dentro de la carpeta domain frente a un cálculo de solapes independiente que se prueba sin base de datos</title>
+        <defs>
+          <marker id="d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="d6-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="d6-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="22" class="lane">Antes: solo cambian las carpetas</text>
+        <rect x="10" y="34" width="410" height="282" rx="10" class="z"/>
+        <rect x="30" y="52" width="370" height="112" rx="8" class="z-sub"/>
+        <text x="46" y="72" class="m">domain/</text>
+        <rect x="50" y="84" width="330" height="58" rx="8" class="n-crit"/>
+        <text x="66" y="110" class="t">Regla de disponibilidad</text><text x="66" y="129" class="s">consulta la base de datos desde dentro</text>
+        <rect x="30" y="190" width="370" height="112" rx="8" class="z-sub"/>
+        <text x="46" y="210" class="m">infrastructure/</text>
+        <rect x="50" y="222" width="330" height="58" rx="8" class="n-neutral"/>
+        <text x="66" y="248" class="t">Base de datos</text><text x="66" y="267" class="s">hay que iniciarla para probar la regla</text>
+        <path d="M215 142 V220" class="e-crit" marker-end="url(#d6-ac)"/>
+        <text x="227" y="184" class="flow-crit">consulta directa</text>
+
+        <text x="450" y="22" class="lane">Después: separación verificable</text>
+        <rect x="450" y="34" width="500" height="282" rx="10" class="z"/>
+        <rect x="462" y="46" width="476" height="82" rx="8" class="z-acc"/>
+        <rect x="474" y="58" width="190" height="58" rx="8" class="n-gate"/>
+        <text x="569" y="84" class="t c">Prueba unitaria</text><text x="569" y="103" class="s c">10:00–11:00 vs 10:30–11:30</text>
+        <rect x="736" y="58" width="190" height="58" rx="8" class="n-violet"/>
+        <text x="831" y="84" class="t c">Cálculo de solapes</text><text x="831" y="103" class="s c">sin acceso a datos</text>
+        <path d="M664 72 H734" class="e" marker-end="url(#d6-a)"/><text x="700" y="66" class="flow c">llama</text>
+        <path d="M736 104 H666" class="e-ok" marker-end="url(#d6-ao)"/><text x="700" y="96" class="flow-ok c">conflicto</text>
+        <text x="474" y="148" class="flow-acc">esta prueba corre sin base de datos</text>
+        <rect x="600" y="164" width="220" height="58" rx="8" class="n-ai"/>
+        <text x="710" y="190" class="t c">Servicio de reservas</text><text x="710" y="209" class="s c">coordina la confirmación</text>
+        <path d="M800 162 V118" class="e" marker-end="url(#d6-a)"/><text x="808" y="146" class="flow">usa la regla</text>
+        <rect x="474" y="246" width="190" height="50" rx="8" class="n-neutral"/><text x="569" y="276" class="t c">Repositorio</text>
+        <rect x="736" y="246" width="190" height="50" rx="8" class="n-neutral"/><text x="831" y="276" class="t c">Base de datos</text>
+        <path d="M640 222 V244" class="e" marker-end="url(#d6-a)"/><text x="648" y="238" class="flow">persiste</text>
+        <path d="M664 271 H734" class="e" marker-end="url(#d6-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Regla acoplada a la persistencia</span>
+      <span class="key"><span class="sw violet"></span>Regla de dominio aislada</span>
+      <span class="key"><span class="sw gate"></span>Prueba</span>
+      <span class="key"><span class="sw zacc"></span>Lo que se prueba sin base de datos</span>
+      <span>Componentes ilustrativos; los nombres de carpeta vienen del ejemplo.</span>
+    </figcaption>
+  </figure>
+  <p>La revisión debe comprobar el comportamiento del diseño:</p>
+  <ul>
+    <li>¿Se puede probar el cálculo de solapamientos sin iniciar una base de datos?</li>
+    <li>¿La regla de disponibilidad aparece en un único lugar o se repite en varias capas?</li>
+    <li>¿El contrato expresa el resultado de un conflicto de reservas?</li>
+    <li>¿El cambio encaja con las convenciones del repositorio?</li>
+  </ul>
+  <div class="stack"><p class="eyebrow">Prompt de ejemplo</p>
+<pre>Propón una separación entre reglas de reservas y persistencia.
+Describe la responsabilidad y dependencias de cada componente.
+Muestra un ejemplo pequeño que pruebe el solapamiento sin base de datos.
+Justifica cada interfaz adicional con una necesidad de este sistema.
+Usa las convenciones y versiones del repositorio.</pre></div>
+  <div class="box tip"><p class="eyebrow">Resultado que buscamos</p><p>Una prueba proporciona una reserva de 10:00 a 11:00 y una solicitud de 10:30 a 11:30; el cálculo devuelve que hay conflicto sin conectarse a una base de datos. Así comprobamos una ventaja concreta de la separación propuesta.</p></div>
+  <div class="box before"><p class="eyebrow">Cómo evaluar el resultado</p><p>El diseño facilita un cambio o una comprobación concreta. La cantidad de capas o el nombre del patrón no constituyen evidencia suficiente de calidad.</p></div>
+  <p class="idea">Un patrón se demuestra con lo que permite comprobar, no con el nombre de las carpetas.</p>
+</article>
+</section>
+
+<!-- ============ PRÁCTICA 6 ============ -->
+<section>
+<article class="entry tone-info" id="p6">
+  <div class="head"><div class="big">6</div><p class="eyebrow">Práctica 6 · Gestionar el contexto</p><h3>Preparar contexto para sistemas existentes (brownfield)</h3><p class="en">"Brownfield Needs Special Context Building"</p></div>
+  <p>Un proyecto brownfield modifica una aplicación que ya existe. Antes del cambio, hay que identificar su comportamiento y sus dependencias. El documento de AWS propone representaciones estáticas (componentes y relaciones) y dinámicas (interacciones durante los casos de uso). <a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/aidlc.pdf">Fuente: definición del método AI-DLC, trabajo sobre aplicaciones existentes</a>.</p>
+  <p>La implementación de AWS Labs documenta, entre otros elementos, propósito del negocio, arquitectura, APIs, componentes, tecnologías, dependencias, calidad y referencia temporal del análisis. Estos resultados aportan contexto para el trabajo posterior. <a href="https://awslabs.github.io/aidlc-workflows/reference/04-stages/inception/">Fuente: ingeniería inversa de AI-DLC</a>.</p>
+  <p><b>Ejemplo propio:</b> queremos permitir reservas semanales en una aplicación existente. Inspeccionar únicamente el formulario dejaría fuera un proceso nocturno que elimina reservas antiguas y una integración que bloquea equipos en mantenimiento.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Petición poco clara</p><p>«Agrega una opción para repetir la reserva cada semana».</p></div>
+    <div class="box ex"><p class="eyebrow">Petición mejor definida</p><p>«Primero identifica cómo se validan, bloquean y archivan las reservas actuales; después explica cómo afectaría una serie semanal a esos procesos».</p></div>
+  </div>
+  <p>Las dos vistas del método aplicadas al ejemplo: a la izquierda, qué componentes existen y cómo se relacionan (estática); a la derecha, el recorrido de una reserva en orden (dinámica).</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 372" role="img" aria-labelledby="d7-t">
+        <title id="d7-t">Vista estática de componentes del sistema de reservas y vista dinámica del recorrido de una reserva en cinco pasos</title>
+        <defs>
+          <marker id="d7-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="22" class="lane">Vista estática: componentes</text>
+        <rect x="10" y="34" width="460" height="302" rx="10" class="z"/>
+        <path d="M120 110 L190 150" class="e"/><path d="M360 110 L290 150" class="e"/>
+        <path d="M190 206 L120 246" class="e"/><path d="M290 206 L360 246" class="e"/>
+        <rect x="30" y="54" width="180" height="56" rx="8" class="n-human"/>
+        <text x="120" y="80" class="t c">Formulario</text><text x="120" y="99" class="s c">solicitud de reserva</text>
+        <rect x="270" y="54" width="180" height="56" rx="8" class="n-info"/>
+        <text x="360" y="80" class="t c">Calendario</text><text x="360" y="99" class="s c">de mantenimiento</text>
+        <rect x="140" y="150" width="200" height="56" rx="8" class="n-ai"/>
+        <text x="240" y="176" class="t c">Servicio de reservas</text><text x="240" y="195" class="s c">confirma disponibilidad</text>
+        <rect x="30" y="246" width="180" height="56" rx="8" class="n-info"/>
+        <text x="120" y="272" class="t c">Proceso nocturno</text><text x="120" y="291" class="s c">archiva vencidas</text>
+        <rect x="270" y="246" width="180" height="56" rx="8" class="n-info"/>
+        <text x="360" y="272" class="t c">API de calendario</text><text x="360" y="291" class="s c">expone las reservas</text>
+
+        <text x="510" y="22" class="lane">Vista dinámica: recorrido de una reserva</text>
+        <rect x="510" y="34" width="480" height="302" rx="10" class="z"/>
+        <rect x="530" y="48" width="440" height="44" rx="8" class="n-human"/>
+        <circle cx="552" cy="70" r="12" class="b-acc"/><text x="552" y="74" class="bn c">1</text>
+        <text x="574" y="75" class="t">Se envía la solicitud desde el formulario</text>
+        <path d="M750 92 V104" class="e-acc" marker-end="url(#d7-a)"/>
+        <rect x="530" y="106" width="440" height="44" rx="8" class="n-ai"/>
+        <circle cx="552" cy="128" r="12" class="b-acc"/><text x="552" y="132" class="bn c">2</text>
+        <text x="574" y="133" class="t">El servicio de reservas revisa conflictos</text>
+        <path d="M750 150 V162" class="e-acc" marker-end="url(#d7-a)"/>
+        <rect x="530" y="164" width="440" height="44" rx="8" class="n-info"/>
+        <circle cx="552" cy="186" r="12" class="b-acc"/><text x="552" y="190" class="bn c">3</text>
+        <text x="574" y="191" class="t">Se consulta el calendario de mantenimiento</text>
+        <path d="M750 208 V220" class="e-acc" marker-end="url(#d7-a)"/>
+        <rect x="530" y="222" width="440" height="44" rx="8" class="n-info"/>
+        <circle cx="552" cy="244" r="12" class="b-acc"/><text x="552" y="248" class="bn c">4</text>
+        <text x="574" y="249" class="t">Se confirma y la API de calendario la expone</text>
+        <path d="M750 266 V278" class="e-acc" marker-end="url(#d7-a)"/>
+        <rect x="530" y="280" width="440" height="44" rx="8" class="n-info"/>
+        <circle cx="552" cy="302" r="12" class="b-acc"/><text x="552" y="306" class="bn c">5</text>
+        <text x="574" y="307" class="t">El proceso nocturno archiva la reserva vencida</text>
+
+        <text x="500" y="360" class="flow c">cada afirmación se enlaza con código, configuración, una prueba o una observación; lo no comprobado se señala</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Punto de entrada visible</span>
+      <span class="key"><span class="sw ai"></span>Servicio central</span>
+      <span class="key"><span class="sw info"></span>Componentes que el formulario no muestra</span>
+      <span>Recorrido ilustrativo construido a partir del inventario del ejemplo; el orden exacto depende del sistema real.</span>
+    </figcaption>
+  </figure>
+  <p>Un inventario inicial podría ser:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Elemento encontrado</th><th>Responsabilidad</th><th>Implicación para el cambio</th></tr></thead>
+      <tbody>
+        <tr><td>Servicio de reservas</td><td>Confirma disponibilidad.</td><td>Revisar conflictos de cada repetición.</td></tr>
+        <tr><td>Calendario de mantenimiento</td><td>Bloquea equipos.</td><td>Excluir fechas afectadas.</td></tr>
+        <tr><td>Proceso nocturno</td><td>Archiva reservas vencidas.</td><td>Evitar archivar ocurrencias futuras.</td></tr>
+        <tr><td>API de calendario</td><td>Expone las reservas.</td><td>Mantener identificadores compatibles.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Además del inventario, seguiríamos el recorrido de una reserva desde la solicitud hasta su confirmación y posterior archivo. Cada afirmación debería enlazarse con código, configuración, una prueba o una observación; los comportamientos todavía no comprobados deben quedar señalados.</p>
+  <div class="box tip"><p class="eyebrow">Resultado que buscamos</p><p>Antes de implementar una reserva para todos los martes, el análisis detecta que uno de esos días el proyector estará en mantenimiento. También identifica qué debe revisarse para que el proceso nocturno conserve las reservas futuras de la serie.</p></div>
+  <div class="stack"><p class="eyebrow">Prompt de ejemplo</p>
+<pre>Analiza cómo se crea, confirma y archiva una reserva en este repositorio.
+Identifica componentes, integraciones y procesos programados involucrados.
+Para cada regla encontrada, cita el archivo o prueba que la respalda.
+Separa los comportamientos comprobados de las hipótesis.
+Todavía no modifiques el código.</pre></div>
+  <div class="box before"><p class="eyebrow">Cómo evaluar el resultado</p><p>El equipo puede explicar qué partes del sistema afectará la nueva capacidad y qué evidencia sostiene esa conclusión.</p></div>
+  <p class="idea">Antes de cambiar un sistema existente, recorre su comportamiento completo y respalda cada afirmación con evidencia.</p>
+</article>
+</section>
+
+<!-- ============ PRÁCTICA 7 ============ -->
+<section>
+<article class="entry tone-violet" id="p7">
+  <div class="head"><div class="big">7</div><p class="eyebrow">Práctica 7 · Diseñar y modificar código</p><h3>Refactorizar con precisión y conservar las reglas de negocio</h3><p class="en">"Refactor with Surgical Precision"</p></div>
+  <p>Una refactorización modifica la organización interna del código conservando su comportamiento observable. La documentación de AI-DLC distingue este trabajo de una funcionalidad que cambia lo que experimentan los usuarios y pide verificar regresiones. <a href="https://awslabs.github.io/aidlc-workflows/guide/workflow-profiles/">Fuente: perfil de refactorización</a>.</p>
+  <p>En una modernización más amplia, AWS también subraya la extracción de lógica de negocio, la revisión humana y las pruebas de equivalencia funcional. <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/patterns/modernize-carddemo-mainframe-app.html">Fuente: AWS Prescriptive Guidance, modernización de CardDemo</a>.</p>
+  <p><b>Ejemplo propio:</b> sustituimos una función antigua que comprueba disponibilidad por un componente más claro. Llamemos <b>A</b> a la implementación actual y <b>B</b> a la nueva. La comparación se refiere a sus comportamientos; no es un experimento de marketing con grupos de usuarios.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Petición poco clara</p><p>«Simplifica esta función y hazla más moderna».</p></div>
+    <div class="box ex"><p class="eyebrow">Petición mejor definida</p><p>«Reorganiza la función conservando sus reglas. Compara ambas versiones con los mismos horarios, estados y casos de concurrencia, y explica cualquier diferencia».</p></div>
+  </div>
+  <p>La comparación se lee de izquierda a derecha: la misma batería de casos se ejecuta contra A y contra B, y cada diferencia en los resultados exige una explicación con evidencia.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 960 292" role="img" aria-labelledby="d8-t">
+        <title id="d8-t">Comparación de equivalencia: cuatro casos se ejecutan contra la versión actual A y la nueva B; resultados equivalentes se aceptan y las diferencias requieren evidencia</title>
+        <defs>
+          <marker id="d8-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="d8-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="d8-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="20" y="22" class="lane">Misma batería de casos</text>
+        <rect x="20" y="34" width="270" height="230" rx="10" class="z"/>
+        <rect x="34" y="50" width="242" height="44" rx="8" class="n-neutral"/>
+        <circle cx="56" cy="72" r="11" class="b-acc"/><text x="56" y="76" class="bn c">1</text><text x="76" y="77" class="t">Reservas consecutivas</text>
+        <rect x="34" y="104" width="242" height="44" rx="8" class="n-neutral"/>
+        <circle cx="56" cy="126" r="11" class="b-acc"/><text x="56" y="130" class="bn c">2</text><text x="76" y="131" class="t">Solapamiento parcial</text>
+        <rect x="34" y="158" width="242" height="44" rx="8" class="n-neutral"/>
+        <circle cx="56" cy="180" r="11" class="b-acc"/><text x="56" y="184" class="bn c">3</text><text x="76" y="185" class="t">Reserva cancelada</text>
+        <rect x="34" y="212" width="242" height="44" rx="8" class="n-neutral"/>
+        <circle cx="56" cy="234" r="11" class="b-acc"/><text x="56" y="238" class="bn c">4</text><text x="76" y="239" class="t">Confirmación simultánea</text>
+
+        <path d="M290 110 C325 110 325 79 358 79" class="e" marker-end="url(#d8-a)"/>
+        <path d="M290 200 C325 200 325 221 358 221" class="e" marker-end="url(#d8-a)"/>
+        <text x="330" y="158" class="flow c">mismos casos</text>
+        <rect x="360" y="50" width="210" height="58" rx="8" class="n-human"/>
+        <text x="465" y="76" class="t c">A · versión actual</text><text x="465" y="95" class="s c">comportamiento de referencia</text>
+        <rect x="360" y="192" width="210" height="58" rx="8" class="n-ai"/>
+        <text x="465" y="218" class="t c">B · versión nueva</text><text x="465" y="237" class="s c">debe conservar las reglas</text>
+
+        <path d="M570 79 Q690 79 690 98" class="e" marker-end="url(#d8-a)"/>
+        <path d="M570 221 Q690 221 690 202" class="e" marker-end="url(#d8-a)"/>
+        <polygon points="690,100 780,150 690,200 600,150" class="n-gate"/>
+        <text x="690" y="146" class="t c">Comparar</text><text x="690" y="164" class="t c">resultados</text>
+
+        <path d="M780 150 C795 150 795 89 808 89" class="e-ok" marker-end="url(#d8-ao)"/>
+        <path d="M780 150 C795 150 795 211 808 211" class="e-crit" marker-end="url(#d8-ac)"/>
+        <rect x="810" y="60" width="140" height="58" rx="8" class="n-ai"/>
+        <text x="880" y="86" class="t c">Equivalentes</text><text x="880" y="105" class="s c">reglas conservadas</text>
+        <rect x="810" y="182" width="140" height="58" rx="8" class="n-crit"/>
+        <text x="880" y="208" class="t c">Diferencia</text><text x="880" y="227" class="s c">requiere evidencia</text>
+
+        <text x="465" y="278" class="flow c">se observan valores, persistencia y errores</text>
+        <text x="820" y="278" class="flow-crit c">defecto en A: decisión explícita</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Versión de referencia (A)</span>
+      <span class="key"><span class="sw ai"></span>Versión nueva (B)</span>
+      <span class="key"><span class="sw gate"></span>Comparación</span>
+      <span class="key"><span class="sw crit"></span>Diferencia que hay que explicar</span>
+      <span>Los cuatro casos son las filas de la matriz de equivalencia.</span>
+    </figcaption>
+  </figure>
+  <p>Antes de aceptar B, construiríamos esta matriz:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Caso</th><th>Resultado esperado en A</th><th>Comprobación requerida en B</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num violet">1</span></td><td>Reserva 10:00–11:00 y solicitud 11:00–12:00</td><td><span class="pill ok">Se permite.</span></td><td>Conserva el límite final exclusivo.</td></tr>
+        <tr><td class="n"><span class="num violet">2</span></td><td>Reserva 10:00–11:00 y solicitud 10:30–11:30</td><td><span class="pill crit">Se rechaza.</span></td><td>Detecta solapamiento parcial.</td></tr>
+        <tr><td class="n"><span class="num violet">3</span></td><td>Reserva cancelada en el mismo horario</td><td><span class="pill ok">Se permite.</span></td><td>La cancelación libera disponibilidad.</td></tr>
+        <tr><td class="n"><span class="num violet">4</span></td><td>Dos confirmaciones simultáneas</td><td><span class="pill warn">Solo una se confirma.</span></td><td>Conserva la protección frente a concurrencia.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Ejecutaríamos los mismos casos contra ambas versiones, revisando también cambios persistidos y errores, además de los valores devueltos. Si descubrimos que A tiene un defecto, corregirlo requiere una decisión explícita: primero documentar el comportamiento observado y después acordar el resultado deseado.</p>
+  <div class="box tip"><p class="eyebrow">Resultado que buscamos</p><p>A y B permiten reservar desde las 11:00 cuando la reserva anterior termina a esa hora. Si B empieza a rechazar ese horario, la comparación revela que cambió una regla y que el trabajo todavía necesita corrección.</p></div>
+  <div class="stack"><p class="eyebrow">Prompt de ejemplo</p>
+<pre>Compara la comprobación de disponibilidad actual con la propuesta.
+Construye una matriz de reglas, casos límite y resultados observados.
+Identifica diferencias y la evidencia que las demuestra.
+Conserva las reglas acordadas; presenta los posibles defectos por separado.
+Propón pruebas para confirmar que cada diferencia autorizada es intencional.</pre></div>
+  <div class="box before"><p class="eyebrow">Cómo evaluar el resultado</p><p>Las diferencias tienen explicación y evidencia. Que B compile o pase pruebas recién generadas no basta si esas pruebas nunca comprobaron las reglas de A.</p></div>
+  <p class="idea">Refactorizar cambia la forma sin cambiar el comportamiento; la prueba es comparar A y B con los mismos casos.</p>
+</article>
+</section>
+
+<!-- ============ CÓMO USAR ============ -->
+<section id="uso">
+  <div class="section-head">
+    <h2>Estudiar por problemas y aplicar con cuatro evidencias</h2>
+    <p>Cómo usar esta guía.</p>
+  </div>
+  <p>Para estudiar, relaciona cada práctica con el problema que ayuda a resolver: tareas demasiado amplias, requisitos ambiguos, contexto desactualizado, alcance creciente, diseño mal aplicado, desconocimiento del sistema y cambios de comportamiento inadvertidos.</p>
+  <p>Para aplicarla, elige un cambio pequeño y conserva cuatro evidencias: qué se quería lograr, qué decisiones se tomaron, qué se modificó y cómo se comprobó. Los prompts de esta guía son puntos de partida; ajústalos a las reglas y al nivel de riesgo de tu proyecto.</p>
+  <div class="layers">
+    <article class="layer tone-accent"><p class="eyebrow">Evidencia 1</p><h3>Qué se quería lograr</h3></article>
+    <article class="layer tone-accent"><p class="eyebrow">Evidencia 2</p><h3>Qué decisiones se tomaron</h3></article>
+    <article class="layer tone-accent"><p class="eyebrow">Evidencia 3</p><h3>Qué se modificó</h3></article>
+    <article class="layer tone-accent"><p class="eyebrow">Evidencia 4</p><h3>Cómo se comprobó</h3></article>
+  </div>
+</section>
+
+<!-- ============ REPASO (elaboración propia) ============ -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Cada práctica deja una evidencia que se puede revisar</h2>
+    <p>Tabla de repaso, elaboración propia a partir de los ejemplos de esta guía: qué problema evita cada práctica, qué señal indica que se está incumpliendo y qué conviene conservar.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Práctica</th><th>Problema que evita</th><th>Señal de alerta</th><th>Evidencia a conservar</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>Descomponer</td><td>Tareas demasiado amplias</td><td>Una sola petición pide «toda la aplicación»; aparecen tareas como «construir el backend».</td><td>Plan revisado con dependencias y criterio de aceptación por tarea.</td></tr>
+        <tr><td class="n"><span class="num">2</span></td><td>Significado por token</td><td>Requisitos ambiguos</td><td>Adjetivos sin regla («buena validación»); resolver un caso concreto exige inventar reglas.</td><td>Especificación con reglas, intervalos <code>[inicio, fin)</code> y dudas pendientes.</td></tr>
+        <tr><td class="n"><span class="num info">3</span></td><td>Renovar el contexto</td><td>Contexto desactualizado</td><td>«Continúa con lo que habíamos hablado»; reaparecen propuestas descartadas.</td><td>Documento de estado actualizado con referencia de commit.</td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td>Controlar el alcance</td><td>Alcance creciente</td><td>Componentes que ninguna necesidad acordada justifica, como un sistema de cobros.</td><td>Tabla de alcance: incluido, reutilizado, excluido, restricción y aceptación.</td></tr>
+        <tr><td class="n"><span class="num violet">5</span></td><td>Diseño con cuidado</td><td>Diseño mal aplicado</td><td>Carpetas con nombres de patrón, pero reglas que consultan la base de datos.</td><td>Prueba de la regla que corre sin base de datos.</td></tr>
+        <tr><td class="n"><span class="num info">6</span></td><td>Contexto brownfield</td><td>Desconocimiento del sistema</td><td>Análisis limitado al formulario; afirmaciones sin archivo, configuración ni prueba.</td><td>Inventario con evidencia y recorrido de la reserva, con hipótesis señaladas.</td></tr>
+        <tr><td class="n"><span class="num violet">7</span></td><td>Refactorizar con precisión</td><td>Cambios de comportamiento inadvertidos</td><td>B «pasa las pruebas», pero son pruebas recién generadas que no comprueban las reglas de A.</td><td>Matriz de equivalencia A/B con resultados observados.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ CHECKLIST (elaboración propia) ============ -->
+<section id="checklist">
+  <div class="section-head">
+    <h2>Antes de pedir y antes de aceptar</h2>
+    <p>Checklist de aplicación, elaboración propia. Entre paréntesis, la práctica de la que sale cada pregunta.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-accent"><p class="eyebrow">Antes de pedir</p>
+      <ul class="checklist">
+        <li>¿Dividí el cambio en tareas que producen algo revisable? <span class="ref">(1)</span></li>
+        <li>¿Escribí las reglas como casos decidibles y marqué lo pendiente de confirmar? <span class="ref">(2)</span></li>
+        <li>¿El contexto inicial es el documento de estado vigente y no la conversación entera? <span class="ref">(3)</span></li>
+        <li>¿Declaré qué está incluido, reutilizado y excluido, con restricciones y condición de aceptación? <span class="ref">(4)</span></li>
+        <li>¿En un sistema existente pedí primero analizar sin modificar el código? <span class="ref">(6)</span></li>
+      </ul>
+    </article>
+    <article class="layer tone-violet"><p class="eyebrow">Antes de aceptar</p>
+      <ul class="checklist">
+        <li>¿Cada componente nuevo se vincula con un requisito o una restricción? <span class="ref">(4)</span></li>
+        <li>¿El diseño demuestra una ventaja concreta, como una prueba sin base de datos? <span class="ref">(5)</span></li>
+        <li>¿Las afirmaciones sobre el sistema citan código, configuración, prueba u observación? <span class="ref">(6)</span></li>
+        <li>¿A y B se compararon con la misma batería, incluidos persistencia y errores? <span class="ref">(7)</span></li>
+        <li>¿Actualicé el documento de estado: implementado, verificado y pendiente? <span class="ref">(3)</span></li>
+        <li>¿Conservé las cuatro evidencias: objetivo, decisiones, cambios y comprobación? <span class="ref">(cómo usar la guía)</span></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Navegación entre módulos">
+  <a class="prev" href="../workflow-and-decisions/high-velocity-decision-making.html"><span class="dir">Anterior</span><span class="ttl">02 · Toma de decisiones</span></a>
+  <a class="home" href="../index.html"><span class="dir">AI-DLC</span><span class="ttl">Todos los módulos</span></a>
+  <a class="next" href="../planning-and-metrics/planning-and-metrics.html"><span class="dir">Siguiente</span><span class="ttl">04 · Planning &amp; Metrics</span></a>
+</nav>
+
+<footer>
+  <p><b>Fuentes</b>, consultadas el 7 de diciembre de 2026:</p>
+  <ul class="sources">
+    <li><a href="https://skillbuilder.aws/learn/AURD2VS5ZW/ai-driven-development-lifecycle-foundations-best-practices/YHPY4A5MBU">AWS Skill Builder: AI Driven Development Lifecycle Foundations: Best Practices</a></li>
+    <li><a href="https://www.classcentral.com/course/aws-skill-builder-ai-driven-development-lifecycle-foundations-best-practices-575572">Class Central: ficha del curso</a></li>
+    <li><a href="https://builder.aws.com/content/35b5OaMGqCxMm3y3yOTjUSnMaj3/the-answer-to-ai-development-chaos-systematic-ai-dlc-practices">AWS Builder Center: publicación de Kuldeep Singh con la lista de prácticas</a></li>
+    <li><a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/aidlc.pdf">Definición del método AI-DLC (PDF)</a></li>
+    <li><a href="https://aws.amazon.com/blogs/devops/building-with-ai-dlc-using-amazon-q-developer/">AWS DevOps Blog: Building with AI-DLC using Amazon Q Developer</a></li>
+    <li><a href="https://awslabs.github.io/aidlc-workflows/reference/04-stages/ideation/">AWS Labs, aidlc-workflows: fase de ideación</a></li>
+    <li><a href="https://awslabs.github.io/aidlc-workflows/reference/04-stages/inception/">AWS Labs, aidlc-workflows: análisis de requisitos e ingeniería inversa</a></li>
+    <li><a href="https://awslabs.github.io/aidlc-workflows/guide/writing-inputs/technical-environment-guide/">AWS Labs, aidlc-workflows: guía del entorno técnico</a></li>
+    <li><a href="https://awslabs.github.io/aidlc-workflows/guide/workflow-profiles/">AWS Labs, aidlc-workflows: perfiles de flujo de trabajo (refactorización)</a></li>
+    <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/patterns/modernize-carddemo-mainframe-app.html">AWS Prescriptive Guidance: modernización de CardDemo</a></li>
+  </ul>
+  <p><b>Procedencia:</b> la lista de siete prácticas se verificó en la publicación de AWS Builder Center, no en las lecciones internas del curso; esta guía no es una transcripción oficial. Los ejemplos, prompts y criterios de revisión son elaboración propia y describen situaciones ilustrativas, no resultados de una aplicación ejecutada.</p>
+  <p><b>Elaboración propia del diseño:</b> los ocho diagramas, la agrupación por colores, las ideas clave, la tabla de repaso y la checklist final.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

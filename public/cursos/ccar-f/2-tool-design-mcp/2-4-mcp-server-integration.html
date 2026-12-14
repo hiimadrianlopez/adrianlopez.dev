@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2.4 Integración de servidores MCP (MCP Server Integration) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* extras de esta página (usan las variables de la hoja base) */
+  .hints { display: grid; gap: 10px; }
+  .hints ol { gap: 10px; }
+  .step-meta { display: grid; gap: 8px; }
+  .step-meta p b { color: var(--ink); }
+  .stack { display: grid; gap: 14px; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="2-3-tool-distribution-choice.html">Anterior: 2.3</a>
+  <a class="here" href="#">2.4 MCP Server Integration</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#alcance">Alcance</a>
+  <a href="#variables">Variables</a>
+  <a href="#recursos">Resources</a>
+  <a href="#construir-usar">Build vs use</a>
+  <a href="#descripciones">Descripciones</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="2-5-built-in-tools.html">Siguiente: 2.5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 2 · Lección 2.4 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Los servidores MCP del equipo van en <code>.mcp.json</code>, los secretos en <code>${VARIABLES}</code> y la comunidad va primero</h1>
+  <p class="en">MCP Server Integration</p>
+  <p class="lede">Un servidor MCP conecta a Claude con un sistema externo. Cómo configura el equipo esos servidores decide si todos comparten las mismas tools o cada uno tiene una mezcla distinta: <code>.mcp.json</code> en la raíz del repositorio es compartido, <code>~/.claude.json</code> es personal, y las credenciales se referencian con <code>${VARIABLE}</code>. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b><code>.mcp.json</code> es del equipo</b><span>En la raíz del repo y en git: quien clona o hace pull recibe los mismos servidores. <code>~/.claude.json</code> es solo tuyo.</span></div>
+    <div class="verdict"><b>Nombres de variables, no valores</b><span><code>${GITHUB_TOKEN}</code> en el archivo; cada desarrollador pone su propio token en su máquina.</span></div>
+    <div class="verdict info"><b>Servidores de la comunidad primero</b><span>Construir uno propio solo si hay flujos, lógica o sistemas internos que la comunidad no cubre.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés. Las cajas azules "Estado actual" indican dónde la documentación actual difiere de la guía del examen v1.0.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>30 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Un servidor MCP (<em>Model Context Protocol</em>, protocolo de contexto del modelo) amplía a Claude conectándolo con un sistema externo. Ese sistema puede ser una base de datos, una API, una herramienta de desarrollo o un gestor de incidencias (<em>issue tracker</em>). La forma en que un equipo configura sus servidores decide si el equipo comparte un conjunto de tools (<em>toolset</em>) coherente o tiene una mezcla confusa de configuraciones distintas.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una proveedora de energía. Sus desarrolladores usan Claude Code en el sitio web de cuentas de clientes. Todos necesitan que Claude llegue al repositorio de GitHub del sitio y a la base de datos de facturación (<em>billing database</em>). Además, un desarrollador quiere probar él solo un servidor de búsqueda de código.</p>
+</section>
+
+<!-- ================= SCOPING HIERARCHY ================= -->
+<section id="alcance">
+  <div class="section-head">
+    <h2>La jerarquía de alcance</h2>
+    <p class="en">The Scoping Hierarchy</p>
+    <p>El diagrama muestra la proveedora de energía: a la izquierda, dónde vive cada configuración; a la derecha, qué servidores ve cada persona en Claude Code al conectarse.</p>
+  </div>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 368" role="img" aria-labelledby="sc-t">
+        <title id="sc-t">Jerarquía de alcance: .mcp.json en el repositorio con github y billing-db llega a todo el equipo por git; ~/.claude.json con trial-search solo existe en la máquina del desarrollador que hace la prueba, que ve los tres servidores al conectarse</title>
+        <defs>
+          <marker id="sc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="sc-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Dónde vive la configuración</text>
+        <text x="650" y="24" class="lane">Qué ve Claude Code al conectar</text>
+
+        <!-- Zona A: proyecto -->
+        <rect x="10" y="40" width="520" height="150" rx="10" class="z"/>
+        <text x="26" y="62" class="zone-label">.mcp.json · nivel de proyecto · en git, compartido</text>
+        <rect x="30" y="78" width="230" height="60" rx="8" class="n-info"/>
+        <text x="145" y="104" class="t c">github</text><text x="145" y="123" class="s c">remoto: type http + url</text>
+        <rect x="280" y="78" width="230" height="60" rx="8" class="n-info"/>
+        <text x="395" y="104" class="t c">billing-db</text><text x="395" y="123" class="s c">base de facturación interna</text>
+        <text x="26" y="172" class="s">${GITHUB_TOKEN} y ${DATABASE_URL}: cada uno pone su valor</text>
+
+        <!-- Zona B: usuario -->
+        <rect x="10" y="230" width="520" height="125" rx="10" class="z"/>
+        <text x="26" y="252" class="zone-label">~/.claude.json · nivel de usuario · personal, fuera de git</text>
+        <rect x="30" y="270" width="230" height="60" rx="8" class="n-violet"/>
+        <text x="145" y="296" class="t c">trial-search</text><text x="145" y="315" class="s c">prueba de un solo desarrollador</text>
+        <text x="280" y="294" class="s">No se comparte con el equipo</text>
+        <text x="280" y="312" class="s">ni entra en el historial del repo</text>
+
+        <!-- Equipo -->
+        <rect x="650" y="40" width="420" height="150" rx="10" class="n-human"/>
+        <text x="666" y="66" class="t">Resto del equipo</text>
+        <text x="666" y="86" class="s">recibe .mcp.json con el repositorio</text>
+        <rect x="666" y="104" width="125" height="32" rx="6" class="n-info"/><text x="728" y="125" class="t c">github</text>
+        <rect x="801" y="104" width="125" height="32" rx="6" class="n-info"/><text x="863" y="125" class="t c">billing-db</text>
+        <text x="666" y="170" class="s">trial-search no aparece</text>
+
+        <!-- Desarrollador de la prueba -->
+        <rect x="650" y="230" width="420" height="125" rx="10" class="n-ai"/>
+        <text x="666" y="256" class="t">Desarrollador que hace la prueba</text>
+        <text x="666" y="276" class="s">al conectar descubre las tools de los 3 servidores</text>
+        <rect x="666" y="290" width="125" height="32" rx="6" class="n-info"/><text x="728" y="311" class="t c">github</text>
+        <rect x="801" y="290" width="125" height="32" rx="6" class="n-info"/><text x="863" y="311" class="t c">billing-db</text>
+        <rect x="936" y="290" width="120" height="32" rx="6" class="n-violet"/><text x="996" y="311" class="t c">trial-search</text>
+        <text x="666" y="342" class="s">todas disponibles a la vez, sin activación manual</text>
+
+        <!-- flechas -->
+        <path d="M530 110 H648" class="e-acc" marker-end="url(#sc-aa)"/>
+        <text x="589" y="100" class="flow-acc c">git clone / pull</text>
+        <path d="M530 160 C590 160 590 262 648 262" class="e-acc" marker-end="url(#sc-aa)"/>
+        <path d="M530 318 H648" class="e-dash" marker-end="url(#sc-a)"/>
+        <text x="589" y="308" class="flow c">solo local</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Servidor de nivel de proyecto (equipo)</span>
+      <span class="key"><span class="sw violet"></span>Servidor de nivel de usuario (personal)</span>
+      <span class="key"><span class="sw ai"></span>Sesión con los tres servidores</span>
+      <span>Basado en el ejemplo del curso; los nombres <code>billing-db</code> y <code>trial-search</code> son ilustrativos.</span>
+    </figcaption>
+  </figure>
+
+  <p>La configuración existe en dos niveles. La mayoría de los problemas de configuración empiezan cuando se confunden ambos niveles.</p>
+
+  <article class="entry tone-accent" id="nivel-proyecto">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Nivel de proyecto</p><h3><code>.mcp.json</code>: compartido y en control de versiones</h3><p class="en">Project level: .mcp.json</p></div>
+    <p>El archivo está en la raíz del repositorio del proyecto y está bajo control de versiones (<em>version-controlled</em>). Así, cada miembro del equipo que clona el repositorio o hace pull lo recibe. Úsalo para los servidores que necesita todo el equipo: una integración con Jira, tools de GitHub, conectores a APIs internas. Los servidores de GitHub y de la base de datos de facturación de la proveedora de energía van en este archivo. El archivo de ejemplo de abajo tiene la entrada de GitHub y otros dos servidores.</p>
+<pre>{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/"
+    },
+    "atlassian": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/v1/mcp/authv2"
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "${WORKSPACE_ROOT:-.}"]
+    }
+  }
+}</pre>
+    <p>El ejemplo muestra dos formas de entrada. Un servidor remoto declara <code>"type": "http"</code> y una <code>url</code>. Un servidor local declara un <code>command</code> y <code>args</code>, y se comunica por stdio (entrada y salida estándar, <em>standard input and output</em>). Una entrada con <code>url</code> pero sin <code>type</code> es un error de configuración: Claude Code la lee como un servidor stdio, la omite y te pide que agregues el <code>type</code>.</p>
+    <p>Tanto GitHub como Atlassian ofrecen ahora servidores remotos oficiales, así que ninguno de los dos usa una línea <code>npx</code> en el ejemplo. <code>npx</code> es un comando que descarga un paquete y lo ejecuta.</p>
+  </article>
+
+  <article class="entry tone-violet" id="nivel-usuario">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Nivel de usuario</p><h3><code>~/.claude.json</code>: personal y fuera del repositorio</h3><p class="en">User level: ~/.claude.json</p></div>
+    <p>El archivo está en el directorio personal (<em>home</em>) del usuario y es personal. No está en control de versiones ni se comparte con los compañeros. Úsalo para servidores experimentales, integraciones personales o servidores que estás probando antes de proponerlos al equipo. El servidor de búsqueda que prueba la proveedora de energía va en este archivo.</p>
+  </article>
+
+  <div class="box note">
+    <p class="eyebrow">Estado actual · Current state</p>
+    <p>La guía del examen v1.0 describe dos niveles de configuración, proyecto y usuario, y esa es la respuesta que espera el examen. Estado actual (verificado el 6 de octubre de 2026): la <a href="https://code.claude.com/docs/en/mcp">documentación de MCP</a> documenta tres alcances (<em>scopes</em>): <code>local</code> (el predeterminado), <code>project</code> y <code>user</code>. El alcance se elige con <code>-s</code> / <code>--scope</code>. <code>~/.claude.json</code> guarda las entradas <code>local</code> y <code>user</code>.</p>
+  </div>
+
+  <p>Todas las tools de todos los servidores configurados, de nivel de proyecto y de usuario, se descubren en el momento de la conexión (<em>discovered at connection time</em>) y están disponibles simultáneamente. No hay un paso de activación manual. Si un servidor está configurado y es accesible, sus tools aparecen en el conjunto de herramientas del agente. El desarrollador que hace la prueba ve en Claude Code las tools de los tres servidores.</p>
+
+  <div class="box note">
+    <p class="eyebrow">Estado actual · Current state</p>
+    <p>La guía del examen v1.0 dice que las tools se descubren en el momento de la conexión y están disponibles simultáneamente, y esa es la respuesta que espera el examen. Estado actual (verificado el 29 de octubre de 2026): Claude Code usa búsqueda de tools (<em>tool search</em>) de forma predeterminada. Con tool search, al iniciar la sesión solo se cargan los nombres de las tools y las instrucciones de los servidores. Claude carga la definición completa de una tool cuando la necesita. Las tools de todos los servidores siguen disponibles, y agregar servidores ocupa poco de la ventana de contexto (<em>context window</em>). Estado actual (verificado el 14 de noviembre de 2026): Claude Code recorta la descripción de una tool que supera su límite de longitud. Claude ve solo el texto anterior al corte. Por eso la documentación recomienda poner los detalles críticos cerca del inicio de cada descripción.</p>
+  </div>
+</section>
+
+<!-- ================= ENV VARS ================= -->
+<section id="variables">
+  <div class="section-head">
+    <h2>Expansión de variables de entorno</h2>
+    <p class="en">Environment Variable Expansion</p>
+  </div>
+  <p><code>.mcp.json</code> admite la sintaxis <code>${VARIABLE_NAME}</code> para expandir variables de entorno (<em>environment variable expansion</em>). Esta sintaxis mantiene las credenciales fuera del control de versiones mientras la configuración del servidor sigue siendo compartida.</p>
+<pre>{
+  "env": {
+    "GITHUB_TOKEN": "${GITHUB_TOKEN}",
+    "DATABASE_URL": "${DATABASE_URL}"
+  }
+}</pre>
+  <p>El archivo referencia nombres de variables, no valores. Cada desarrollador define sus propios tokens en su máquina, en un perfil de shell, en un archivo <code>.env</code> o en un gestor de secretos (<em>secrets manager</em>, una herramienta que guarda credenciales de forma segura). Cada desarrollador de la proveedora de energía usa su propio token de GitHub. Esto significa que:</p>
+  <ul>
+    <li>El archivo de configuración se puede subir (<em>commit</em>) al control de versiones sin riesgo.</li>
+    <li>Cada desarrollador se autentica con sus propias credenciales.</li>
+    <li>Rotar un token (<em>token rotation</em>) no requiere cambiar el archivo de configuración.</li>
+    <li>Ningún secreto se filtra por el historial del repositorio.</li>
+  </ul>
+  <p>Una segunda forma, <code>${VAR:-default}</code>, se expande al valor de <code>VAR</code> cuando <code>VAR</code> está definida, y a <code>default</code> cuando no lo está. Úsala para rutas que dependen de la máquina con un valor predeterminado razonable, como <code>${WORKSPACE_ROOT:-.}</code> en el ejemplo anterior.</p>
+  <div class="box note">
+    <p class="eyebrow">Estado actual · Current state</p>
+    <p>Estado actual (verificado el 6 de octubre de 2026): una variable no definida y sin valor predeterminado no impide que se cargue el resto de la configuración. Claude Code muestra una advertencia y continúa, así que no confíes en que un token ausente provoque un fallo visible.</p>
+  </div>
+</section>
+
+<!-- ================= RESOURCES ================= -->
+<section id="recursos">
+  <div class="section-head">
+    <h2>MCP resources</h2>
+    <p class="en">MCP Resources</p>
+  </div>
+  <p>Un recurso MCP (<em>MCP resource</em>) expone de antemano un catálogo de contenido a un agente. Así, el agente no necesita llamadas exploratorias a tools (<em>exploratory tool calls</em>) para descubrir qué datos existen. Esta es la forma en que la guía del examen v1.0 describe los resources y la respuesta que el examen marca como correcta.</p>
+  <div class="box note">
+    <p class="eyebrow">Estado actual · Current state</p>
+    <p>Estado actual (verificado el 6 de octubre de 2026): la especificación de MCP dice que los resources son controlados por la aplicación (<em>application-driven</em>). El servidor los lista, pero el cliente decide cuándo adjuntar uno al contexto del modelo. Así, el agente ve un resource solo cuando el host, la aplicación que contiene el cliente MCP, se lo muestra. Claude Code muestra los resources mediante menciones <code>@server:resource</code> y una tool que lista los resources.</p>
+  </div>
+  <p>Qué exponer como resources:</p>
+  <ul>
+    <li><strong>Resúmenes de incidencias</strong> (<em>issue summaries</em>): una lista de las incidencias actuales de Jira con títulos y estados.</li>
+    <li><strong>Jerarquías de documentación</strong> (<em>documentation hierarchies</em>): un índice de tu documentación interna.</li>
+    <li><strong>Esquemas de base de datos</strong> (<em>database schemas</em>): nombres de tablas, tipos de columnas y relaciones.</li>
+  </ul>
+  <p>El beneficio es menos llamadas desperdiciadas. Sin resources, un agente podría llamar a <code>list_tables</code> y luego a <code>describe_table</code> por cada tabla para saber qué datos existen. Con un resource del esquema de la base de datos, el agente tiene esa información de inmediato. Para la proveedora de energía, ese resource es el esquema de la base de datos de facturación.</p>
+  <p><strong>Los resources muestran a los agentes qué datos hay disponibles. Las tools les permiten actuar sobre ellos.</strong></p>
+
+  <article class="entry tone-ok" id="ej-llamadas">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Cuántas llamadas ahorra el esquema de facturación</h3><p class="en">Seis tablas y nombres de tools ilustrativos</p></div>
+    <p>Supón que la base de facturación tiene seis tablas (<code>customers</code>, <code>accounts</code>, <code>meters</code>, <code>readings</code>, <code>invoices</code>, <code>payments</code>) y que un desarrollador pide: "¿Qué facturas impagas tiene la cuenta 88120?". La diferencia está en lo que el agente tiene que hacer antes de poder escribir la consulta.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Sin resource de esquema</th><th>Con resource <code>db://schema/billing</code></th></tr></thead>
+        <tbody>
+          <tr><td>1 llamada a <code>list_tables</code> para ver qué tablas hay.</td><td>El esquema ya está en el contexto (adjuntado por el host, por ejemplo con una mención <code>@billing-db:...</code>).</td></tr>
+          <tr><td>6 llamadas a <code>describe_table</code>, una por tabla, para ver columnas y relaciones.</td><td>Columnas, tipos y la relación <code>invoices.account_id → accounts.id</code> ya están a la vista.</td></tr>
+          <tr><td>1 llamada a <code>run_query</code> con la consulta final.</td><td>1 llamada a <code>run_query</code> con la consulta final.</td></tr>
+          <tr><td><strong>8 llamadas a tools</strong>, 7 de ellas solo para explorar.</td><td><strong>1 llamada a tool</strong>: el resource dijo qué hay, la tool actúa.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">Según la especificación actual, ¿quién decide que el esquema llegue al contexto del modelo: el servidor, el host o el modelo?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD VS USE ================= -->
+<section id="construir-usar">
+  <div class="section-head">
+    <h2>La decisión de construir o usar</h2>
+    <p class="en">The Build-vs-Use Decision</p>
+    <p>El diagrama resume la regla del curso: primero se pregunta si es una integración estándar y si la comunidad la cubre; solo un "no" lleva a construir.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="bu-t">
+        <title id="bu-t">Decisión de construir o usar: si la integración es estándar y el servidor de la comunidad cubre los flujos del equipo, usar el servidor de la comunidad; si es un sistema propietario sin servidor o el equipo tiene flujos o lógica propios, construir uno</title>
+        <defs>
+          <marker id="bu-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="bu-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="bu-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Evaluar la comunidad primero</text>
+
+        <rect x="10" y="110" width="180" height="60" rx="8" class="n-human"/>
+        <text x="100" y="136" class="t c">Integración nueva</text><text x="100" y="155" class="s c">Jira, GitHub, facturación</text>
+
+        <polygon points="340,85 465,140 340,195 215,140" class="n-gate"/>
+        <text x="340" y="137" class="t c">¿Integración estándar?</text><text x="340" y="155" class="s c">hay server de comunidad</text>
+        <circle cx="340" cy="67" r="12" class="b-warn"/><text x="340" y="71" class="bn c">1</text>
+
+        <polygon points="650,85 775,140 650,195 525,140" class="n-gate"/>
+        <text x="650" y="137" class="t c">¿Cubre al equipo?</text><text x="650" y="155" class="s c">flujos y lógica</text>
+        <circle cx="650" cy="67" r="12" class="b-warn"/><text x="650" y="71" class="bn c">2</text>
+
+        <rect x="830" y="110" width="240" height="60" rx="8" class="n-ai"/>
+        <text x="950" y="136" class="t c">Usar el de la comunidad</text><text x="950" y="155" class="s c">ej.: GitHub en la proveedora</text>
+
+        <rect x="365" y="255" width="260" height="60" rx="8" class="n-art"/>
+        <text x="495" y="281" class="t c">Construir un server propio</text><text x="495" y="300" class="s c">ej.: conector de facturación</text>
+
+        <path d="M190 140 H213" class="e" marker-end="url(#bu-a)"/>
+        <path d="M465 140 H523" class="e-ok" marker-end="url(#bu-ao)"/>
+        <text x="494" y="130" class="flow-acc c">sí</text>
+        <path d="M775 140 H828" class="e-ok" marker-end="url(#bu-ao)"/>
+        <text x="801" y="130" class="flow-acc c">sí</text>
+        <path d="M340 195 V285 H363" class="e-acc" marker-end="url(#bu-aa)"/>
+        <text x="328" y="232" class="flow" text-anchor="end">no: sistema interno</text>
+        <text x="328" y="248" class="flow" text-anchor="end">sin server de comunidad</text>
+        <path d="M650 195 V285 H627" class="e-acc" marker-end="url(#bu-aa)"/>
+        <text x="662" y="232" class="flow">no: flujos del equipo o</text>
+        <text x="662" y="248" class="flow">lógica de negocio propia</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Pregunta de la decisión</span>
+      <span class="key"><span class="sw ai"></span>Opción pragmática (la que favorece el examen)</span>
+      <span class="key"><span class="sw art"></span>Construir: solo con requisitos explícitos</span>
+      <span>Diagrama de elaboración propia a partir de las listas del curso.</span>
+    </figcaption>
+  </figure>
+
+  <p>Un equipo que se integra con un sistema externo puede construir un servidor MCP propio (<em>custom MCP server</em>) o usar un servidor de la comunidad (<em>community server</em>). Esta elección aparece constantemente, en el examen y en el trabajo real.</p>
+  <div class="cols">
+    <div class="box tip">
+      <p class="eyebrow">Usa servidores de la comunidad para integraciones estándar</p>
+      <ul>
+        <li>Jira, GitHub, Slack, Linear y Notion tienen servidores MCP de la comunidad mantenidos.</li>
+        <li>Cubren los casos de uso estándar, la comunidad los prueba y reciben actualizaciones.</li>
+        <li>Usarlos ahorra tiempo de desarrollo y carga de mantenimiento.</li>
+      </ul>
+    </div>
+    <div class="box ex">
+      <p class="eyebrow">Construye servidores propios solo cuando</p>
+      <ul>
+        <li>Tu equipo tiene flujos de trabajo específicos que los servidores de la comunidad no pueden manejar.</li>
+        <li>Necesitas lógica de negocio propia incrustada en las tools que ofrece el servidor.</li>
+        <li>Necesitas integrarte con sistemas internos propietarios que no tienen servidor de la comunidad.</li>
+      </ul>
+    </div>
+  </div>
+  <p>La proveedora de energía usa un servidor de GitHub existente y no construye uno. Su base de datos de facturación es interna. Así que, si ningún servidor de la comunidad cubre esa base de datos, vale la pena construir un conector propio para ella.</p>
+</section>
+
+<!-- ================= TOOL DESCRIPTIONS ================= -->
+<section id="descripciones">
+  <div class="section-head">
+    <h2>Descripciones detalladas de las tools MCP</h2>
+    <p class="en">Detailed MCP Tool Descriptions</p>
+  </div>
+  <p>Las tools integradas (<em>built-in tools</em>), como Grep, tienen descripciones ricas y detalladas, así que el modelo tiene mejor contexto sobre ellas. Cuando una tool MCP tiene una descripción escueta (<em>sparse description</em>), el agente puede preferir la tool integrada incluso cuando la tool MCP es más capaz.</p>
+  <p>La solución es una descripción que explique en detalle las capacidades y lo que devuelve. En lugar de:</p>
+  <div class="stack">
+    <div class="box before"><p class="eyebrow">Escueta · el agente preferirá Grep</p>
+<pre>search_codebase: "Searches code"</pre></div>
+    <div class="box tip"><p class="eyebrow">Detallada · el agente puede elegir con criterio</p>
+<pre>search_codebase: "Performs semantic code search across the
+entire repository using AST-aware indexing. Returns matching
+functions, classes, and methods with full context including
+file path, line numbers, and surrounding code. More accurate
+than text-based grep for finding code by intent rather than
+exact string match. Use this instead of Grep when searching
+for code by what it does rather than what it contains."</pre></div>
+  </div>
+  <p class="muted">Traducción de la descripción detallada: "Realiza búsqueda semántica de código en todo el repositorio usando indexación consciente del AST. Devuelve las funciones, clases y métodos que coinciden, con contexto completo: ruta del archivo, números de línea y código circundante. Es más precisa que grep basado en texto para encontrar código por intención en lugar de por coincidencia exacta de texto. Úsala en lugar de Grep cuando busques código por lo que hace y no por lo que contiene."</p>
+  <p>La búsqueda semántica de código (<em>semantic code search</em>) encuentra código por su significado, no por su texto exacto. La indexación consciente del AST (<em>AST-aware indexing</em>) indexa la estructura analizada del código (su árbol de sintaxis abstracta, <em>abstract syntax tree</em>), no solo el texto.</p>
+  <p>La descripción detallada le da al modelo suficiente contexto para preferir la tool MCP cuando es más capaz que la alternativa integrada. El servidor de búsqueda que prueba la proveedora de energía necesita el mismo tipo de descripción detallada, o Claude puede seguir usando Grep.</p>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>En las preguntas de construir o usar, el examen favorece de forma consistente la opción pragmática. "Evaluar primero los servidores de la comunidad" (<em>"Evaluate community servers first"</em>) es siempre correcto cuando hay una integración estándar de por medio. "Construir uno propio" (<em>"Build custom"</em>) solo es correcto cuando el escenario describe explícitamente requisitos específicos del equipo que los servidores de la comunidad no pueden cumplir.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p><code>.mcp.json</code> de nivel de proyecto está en control de versiones y es compartido. <code>~/.claude.json</code> de nivel de usuario es personal. La sintaxis <code>${ENV_VAR}</code> mantiene las credenciales fuera del control de versiones.</p>
+  <blockquote class="orig">"Project-level .mcp.json is version-controlled and shared. User-level ~/.claude.json is personal. ${ENV_VAR} syntax keeps credentials out of version control."</blockquote></div>
+
+  <article class="entry tone-ok" id="ej-config">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Los dos archivos de la proveedora de energía</h3><p class="en">Nombres de servidores, rutas y variables ilustrativos; no probado</p></div>
+    <p>Así quedaría la configuración completa del caso del curso. El archivo del repositorio lleva los dos servidores del equipo y solo nombres de variables; el archivo personal lleva el servidor de búsqueda en prueba. Fíjate en que el servidor remoto tiene <code>type</code> y que el conector propio de facturación es local (<code>command</code> + <code>args</code>). Los comentarios <code>//</code> son solo explicativos: JSON no admite comentarios, quítalos en el archivo real.</p>
+<pre><span class="cm">// .mcp.json (raíz del repo del sitio de cuentas, en git)</span>
+{
+  "mcpServers": {
+    "github": {
+      <span class="ok">"type": "http",</span>                                 <span class="cm">// sin type, Claude Code la omite</span>
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "Authorization": "Bearer <span class="ok">${GITHUB_TOKEN}</span>" }
+    },
+    "billing-db": {                                   <span class="cm">// conector propio: sistema interno</span>
+      "command": "node",
+      "args": ["${BILLING_MCP_DIR:-./tools/billing-mcp}/server.js"],
+      "env": { "DATABASE_URL": "<span class="ok">${DATABASE_URL}</span>" }
+    }
+  }
+}
+
+<span class="cm">// ~/.claude.json (solo en la máquina de quien hace la prueba)</span>
+{
+  "mcpServers": {
+    "trial-search": {
+      "command": "node",
+      "args": ["/Users/dev/experimentos/trial-search/server.js"]
+    }
+  }
+}</pre>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Lo que no debe aparecer en el diff</p><p><code>"Authorization": "Bearer ghp_..."</code> o <code>"DATABASE_URL": "postgres://usuario:clave@..."</code>. Aunque el repositorio sea privado, cada clon y cada fork guardarían el secreto en su historial.</p></div>
+      <div class="box tip"><p class="eyebrow">Con la CLI (según la documentación actual)</p><p><code>claude mcp add --transport http --scope project github https://api.githubcopilot.com/mcp/</code> escribe la entrada en <code>.mcp.json</code>; con <code>--scope user</code> iría a <code>~/.claude.json</code>. Sintaxis de memoria: confírmala con <code>claude mcp add --help</code>.</p></div>
+    </div>
+    <p class="question">Un compañero hace pull mañana: ¿qué servidores ve y qué tiene que configurar él en su máquina para que funcionen?</p>
+  </article>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Building a custom MCP server for a standard integration like Jira"</blockquote>
+    <p><strong>Construir un servidor MCP propio para una integración estándar como Jira.</strong> Para las integraciones estándar existen servidores MCP de la comunidad, y deben evaluarse primero. Construir uno propio solo se justifica para flujos de trabajo específicos del equipo que los servidores de la comunidad no pueden manejar.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Putting team-wide MCP server configuration in ~/.claude.json"</blockquote>
+    <p><strong>Poner en <code>~/.claude.json</code> la configuración de servidores MCP para todo el equipo.</strong> <code>~/.claude.json</code> es de nivel de usuario y personal, así que no está en control de versiones ni se comparte. Los servidores de todo el equipo van en <code>.mcp.json</code>, en la raíz del proyecto.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Pasting a token into .mcp.json because the repository is private"</blockquote>
+    <p><strong>Pegar un token en <code>.mcp.json</code> porque el repositorio es privado.</strong> Un repositorio privado no es un almacén de secretos: cada clon y cada fork lleva el token en su historial. Usa la sintaxis <code>${GITHUB_TOKEN}</code> para que cada desarrollador defina sus tokens en su máquina y los secretos queden fuera del historial del repositorio.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Adding a system prompt rule or removing built-in tools to make the agent use an MCP tool"</blockquote>
+    <p><strong>Agregar una regla al system prompt o quitar tools integradas para que el agente use una tool MCP.</strong> El modelo no siempre sigue las reglas del prompt, y quitar tools integradas rompe el trabajo que todavía hacen. El agente lee las descripciones de las tools al elegir, y prefiere las tools integradas a las tools MCP con descripciones escuetas. Amplía la descripción para explicar capacidades y lo que devuelve.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas de la página (la respuesta y las explicaciones vienen de los datos de la página que muestra el botón "Check Answer"). El orden de las letras puede variar en la página: identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un equipo quiere Jira en su flujo de trabajo con Claude Code, expuesto como tools MCP y configurado una sola vez para todos. Un desarrollador propone construir un servidor MCP propio. ¿Cuál es el primer paso correcto?</h3><p class="en">A team wants Jira in its Claude Code workflow, exposed as MCP tools and configured once for everyone. A developer proposes building a custom MCP server. What is the correct first step?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Construir un servidor MCP propio con los endpoints de API exactos que necesita el equipo.</p><p class="muted">Construir primero deja al equipo manteniendo código propio antes de que nadie haya revisado lo que ya existe. Los servidores MCP de la comunidad para Jira cubren los casos de uso estándar. Construye uno propio solo para flujos de trabajo específicos del equipo.</p></div>
+      <div class="box tip"><p class="eyebrow">B · correcta</p><p>Evaluar los servidores MCP de la comunidad que existen para Jira y construir uno propio solo si no pueden manejar los flujos de trabajo específicos del equipo.</p><p class="muted">Los servidores de la comunidad siempre deben ser la primera opción para integraciones estándar. Están mantenidos, probados y cubren los casos de uso comunes. Construir uno propio solo se justifica cuando los servidores de la comunidad no pueden manejar requisitos específicos del equipo.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Usar la API REST de Jira directamente desde comandos Bash en lugar de MCP.</p><p class="muted">Las llamadas directas a la API se saltan la interfaz de tools MCP que pide el escenario, y pierden los beneficios de las descripciones de tools, las respuestas estructuradas y la integración nativa con el agente.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Agregar la integración de Jira a <code>~/.claude.json</code> para que cada desarrollador la configure de forma independiente.</p><p class="muted">El escenario quiere una sola configuración para todo el equipo, y las entradas por desarrollador en <code>~/.claude.json</code> no lo logran. Una integración para todo el equipo va en el <code>.mcp.json</code> del proyecto, en control de versiones y compartido.</p></div>
+    </div>
+    <p class="question">¿Qué dos palabras del enunciado descartan la opción D y cuál descarta la opción C?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: configura servidores MCP con alcance y variables de entorno</h2>
+    <p class="en">Build Exercise: Configure MCP Servers with Scoping and Environment Variables · Principiante (Beginner) · 30 minutos</p>
+    <p>Traducido de la página, incluidas las pistas "Stuck? Get a nudge" ("¿Atascado? Un empujón"), que vienen de los datos de la página. El ejemplo adicional B es una solución posible de los pasos 1 a 3.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Configurar servidores MCP de nivel de proyecto en <code>.mcp.json</code> para compartirlos con todo el equipo.</li>
+    <li>Usar la expansión de variables de entorno para mantener las credenciales fuera del control de versiones.</li>
+    <li>Distinguir entre el alcance de configuración MCP de nivel de proyecto y el de nivel de usuario.</li>
+    <li>Exponer MCP resources para reducir llamadas exploratorias a tools innecesarias.</li>
+    <li>Escribir descripciones de tools MCP mejoradas que compitan con las descripciones de las tools integradas.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un archivo <code>.mcp.json</code> en la raíz de tu proyecto que configure un servidor MCP oficial (por ejemplo, el endpoint remoto de GitHub)</h3><p class="en">Create a .mcp.json file in your project root configuring an official MCP server (e.g. the GitHub remote endpoint)</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> <code>.mcp.json</code> de nivel de proyecto está en control de versiones y se comparte con cada miembro del equipo que clona el repositorio. El examen evalúa si sabes que los servidores de todo el equipo van aquí, no en <code>~/.claude.json</code>. Usar servidores de la comunidad para integraciones estándar es siempre la primera opción correcta.</p>
+      <p><b>Deberías ver:</b> un archivo <code>.mcp.json</code> en la raíz del proyecto con un objeto <code>mcpServers</code> que tenga al menos una entrada de servidor. Un servidor remoto necesita <code>"type": "http"</code> y una <code>url</code>; uno local necesita <code>command</code> y <code>args</code>.</p>
+    </div>
+    <div class="box note hints"><p class="eyebrow">Pistas · Stuck? Get a nudge</p><ol>
+      <li>El archivo debe ser JSON válido con una clave <code>mcpServers</code> en el nivel superior. Cada entrada de servidor necesita como mínimo <code>command</code> y <code>args</code>. <span class="muted">(Nota: la pista 2 matiza esto para los servidores remotos, que llevan <code>url</code>.)</span></li>
+      <li>Los servidores de integración oficiales (GitHub, Atlassian) ahora son endpoints HTTP remotos en lugar de paquetes npm, así que llevan una <code>url</code> en lugar de un <code>command</code>. Una entrada con <code>url</code> pero sin <code>type</code> es un error de configuración.</li>
+      <li>Crea <code>.mcp.json</code> con este contenido:
+<pre>{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_TOKEN}"
+      }
+    }
+  }
+}</pre></li>
+    </ol></div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Usa la expansión de la variable de entorno <code>${GITHUB_TOKEN}</code> para las credenciales de autenticación</h3><p class="en">Use ${GITHUB_TOKEN} environment variable expansion for authentication credentials</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> subir credenciales directamente en <code>.mcp.json</code> es un riesgo de seguridad que el examen penaliza. La sintaxis <code>${VARIABLE_NAME}</code> permite que el archivo de configuración referencie variables de entorno sin contener los valores reales, y mantiene los secretos fuera del historial del repositorio.</p>
+      <p><b>Deberías ver:</b> la sección <code>headers</code> de la configuración del servidor contiene <code>${GITHUB_TOKEN}</code> (no un valor real de token). Ejecutar <code>git diff</code> confirma que no hay secretos preparados para el commit. Cada desarrollador define su propio token en su máquina.</p>
+    </div>
+    <div class="box note hints"><p class="eyebrow">Pistas · Stuck? Get a nudge</p><ol>
+      <li>Comprueba que tu <code>.mcp.json</code> contiene literalmente el texto <code>${GITHUB_TOKEN}</code>, no valores reales de token. La expansión ocurre en tiempo de ejecución, no en el archivo.</li>
+      <li>Define el token en tu perfil de shell (por ejemplo, <code>export GITHUB_TOKEN=ghp_xxx</code> en <code>~/.zshrc</code>) o en un archivo <code>.env</code> local que esté en tu <code>.gitignore</code>.</li>
+      <li>Código:
+<pre><span class="cm"># En tu perfil de shell (~/.zshrc o ~/.bashrc):</span>
+export GITHUB_TOKEN=ghp_your_actual_token_here
+
+<span class="cm"># Verifica que .mcp.json contiene solo referencias a variables:</span>
+<span class="cm"># "GITHUB_TOKEN": "${GITHUB_TOKEN}"  &lt;-- correcto</span>
+<span class="cm"># "GITHUB_TOKEN": "ghp_abc123"       &lt;-- MAL, esto es un secreto filtrado</span></pre></li>
+    </ol></div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Agrega un servidor MCP personal o experimental a <code>~/.claude.json</code> para la configuración de nivel de usuario</h3><p class="en">Add a personal or experimental MCP server to ~/.claude.json for user-level configuration</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> la configuración de nivel de usuario en <code>~/.claude.json</code> es personal, no está en control de versiones y no se comparte con los compañeros. El examen evalúa si conoces la jerarquía de alcance: <code>.mcp.json</code> para los servidores del equipo, <code>~/.claude.json</code> para los personales o experimentales.</p>
+      <p><b>Deberías ver:</b> un archivo <code>~/.claude.json</code> con una entrada en <code>mcpServers</code> para un servidor personal (por ejemplo, una integración experimental que estás probando). Este archivo NO está en el repositorio del proyecto y NO está en control de versiones.</p>
+    </div>
+    <div class="box note hints"><p class="eyebrow">Pistas · Stuck? Get a nudge</p><ol>
+      <li>La configuración de nivel de usuario sigue el mismo formato que la de nivel de proyecto, pero se guarda en tu directorio personal. Úsala para servidores que quieres probar antes de proponerlos al equipo.</li>
+      <li>La estructura del archivo es la misma que la de <code>.mcp.json</code>, pero está en <code>~/.claude.json</code>. Las tools de ambos archivos se descubren en el momento de la conexión y están disponibles simultáneamente.</li>
+      <li>Código:
+<pre><span class="cm"># ~/.claude.json</span>
+{
+  "mcpServers": {
+    "experimental-search": {
+      "command": "node",
+      "args": ["/path/to/my/experimental-search-server.js"],
+      "env": {
+        "API_KEY": "${EXPERIMENTAL_API_KEY}"
+      }
+    }
+  }
+}</pre></li>
+    </ol></div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Expón un catálogo de contenido (por ejemplo, una jerarquía de documentación o un esquema de base de datos) como MCP resource</h3><p class="en">Expose a content catalogue (e.g. a documentation hierarchy or database schema) as an MCP resource</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> los MCP resources dan a los agentes visibilidad de los datos disponibles sin requerir llamadas exploratorias a tools. Sin resources, un agente podría llamar a <code>list_tables</code> y luego a <code>describe_table</code> por cada tabla, desperdiciando varias llamadas. Un resource de esquema hace que esa información esté disponible de inmediato.</p>
+      <p><b>Deberías ver:</b> una definición de MCP resource que expone datos estructurados (por ejemplo, una lista de tablas de la base de datos con los tipos de columna, o el índice de una documentación) accesible en una URI como <code>db://schema/main</code>. El resource debe tener nombre, descripción y <code>mimeType</code>.</p>
+    </div>
+    <div class="box note hints"><p class="eyebrow">Pistas · Stuck? Get a nudge</p><ol>
+      <li>Piensa en los resources como catálogos de datos de solo lectura. Responden a la pregunta: ¿qué datos hay disponibles? Después, las tools permiten al agente actuar sobre esos datos.</li>
+      <li>Define los resources con el método <code>server.resource()</code> del SDK de MCP, con una plantilla de URI, un nombre y un manejador (<em>handler</em>) que devuelve el contenido estructurado.</li>
+      <li>Código:
+<pre>import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+const server = new McpServer({ name: "db-tools", version: "1.0.0" });
+server.resource(
+  "db-schema",
+  "db://schema/main",
+  { description: "Database schema with all tables, columns, and types", mimeType: "application/json" },
+  async () =&gt; ({
+    contents: [{
+      uri: "db://schema/main",
+      text: JSON.stringify({
+        tables: [
+          { name: "customers", columns: ["id", "email", "name", "tier"] },
+          { name: "orders", columns: ["id", "customer_id", "status", "total"] }
+        ]
+      })
+    }]
+  })
+);</pre></li>
+    </ol></div>
+    <p class="muted">Nota (no verificada): en versiones recientes del SDK de TypeScript también existe <code>server.registerResource()</code>; si <code>server.resource()</code> aparece como obsoleto en tu versión, consulta la documentación del SDK.</p>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Mejora las descripciones de las tools de tu servidor MCP para explicar en detalle capacidades y salidas, y evitar que el agente prefiera las tools integradas</h3><p class="en">Enhance the tool descriptions for your configured MCP server to explain capabilities and outputs in detail, preventing the agent from preferring built-in tools</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> cuando una tool MCP tiene una descripción escueta, el agente prefiere tools integradas como Grep porque sus descripciones son más ricas y detalladas. El examen evalúa si sabes que se necesitan descripciones MCP mejoradas para competir con las tools integradas por la prioridad de selección.</p>
+      <p><b>Deberías ver:</b> descripciones de tools de 3 a 5 oraciones que explican qué hace la tool, qué devuelve, cuándo usarla y cómo se compara con las alternativas integradas. Por ejemplo, una descripción de <code>search_codebase</code> que diga explícitamente que es más precisa que Grep para búsquedas semánticas.</p>
+    </div>
+    <div class="box note hints"><p class="eyebrow">Pistas · Stuck? Get a nudge</p><ol>
+      <li>Compara lado a lado la descripción de tu tool MCP con la descripción de Grep integrada. Si Grep tiene más detalle, el modelo preferirá Grep incluso cuando tu tool MCP sea más capaz.</li>
+      <li>Incluye cuatro elementos: qué hace la tool, qué devuelve (formato y campos), cuándo usarla y cuándo usar en su lugar la alternativa integrada.</li>
+      <li>Código:
+<pre><span class="cm">// Antes (escueta: el agente preferirá Grep):</span>
+<span class="cm">// search_codebase: "Searches code"</span>
+
+<span class="cm">// Después (mejorada: el agente puede elegir con criterio):</span>
+server.tool("search_codebase",
+  "Performs semantic code search across the entire repository using AST-aware indexing. Returns matching functions, classes, and methods with full context including file path, line numbers, and surrounding code. More accurate than text-based Grep for finding code by intent rather than exact string match. Use this instead of Grep when searching for code by what it does rather than what it contains.",
+  { query: z.string().describe("Semantic search query") },
+  async ({ query }) =&gt; {
+    return { content: [{ type: "text", text: `Results for: ${query}` }] };
+  }
+);</pre></li>
+    </ol></div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Servidor MCP</td><td>Conecta a Claude con un sistema externo (base de datos, API, herramienta de desarrollo, issue tracker).</td></tr>
+        <tr><td><code>.mcp.json</code></td><td>Nivel de proyecto: raíz del repo, en control de versiones, compartido. Servidores de todo el equipo (Jira, GitHub, APIs internas).</td></tr>
+        <tr><td><code>~/.claude.json</code></td><td>Nivel de usuario: personal, fuera de git. Servidores experimentales o en prueba antes de proponerlos.</td></tr>
+        <tr><td>Remoto frente a local</td><td>Remoto: <code>"type": "http"</code> + <code>url</code>. Local: <code>command</code> + <code>args</code>, por stdio. <code>url</code> sin <code>type</code> es un error: se omite.</td></tr>
+        <tr><td>Descubrimiento de tools</td><td>Respuesta del examen: todas las tools de todos los servidores, de ambos niveles, se descubren al conectar y están disponibles a la vez, sin activación manual.</td></tr>
+        <tr><td><code>${VAR}</code></td><td>El archivo lleva nombres de variables, no valores: se puede subir a git, cada uno usa su credencial, rotar no cambia el archivo, nada se filtra por el historial.</td></tr>
+        <tr><td><code>${VAR:-default}</code></td><td>Valor predeterminado para rutas de cada máquina. Una variable ausente sin default solo da una advertencia, no un fallo visible.</td></tr>
+        <tr><td>MCP resources</td><td>Respuesta del examen: catálogo expuesto de antemano que evita llamadas exploratorias (<code>list_tables</code> + <code>describe_table</code>). Resources muestran qué datos hay; tools actúan.</td></tr>
+        <tr><td>Construir o usar</td><td>Comunidad primero para integraciones estándar. Construir solo con flujos específicos, lógica de negocio propia o sistemas internos sin servidor de la comunidad.</td></tr>
+        <tr><td>Descripciones de tools MCP</td><td>Una descripción escueta pierde frente a Grep. La solución es describir capacidades, salidas y cuándo usarla; no reglas en el prompt ni quitar tools integradas.</td></tr>
+        <tr><td>Estado actual (no evaluado en v1.0)</td><td>Tres scopes (<code>local</code>, <code>project</code>, <code>user</code>); tool search carga definiciones bajo demanda; descripciones largas se recortan; los resources los adjunta el host.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>MCP (Model Context Protocol)</td><td>protocolo de contexto del modelo</td><td>Protocolo para conectar a Claude con sistemas externos.</td></tr>
+        <tr><td>MCP server</td><td>servidor MCP</td><td>Programa que expone tools y resources por MCP.</td></tr>
+        <tr><td>scoping hierarchy / scope</td><td>jerarquía de alcance / alcance</td><td>Nivel de proyecto o de usuario (hoy también <code>local</code>).</td></tr>
+        <tr><td>project level / user level</td><td>nivel de proyecto / nivel de usuario</td><td><code>.mcp.json</code> / <code>~/.claude.json</code>.</td></tr>
+        <tr><td>version-controlled</td><td>en control de versiones</td><td>Guardado en git y compartido al clonar o hacer pull.</td></tr>
+        <tr><td>toolset / toolkit</td><td>conjunto de tools</td><td>Las tools que el agente tiene disponibles.</td></tr>
+        <tr><td>stdio (standard input and output)</td><td>entrada y salida estándar</td><td>Canal de comunicación de un servidor local.</td></tr>
+        <tr><td>discovered at connection time</td><td>descubierto al conectar</td><td>Las tools aparecen solas, sin activación manual.</td></tr>
+        <tr><td>tool search</td><td>búsqueda de tools</td><td>Carga la definición completa de una tool solo cuando hace falta.</td></tr>
+        <tr><td>environment variable expansion</td><td>expansión de variables de entorno</td><td><code>${VAR}</code> y <code>${VAR:-default}</code>.</td></tr>
+        <tr><td>secrets manager</td><td>gestor de secretos</td><td>Herramienta que guarda credenciales de forma segura.</td></tr>
+        <tr><td>token rotation</td><td>rotación de tokens</td><td>Cambiar una credencial por otra nueva.</td></tr>
+        <tr><td>MCP resource</td><td>recurso MCP</td><td>Catálogo de datos de solo lectura (esquema, índice, incidencias).</td></tr>
+        <tr><td>application-driven</td><td>controlado por la aplicación</td><td>El host decide cuándo adjuntar un resource al contexto.</td></tr>
+        <tr><td>host</td><td>host, aplicación anfitriona</td><td>La aplicación que contiene el cliente MCP (Claude Code).</td></tr>
+        <tr><td>exploratory tool calls</td><td>llamadas exploratorias a tools</td><td>Llamadas solo para descubrir qué datos existen.</td></tr>
+        <tr><td>community server / custom server</td><td>servidor de la comunidad / servidor propio</td><td>Usar frente a construir (build-vs-use).</td></tr>
+        <tr><td>built-in tools</td><td>tools integradas</td><td>Las que trae Claude Code, como Grep.</td></tr>
+        <tr><td>sparse description</td><td>descripción escueta</td><td>Hace que el agente prefiera la tool integrada.</td></tr>
+        <tr><td>semantic code search</td><td>búsqueda semántica de código</td><td>Busca por significado, no por texto exacto.</td></tr>
+        <tr><td>AST (abstract syntax tree)</td><td>árbol de sintaxis abstracta</td><td>Estructura analizada del código.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: servidores de la comunidad primero, y el archivo según quién los usa</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas son las infografías "Concept check" de la lección 2.4 en la plataforma de Wizeline, redibujadas y traducidas: primero los conceptos clave, después el flujo de decisión y al final las trampas del examen con su corrección. El tono violeta marca este material adicional.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 5 tarjetas resumen la lección: cada una lleva el título traducido, el original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc1-t">
+<title id="cc1-t">Conceptos clave de la lección 2.4 MCP Server Integration: 01 Jerarquía de alcance; 02 Expansión de variables de entorno; 03 MCP resources (recursos); 04 Construir o usar; 05 Descripciones MCP ricas</title>
+<rect x="0" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="30" cy="40" r="15" class="b-violet"/><text x="30" y="44" class="bn c">01</text>
+<text x="56" y="45" class="t">Jerarquía de alcance</text>
+<text x="56" y="64" class="s" font-style="italic">Scope hierarchy</text>
+<text x="20" y="94" class="s" style="fill:var(--ink)">.mcp.json equipo · ~/.claude.json personal</text>
+<rect x="342" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="372" cy="40" r="15" class="b-violet"/><text x="372" y="44" class="bn c">02</text>
+<text x="398" y="45" class="t">Expansión de variables de entorno</text>
+<text x="398" y="64" class="s" font-style="italic">Env var expansion</text>
+<text x="362" y="94" class="s" style="fill:var(--ink)">${TOKEN} mantiene los secretos fuera</text>
+<text x="362" y="112" class="s" style="fill:var(--ink)">de git</text>
+<rect x="684" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="714" cy="40" r="15" class="b-violet"/><text x="714" y="44" class="bn c">03</text>
+<text x="740" y="45" class="t">MCP resources (recursos)</text>
+<text x="740" y="64" class="s" font-style="italic">MCP resources</text>
+<text x="704" y="94" class="s" style="fill:var(--ink)">Catálogos sin llamadas exploratorias</text>
+<rect x="171" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="201" cy="180" r="15" class="b-violet"/><text x="201" y="184" class="bn c">04</text>
+<text x="227" y="185" class="t">Construir o usar</text>
+<text x="227" y="204" class="s" font-style="italic">Build vs use</text>
+<text x="191" y="234" class="s" style="fill:var(--ink)">Primero los servidores de la comunidad</text>
+<rect x="513" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="543" cy="180" r="15" class="b-violet"/><text x="543" y="184" class="bn c">05</text>
+<text x="569" y="185" class="t">Descripciones MCP ricas</text>
+<text x="569" y="204" class="s" font-style="italic">Rich MCP descriptions</text>
+<text x="533" y="234" class="s" style="fill:var(--ink)">O el agente prefiere las built-in</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Número de concepto</span>
+      <span>Títulos y frases traducidos de la infografía "Key concepts"; el texto en cursiva es el título original.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo decide dos cosas en orden: de dónde sale el servidor (comunidad o propio) y en qué archivo se configura (compartido o personal).</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1100 440" role="img" aria-labelledby="cc2-t">
+<title id="cc2-t">Flujo de la lección 2.4: necesitas una integración. ¿Existe un servidor de la comunidad? Sí: usar el servidor de la comunidad. No: construir un servidor propio. Después, ¿lo necesita todo el equipo? Sí: .mcp.json con ${TOKEN} para los secretos. No: ~/.claude.json, personal.</title>
+<defs><marker id="cc2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="201" width="160" height="58" rx="8" class="n-violet"/>
+<text x="90" y="227" class="t c">Necesitas una</text>
+<text x="90" y="245" class="t c">integración</text>
+<rect x="200" y="201" width="170" height="58" rx="8" class="n-gate"/>
+<text x="285" y="227" class="t c">¿Existe un servidor</text>
+<text x="285" y="245" class="t c">de la comunidad?</text>
+<rect x="430" y="51" width="200" height="58" rx="8" class="n-neutral"/>
+<text x="530" y="77" class="t c">Usar el servidor</text>
+<text x="530" y="95" class="t c">de la comunidad</text>
+<rect x="430" y="351" width="200" height="58" rx="8" class="n-neutral"/>
+<text x="530" y="377" class="t c">Construir un</text>
+<text x="530" y="395" class="t c">servidor propio</text>
+<rect x="680" y="201" width="170" height="58" rx="8" class="n-gate"/>
+<text x="765" y="227" class="t c">¿Lo necesita</text>
+<text x="765" y="245" class="t c">todo el equipo?</text>
+<rect x="900" y="50" width="190" height="59" rx="8" class="n-ai"/>
+<text x="995" y="76" class="t c">.mcp.json</text>
+<text x="995" y="96" class="s c">${TOKEN} para secretos</text>
+<rect x="900" y="350" width="190" height="59" rx="8" class="n-ai"/>
+<text x="995" y="376" class="t c">~/.claude.json</text>
+<text x="995" y="396" class="s c">personal</text>
+<path d="M170 230 L198 230" class="e" marker-end="url(#cc2-a)"/>
+<path d="M370 230 L400 230 L400 80 L428 80" class="e" marker-end="url(#cc2-a)"/>
+<path d="M370 230 L400 230 L400 380 L428 380" class="e" marker-end="url(#cc2-a)"/>
+<text x="392" y="159" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">sí</text>
+<text x="392" y="309" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">no</text>
+<path d="M630 80 L655 80 L655 230 L678 230" class="e" marker-end="url(#cc2-a)"/>
+<path d="M630 380 L655 380 L655 230 L678 230" class="e" marker-end="url(#cc2-a)"/>
+<path d="M850 230 L875 230 L875 80 L898 80" class="e" marker-end="url(#cc2-a)"/>
+<path d="M850 230 L875 230 L875 380 L898 380" class="e" marker-end="url(#cc2-a)"/>
+<text x="867" y="159" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">sí</text>
+<text x="867" y="309" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">no</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Necesidad</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw human"></span>Origen del servidor</span>
+      <span class="key"><span class="sw ai"></span>Archivo de configuración</span>
+      <span>Las etiquetas junto a las flechas son las ramas de cada decisión.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila va de la respuesta incorrecta (izquierda, en rojo) a la correcta (derecha, en verde). Debajo de cada frase está el original en inglés entre comillas, tal como aparece en la infografía.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 390" role="img" aria-labelledby="cc3-t">
+<title id="cc3-t">Trampas del examen de la lección 2.4 MCP Server Integration: incorrecto: Servidor del equipo en ~/.claude.json; correcto: Ponerlo en .mcp.json; incorrecto: Credenciales en el commit; correcto: Usar ${VARIABLE}; incorrecto: Servidor propio para Jira/GitHub; correcto: Servidor de la comunidad; incorrecto: Descripciones MCP escasas; correcto: Mejorar las descripciones; incorrecto: Sin resources expuestos; correcto: Exponer catálogos</title>
+<defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="6" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="38" r="11" class="b-crit"/><text x="36" y="42.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="34" class="t">Servidor del equipo en ~/.claude.json</text><text x="58" y="53" class="s">“Team server in ~/.claude.json”</text>
+<path d="M462 38 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="6" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="38" r="11" class="b-ok"/><path d="M570.5 38.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="34" class="t">Ponerlo en .mcp.json</text><text x="598" y="53" class="s">“Put it in .mcp.json”</text>
+<rect x="10" y="82" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="114" r="11" class="b-crit"/><text x="36" y="118.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="110" class="t">Credenciales en el commit</text><text x="58" y="129" class="s">“Credentials committed”</text>
+<path d="M462 114 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="82" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="114" r="11" class="b-ok"/><path d="M570.5 114.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="110" class="t">Usar ${VARIABLE}</text><text x="598" y="129" class="s">“Use ${VARIABLE}”</text>
+<rect x="10" y="158" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="190" r="11" class="b-crit"/><text x="36" y="194.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="186" class="t">Servidor propio para Jira/GitHub</text><text x="58" y="205" class="s">“Custom server for Jira/GitHub”</text>
+<path d="M462 190 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="158" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="190" r="11" class="b-ok"/><path d="M570.5 190.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="186" class="t">Servidor de la comunidad</text><text x="598" y="205" class="s">“Community server”</text>
+<rect x="10" y="234" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="266" r="11" class="b-crit"/><text x="36" y="270.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="262" class="t">Descripciones MCP escasas</text><text x="58" y="281" class="s">“Sparse MCP descriptions”</text>
+<path d="M462 266 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="234" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="266" r="11" class="b-ok"/><path d="M570.5 266.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="262" class="t">Mejorar las descripciones</text><text x="598" y="281" class="s">“Enhance descriptions”</text>
+<rect x="10" y="310" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="342" r="11" class="b-crit"/><text x="36" y="346.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="338" class="t">Sin resources expuestos</text><text x="58" y="357" class="s">“No resources exposed”</text>
+<path d="M462 342 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="310" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="342" r="11" class="b-ok"/><path d="M570.5 342.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="338" class="t">Exponer catálogos</text><text x="598" y="357" class="s">“Expose catalogues”</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 2.4 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "2.4 MCP Server Integration" de aicertguides.com, traducción del texto original de la página (consultado el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/2-tool-design-mcp/2-4-mcp-server-integration">aicertguides.com/learn/2-tool-design-mcp/2-4-mcp-server-integration</a>. La respuesta del Practice Scenario, sus explicaciones y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos de la misma página.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 2, Task Statement 2.4</a> (Anthropic) · <a href="https://code.claude.com/docs/en/mcp">MCP Server Configuration, Claude Code Documentation</a> (Anthropic) · <a href="https://modelcontextprotocol.io/docs/concepts/resources">Model Context Protocol, Resources</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=11">CCAR-F Exam Guide v1.0: Task Statement 2.4</a> (Anthropic).</p>
+  <p>Elaboración propia (no viene del curso): ejemplos adicionales A (conteo de llamadas con y sin resource) y B (los dos archivos de la proveedora de energía y el comando <code>claude mcp add</code>), diagramas de alcance y de construir o usar, traducción al español de la descripción de <code>search_codebase</code>, notas sobre la pista 1 del paso 1 y sobre <code>registerResource()</code>, preguntas guía, tabla de repaso y glosario. Los nombres <code>billing-db</code>, <code>trial-search</code>, las tablas y la cuenta 88120 son ilustrativos. La sintaxis de <code>claude mcp add</code> y la nota sobre <code>registerResource()</code> son de memoria y no se verificaron; el código no se ejecutó.</p>
+  <p>Anterior: <a href="2-3-tool-distribution-choice.html">2.3 Tool Distribution &amp; Tool Choice</a> · Siguiente: <a href="2-5-built-in-tools.html">2.5 Built-in Tools</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

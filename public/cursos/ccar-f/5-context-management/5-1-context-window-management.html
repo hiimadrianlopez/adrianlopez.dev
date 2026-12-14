@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5.1 Gestión de la ventana de contexto (Context Window Management) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Extras de esta página: pistas plegables del Build Exercise y ficha del paso */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 10px 14px; }
+  details.hint > summary { cursor: pointer; font-weight: 600; color: var(--info); }
+  details.hint[open] { display: grid; gap: 10px; }
+  details.hint[open] > summary { margin-bottom: 2px; }
+  .step-meta { display: grid; gap: 8px; }
+  .step-meta p b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">5.1 Context Window Management</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#resumen">Resumen progresivo</a>
+  <a href="#medio">Lost in the middle</a>
+  <a href="#recorte">Recorte</a>
+  <a href="#historial">Historial</a>
+  <a href="#upstream">Upstream</a>
+  <a href="#caching">Caching</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="../4-prompt-engineering/4-6-multi-pass-review.html">Anterior: 4.6</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="5-2-escalation-ambiguity.html">Siguiente: 5.2</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 5 · Lección 5.1 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Los importes, fechas y números de pedido van en un bloque fijo que nunca se resume</h1>
+  <p class="en">Context Window Management</p>
+  <p class="lede">La ventana de contexto es todo lo que Claude lee en una request. Gestionarla es decidir qué entra en ella: resumir sin perder los datos transaccionales, ordenar las entradas largas para que nada quede perdido en el medio, recortar los tool results antes de que se acumulen y pedir a los agentes upstream datos estructurados en lugar de razonamientos largos. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con sus explicaciones y el ejercicio con sus pistas.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Case facts block</b><span>Los hechos transaccionales van en un bloque estructurado en cada prompt, fuera del historial resumido. Es el patrón más importante de la lección.</span></div>
+    <div class="verdict"><b>Estructura, no instrucciones</b><span>Contra "lost in the middle": resumen de hallazgos al inicio y headers por sección. Pedir "atiende todo" no funciona.</span></div>
+    <div class="verdict warn"><b>Recortar antes de que entre</b><span>Un tool result de 40+ campos se reenvía en cada turno. Se recorta en un hook o en la tool, antes del historial.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>33 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>La <strong>ventana de contexto</strong> (<em>context window</em>) es todo lo que Claude lee en una request: las instrucciones, la conversación hasta ese momento, los tool results (resultados de las tools) y los documentos. La <strong>gestión de la ventana de contexto</strong> (<em>context window management</em>) consiste en elegir qué poner en la ventana de contexto. Las conversaciones de varios turnos (<em>multi-turn</em>), los pipelines multiagente (<em>multi-agent pipelines</em>) y la extracción de documentos largos dependen todos de la gestión de la ventana de contexto. Cualquier sistema confiable basado en Claude también depende de ella. Cuando la gestión de la ventana de contexto falla, los agentes de soporte olvidan importes de reembolso, los pipelines de investigación pierden citas y los sistemas de extracción pierden precisión justo en los campos que más importan.</p>
+  <p>Esta lección usa dos ejemplos inventados, uno por cada tipo de sistema que cubre. El agente de soporte de una tienda en línea muestra los problemas de las conversaciones largas. Un sistema de investigación multiagente muestra los problemas de las entradas que combinan resultados de varios agentes.</p>
+</section>
+
+<!-- ================= PROGRESSIVE SUMMARISATION ================= -->
+<section id="resumen">
+  <div class="section-head">
+    <h2>La trampa del resumen progresivo</h2>
+    <p class="en">The Progressive Summarisation Trap</p>
+  </div>
+  <p>El <strong>resumen progresivo</strong> (<em>progressive summarisation</em>) es una estrategia común en conversaciones largas. Reemplaza los turnos anteriores por un resumen más corto para liberar presupuesto de tokens (<em>token budget</em>). El resumen progresivo destruye de forma sistemática la información más crítica en los sistemas que atienden a clientes y en los que procesan datos: valores numéricos, fechas, porcentajes y expectativas expresadas por el cliente. Por defecto, un resumen de datos transaccionales conserva el sentido general y descarta los detalles específicos.</p>
+  <p>Considera el turno 3 de una conversación con el agente de soporte de la tienda.</p>
+<pre>Turn 3: "I'd like a refund of $247.83 for order #8891 placed on March 3rd"</pre>
+  <p class="muted">Traducción: "Quisiera un reembolso de $247.83 por el pedido #8891 hecho el 3 de marzo".</p>
+  <p>Después del resumen, el turno se convierte en este resumen.</p>
+<pre>Summary: "Customer wants a refund for a recent order"</pre>
+  <p class="muted">Traducción: "El cliente quiere un reembolso de un pedido reciente".</p>
+  <p>El resumen perdió el importe, el número de pedido y la fecha. El agente necesita los tres para procesar el reembolso.</p>
+  <p>La solución es un <strong>bloque persistente de hechos del caso</strong> (<em>persistent case facts block</em>). Extrae los hechos transaccionales (importes, fechas, números de pedido, estados) a un bloque estructurado que se incluye en cada prompt, fuera del historial resumido. El bloque nunca se resume, así que persiste en todos los turnos, pase lo que pase con el historial. Este ejemplo muestra la estructura del bloque.</p>
+
+<pre>{
+  "caseFactsBlock": {
+    "customerId": "C-4421",
+    "issues": [
+      {
+        "orderId": "#8891",
+        "orderDate": "2024-03-03",
+        "refundAmount": "$247.83",
+        "status": "pending_refund",
+        "itemDescription": "Wireless headphones — defective"
+      }
+    ]
+  }
+}</pre>
+  <p class="muted"><code>itemDescription</code>: "Audífonos inalámbricos, defectuosos". <code>pending_refund</code>: reembolso pendiente.</p>
+  <p>Cuando un cliente plantea varios problemas en una misma sesión, extrae y persiste los datos estructurados de cada problema en una <strong>capa de contexto separada</strong> (<em>separate context layer</em>), una parte del prompt que se mantiene aparte del historial resumido. Cada problema recibe su propia entrada con IDs de pedido, importes y estados. Las entradas separadas evitan que los datos de un problema se mezclen con los de otro durante el resumen. Si el mismo cliente también reporta una entrega retrasada, ese pedido recibe su propia entrada.</p>
+
+  <p>El diagrama sigue el turno 3 por los dos caminos: arriba, el resumen progresivo; abajo, la extracción al case facts block. A la derecha está lo que el agente puede decir varios turnos después.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="cf-t">
+        <title id="cf-t">El turno 3 con el reembolso de 247,83 dólares del pedido 8891 sigue dos caminos: el resumen progresivo pierde importe, pedido y fecha y el agente solo dice your recent refund request; la extracción al case facts block conserva los datos y el agente los cita en turnos posteriores</title>
+        <defs>
+          <marker id="cf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="cf-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="cf-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Entrada</text>
+        <text x="420" y="24" class="lane">Qué se guarda</text>
+        <text x="800" y="24" class="lane">Qué ve el agente después</text>
+
+        <rect x="10" y="125" width="300" height="80" rx="8" class="n-human"/>
+        <text x="26" y="151" class="t">Turno 3 del cliente</text>
+        <text x="26" y="171" class="s">"refund of $247.83 for order #8891</text>
+        <text x="26" y="189" class="s">placed on March 3rd"</text>
+
+        <rect x="420" y="40" width="300" height="80" rx="8" class="n-crit"/>
+        <text x="436" y="66" class="t">Resumen progresivo</text>
+        <text x="436" y="86" class="s">"Customer wants a refund for a recent order"</text>
+        <text x="436" y="104" class="s">perdió importe, pedido y fecha</text>
+
+        <rect x="800" y="40" width="270" height="80" rx="8" class="n-crit"/>
+        <text x="816" y="66" class="t">Turno 7 sin el bloque</text>
+        <text x="816" y="86" class="s">"your recent refund request"</text>
+        <text x="816" y="104" class="s">no puede procesar el reembolso</text>
+
+        <rect x="420" y="200" width="300" height="114" rx="8" class="n-ai"/>
+        <text x="436" y="226" class="t">Case facts block · nunca se resume</text>
+        <text x="436" y="248" class="m">"orderId": "#8891"</text>
+        <text x="436" y="265" class="m">"refundAmount": "$247.83"</text>
+        <text x="436" y="282" class="m">"orderDate": "2024-03-03"</text>
+        <text x="436" y="299" class="m">"status": "pending_refund"</text>
+
+        <rect x="800" y="200" width="270" height="114" rx="8" class="n-art"/>
+        <text x="816" y="226" class="t">Turno 7 con el bloque</text>
+        <text x="816" y="248" class="s">reembolso de $247.83</text>
+        <text x="816" y="266" class="s">pedido #8891 del 3 de marzo</text>
+        <text x="816" y="284" class="s">estado: pending_refund</text>
+
+        <path d="M310 150 C 360 150, 360 80, 418 80" class="e-crit" marker-end="url(#cf-ac)"/>
+        <text x="345" y="76" class="flow-crit c">resumir</text>
+        <path d="M310 180 C 360 180, 360 257, 418 257" class="e-ok" marker-end="url(#cf-ao)"/>
+        <text x="340" y="268" class="flow-acc c">extraer</text>
+        <path d="M720 80 H798" class="e-crit" marker-end="url(#cf-ac)"/>
+        <path d="M720 257 H798" class="e-ok" marker-end="url(#cf-ao)"/>
+        <text x="759" y="247" class="flow c">cada turno</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Mensaje original</span>
+      <span class="key"><span class="sw crit"></span>Dato perdido por el resumen</span>
+      <span class="key"><span class="sw ai"></span>Case facts block (fuera del historial resumido)</span>
+      <span class="key"><span class="sw art"></span>Respuesta con los datos exactos</span>
+      <span>Diagrama de elaboración propia con el ejemplo del curso; "turno 7" es ilustrativo.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= LOST IN THE MIDDLE ================= -->
+<section id="medio">
+  <div class="section-head">
+    <h2>El efecto "perdido en el medio"</h2>
+    <p class="en">The "Lost in the Middle" Effect</p>
+  </div>
+  <p>Los modelos procesan de forma confiable la información que está al principio y al final de las entradas largas. Un modelo puede pasar por alto los hallazgos que están en medio de un contexto largo, o darles menos peso. Este efecto está bien documentado en los modelos de lenguaje grandes (<em>large language models</em>). Guía cómo estructurar las <strong>entradas agregadas</strong> (<em>aggregated inputs</em>), que combinan resultados de varias fuentes.</p>
+  <p>La solución es un cambio en la estructura de la entrada, no una instrucción en el prompt. Pon un resumen de los hallazgos principales al inicio de la entrada agregada. Pon los resultados detallados bajo headers (encabezados) de sección explícitos. Un recordatorio de leerlo todo deja cada hallazgo en la misma posición. En el sistema de investigación, el agente de síntesis (<em>synthesis agent</em>) debería recibir primero un "Key Findings Summary" (resumen de hallazgos clave) y después los resultados de cada fuente bajo su propio header. Esta estructura muestra el patrón.</p>
+
+  <p>A la izquierda, una ilustración cualitativa del efecto (no son datos medidos). A la derecha, la misma entrada antes y después del cambio de estructura: el hallazgo de la fuente B deja de depender de su posición.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 290" role="img" aria-labelledby="lm-t">
+        <title id="lm-t">Curva en forma de U: el modelo procesa bien el inicio y el final de una entrada larga y puede pasar por alto el medio. Antes, las fuentes A, B y C van en fila y B queda en el medio; después, un Key Findings Summary al inicio resume las tres y cada fuente va bajo su header</title>
+        <defs>
+          <marker id="lm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="lm-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Ilustración cualitativa</text>
+        <line x1="60" y1="40" x2="60" y2="240" class="e"/>
+        <line x1="60" y1="240" x2="490" y2="240" class="e" marker-end="url(#lm-a)"/>
+        <text x="40" y="140" class="s c" transform="rotate(-90 40 140)">peso que recibe</text>
+        <path d="M75 70 C 175 250, 375 250, 475 70" class="e-acc"/>
+        <text x="88" y="56" class="flow-acc">se procesa bien</text>
+        <text x="462" y="56" class="flow-acc" text-anchor="end">se procesa bien</text>
+        <text x="275" y="226" class="flow-crit c">medio: puede pasarse por alto</text>
+        <text x="75" y="260" class="s c">inicio</text>
+        <text x="275" y="260" class="s c">posición en la entrada</text>
+        <text x="475" y="260" class="s c">final</text>
+
+        <text x="560" y="24" class="lane">Antes</text>
+        <rect x="560" y="40" width="230" height="40" rx="6" class="n-human"/>
+        <text x="675" y="65" class="t c">Source A · mercado</text>
+        <rect x="560" y="88" width="230" height="40" rx="6" class="n-crit"/>
+        <text x="675" y="113" class="t c">Source B · patentes</text>
+        <rect x="560" y="136" width="230" height="40" rx="6" class="n-human"/>
+        <text x="675" y="161" class="t c">Source C · regulación</text>
+        <text x="675" y="200" class="s c">B queda en el medio</text>
+
+        <path d="M800 108 H826" class="e-acc" marker-end="url(#lm-aa)"/>
+
+        <text x="840" y="24" class="lane">Después</text>
+        <rect x="840" y="40" width="230" height="40" rx="6" class="n-art"/>
+        <text x="955" y="65" class="t c">## Key Findings Summary</text>
+        <rect x="840" y="88" width="230" height="40" rx="6" class="n-ai"/>
+        <text x="955" y="113" class="t c">### Source A</text>
+        <rect x="840" y="136" width="230" height="40" rx="6" class="n-ai"/>
+        <text x="955" y="161" class="t c">### Source B</text>
+        <rect x="840" y="184" width="230" height="40" rx="6" class="n-ai"/>
+        <text x="955" y="209" class="t c">### Source C</text>
+        <text x="955" y="246" class="s c">A, B y C resumidas al inicio;</text>
+        <text x="955" y="262" class="s c">el detalle, bajo headers explícitos</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Hallazgo en riesgo por su posición</span>
+      <span class="key"><span class="sw art"></span>Resumen de hallazgos al inicio</span>
+      <span class="key"><span class="sw ai"></span>Detalle bajo header de sección</span>
+      <span>La curva es ilustrativa (elaboración propia), no una medición.</span>
+    </figcaption>
+  </figure>
+
+<pre>## Key Findings Summary
+- Source A: 12% market growth in renewable sector (2023)
+- Source B: Patent filings increased 34% year-on-year
+- Source C: Regulatory framework delayed until Q3 2025
+
+## Detailed Findings
+
+### Source A: Market Analysis Report
+[Full details here...]
+
+### Source B: Patent Database Analysis
+[Full details here...]
+
+### Source C: Regulatory Review
+[Full details here...]</pre>
+  <p class="muted">Traducción: Fuente A, crecimiento de mercado del 12% en el sector renovable (2023); Fuente B, las solicitudes de patentes aumentaron un 34% interanual; Fuente C, el marco regulatorio se retrasó hasta el tercer trimestre de 2025. Debajo, "Detailed Findings" (hallazgos detallados) con un header por fuente: informe de análisis de mercado, análisis de la base de datos de patentes y revisión regulatoria.</p>
+</section>
+
+<!-- ================= TOOL RESULT TRIMMING ================= -->
+<section id="recorte">
+  <div class="section-head">
+    <h2>Recorte de tool results</h2>
+    <p class="en">Tool Result Trimming</p>
+  </div>
+  <p>Los tool results consumen presupuesto de contexto sin que nadie lo note. La búsqueda de pedidos de la tienda devuelve más de 40 campos, como marcas de tiempo de auditoría interna, códigos de almacén, IDs de transportista y identificadores del centro de distribución. La mayoría de esos campos son irrelevantes para una solicitud de reembolso. Necesitas 5. Los otros 35 consumen tokens en cada turno posterior a medida que crece el historial.</p>
+  <p>Recorta las salidas verbosas de las tools para dejar solo los campos relevantes antes de que se acumulen en el contexto. El recorte es obligatorio. De lo contrario, salida que ya no se necesita se acumula turno tras turno. Esta función conserva los campos relevantes para un flujo de reembolso.</p>
+<pre>def trim_order_result(raw_result, relevant_fields=None):
+    if relevant_fields is None:
+        relevant_fields = [
+            "order_id", "order_date", "total_amount",
+            "return_eligible", "item_description"
+        ]
+    return {k: v for k, v in raw_result.items() if k in relevant_fields}</pre>
+  <p>Recorta el resultado en un hook <code>PostToolUse</code> (el hook que se ejecuta después de que una tool devuelve su resultado) o en la propia implementación de la tool, antes de que el resultado entre al historial de la conversación. Una vez que los datos verbosos están en el contexto, se quedan ahí en cada turno posterior.</p>
+
+  <p>El diagrama muestra dónde va el recorte: entre la tool y el historial. Las cifras de tokens son las de las pistas del ejercicio del curso.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 200" role="img" aria-labelledby="tr-t">
+        <title id="tr-t">La tool lookup_order devuelve más de 40 campos, unos 2000 tokens; un hook PostToolUse los recorta a 5 campos, unos 200 tokens, antes de que entren al historial, que se reenvía en cada turno</title>
+        <defs>
+          <marker id="tr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="tr-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="10" y="40" width="170" height="60" rx="8" class="n-human"/>
+        <text x="95" y="66" class="t c">lookup_order</text><text x="95" y="85" class="s c">tool de la tienda</text>
+
+        <rect x="220" y="40" width="210" height="60" rx="8" class="n-crit"/>
+        <text x="325" y="66" class="t c">Resultado crudo</text><text x="325" y="85" class="s c">40+ campos · ~2000 tokens</text>
+
+        <rect x="470" y="40" width="190" height="60" rx="8" class="n-gate"/>
+        <text x="565" y="66" class="t c">Hook PostToolUse</text><text x="565" y="85" class="m c">trim_order_result</text>
+
+        <rect x="700" y="40" width="170" height="60" rx="8" class="n-ai"/>
+        <text x="785" y="66" class="t c">Recortado</text><text x="785" y="85" class="s c">5 campos · ~200 tokens</text>
+
+        <rect x="910" y="40" width="160" height="60" rx="8" class="n-art"/>
+        <text x="990" y="66" class="t c">Historial</text><text x="990" y="85" class="s c">se reenvía cada turno</text>
+
+        <path d="M180 70 H218" class="e" marker-end="url(#tr-a)"/>
+        <path d="M430 70 H468" class="e" marker-end="url(#tr-a)"/>
+        <path d="M660 70 H698" class="e-ok" marker-end="url(#tr-ao)"/>
+        <path d="M870 70 H908" class="e-ok" marker-end="url(#tr-ao)"/>
+
+        <text x="220" y="128" class="lane">Se descarta</text>
+        <text x="220" y="148" class="s">marcas de tiempo de auditoría,</text>
+        <text x="220" y="165" class="s">códigos de almacén, IDs de transportista,</text>
+        <text x="220" y="182" class="s">centro de distribución...</text>
+        <text x="700" y="128" class="lane">Se conserva</text>
+        <text x="700" y="148" class="m">order_id · order_date</text>
+        <text x="700" y="165" class="m">total_amount · return_eligible</text>
+        <text x="700" y="182" class="m">item_description</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Salida verbosa</span>
+      <span class="key"><span class="sw gate"></span>Punto de recorte (hook o la propia tool)</span>
+      <span class="key"><span class="sw ai"></span>Lo que entra al contexto</span>
+      <span>Todo lo que llega al historial se paga otra vez en cada request posterior.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= FULL HISTORY ================= -->
+<section id="historial">
+  <div class="section-head">
+    <h2>Historial completo de la conversación</h2>
+    <p class="en">Full Conversation History</p>
+  </div>
+  <p>La Claude API no tiene estado (<em>stateless</em>). Por defecto no hay estado de sesión en el servidor, así que cada request debe incluir el historial completo de la conversación. Desde noviembre de 2026, una beta llamada <strong>message threads</strong> (hilos de mensajes) puede mantener una conversación en el servidor durante unos minutos. La aplicación igual debe guardar su propia copia. Si omites mensajes anteriores, el modelo pierde la coherencia de la conversación (<em>conversational coherence</em>). Por eso el agente de soporte de la tienda reenvía la conversación completa cada vez.</p>
+  <p>Esta necesidad del historial completo choca con los límites de contexto. La coherencia necesita el historial completo, y el historial crece en cada turno. El case facts block resuelve este conflicto. Separa los hechos críticos del resto de la conversación, que sí se puede resumir. Así la tienda puede resumir el resto de la conversación y conservar cada detalle transaccional.</p>
+</section>
+
+<!-- ================= UPSTREAM AGENTS ================= -->
+<section id="upstream">
+  <div class="section-head">
+    <h2>Optimización de los agentes upstream</h2>
+    <p class="en">Upstream Agent Optimisation</p>
+  </div>
+  <p>En los sistemas multiagente, los <strong>agentes upstream</strong> (los que están antes en el pipeline y producen datos para otros) suelen devolver cadenas de razonamiento verbosas y contenido crudo que los <strong>agentes downstream</strong> (los que reciben y usan esos datos) no necesitan. Supón que el agente de síntesis del sistema de investigación tiene un presupuesto de contexto limitado y recibe todo el proceso de pensamiento de un subagent de investigación. El agente de síntesis entonces desperdicia tokens en un razonamiento que no puede usar.</p>
+  <p>Modifica los agentes upstream para que devuelvan datos estructurados (hechos principales, citas, puntuaciones de relevancia) en su lugar. Exige en esas salidas metadatos como fechas, ubicaciones de las fuentes y contexto metodológico, para permitir una síntesis downstream precisa.</p>
+<pre>{
+  "findings": [
+    {
+      "claim": "Renewable energy investment grew 12% in 2023",
+      "source": "IEA World Energy Report 2024",
+      "sourceUrl": "https://example.com/report",
+      "relevanceScore": 0.92,
+      "publicationDate": "2024-01-15"
+    }
+  ]
+}</pre>
+  <p class="muted"><code>claim</code>: "La inversión en energía renovable creció un 12% en 2023". <code>relevanceScore</code>: puntuación de relevancia; <code>publicationDate</code>: fecha de publicación.</p>
+  <p>Las salidas estructuradas también permiten a los agentes downstream procesar los hallazgos sin volver a interpretar (<em>re-parsing</em>) prosa verbosa.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>El case facts block persistente es el patrón más importante de la gestión de la ventana de contexto. Sus hechos transaccionales aparecen en cada prompt y nunca se resumen. Impide que el resumen progresivo pierda esos hechos y hace posibles los sistemas confiables de varios turnos.</p></div>
+</section>
+
+<!-- ================= PROMPT CACHING ================= -->
+<section id="caching">
+  <div class="section-head">
+    <h2>Prompt caching</h2>
+    <p class="en">Prompt Caching</p>
+  </div>
+  <p>El <strong>prompt caching</strong> (caché de prompts) es la otra forma de controlar el costo del contexto. El recorte cambia lo que ve el modelo. El caching, en cambio, te permite evitar pagar por reprocesar las partes que no cambian. Marca un <strong>prefijo estable</strong> (<em>stable prefix</em>: el inicio del prompt que no cambia) con un breakpoint <code>cache_control</code> (punto de corte del caché). La API guarda el prefijo procesado y lo reutiliza en la siguiente request. Por los tokens en caché, la API cobra una fracción del costo de entrada.</p>
+  <p>El caché compara el prompt desde su inicio, prefijo por prefijo. Así que el orden del prompt decide si consigues un <strong>cache hit</strong>, es decir, una coincidencia con un prefijo guardado. Pon primero el contenido constante: instrucciones de sistema, definiciones de tools, documentos de referencia largos. Coloca el breakpoint <code>cache_control</code> al final de ese bloque estático. Pon después el contenido volátil: el último mensaje del usuario y todo lo que cambia en cada request. El agente de soporte de la tienda pone primero sus instrucciones, sus tools y su política de reembolsos, y al final el mensaje más reciente del cliente.</p>
+  <p>Pon el bloque estático en el parámetro <code>system</code> de nivel superior, no en <code>messages</code>. El caché lee el prompt en el orden <code>tools</code>, <code>system</code>, <code>messages</code>. Así, las instrucciones en <code>system</code> quedan antes que cualquier turno que cambia.</p>
+
+  <p>El diagrama apila una request de la tienda en el orden en que la lee el caché, de arriba abajo. La posición del case facts block (al inicio de <code>messages</code>, como en el paso 2 del ejercicio) combina las dos ideas de la lección y es elaboración propia.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 395" role="img" aria-labelledby="pc-t">
+        <title id="pc-t">Orden de una request: tools y system forman el prefijo estable en caché hasta el breakpoint cache_control; después, en messages, van el case facts block que nunca se resume, el historial resumido, los turnos recientes y el mensaje nuevo del cliente, que cambian en cada request</title>
+        <defs>
+          <marker id="pc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Parámetro</text>
+        <text x="180" y="24" class="lane">Contenido de la request, en el orden que lee el caché</text>
+
+        <path d="M150 48 V374" class="e" marker-end="url(#pc-a)"/>
+
+        <text x="10" y="77" class="m">tools</text>
+        <rect x="180" y="50" width="620" height="44" rx="6" class="n-violet"/>
+        <text x="196" y="77" class="t">Definiciones de tools</text>
+        <text x="784" y="77" class="s" text-anchor="end">lookup_order, process_refund...</text>
+
+        <text x="10" y="131" class="m">system</text>
+        <rect x="180" y="104" width="620" height="44" rx="6" class="n-violet"/>
+        <text x="196" y="131" class="t">Instrucciones + política de reembolsos</text>
+        <text x="784" y="131" class="s" text-anchor="end">bloque estático</text>
+
+        <line x1="170" y1="160" x2="810" y2="160" class="e-acc" style="stroke-dasharray:6 4"/>
+        <text x="10" y="164" class="flow-acc">cache_control</text>
+
+        <text x="10" y="199" class="m">messages</text>
+        <rect x="180" y="172" width="620" height="44" rx="6" class="n-ai"/>
+        <text x="196" y="199" class="t">Case facts block</text>
+        <text x="784" y="199" class="s" text-anchor="end">nunca se resume</text>
+
+        <rect x="180" y="226" width="620" height="44" rx="6" class="n-human"/>
+        <text x="196" y="253" class="t">Historial resumido</text>
+        <text x="784" y="253" class="s" text-anchor="end">turnos antiguos, sí se resumen</text>
+
+        <rect x="180" y="280" width="620" height="44" rx="6" class="n-human"/>
+        <text x="196" y="307" class="t">Turnos recientes completos</text>
+        <text x="784" y="307" class="s" text-anchor="end">todavía sin resumir</text>
+
+        <rect x="180" y="334" width="620" height="44" rx="6" class="n-art"/>
+        <text x="196" y="361" class="t">Mensaje nuevo del cliente</text>
+        <text x="784" y="361" class="s" text-anchor="end">cambia en cada request</text>
+
+        <rect x="830" y="50" width="240" height="98" rx="8" class="n-neutral"/>
+        <text x="950" y="90" class="t c">Prefijo estable</text>
+        <text x="950" y="110" class="s c">en caché: se cobra una</text>
+        <text x="950" y="126" class="s c">fracción del costo de entrada</text>
+
+        <rect x="830" y="172" width="240" height="206" rx="8" class="n-neutral"/>
+        <text x="950" y="262" class="t c">Parte variable</text>
+        <text x="950" y="282" class="s c">después del breakpoint:</text>
+        <text x="950" y="298" class="s c">se procesa a precio completo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Contenido constante (antes del breakpoint)</span>
+      <span class="key"><span class="sw ai"></span>Case facts block</span>
+      <span class="key"><span class="sw human"></span>Historial</span>
+      <span class="key"><span class="sw art"></span>Contenido volátil</span>
+      <span>La línea punteada terracota es el breakpoint <code>cache_control</code>. Si algo variable va antes de ella, el prefijo cambia en cada request y no hay cache hit.</span>
+    </figcaption>
+  </figure>
+
+<pre>response = client.messages.create(
+    model="claude-sonnet-5-5",
+    max_tokens=4096,
+    system=[
+        {"type": "text", "text": LONG_STATIC_INSTRUCTIONS},
+        {"type": "text", "text": REFERENCE_DOC,
+         "cache_control": {"type": "ephemeral"}},
+    ],
+    messages=[
+        {"role": "user", "content": dynamic_user_message},
+    ],
+)</pre>
+  <p>Si el contenido dinámico está antes del bloque estático, el prefijo cambia en cada request. Nada coincide y pagas el precio completo en cada llamada. Un breakpoint <code>ephemeral</code> (efímero) dura unos cinco minutos desde su último uso. Un breakpoint <code>{"type": "ephemeral", "ttl": "1h"}</code> dura una hora, y su costo de escritura (<em>write cost</em>: el precio de guardar el prefijo en el caché) es mayor. Una request puede contener como máximo cuatro breakpoints.</p>
+</section>
+
+<!-- ================= EXTRA EXAMPLES ================= -->
+<section id="ejemplos">
+  <div class="section-head">
+    <h2>Ejemplos adicionales</h2>
+    <p>Dos ejemplos de elaboración propia con el mismo caso de la tienda: el cliente C-4421, el reembolso de $247.83 del pedido #8891 y, además, una entrega retrasada.</p>
+  </div>
+
+  <article class="entry tone-ok" id="ej-codigo">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Un gestor de contexto que junta las tres ideas: recorte, case facts block y caching</h3><p class="en">Python con el SDK de Anthropic; código ilustrativo, no probado contra la API</p></div>
+    <p>El cliente pide el reembolso del pedido #8891 y, en el turno 5, se queja de que el pedido #9034 no llega. Cada pedido tiene su propia entrada en el bloque (la "capa de contexto separada" del curso), el resultado de <code>lookup_order</code> se recorta antes de entrar al historial y el bloque estático queda en <code>system</code> con su breakpoint.</p>
+<pre>import json
+import anthropic
+
+client = anthropic.Anthropic()
+
+<span class="cm"># Prefijo estable: tools + system. El breakpoint va al final del bloque estático.</span>
+STATIC_SYSTEM = [
+    {"type": "text", "text": INSTRUCCIONES_SOPORTE},
+    {"type": "text", "text": POLITICA_REEMBOLSOS,
+     "cache_control": {"type": "ephemeral"}},
+]
+
+case_facts = {"customerId": "C-4421", "issues": {}}
+
+def upsert_issue(order_id, **campos):
+    <span class="cm"># Una entrada por pedido: los datos de un problema no se mezclan con otro</span>
+    case_facts["issues"].setdefault(order_id, {"orderId": order_id}).update(campos)
+
+def on_lookup_order(raw):
+    trimmed = trim_order_result(raw)              <span class="cm"># 40+ campos -&gt; 5</span>
+    upsert_issue(trimmed["order_id"],
+                 orderDate=trimmed["order_date"],
+                 refundAmount=trimmed["total_amount"],
+                 itemDescription=trimmed["item_description"])
+    return trimmed                                <span class="cm"># solo esto entra al historial</span>
+
+def build_messages(summary, recent_turns, new_message):
+    facts = ("## Active Case Facts (DO NOT SUMMARISE)\n"
+             + json.dumps(case_facts, indent=2, ensure_ascii=False))
+    return ([{"role": "user", "content": facts + "\n\n## Historial resumido\n" + summary},
+             {"role": "assistant", "content": "Tengo los datos del caso y el historial."}]
+            + recent_turns                       <span class="cm"># empieza con un turno user</span>
+            + [{"role": "user", "content": new_message}])
+
+upsert_issue("#8891", status="pending_refund")
+upsert_issue("#9034", status="late_delivery")     <span class="cm"># segundo problema, entrada propia</span>
+
+response = client.messages.create(
+    model="claude-sonnet-5-5", max_tokens=1024,
+    tools=TOOLS,                                  <span class="cm"># tools y system: lo primero que lee el caché</span>
+    system=STATIC_SYSTEM,
+    messages=build_messages(summary, recent_turns, "¿Ya salió mi reembolso?"),
+)</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>El resumidor solo toca <code>summary</code>; <code>case_facts</code> se reconstruye desde datos estructurados en cada request. El bloque va después del breakpoint porque cambia (el estado pasa de <code>pending_refund</code> a <code>refunded</code>); si fuera antes, invalidaría el caché en cada cambio. A diferencia del curso, <code>issues</code> es un diccionario por ID de pedido para actualizar cada entrada sin duplicarla.</p></div>
+  </article>
+
+  <article class="entry tone-ok" id="ej-mapa">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Dónde va cada dato del caso de la tienda</h3><p class="en">Un mapa para decidir rápido en una pregunta del examen</p></div>
+    <p>Cada fila es un dato concreto del ejemplo. Las columnas responden a las tres preguntas de la lección: en qué capa va, si el resumen lo puede tocar y si puede quedar en el prefijo en caché.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Dato</th><th>Capa</th><th>¿Se resume?</th><th>¿En caché?</th></tr></thead>
+        <tbody>
+          <tr><td>Instrucciones del agente, definiciones de tools, política de reembolsos</td><td><code>tools</code> y <code>system</code>, antes del breakpoint</td><td><span class="pill ok">No</span></td><td><span class="pill ok">Sí</span></td></tr>
+          <tr><td>$247.83, #8891, 2024-03-03, <code>pending_refund</code></td><td>Case facts block, entrada del pedido #8891</td><td><span class="pill crit">Nunca</span></td><td><span class="pill open">No, cambia</span></td></tr>
+          <tr><td>Entrega retrasada del pedido #9034</td><td>Case facts block, entrada propia</td><td><span class="pill crit">Nunca</span></td><td><span class="pill open">No, cambia</span></td></tr>
+          <tr><td>Turnos 1 a 4 (saludo, explicación del defecto)</td><td>Historial resumido</td><td><span class="pill warn">Sí</span></td><td><span class="pill open">No</span></td></tr>
+          <tr><td>Resultado de <code>lookup_order</code></td><td>Historial, ya recortado a 5 campos</td><td><span class="pill warn">Con el historial</span></td><td><span class="pill open">No</span></td></tr>
+          <tr><td>Razonamiento interno de un subagent de investigación</td><td>No entra: el upstream devuelve JSON con claim, fuente, fecha y relevancia</td><td><span class="pill open">No aplica</span></td><td><span class="pill open">No aplica</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">Si el resumidor recibe la orden de conservar "todas las cifras", ¿por qué el importe igual debe estar en el case facts block?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>Una pregunta típica del examen describe un agente que pierde importes o fechas después del resumen. La solución correcta es el case facts block persistente. Las trampas incluyen decirle al modelo que atienda a todo y conservar los tool results completos por precaución. El truncamiento selectivo (<em>selective truncation</em>) es otra trampa, porque la API sin estado necesita el historial completo.</p>
+  <div class="box note"><p class="eyebrow">Alcance · Scope</p><p>La lista de temas fuera de alcance de la guía excluye "los detalles de implementación del prompt caching (más allá de saber que existe)", así que no se evalúa nada más allá de la existencia y el propósito del caching. La mecánica de arriba es para el trabajo real.</p><blockquote class="orig">"prompt caching implementation details (beyond knowing it exists)"</blockquote></div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Thinking progressive summarisation is safe for transactional data"</blockquote>
+    <p><strong>Creer que el resumen progresivo es seguro para los datos transaccionales.</strong> El resumen destruye de forma sistemática valores numéricos, fechas e identificadores específicos. Un case facts block persistente debe guardarlos fuera del historial resumido.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Assuming the 'lost in the middle' effect is solved by telling the model to pay attention to everything"</blockquote>
+    <p><strong>Suponer que el efecto "lost in the middle" se resuelve diciéndole al modelo que preste atención a todo.</strong> La solución es estructural: pon los hallazgos clave al inicio de las entradas y usa headers de sección explícitos. Los recordatorios en el prompt no son confiables para efectos causados por la posición de la información en la entrada.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Keeping full tool results in context because 'the model might need them later'"</blockquote>
+    <p><strong>Conservar los tool results completos en el contexto porque "el modelo podría necesitarlos después".</strong> Los tool results sin recortar de búsquedas de más de 40 campos agotan el presupuesto de tokens a lo largo de los turnos. Recorta a los campos relevantes antes de que los resultados entren al historial de la conversación.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Selectively truncating conversation history on the assumption that nothing is lost"</blockquote>
+    <p><strong>Truncar selectivamente el historial de la conversación suponiendo que no se pierde nada.</strong> La API no tiene estado, así que la guía del examen insiste en pasar el historial completo de la conversación en cada request para mantener la coherencia. La documentación actual (octubre de 2026) añade <strong>context editing</strong> (edición de contexto), que borra a propósito contenido elegido. Quitar mensajes sin un plan pierde hechos; usa case facts blocks y resumen.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicaciones traducidas de la propia página del curso. Las letras siguen el orden en que la página mostró las opciones; la página las mezcla, así que en otra visita pueden cambiar.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>El historial de un agente de soporte se resume entre turnos. Tras varios turnos, el agente se refiere a "tu reciente solicitud de reembolso" en lugar del reembolso de $247.83 del pedido #8891. Al resumidor se le pidió conservar cada cifra literalmente. Las sesiones duran más de lo que cabe en cualquier ventana de contexto. ¿Cuál es la solución más efectiva?</h3><p class="en">A support agent's conversation history is summarised between turns. After several turns it refers to 'your recent refund request' instead of the $247.83 refund for order #8891. The summariser was told to keep every figure verbatim. Sessions run longer than any context window. What is the most effective fix?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Indicarle al modelo que conserve literalmente cada importe, fecha y número de pedido siempre que resuma turnos anteriores.</p><p class="muted">Al resumidor ya se le pidió conservar cada cifra literalmente y los $247.83 igual se perdieron, como dice la pregunta. Una instrucción a un resumidor es probabilística, y un valor que descarta desaparece de todos los turnos posteriores; los hechos necesitan un lugar fuera del historial resumido.</p></div>
+      <div class="box tip"><p class="eyebrow">B · correcta</p><p>Extraer los hechos transaccionales a un case facts block persistente, fuera del historial resumido.</p><p class="muted">Ataca directamente la trampa del resumen progresivo, porque garantiza que los datos numéricos y transaccionales críticos nunca se condensan.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Guardar la conversación completa en una base de datos externa y recuperar solo los turnos relevantes cuando se necesiten.</p><p class="muted">Añade complejidad de infraestructura sin atacar el problema central: qué hechos deben persistir en cada prompt.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Aumentar el tamaño de la ventana de contexto para poder evitar el resumen por completo durante toda la sesión.</p><p class="muted">Algunas sesiones duran más de lo que cabría en cualquier ventana de contexto, así que una ventana más grande pospone el problema sin resolverlo, y el resumen seguirá destruyendo los detalles.</p></div>
+    </div>
+    <p class="question">¿Qué dos frases del enunciado descartan por sí solas las opciones A y D?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un gestor de contexto con case facts persistentes</h2>
+    <p class="en">Build Exercise: Build a Persistent Case Facts Context Manager · Dificultad: intermedia (Intermediate) · 45 minutos</p>
+    <p>Traducido de la página del curso, incluidas las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón), que se despliegan al hacer clic. El código de las pistas es el del curso, en JavaScript, sin cambios; debajo de cada bloque va la traducción de sus textos.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué aprenderás · What you'll learn</p><ul>
+    <li>Implementar el patrón del case facts block persistente para proteger los datos transaccionales del resumen.</li>
+    <li>Recortar los tool results verbosos a los campos relevantes antes de que se acumulen en el contexto.</li>
+    <li>Reconocer y mitigar cómo el resumen progresivo pierde valores numéricos, fechas e identificadores.</li>
+    <li>Aplicar la mitigación de "lost in the middle" colocando los hallazgos clave al inicio de las entradas agregadas.</li>
+    <li>Entender que la Claude API no tiene estado y que cada request debe incluir el historial completo de la conversación.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un extractor de case facts que identifique los datos transaccionales (importes, fechas, números de pedido, estados) en los tool results</h3><p class="en">Create a case facts extractor that identifies transactional data (amounts, dates, order numbers, statuses) from tool results</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el case facts block persistente es el patrón más importante de la gestión de la ventana de contexto. Extraer los hechos transaccionales a un bloque estructurado que nunca se resume impide que el resumen progresivo destruya valores numéricos e identificadores críticos.</p>
+      <p><b>Lo que deberías ver:</b> una función que recibe la salida cruda de una tool y devuelve un objeto estructurado que contiene solo los hechos transaccionales: ID de cliente, números de pedido, importes, fechas y estados. El contenido narrativo no transaccional debe quedar fuera.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Concéntrate en los tipos de datos que el resumen destruye: números, fechas, identificadores y estados. Son los campos que un agente de soporte necesita para procesar un reembolso.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Define un conjunto fijo de tipos de campos transaccionales que extraer: importes monetarios, fechas, números de pedido o de referencia, valores de estado e identificadores de cliente.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function extractCaseFacts(toolResult) {
+  return {
+    customerId: toolResult.customer_id,
+    issues: [{
+      orderId: toolResult.order_id,
+      orderDate: toolResult.order_date,
+      refundAmount: toolResult.total_amount,
+      status: toolResult.status,
+      itemDescription: toolResult.item_description
+    }]
+  };
+}
+
+<span class="cm">// Usage: extract facts from every tool result</span>
+const caseFacts = extractCaseFacts(orderLookupResult);</pre>
+      <p class="muted">El comentario dice: "Uso: extrae los hechos de cada tool result".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa un case facts block persistente que se anteponga a cada prompt, fuera del historial resumido</h3><p class="en">Implement a persistent case facts block that is prepended to every prompt, outside summarised history</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el case facts block debe persistir en cada turno, pase lo que pase con el historial de la conversación. Está fuera de la parte resumida del contexto, lo que garantiza que importes, fechas y números de pedido sobrevivan incluso cuando se comprimen los turnos anteriores.</p>
+      <p><b>Lo que deberías ver:</b> una función de construcción del prompt que siempre incluye el case facts block al principio de cada mensaje, seguido del historial resumido que haya y luego del turno actual. El case facts block debe estar claramente delimitado con un header de sección.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Usa un delimitador claro, como un header de sección, para separar el case facts block del historial de la conversación, de modo que el modelo los trate de forma distinta.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>El case facts block debe tener formato de datos estructurados (JSON o una lista clara de clave-valor) y anteponerse al system prompt o al primer mensaje de user de cada llamada a la API.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function buildPrompt(caseFacts, summarisedHistory, currentMessage) {
+  const caseFactsBlock = `## Active Case Facts (DO NOT SUMMARISE)\n` +
+    `${JSON.stringify(caseFacts, null, 2)}\n\n`;
+
+  return [
+    { role: "user", content: caseFactsBlock + summarisedHistory },
+    { role: "assistant", content: "I have the case facts and history." },
+    { role: "user", content: currentMessage }
+  ];
+}</pre>
+      <p class="muted">El header dice: "Hechos activos del caso (NO RESUMIR)". El mensaje del assistant: "Tengo los hechos del caso y el historial".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Construye un recortador de tool results que filtre las respuestas de la búsqueda de pedidos de más de 40 campos a solo los 5 campos relevantes para devoluciones</h3><p class="en">Build a tool result trimmer that filters order lookup responses from 40+ fields to only the 5 relevant return-related fields</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> los tool results sin recortar consumen el presupuesto de contexto sin que nadie lo note. Una búsqueda de pedidos que devuelve más de 40 campos consume tokens en cada turno posterior a medida que crece el historial. Recortar a los campos relevantes antes de que los resultados entren al contexto es esencial, no opcional.</p>
+      <p><b>Lo que deberías ver:</b> una función de recorte que recibe un objeto de tool result crudo y devuelve solo los campos necesarios para la tarea actual. El resultado recortado debe ser entre un 80 y un 90% más pequeño que el original.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Implementa esto como un hook <code>PostToolUse</code> o dentro de la propia implementación de la tool, antes de que el resultado entre al historial de la conversación.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Define los campos relevantes según el contexto de la tarea. Para un flujo de reembolso: <code>order_id</code>, <code>order_date</code>, <code>total_amount</code>, <code>return_eligible</code> e <code>item_description</code>.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function trimToolResult(rawResult, relevantFields = null) {
+  if (!relevantFields) {
+    relevantFields = [
+      "order_id", "order_date", "total_amount",
+      "return_eligible", "item_description"
+    ];
+  }
+  return Object.fromEntries(
+    Object.entries(rawResult).filter(([k]) =&gt; relevantFields.includes(k))
+  );
+}
+
+<span class="cm">// Before: 40+ fields, ~2000 tokens</span>
+<span class="cm">// After: 5 fields, ~200 tokens</span>
+const trimmed = trimToolResult(orderLookupResult);</pre>
+      <p class="muted">Los comentarios dicen: "Antes: más de 40 campos, unos 2000 tokens. Después: 5 campos, unos 200 tokens".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Prueba con una conversación de varios turnos en la que haya resumen y verifica que los hechos transaccionales sobreviven intactos en todos los turnos</h3><p class="en">Test with a multi-turn conversation where summarisation occurs and verify that transactional facts survive intact across all turns</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> esto valida que el patrón de case facts persistentes funciona de verdad. El examen evalúa si entiendes que el resumen progresivo destruye importes y fechas específicos, y que el case facts block es la solución. Necesitas verificarlo de forma empírica.</p>
+      <p><b>Lo que deberías ver:</b> una conversación de 6 a 8 turnos en la que el resumen ocurre después del turno 4. Tras el resumen, el agente debe seguir citando el importe exacto del reembolso ($247.83), el número de pedido (#8891) y la fecha (3 de marzo) a partir del case facts block. Sin el bloque, esos valores se perderían en el resumen.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Ejecuta dos versiones: una con el case facts block y otra sin él. Después del resumen, pídele al agente que confirme el importe del reembolso y el número de pedido. La versión sin el bloque perderá los detalles.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Simula el resumen reemplazando los turnos 1 a 4 por un resumen comprimido después del turno 4, manteniendo intacto el case facts block en ambas versiones.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre><span class="cm">// Simulate multi-turn conversation with summarisation</span>
+const caseFacts = { orderId: "#8891", refundAmount: "$247.83", orderDate: "2024-03-03" };
+
+<span class="cm">// Turn 5: after summarisation</span>
+const withCaseFacts = buildPrompt(caseFacts, "Customer wants a refund for a recent order", "Please confirm the refund details.");
+<span class="cm">// Agent should reference: $247.83, #8891, March 3rd</span>
+
+const withoutCaseFacts = buildPrompt(null, "Customer wants a refund for a recent order", "Please confirm the refund details.");
+<span class="cm">// Agent will say: your recent refund request (no specifics)</span></pre>
+      <p class="muted">Los comentarios dicen: "Simula una conversación de varios turnos con resumen"; "Turno 5: después del resumen"; "El agente debería citar $247.83, #8891, 3 de marzo"; "El agente dirá: tu reciente solicitud de reembolso (sin detalles)". El mensaje del usuario: "Por favor, confirma los detalles del reembolso".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Agrega lógica de colocación de hallazgos clave que ponga los resúmenes al inicio de las entradas agregadas para mitigar el efecto "lost in the middle"</h3><p class="en">Add key findings placement logic that positions summaries at the beginning of aggregated inputs to mitigate the lost-in-the-middle effect</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> los modelos procesan de forma confiable la información del principio y del final de las entradas largas, pero los hallazgos enterrados en el medio pueden pasarse por alto. Poner un resumen de hallazgos clave al inicio de las entradas agregadas es una solución estructural para este fenómeno bien documentado.</p>
+      <p><b>Lo que deberías ver:</b> una función de agregación que pone una sección Key Findings Summary al principio de las entradas combinadas, seguida de los resultados detallados con headers de sección explícitos. Los hallazgos clave deben ser viñetas concisas tomadas del contenido detallado.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>La solución es estructural, no basada en el prompt. No le digas al modelo que preste atención a todo. En su lugar, reorganiza la entrada para que la información crítica quede al principio.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Extrae resúmenes de una línea de cada fuente y ponlos en una sección Key Findings Summary al principio. Después vienen los resultados detallados con headers de sección claros.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function aggregateWithKeyFindings(sources) {
+  const keyFindings = sources.map(s =&gt; `- ${s.name}: ${s.keyClaim}`);
+
+  return `## Key Findings Summary\n${keyFindings.join("\n")}\n\n` +
+    `## Detailed Findings\n\n` +
+    sources.map(s =&gt; `### ${s.name}\n${s.fullContent}`).join("\n\n");
+}
+
+<span class="cm">// Key findings at top, detailed content with headers below</span>
+<span class="cm">// Mitigates lost-in-the-middle effect structurally</span></pre>
+      <p class="muted">Los comentarios dicen: "Hallazgos clave arriba, contenido detallado con headers abajo. Mitiga el efecto lost in the middle de forma estructural".</p>
+    </details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Context window management</td><td>Elegir qué entra en la ventana de contexto. Si falla: importes olvidados, citas perdidas, campos clave imprecisos.</td></tr>
+        <tr><td>Progressive summarisation</td><td>Destruye de forma sistemática números, fechas, porcentajes, identificadores y expectativas del cliente. Conserva el sentido, no los detalles.</td></tr>
+        <tr><td>Persistent case facts block</td><td>El patrón más importante. Hechos transaccionales en un bloque estructurado, en cada prompt, fuera del historial resumido, nunca resumido. Es la respuesta cuando un agente pierde importes o fechas.</td></tr>
+        <tr><td>Varios problemas en una sesión</td><td>Una entrada por problema en una capa de contexto separada, para que los datos no se mezclen.</td></tr>
+        <tr><td>Instruir al resumidor</td><td>"Conserva cada cifra" es probabilístico; no basta. Los hechos necesitan un lugar fuera del resumen.</td></tr>
+        <tr><td>Lost in the middle</td><td>Inicio y final se procesan bien; el medio puede perderse. Solución estructural: Key Findings Summary al inicio y headers explícitos. "Presta atención a todo" es la trampa.</td></tr>
+        <tr><td>Tool result trimming</td><td>Obligatorio. Recortar en un hook <code>PostToolUse</code> o en la tool, antes del historial: 40+ campos a 5. Lo que entra se reenvía en cada turno.</td></tr>
+        <tr><td>API stateless</td><td>Cada request lleva el historial completo; omitir mensajes rompe la coherencia. Truncar selectivamente es trampa; resumir el resto con case facts block, sí.</td></tr>
+        <tr><td>Upstream agents</td><td>Que devuelvan datos estructurados (hechos, citas, relevancia, fechas, fuentes, metodología), no cadenas de razonamiento.</td></tr>
+        <tr><td>Prompt caching</td><td>Solo se evalúa que existe y para qué sirve: no pagar de nuevo el prefijo estable. Contenido constante primero, breakpoint <code>cache_control</code> al final, lo volátil después.</td></tr>
+        <tr><td>Más grande no arregla</td><td>Una ventana mayor o una base de datos externa no resuelven qué hechos deben estar en cada prompt.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>context window</td><td>ventana de contexto</td><td>Todo lo que Claude lee en una request.</td></tr>
+        <tr><td>context window management</td><td>gestión de la ventana de contexto</td><td>Elegir qué entra en ella.</td></tr>
+        <tr><td>token budget</td><td>presupuesto de tokens</td><td>Lo que queda disponible en la ventana o lo que se quiere gastar.</td></tr>
+        <tr><td>progressive summarisation</td><td>resumen progresivo</td><td>Reemplazar turnos antiguos por un resumen.</td></tr>
+        <tr><td>transactional data / facts</td><td>datos / hechos transaccionales</td><td>Importes, fechas, números de pedido, estados.</td></tr>
+        <tr><td>persistent case facts block</td><td>bloque persistente de hechos del caso</td><td>Va en cada prompt y nunca se resume.</td></tr>
+        <tr><td>separate context layer</td><td>capa de contexto separada</td><td>Parte del prompt aparte del historial resumido.</td></tr>
+        <tr><td>lost in the middle</td><td>perdido en el medio</td><td>El modelo puede pasar por alto lo que está en el medio de una entrada larga.</td></tr>
+        <tr><td>aggregated input</td><td>entrada agregada</td><td>Combina resultados de varias fuentes o agentes.</td></tr>
+        <tr><td>key findings summary</td><td>resumen de hallazgos clave</td><td>Va al inicio de la entrada agregada.</td></tr>
+        <tr><td>section header</td><td>encabezado de sección</td><td>Separa el detalle de cada fuente.</td></tr>
+        <tr><td>tool result trimming</td><td>recorte de resultados de tools</td><td>Dejar solo los campos relevantes.</td></tr>
+        <tr><td>PostToolUse hook</td><td>hook posterior al uso de una tool</td><td>Se ejecuta tras el resultado de la tool; lugar para recortar.</td></tr>
+        <tr><td>stateless</td><td>sin estado</td><td>La API no guarda la conversación entre requests.</td></tr>
+        <tr><td>conversational coherence</td><td>coherencia de la conversación</td><td>Se pierde si se omiten mensajes.</td></tr>
+        <tr><td>selective truncation</td><td>truncamiento selectivo</td><td>Quitar mensajes del historial; trampa del examen.</td></tr>
+        <tr><td>message threads</td><td>hilos de mensajes</td><td>Beta (noviembre de 2026) que guarda la conversación unos minutos en el servidor.</td></tr>
+        <tr><td>context editing</td><td>edición de contexto</td><td>Borrar a propósito contenido elegido (documentación de octubre de 2026).</td></tr>
+        <tr><td>upstream / downstream agent</td><td>agente anterior / posterior en el pipeline</td><td>El que produce datos / el que los consume.</td></tr>
+        <tr><td>synthesis agent</td><td>agente de síntesis</td><td>Combina los hallazgos de los subagents.</td></tr>
+        <tr><td>relevance score</td><td>puntuación de relevancia</td><td>Metadato de cada hallazgo estructurado.</td></tr>
+        <tr><td>prompt caching</td><td>caché de prompts</td><td>Reutilizar el prefijo estable procesado.</td></tr>
+        <tr><td>stable prefix</td><td>prefijo estable</td><td>Inicio del prompt que no cambia.</td></tr>
+        <tr><td>cache_control breakpoint</td><td>punto de corte del caché</td><td>Marca el final del bloque estático; máximo cuatro por request.</td></tr>
+        <tr><td>cache hit</td><td>acierto de caché</td><td>Coincidencia con un prefijo guardado.</td></tr>
+        <tr><td>ephemeral / TTL</td><td>efímero / tiempo de vida</td><td>Unos 5 minutos; con <code>"ttl": "1h"</code>, una hora.</td></tr>
+        <tr><td>write cost</td><td>costo de escritura</td><td>Precio de guardar el prefijo en el caché.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -22px; } section.extra > h3 { margin-top: 8px; }</style>
+  <div class="section-head">
+    <h2>Concept check: los hechos transaccionales nunca se resumen y el historial viaja completo</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas redibujan y traducen las infografías "Concept check" de la plataforma de Wizeline para la lección 5.1: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen, cada una con su corrección.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las seis ideas de la lección en tarjetas: cada una con su nombre en español, el original en inglés y la frase que hay que recordar.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 246" role="img" aria-labelledby="cc51k-t">
+        <title id="cc51k-t">Conceptos clave de la lección 5.1: 01 Trampa del resumen, $247.83 → “un pedido reciente” (“a recent order”); 02 Lost in the middle, Hallazgos clave primero, headers en todo el texto; 03 Recortar los tool results, 40 campos → los 5 que importan; 04 API stateless, Enviar el historial completo cada vez; 05 Case facts block, Hechos fijados en cada prompt; 06 Salida upstream estructurada, Hechos y citas, no razonamiento</title>
+        
+        <rect x="10" y="10" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="38" cy="38" r="14" class="b-violet"/><text x="38" y="42" class="bn c">01</text>
+        <text x="64" y="43" class="t">Trampa del resumen</text>
+        <text x="64" y="60" class="s" font-style="italic">(Summarisation trap)</text>
+        <text x="64" y="85" class="s" style="fill:var(--ink)">$247.83 → “un pedido reciente” (“a</text>
+        <text x="64" y="101" class="s" style="fill:var(--ink)">recent order”)</text>
+        <rect x="342" y="10" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="370" cy="38" r="14" class="b-violet"/><text x="370" y="42" class="bn c">02</text>
+        <text x="396" y="43" class="t">Lost in the middle</text>
+        <text x="396" y="68" class="s" style="fill:var(--ink)">Hallazgos clave primero, headers en todo</text>
+        <text x="396" y="84" class="s" style="fill:var(--ink)">el texto</text>
+        <rect x="674" y="10" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="702" cy="38" r="14" class="b-violet"/><text x="702" y="42" class="bn c">03</text>
+        <text x="728" y="43" class="t">Recortar los tool results</text>
+        <text x="728" y="60" class="s" font-style="italic">(Trim tool results)</text>
+        <text x="728" y="85" class="s" style="fill:var(--ink)">40 campos → los 5 que importan</text>
+        <rect x="10" y="130" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="38" cy="158" r="14" class="b-violet"/><text x="38" y="162" class="bn c">04</text>
+        <text x="64" y="163" class="t">API stateless</text>
+        <text x="64" y="180" class="s" font-style="italic">(Stateless API)</text>
+        <text x="64" y="205" class="s" style="fill:var(--ink)">Enviar el historial completo cada vez</text>
+        <rect x="342" y="130" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="370" cy="158" r="14" class="b-violet"/><text x="370" y="162" class="bn c">05</text>
+        <text x="396" y="163" class="t">Case facts block</text>
+        <text x="396" y="188" class="s" style="fill:var(--ink)">Hechos fijados en cada prompt</text>
+        <rect x="674" y="130" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="702" cy="158" r="14" class="b-violet"/><text x="702" y="162" class="bn c">06</text>
+        <text x="728" y="163" class="t">Salida upstream estructurada</text>
+        <text x="728" y="180" class="s" font-style="italic">(Structured upstream output)</text>
+        <text x="728" y="205" class="s" style="fill:var(--ink)">Hechos y citas, no razonamiento</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Título en español, original en inglés entre paréntesis y la frase de la infografía traducida.</span></figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>Tres fuentes de contexto, tres tratamientos distintos: el tool result se recorta y sus hechos se fijan, las salidas de los subagents se ordenan, y la conversación viaja completa. Las tres llegan a cada request.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 315" role="img" aria-labelledby="cc51w-t">
+        <title id="cc51w-t">Flujo de la lección 5.1: el tool result de 40+ campos se recorta, se extraen los hechos (montos, fechas, número de pedido) al case facts block, que nunca se resume; las salidas de los subagents se ordenan con los hallazgos clave primero y headers por sección; la conversación viaja como historial completo porque la API es stateless. Los tres llegan a cada request.</title>
+        <defs>
+        <marker id="cc51w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="30" width="170" height="62" rx="10" class="n-human"/>
+        <text x="95" y="58" class="t c">Tool result</text>
+        <text x="95" y="76" class="s c">40+ campos</text>
+        <rect x="215" y="30" width="180" height="62" rx="10" class="n-violet"/>
+        <text x="305" y="50" class="t c">Recortar</text>
+        <text x="305" y="68" class="s c">conservar los campos</text>
+        <text x="305" y="83" class="s c">relevantes</text>
+        <rect x="430" y="30" width="180" height="62" rx="10" class="n-violet"/>
+        <text x="520" y="50" class="t c">Extraer hechos</text>
+        <text x="520" y="68" class="s c">montos · fechas ·</text>
+        <text x="520" y="83" class="s c">n.º de pedido</text>
+        <rect x="645" y="30" width="165" height="62" rx="10" class="n-violet"/>
+        <text x="728" y="58" class="t c">Case facts block</text>
+        <text x="728" y="76" class="s c">nunca se resume</text>
+        <rect x="10" y="135" width="170" height="62" rx="10" class="n-human"/>
+        <text x="95" y="161" class="t c">Salidas de los</text>
+        <text x="95" y="179" class="t c">subagents</text>
+        <rect x="645" y="135" width="165" height="62" rx="10" class="n-violet"/>
+        <text x="728" y="154" class="t c">Hallazgos clave</text>
+        <text x="728" y="172" class="t c">primero</text>
+        <text x="728" y="190" class="s c">+ headers por sección</text>
+        <rect x="10" y="240" width="170" height="62" rx="10" class="n-human"/>
+        <text x="95" y="275" class="t c">Conversación</text>
+        <rect x="645" y="240" width="165" height="62" rx="10" class="n-violet"/>
+        <text x="728" y="268" class="t c">Historial completo</text>
+        <text x="728" y="286" class="s c">la API es stateless</text>
+        <rect x="860" y="135" width="130" height="62" rx="10" class="n-ai"/>
+        <text x="925" y="170" class="t c">Cada request</text>
+        <path d="M180 61 H211" class="e" marker-end="url(#cc51w-a)"/>
+        <path d="M395 61 H426" class="e" marker-end="url(#cc51w-a)"/>
+        <path d="M610 61 H641" class="e" marker-end="url(#cc51w-a)"/>
+        <path d="M180 166 H641" class="e" marker-end="url(#cc51w-a)"/>
+        <path d="M180 271 H641" class="e" marker-end="url(#cc51w-a)"/>
+        <path d="M810 61 H832 V166 H856" class="e" marker-end="url(#cc51w-a)"/>
+        <path d="M810 166 H856" class="e" marker-end="url(#cc51w-a)"/>
+        <path d="M810 271 H832 V166 H856" class="e" marker-end="url(#cc51w-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw violet"></span>Paso</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw ai"></span>Resultado correcto</span><span>Textos originales: Tool result / 40+ fields · Trim / keep relevant fields · Extract facts / amounts · dates · order # · Case facts block / never summarised · Subagent outputs · Key findings first / + section headers · Conversation · Full history / API is stateless · Every request.</span></figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro respuestas tentadoras y su corrección. A la izquierda lo que el examen presenta como opción incorrecta; a la derecha lo que hay que elegir.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 336" role="img" aria-labelledby="cc51x-t">
+        <title id="cc51x-t">Trampas del examen de la lección 5.1: incorrecto: Resumir los hechos transaccionales; correcto: Case facts block (bloque de hechos del caso); incorrecto: Prompt que pide “presta atención”; correcto: Reordenar la entrada; incorrecto: Conservar la salida completa de la tool; correcto: Recortar antes de que entre al contexto; incorrecto: Truncar el historial; correcto: Historial completo</title>
+        <defs>
+        <marker id="cc51x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="20" class="lane">Incorrecto</text>
+        <text x="550" y="20" class="lane">Correcto</text>
+        <rect x="10" y="32" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="64" r="12" class="b-crit"/>
+        <text x="36" y="69" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="59" class="t">Resumir los hechos transaccionales</text>
+        <text x="60" y="78" class="s">"Summarise transactional facts"</text>
+        <rect x="550" y="32" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="64" r="12" class="b-ok"/>
+        <path d="M570.5 64.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="59" class="t">Case facts block (bloque de hechos del caso)</text>
+        <text x="600" y="78" class="s">"Case facts block"</text>
+        <path d="M458 64 H540" class="e" marker-end="url(#cc51x-a)"/>
+        <rect x="10" y="108" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="140" r="12" class="b-crit"/>
+        <text x="36" y="145" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="135" class="t">Prompt que pide “presta atención”</text>
+        <text x="60" y="154" class="s">"'Pay attention' prompt"</text>
+        <rect x="550" y="108" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="140" r="12" class="b-ok"/>
+        <path d="M570.5 140.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="135" class="t">Reordenar la entrada</text>
+        <text x="600" y="154" class="s">"Reorder the input"</text>
+        <path d="M458 140 H540" class="e" marker-end="url(#cc51x-a)"/>
+        <rect x="10" y="184" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="216" r="12" class="b-crit"/>
+        <text x="36" y="221" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="211" class="t">Conservar la salida completa de la tool</text>
+        <text x="60" y="230" class="s">"Keep full tool output"</text>
+        <rect x="550" y="184" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="216" r="12" class="b-ok"/>
+        <path d="M570.5 216.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="211" class="t">Recortar antes de que entre al contexto</text>
+        <text x="600" y="230" class="s">"Trim before context"</text>
+        <path d="M458 216 H540" class="e" marker-end="url(#cc51x-a)"/>
+        <rect x="10" y="260" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="292" r="12" class="b-crit"/>
+        <text x="36" y="297" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="287" class="t">Truncar el historial</text>
+        <text x="60" y="306" class="s">"Truncate history"</text>
+        <rect x="550" y="260" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="292" r="12" class="b-ok"/>
+        <path d="M570.5 292.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="287" class="t">Historial completo</text>
+        <text x="600" y="306" class="s">"Complete history"</text>
+        <path d="M458 292 H540" class="e" marker-end="url(#cc51x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Respuesta incorrecta</span><span class="key"><span class="sw ai"></span>Respuesta correcta</span><span>Debajo de cada frase, el original en inglés entre comillas.</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 5.1 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "5.1 Context Window Management" del curso, traducción del texto original de la página (consultado el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/5-context-management/5-1-context-window-management">aicertguides.com/learn/5-context-management/5-1-context-window-management</a>. La respuesta correcta y las explicaciones del Practice Scenario y las pistas del Build Exercise se recuperaron de los datos de la propia página (se muestran al hacer clic).</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 5, Task Statement 5.1</a> · <a href="https://platform.claude.com/docs/en/api/messages">Anthropic API Documentation, Messages</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/message-threads">Message threads</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Anthropic Prompt Engineering, Long Context Tips</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=20">CCAR-F Exam Guide v1.0: Task Statement 5.1</a>.</p>
+  <p>Elaboración propia (no viene del curso): ejemplos adicionales A (gestor de contexto en Python) y B (mapa de dónde va cada dato), los cuatro diagramas (la curva de "lost in the middle" es cualitativa y la posición del case facts block respecto al breakpoint es una propuesta), las traducciones de los textos en inglés del código, las preguntas guía, la tabla de repaso y el glosario. El código de Python no se ejecutó contra la API. Las fechas de "message threads" (noviembre de 2026) y "context editing" (octubre de 2026) y los datos del caché (5 minutos, 1 hora, cuatro breakpoints) son los que indica la lección; no se verificaron por separado.</p>
+  <p>Anterior: <a href="../4-prompt-engineering/4-6-multi-pass-review.html">4.6 Multi-Instance and Multi-Pass Review</a>. Siguiente: <a href="5-2-escalation-ambiguity.html">5.2 Escalation &amp; Ambiguity Resolution</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

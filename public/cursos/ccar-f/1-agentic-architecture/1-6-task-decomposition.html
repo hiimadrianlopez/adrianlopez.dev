@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.6 Estrategias de descomposición de tareas (Task Decomposition Strategies) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas desplegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--zone); padding: 10px 14px; margin-top: 10px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] summary { margin-bottom: 10px; }
+  details.hint p { margin: 0 0 10px; }
+  details.hint pre { background: var(--surface); }
+  .entry .meta { color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">1.6 Task Decomposition</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#pipeline">Patrones</a>
+  <a href="#elegir">Elegir</a>
+  <a href="#dilucion">Dilución</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-5-agent-sdk-hooks.html">Anterior: 1.5</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="1-7-session-state-resumption.html">Siguiente: 1.7</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 1 · Lección 1.6 · actualizado el 9 de diciembre de 2026</p>
+  <h1>La tarea decide el patrón, y la dilución de atención solo se corrige con varios pases</h1>
+  <p class="en">Task Decomposition Strategies</p>
+  <p class="lede">Descomponer una tarea es partir un trabajo complejo en piezas que un sistema agéntico puede manejar. Un pipeline fijo (<em>prompt chaining</em>) sirve cuando los pasos se conocen de antemano; la descomposición dinámica y adaptativa sirve cuando el alcance se descubre sobre la marcha. Si se parte el trabajo en muy pocos pases aparece la dilución de atención, y la solución es estructural: un pase por ítem más un pase de integración. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>El patrón sigue a la tarea</b><span>Pasos conocidos: pipeline fijo. Alcance desconocido: descomposición dinámica. No elijas lo que suena más sofisticado.</span></div>
+    <div class="verdict"><b>Dilución = demasiados ítems en un pase</b><span>Profundidad desigual, veredictos contradictorios sobre código idéntico y bugs obvios que se escapan.</span></div>
+    <div class="verdict warn"><b>La solución es estructural</b><span>Ni un modelo mejor, ni más contexto, ni un prompt más detallado. Un pase por ítem y un pase de integración.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>31 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>La descomposición de tareas (<em>task decomposition</em>) divide un trabajo complejo en piezas que un sistema agéntico puede manejar. Un pipeline secuencial fijo (<em>fixed sequential pipeline</em>), también llamado encadenamiento de prompts (<em>prompt chaining</em>), ejecuta pasos predeterminados en orden. La descomposición dinámica y adaptativa (<em>dynamic adaptive decomposition</em>) genera subtareas a partir de lo que descubre cada paso. El patrón equivocado empeora los resultados de formas predecibles. La dilución de atención (<em>attention dilution</em>) es un modo de fallo que ocurre cuando el trabajo se divide en muy pocos pases (<em>passes</em>, ejecuciones del modelo sobre una parte del trabajo).</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: el equipo de desarrollo de una librería en línea. El agente del equipo tiene dos trabajos. Revisa cada pull request (la propuesta de cambios al código) antes de que el equipo la fusione (<em>merge</em>). Su otro trabajo es agregar tests al código de checkout (el proceso de pago) heredado de la tienda. El código heredado (<em>legacy code</em>) es código antiguo que el equipo todavía ejecuta, y este código casi no tiene tests.</p>
+
+  <p>El diagrama muestra los dos trabajos del agente uno encima del otro (ilustración propia a partir del texto): arriba, la revisión de código con pasos fijos; abajo, los tests del checkout, donde un hallazgo devuelve al agente a replanificar.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 395" role="img" aria-labelledby="dp-t">
+        <title id="dp-t">Arriba, pipeline fijo de revisión de código en tres pasos que no puede reaccionar a un hallazgo inesperado. Abajo, descomposición dinámica de los tests del checkout: mapear, priorizar, planificar, escribir tests y, ante un hallazgo nuevo, volver a planificar.</title>
+        <defs>
+          <marker id="dp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="dp-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="dp-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+
+        <!-- Carril 1: pipeline fijo -->
+        <text x="10" y="24" class="lane">Pipeline fijo · revisión de una pull request</text>
+        <rect x="10" y="40" width="300" height="60" rx="8" class="n-info"/>
+        <text x="160" y="66" class="t c">Análisis local por archivo</text><text x="160" y="85" class="s c">estilo, bugs, complejidad</text>
+        <circle cx="10" cy="40" r="12" class="b-info"/><text x="10" y="44" class="bn c">1</text>
+
+        <rect x="390" y="40" width="300" height="60" rx="8" class="n-info"/>
+        <text x="540" y="66" class="t c">Integración entre archivos</text><text x="540" y="85" class="s c">flujo de datos, API, cadenas de imports</text>
+        <circle cx="390" cy="40" r="12" class="b-info"/><text x="390" y="44" class="bn c">2</text>
+
+        <rect x="770" y="40" width="300" height="60" rx="8" class="n-art"/>
+        <text x="920" y="66" class="t c">Compilar el informe</text><text x="920" y="85" class="s c">un solo informe de revisión</text>
+        <circle cx="770" cy="40" r="12" class="b-acc"/><text x="770" y="44" class="bn c">3</text>
+
+        <path d="M310 70 H388" class="e" marker-end="url(#dp-a)"/>
+        <path d="M690 70 H768" class="e" marker-end="url(#dp-a)"/>
+        <text x="350" y="60" class="flow c">siempre</text>
+        <text x="730" y="60" class="flow c">siempre</text>
+
+        <rect x="390" y="128" width="680" height="58" rx="8" class="n-crit"/>
+        <text x="406" y="153" class="t">Hallazgo inesperado en el paso 2: la mitad de los archivos llama a una función que la PR elimina</text>
+        <text x="406" y="172" class="s">El paso 3 solo compila el informe: el pipeline no puede agregar un paso para revisar a quienes la llaman.</text>
+        <path d="M540 100 V126" class="e-crit" marker-end="url(#dp-ac)"/>
+
+        <!-- Carril 2: descomposición dinámica -->
+        <text x="10" y="226" class="lane">Descomposición dinámica · tests del checkout heredado</text>
+        <rect x="10" y="244" width="170" height="60" rx="8" class="n-ai"/>
+        <text x="95" y="270" class="t c">Mapear estructura</text><text x="95" y="289" class="s c">carpetas, módulos, deps</text>
+        <circle cx="10" cy="244" r="12" class="b-ok"/><text x="10" y="248" class="bn c">1</text>
+
+        <rect x="206" y="244" width="170" height="60" rx="8" class="n-ai"/>
+        <text x="291" y="270" class="t c">Áreas de alto impacto</text><text x="291" y="289" class="s c">más usadas, más bugs</text>
+        <circle cx="206" cy="244" r="12" class="b-ok"/><text x="206" y="248" class="bn c">2</text>
+
+        <rect x="402" y="244" width="170" height="60" rx="8" class="n-ai"/>
+        <text x="487" y="270" class="t c">Plan priorizado</text><text x="487" y="289" class="s c">qué probar primero</text>
+        <circle cx="402" cy="244" r="12" class="b-ok"/><text x="402" y="248" class="bn c">3</text>
+
+        <rect x="598" y="244" width="170" height="60" rx="8" class="n-ai"/>
+        <text x="683" y="270" class="t c">Escribir tests</text><text x="683" y="289" class="s c">empezando por la cesta</text>
+        <circle cx="598" cy="244" r="12" class="b-ok"/><text x="598" y="248" class="bn c">4</text>
+
+        <polygon points="880,229 975,274 880,319 785,274" class="n-gate"/>
+        <text x="880" y="270" class="t c">¿Hallazgo nuevo?</text><text x="880" y="288" class="s c">dependencia, bug</text>
+        <circle cx="880" cy="213" r="12" class="b-warn"/><text x="880" y="217" class="bn c">5</text>
+
+        <path d="M180 274 H204" class="e" marker-end="url(#dp-a)"/>
+        <path d="M376 274 H400" class="e" marker-end="url(#dp-a)"/>
+        <path d="M572 274 H596" class="e" marker-end="url(#dp-a)"/>
+        <path d="M768 274 H783" class="e" marker-end="url(#dp-a)"/>
+        <path d="M975 274 H998" class="e-dash"/><text x="1004" y="270" class="flow">no: sigue</text><text x="1004" y="286" class="flow">con el plan</text>
+
+        <path d="M880 319 V352 H487 V306" class="e-acc" marker-end="url(#dp-aa)"/>
+        <text x="683" y="374" class="flow-acc c">sí: replanificar (la cesta depende del descuento, sin tests: probar descuento primero)</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Paso fijo del pipeline</span>
+      <span class="key"><span class="sw art"></span>Salida</span>
+      <span class="key"><span class="sw crit"></span>Lo que el pipeline no puede manejar</span>
+      <span class="key"><span class="sw ai"></span>Paso del plan dinámico</span>
+      <span class="key"><span class="sw gate"></span>Decisión que cambia el plan</span>
+      <span>El paso 6 del curso ("seguir adaptando") es repetir el ciclo cada vez que aparece algo nuevo.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= FIXED PIPELINES ================= -->
+<section id="pipeline">
+  <div class="section-head">
+    <h2>Pipelines secuenciales fijos (encadenamiento de prompts)</h2>
+    <p class="en">Fixed Sequential Pipelines (Prompt Chaining)</p>
+  </div>
+  <p>En un pipeline fijo, cada paso toma como entrada la salida del paso anterior. La secuencia no cambia según los resultados intermedios.</p>
+  <p>El encadenamiento de prompts puede dividir la revisión de código de la librería en tres pasos secuenciales.</p>
+  <ol class="steps">
+    <li>Un pase de análisis local (<em>local analysis pass</em>) sobre cada archivo por separado (estilo, bugs, complejidad).</li>
+    <li>Después de todos los pases locales, un pase de integración entre archivos (<em>cross-file integration pass</em>): flujo de datos, consistencia de la API, cadenas de imports.</li>
+    <li>Un paso que compila los resultados en un único informe de revisión.</li>
+  </ol>
+  <p>Los pipelines fijos son adecuados para tareas predecibles y estructuradas, con pasos conocidos: revisiones de código, procesamiento de documentos, pipelines de extracción de datos y controles de cumplimiento (<em>compliance checks</em>). La misma entrada sigue siempre el mismo camino. Eso da tres ventajas.</p>
+  <ul>
+    <li>Resultados consistentes y confiables.</li>
+    <li>Depuración (<em>debugging</em>) sencilla, porque sabes qué paso produjo qué salida.</li>
+    <li>Monitoreo sencillo, porque puedes registrar (<em>log</em>) la salida de cada paso.</li>
+  </ul>
+  <p>Un pipeline fijo no puede adaptarse a hallazgos inesperados. Si el paso 2 descubre que la mitad de los archivos modificados llama a una función que la pull request elimina, el paso 3 igual solo compila el informe. No puede agregar un paso para revisar a quienes llaman a la función eliminada.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>El encadenamiento de prompts es adecuado para tareas predecibles y estructuradas. Es consistente y confiable, pero no puede adaptarse a hallazgos inesperados.</p><blockquote class="orig">"Prompt chaining suits predictable, structured tasks. It is consistent and reliable, but it cannot adapt to unexpected findings."</blockquote></div>
+</section>
+
+<!-- ================= DYNAMIC DECOMPOSITION ================= -->
+<section id="dinamica">
+  <div class="section-head">
+    <h2>Descomposición dinámica y adaptativa</h2>
+    <p class="en">Dynamic Adaptive Decomposition</p>
+  </div>
+  <p>Con la descomposición dinámica, el plan cambia a medida que el agente aprende. El agente empieza con un objetivo de alto nivel. Investiga y planifica a partir de lo que encuentra. La información nueva puede cambiar los pasos restantes, y el agente adapta el plan.</p>
+  <p>Los tests del checkout necesitan este patrón. Al principio nadie sabe qué partes del código heredado dependen de cuáles, así que nadie puede escribir los pasos por adelantado. El agente trabaja así.</p>
+  <ol class="steps">
+    <li>Mapear la estructura del código del checkout (carpetas, módulos, dependencias).</li>
+    <li>Identificar las áreas de alto impacto (los módulos más usados, los módulos con más bugs, los caminos críticos sin tests).</li>
+    <li>Escribir un plan de tests priorizado a partir del mapa.</li>
+    <li>Empezar a escribir tests, y descubrir que el módulo de la cesta (<em>basket</em>) depende del módulo de descuentos (<em>discount</em>), que no tiene tests.</li>
+    <li>Repriorizar: probar primero el módulo de descuentos para que los tests de la cesta puedan apoyarse en él.</li>
+    <li>Seguir adaptando a medida que aparecen nuevas dependencias y problemas.</li>
+  </ol>
+  <p>Este patrón es adecuado para la investigación abierta (<em>open-ended investigation</em>), donde el alcance completo se desconoce al principio: explorar sistemas heredados, auditorías de seguridad, proyectos de investigación y depurar bases de código desconocidas. Responde a la complejidad inesperada. Da resultados más completos en tareas abiertas, porque no fuerza la tarea dentro de un plan predeterminado. Es menos predecible. El tiempo de ejecución varía según los descubrimientos, así que el tiempo de finalización y el uso de recursos son más difíciles de estimar. La depuración también es más difícil.</p>
+  <div class="cols">
+    <div class="box tip"><p class="eyebrow">Pipeline fijo · resumen (elaboración propia)</p><p>Pasos conocidos y siempre iguales. Consistente, confiable, fácil de depurar y de monitorear. No reacciona a lo inesperado.</p></div>
+    <div class="box tip"><p class="eyebrow">Descomposición dinámica · resumen (elaboración propia)</p><p>El plan nace de lo que se descubre. Más completa en tareas abiertas. Menos predecible: tiempo y recursos difíciles de estimar, depuración más difícil.</p></div>
+  </div>
+</section>
+
+<!-- ================= CHOOSING ================= -->
+<section id="elegir">
+  <div class="section-head">
+    <h2>Cómo elegir un patrón</h2>
+    <p class="en">Choosing a Pattern</p>
+  </div>
+  <p>Ajusta el patrón a las características de la tarea. La revisión de código de la librería tiene pasos conocidos y necesita un pipeline fijo. Los tests del checkout tienen un alcance desconocido y necesitan descomposición dinámica.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Características de la tarea</th><th>Patrón</th><th>Razonamiento</th></tr></thead>
+      <tbody>
+        <tr><td>Pasos conocidos de antemano, entrada estructurada<span class="why">Steps known in advance, structured input</span></td><td><span class="pill tone-info">Pipeline fijo</span></td><td>La consistencia y la confiabilidad pesan más que la adaptabilidad.</td></tr>
+        <tr><td>Abierta, alcance desconocido<span class="why">Open-ended, unknown scope</span></td><td><span class="pill tone-ok">Descomposición dinámica</span></td><td>La adaptabilidad es esencial cuando el problema no está totalmente definido.</td></tr>
+        <tr><td>Revisión de código de varios archivos<span class="why">Multi-file code review</span></td><td><span class="pill tone-info">Pipeline fijo</span></td><td>El análisis por archivo más la integración entre archivos es predecible.</td></tr>
+        <tr><td>Exploración de una base de código heredada<span class="why">Legacy codebase exploration</span></td><td><span class="pill tone-ok">Descomposición dinámica</span></td><td>Las dependencias y los problemas aparecen durante la investigación.</td></tr>
+        <tr><td>Extracción de documentos<span class="why">Document extraction</span></td><td><span class="pill tone-info">Pipeline fijo</span></td><td>Los campos y el formato están predeterminados.</td></tr>
+        <tr><td>Depurar un sistema desconocido<span class="why">Debugging an unfamiliar system</span></td><td><span class="pill tone-ok">Descomposición dinámica</span></td><td>La causa raíz se desconoce; la investigación debe adaptarse.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <article class="entry tone-ok" id="ej-codigo">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Los dos patrones en pocas líneas de Python</h3><p class="en">Pseudocódigo ilustrativo: las funciones son nombres de ejemplo, no una API real</p></div>
+    <p>En el pipeline fijo, la forma del programa ya es el plan: tres llamadas en un orden que no cambia, pase lo que pase dentro de cada una.</p>
+<pre><span class="cm"># PIPELINE FIJO: revisión de una pull request</span>
+locales = [analizar_archivo(f) for f in archivos]   <span class="cm"># paso 1: un pase por archivo</span>
+cruzados = integrar(locales, grafo_imports)         <span class="cm"># paso 2: integración entre archivos</span>
+informe = compilar(locales, cruzados)               <span class="cm"># paso 3: siempre igual, aunque el paso 2 encuentre algo raro</span></pre>
+    <p>En la descomposición dinámica, el plan es un dato que el agente modifica mientras trabaja. Cuando descubre que la cesta depende del descuento y el descuento no tiene tests, mete el descuento delante en la cola.</p>
+<pre><span class="cm"># DESCOMPOSICIÓN DINÁMICA: tests del checkout heredado</span>
+mapa = mapear_estructura("checkout/")               <span class="cm"># paso 1</span>
+plan = priorizar(mapa)                              <span class="cm"># pasos 2 y 3: p. ej. ["cesta", "pago", "envio"]</span>
+probados = set()
+while plan:
+    modulo = plan.pop(0)
+    pendientes = [d for d in mapa.dependencias(modulo)
+                  if d not in probados and not tiene_tests(d)]
+    <span class="ok">if pendientes:</span>                                  <span class="cm"># paso 4: hallazgo, "cesta" depende de "descuento"</span>
+        plan = pendientes + [modulo] + plan         <span class="cm"># paso 5: repriorizar, descuento primero</span>
+        continue
+    escribir_tests(modulo)
+    probados.add(modulo)                            <span class="cm"># paso 6: seguir adaptando hasta vaciar el plan</span></pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>En el primer bloque no hay ningún <code>if</code> que cambie los pasos: por eso es fácil de depurar y monitorear. En el segundo, el número de vueltas del <code>while</code> depende de lo que se descubra, y por eso el tiempo y el costo son difíciles de estimar.</p></div>
+    <p class="question">Si la tarea fuera extraer siempre los mismos cinco campos de facturas, ¿cuál de los dos bloques usarías y por qué?</p>
+  </article>
+</section>
+
+<!-- ================= ATTENTION DILUTION ================= -->
+<section id="dilucion">
+  <div class="section-head">
+    <h2>El problema de la dilución de atención</h2>
+    <p class="en">The Attention Dilution Problem</p>
+  </div>
+  <p>La dilución de atención ocurre cuando un agente procesa demasiados ítems en un solo pase (<em>single pass</em>). La profundidad del análisis se vuelve inconsistente: algunos ítems reciben un análisis exhaustivo, y el agente pasa por alto problemas obvios en otros. El modelo reparte la atención entre todos los ítems de su contexto, así que cada ítem recibe menos atención a medida que crece la cantidad. Los primeros ítems reciben una parte desproporcionada, y el modelo lee por encima (<em>skims</em>) los últimos. Aparecen tres síntomas.</p>
+  <ul>
+    <li>Comentarios detallados sobre los primeros ítems, y un análisis cada vez más superficial de los siguientes.</li>
+    <li>Un patrón marcado como problema en un ítem mientras se aprueba contenido idéntico en otro.</li>
+    <li>Bugs o errores obvios que se escapan en algunos ítems mientras en otros se detectan problemas menores de estilo.</li>
+  </ul>
+  <p>Supongamos que el agente revisa en un solo pase una pull request de 30 archivos. Marca el archivo 3 por no comprobar si el cliente inició sesión. El archivo 24 tiene la misma comprobación faltante, pero lo aprueba. El agente no nota un cálculo de impuestos equivocado en el archivo 27.</p>
+</section>
+
+<!-- ================= THE FIX ================= -->
+<section id="solucion">
+  <div class="section-head">
+    <h2>La solución: arquitectura de varios pases</h2>
+    <p class="en">The Fix: Multi-Pass Architecture</p>
+  </div>
+  <p>La solución es estructural. Un modelo mejor, una ventana de contexto (<em>context window</em>) más grande o un prompt más detallado siguen dejando todos los ítems en un solo pase. La arquitectura de varios pases (<em>multi-pass architecture</em>) divide el trabajo en dos capas. En la capa por ítem (<em>per-item layer</em>), cada archivo, documento o módulo recibe su propio pase de análisis local. Ese pase le da a ese ítem toda la atención del modelo. Después de todos los pases locales, un pase de integración entre ítems (<em>cross-item integration pass</em>) busca los problemas transversales (<em>cross-cutting concerns</em>): problemas de flujo de datos, uso inconsistente de patrones y dependencias entre archivos.</p>
+  <p>Los pases por ítem detectan los problemas locales de forma consistente, porque cada ítem recibe atención dedicada. El pase de integración detecta los problemas entre ítems, porque se concentra en las relaciones entre los ítems en vez de hacerlo todo a la vez.</p>
+  <p>Con 30 pases de un solo archivo y un pase de integración, el pase del archivo 27 detecta el cálculo de impuestos equivocado. El pase de integración descubre que la misma comprobación de sesión faltante se juzgó de dos formas distintas.</p>
+
+  <p>El diagrama compara las dos arquitecturas con la pull request de 30 archivos (ilustración propia; la altura de las barras representa la profundidad del análisis y es ilustrativa, no medida).</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 420" role="img" aria-labelledby="ad-t">
+        <title id="ad-t">Arriba, un solo pase sobre 30 archivos: la profundidad del análisis cae del primero al último; el archivo 3 se marca, el 24 con el mismo fallo se aprueba y el error de impuestos del 27 no se detecta. Abajo, 30 pases por archivo con profundidad uniforme y un pase de integración que detecta la inconsistencia entre 3 y 24.</title>
+        <defs>
+          <marker id="ad-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Un solo pase · 30 archivos en un contexto</text>
+        <text x="40" y="48" class="s">profundidad del análisis por archivo</text>
+        <rect x="40" y="70" width="12" height="100" rx="2" class="b-info"/>
+        <text x="46" y="188" class="s c">1</text>
+        <rect x="56" y="73" width="12" height="97" rx="2" class="b-info"/>
+        <rect x="72" y="76" width="12" height="94" rx="2" class="b-ok"/>
+        <text x="78" y="188" class="s c">3</text>
+        <rect x="88" y="79" width="12" height="91" rx="2" class="b-info"/>
+        <rect x="104" y="82" width="12" height="88" rx="2" class="b-info"/>
+        <rect x="120" y="84" width="12" height="86" rx="2" class="b-info"/>
+        <rect x="136" y="87" width="12" height="83" rx="2" class="b-info"/>
+        <rect x="152" y="90" width="12" height="80" rx="2" class="b-info"/>
+        <rect x="168" y="93" width="12" height="77" rx="2" class="b-info"/>
+        <rect x="184" y="96" width="12" height="74" rx="2" class="b-info"/>
+        <rect x="200" y="99" width="12" height="71" rx="2" class="b-info"/>
+        <rect x="216" y="102" width="12" height="68" rx="2" class="b-info"/>
+        <rect x="232" y="105" width="12" height="65" rx="2" class="b-info"/>
+        <rect x="248" y="108" width="12" height="62" rx="2" class="b-info"/>
+        <rect x="264" y="111" width="12" height="59" rx="2" class="b-info"/>
+        <rect x="280" y="114" width="12" height="56" rx="2" class="b-info"/>
+        <rect x="296" y="116" width="12" height="54" rx="2" class="b-info"/>
+        <rect x="312" y="119" width="12" height="51" rx="2" class="b-info"/>
+        <rect x="328" y="122" width="12" height="48" rx="2" class="b-info"/>
+        <rect x="344" y="125" width="12" height="45" rx="2" class="b-info"/>
+        <rect x="360" y="128" width="12" height="42" rx="2" class="b-info"/>
+        <rect x="376" y="131" width="12" height="39" rx="2" class="b-info"/>
+        <rect x="392" y="134" width="12" height="36" rx="2" class="b-info"/>
+        <rect x="408" y="137" width="12" height="33" rx="2" class="b-crit"/>
+        <text x="414" y="188" class="s c">24</text>
+        <rect x="424" y="140" width="12" height="30" rx="2" class="b-info"/>
+        <rect x="440" y="142" width="12" height="28" rx="2" class="b-info"/>
+        <rect x="456" y="145" width="12" height="25" rx="2" class="b-crit"/>
+        <text x="462" y="188" class="s c">27</text>
+        <rect x="472" y="148" width="12" height="22" rx="2" class="b-info"/>
+        <rect x="488" y="151" width="12" height="19" rx="2" class="b-info"/>
+        <rect x="504" y="154" width="12" height="16" rx="2" class="b-info"/>
+        <text x="510" y="188" class="s c">30</text>
+        <line x1="34" y1="170" x2="522" y2="170" class="e"/>
+
+        <circle cx="580" cy="76" r="7" class="b-ok"/>
+        <text x="596" y="80" class="s"><tspan class="t" style="fill:var(--ink)">Archivo 3:</tspan> falta comprobar la sesión, se marca</text>
+        <circle cx="580" cy="110" r="7" class="b-crit"/>
+        <text x="596" y="114" class="s"><tspan class="t" style="fill:var(--ink)">Archivo 24:</tspan> mismo fallo, se aprueba sin comentario</text>
+        <circle cx="580" cy="144" r="7" class="b-crit"/>
+        <text x="596" y="148" class="s"><tspan class="t" style="fill:var(--ink)">Archivo 27:</tspan> impuesto mal calculado, no se detecta</text>
+
+        <line x1="10" y1="222" x2="1070" y2="222" class="e-dash"/>
+
+        <text x="10" y="256" class="lane">Varios pases · 30 pases por archivo + 1 de integración</text>
+        <text x="40" y="282" class="s">cada archivo con toda la atención: el pase 27 detecta el impuesto</text>
+        <rect x="40" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <text x="46" y="398" class="s c">1</text>
+        <rect x="56" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="72" y="320" width="12" height="60" rx="2" class="b-ok"/>
+        <text x="78" y="398" class="s c">3</text>
+        <rect x="88" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="104" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="120" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="136" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="152" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="168" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="184" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="200" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="216" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="232" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="248" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="264" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="280" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="296" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="312" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="328" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="344" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="360" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="376" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="392" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="408" y="320" width="12" height="60" rx="2" class="b-ok"/>
+        <text x="414" y="398" class="s c">24</text>
+        <rect x="424" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="440" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="456" y="320" width="12" height="60" rx="2" class="b-ok"/>
+        <text x="462" y="398" class="s c">27</text>
+        <rect x="472" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="488" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <rect x="504" y="320" width="12" height="60" rx="2" class="b-info"/>
+        <text x="510" y="398" class="s c">30</text>
+        <line x1="34" y1="380" x2="522" y2="380" class="e"/>
+
+        <path d="M530 350 H576" class="e-acc" marker-end="url(#ad-aa)"/>
+        <rect x="580" y="300" width="490" height="100" rx="8" class="n-violet"/>
+        <text x="596" y="326" class="t">Pase de integración entre archivos</text>
+        <text x="596" y="348" class="s">flujo de datos, consistencia de patrones, dependencias</text>
+        <text x="596" y="368" class="s">detecta: la comprobación de sesión faltante de los</text>
+        <text x="596" y="386" class="s">archivos 3 y 24 se juzgó de dos formas distintas</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Archivo analizado</span>
+      <span class="key"><span class="sw ai"></span>Problema detectado</span>
+      <span class="key"><span class="sw crit"></span>Problema que se escapa</span>
+      <span class="key"><span class="sw violet"></span>Pase de integración</span>
+      <span>Los números bajo las barras son los archivos citados en el texto del curso.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-ok" id="ej-lotes">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Por qué agrupar en lotes no basta: el problema que cae entre dos lotes</h3><p class="en">Batching without a cross-file integration pass · archivos y funciones ilustrativos</p></div>
+    <p>Supongamos que, para evitar la dilución, el equipo parte la pull request de 30 archivos en 6 lotes (<em>batches</em>) de 5. Dentro de cada lote hay mucha menos dilución. Pero el archivo 8 (lote 2) cambia la función <code>calcular_impuesto(pedido)</code> para que ahora exija un segundo argumento, <code>region</code>, y el archivo 27 (lote 6) sigue llamándola con un solo argumento. Ningún lote ve los dos archivos a la vez, así que nadie detecta la incompatibilidad.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Arquitectura</th><th>Problemas locales (archivo 27)</th><th>Inconsistencia entre 3 y 24</th><th>Llamada rota entre 8 y 27</th></tr></thead>
+        <tbody>
+          <tr><td>Un solo pase con 30 archivos</td><td><span class="pill crit">se escapa</span></td><td><span class="pill crit">se escapa</span></td><td><span class="pill warn">depende de la suerte</span></td></tr>
+          <tr><td>6 lotes de 5, sin integración</td><td><span class="pill ok">mejor</span></td><td><span class="pill crit">no garantizado</span> (lotes 1 y 5)</td><td><span class="pill crit">se escapa</span></td></tr>
+          <tr><td>30 pases por archivo + 1 de integración</td><td><span class="pill ok">detectado</span></td><td><span class="pill ok">detectada</span></td><td><span class="pill ok">detectada</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box anti"><p class="eyebrow">La trampa que ilustra</p><p>Es la trampa 4 y la opción "lotes de 5" del escenario de práctica: los lotes se acercan a la idea correcta, pero sin un pase de integración entre archivos los problemas que cruzan de un lote a otro no se detectan.</p></div>
+    <p class="question">¿Qué información necesita el pase de integración para encontrar la llamada rota entre los archivos 8 y 27 sin volver a leer los 30 archivos enteros?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa del examen · Exam Trap</p>
+    <p>Una pregunta puede ofrecer un pipeline fijo para una tarea de investigación abierta, o descomposición dinámica para una tarea de procesamiento estructurado. Ajusta el patrón a las características de la tarea, no a lo que suena más sofisticado.</p>
+    <blockquote class="orig">"Match the pattern to the task characteristics, not to what sounds more sophisticated."</blockquote>
+  </div>
+  <p>Una versión de la pregunta de ejemplo del examen: un agente de revisión de código procesa 14 archivos en un solo pase.</p>
+  <ul>
+    <li>Archivos 1-5: comentarios detallados con referencias a líneas concretas, identificación de bugs y sugerencias de mejora.</li>
+    <li>Archivos 6-9: comentarios moderados, con algunos problemas identificados pero un análisis menos exhaustivo.</li>
+    <li>Archivos 10-14: comentarios superficiales que pasan por alto bugs obvios de puntero nulo (<em>null pointer</em>) y vulnerabilidades de inyección SQL (<em>SQL injection</em>).</li>
+    <li>Un loop <code>forEach</code> se marca como ineficiente en el archivo 3, mientras que código idéntico en el archivo 11 no recibe ningún comentario.</li>
+  </ul>
+  <p>Las revisiones de código grandes se dividen en pases de análisis local por archivo más un pase de integración entre archivos separado, para evitar la dilución de atención. Aquí la solución correcta son 14 pases por archivo y un pase de integración. El pase de integración revisa el flujo de datos y la consistencia de patrones entre todos los archivos. Los pases por archivo detectan los bugs de puntero nulo de los archivos 10-14, porque cada archivo recibe su propio pase. El pase de integración identifica la evaluación inconsistente del <code>forEach</code>, porque revisa la consistencia de patrones entre archivos.</p>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Suggesting a more powerful model, a larger context window or a more detailed prompt as the fix for attention dilution"</blockquote>
+    <p><strong>Proponer un modelo más potente, una ventana de contexto más grande o un prompt más detallado como solución a la dilución de atención.</strong> La dilución de atención viene de tener demasiados ítems en un pase. Un modelo mejor, una ventana de contexto más grande o un prompt más detallado siguen dejando todos los ítems en un pase. Dale a cada ítem su propio pase local y después ejecuta un pase de integración entre ítems.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Choosing dynamic adaptive decomposition for a structured task whose steps are known in advance"</blockquote>
+    <p><strong>Elegir descomposición dinámica y adaptativa para una tarea estructurada cuyos pasos se conocen de antemano.</strong> Un plan adaptativo hace que el tiempo de ejecución y la salida dependan de lo que encuentra cada paso, así que es menos predecible y más difícil de depurar. Cuando los pasos se conocen de antemano, un pipeline fijo da resultados consistentes y confiables.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Applying fixed pipelines to open-ended investigation tasks"</blockquote>
+    <p><strong>Aplicar pipelines fijos a tareas de investigación abiertas.</strong> Las tareas abiertas requieren adaptabilidad. Los pipelines fijos no pueden responder a hallazgos inesperados. La descomposición dinámica y adaptativa es el patrón correcto cuando el alcance completo se desconoce al principio.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Batching files into groups without adding a cross-file integration pass"</blockquote>
+    <p><strong>Agrupar archivos en lotes sin agregar un pase de integración entre archivos.</strong> Agrupar en lotes (<em>batching</em>) reduce la dilución de atención dentro de cada lote, pero pasa por alto los problemas entre lotes. Sin un pase de integración entre archivos dedicado, los problemas de flujo de datos y las inconsistencias de patrones entre lotes no se detectan.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicaciones traducidas de la propia página del curso (datos detrás del botón "Check Answer"). Las letras siguen el orden en que la página muestra las opciones.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un agente de revisión de código procesa 14 archivos y produce comentarios detallados para los 5 primeros, pero pasa por alto bugs obvios en los archivos 10-14. Además, marca un patrón como problemático en un archivo mientras aprueba código idéntico en otro. ¿Cuál es la causa raíz y cuál es la solución?</h3><p class="en">A code review agent processes 14 files and produces detailed feedback for the first 5 files but misses obvious bugs in files 10-14. It also flags a pattern as problematic in one file while approving identical code in another. What is the root cause and solution?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Agregar un system prompt más fuerte que insista en revisar todos los archivos por igual, repetido al final del prompt.</p><p class="muted">Mejorar el prompt no resuelve la dilución de atención. El problema de fondo es procesar demasiados ítems en un solo pase, que es un problema de arquitectura que requiere una solución estructural.</p></div>
+      <div class="box tip"><p class="eyebrow">B · correcta</p><p>Dividir la revisión en pases de análisis local por archivo más un pase de integración entre archivos separado.</p><p class="muted">La arquitectura de varios pases resuelve la dilución de atención. Los pases por archivo aseguran una profundidad consistente en cada archivo. El pase de integración entre archivos detecta los problemas de flujo de datos y asegura una evaluación consistente de los patrones.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Reducir a 5 el número de archivos revisados por ejecución y procesarlos en lotes.</p><p class="muted">Los lotes se acercan más a la idea correcta, pero les falta el pase de integración entre archivos. Sin él, no se atienden los problemas de flujo de datos entre archivos ni la consistencia de patrones.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>La ventana de contexto del modelo es demasiado pequeña; cambiar a un modelo con una ventana de contexto más grande.</p><p class="muted">Una profundidad que se apaga después de los cinco primeros archivos puede parecer una ventana de contexto que se queda sin espacio. Pero los veredictos contradictorios sobre código idéntico apuntan a la dilución de atención: demasiados ítems en un solo pase reciben una profundidad desigual, sea cual sea el tamaño de la ventana.</p></div>
+    </div>
+    <p class="question">¿Qué síntoma de la pregunta descarta que el problema sea el tamaño de la ventana de contexto?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un pipeline de revisión de código de varios pases</h2>
+    <p class="en">Build Exercise: Build a Multi-Pass Code Review Pipeline · Dificultad: avanzada (Advanced) · 60 minutos</p>
+    <p>Traducido de la página del curso; las pistas "Stuck? Get a nudge" ("¿Atascado? Un empujoncito") vienen de los datos de la página. El código se deja tal cual, en TypeScript y con los prompts en inglés.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Por qué la dilución de atención produce una profundidad de análisis inconsistente entre archivos en las revisiones de un solo pase.</li>
+    <li>Cómo la arquitectura de varios pases (por ítem + entre ítems) resuelve el problema estructural de reparto de la atención.</li>
+    <li>La diferencia entre los pipelines secuenciales fijos y la descomposición dinámica y adaptativa.</li>
+    <li>Por qué agrupar en lotes sin un pase de integración entre archivos sigue pasando por alto los problemas transversales.</li>
+    <li>Cómo identificar los artefactos (<em>artefacts</em>, huellas) de la dilución de atención: el mismo patrón marcado en un archivo y aprobado en otro.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un agente de revisión de código que reciba la ruta de una carpeta con al menos 10 archivos de código fuente</h3><p class="en">Create a code review agent that accepts a directory path containing at least 10 source files</p></div>
+    <p><strong>Por qué:</strong> a partir de 10 archivos la dilución de atención se vuelve observable. El examen usa un ejemplo de 14 archivos en el que los comentarios detallados de los primeros archivos se degradan a un análisis superficial en los últimos. Tu montaje debe reproducir esta escala.</p>
+    <p><strong>Deberías ver:</strong> una función de revisión de código que lee todos los archivos de una carpeta y los prepara para el análisis. Debe manejar al menos 10 archivos de código fuente TypeScript o JavaScript.</p>
+    <details class="hint"><summary>Pistas (Stuck? Get a nudge)</summary>
+      <p><strong>Pista 1:</strong> necesitas una carpeta con suficientes archivos para observar la degradación de la atención. ¿Qué tipo de archivos tendría patrones de código revisables?</p>
+      <p><strong>Pista 2:</strong> crea o usa una carpeta con 10-15 archivos de código fuente que mezclen código bueno, bugs y patrones repetidos. Incluye al menos un patrón de bug que aparezca en varios archivos.</p>
+      <p><strong>Pista 3:</strong></p>
+<pre>import fs from "fs";
+import path from "path";
+
+async function loadCodebase(dirPath: string): Promise&lt;Map&lt;string, string&gt;&gt; {
+  const files = fs.readdirSync(dirPath)
+    .filter(f =&gt; f.endsWith(".ts") || f.endsWith(".js"));
+  const codebase = new Map&lt;string, string&gt;();
+  for (const file of files) {
+    codebase.set(file, fs.readFileSync(path.join(dirPath, file), "utf-8"));
+  }
+  console.log(`Loaded ${codebase.size} files for review`);
+  return codebase;
+}</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa una revisión de un solo pase que procese todos los archivos a la vez y registra los resultados</h3><p class="en">Implement a single-pass review that processes all files at once and record the results</p></div>
+    <p><strong>Por qué:</strong> el enfoque de un solo pase es la línea base que demuestra la dilución de atención. El examen espera que reconozcas los síntomas: análisis exhaustivo de los primeros archivos, análisis superficial de los últimos y evaluación contradictoria de los patrones.</p>
+    <p><strong>Deberías ver:</strong> un resultado de revisión en el que los primeros archivos reciben comentarios detallados con referencias a líneas concretas e identificación de bugs, mientras que los últimos reciben comentarios cada vez más breves o ninguno. Este es el patrón de la dilución de atención.</p>
+    <details class="hint"><summary>Pistas (Stuck? Get a nudge)</summary>
+      <p><strong>Pista 1:</strong> pásale al modelo el contenido de todos los archivos en un solo prompt. ¿Cómo varía la calidad del análisis del primer archivo al último?</p>
+      <p><strong>Pista 2:</strong> concatena el contenido de todos los archivos en un solo prompt y pide una revisión de código. Registra la cantidad de problemas encontrados por archivo y el nivel de detalle de cada uno.</p>
+      <p><strong>Pista 3:</strong></p>
+<pre>async function singlePassReview(codebase: Map&lt;string, string&gt;): Promise&lt;ReviewResult[]&gt; {
+  const allCode = Array.from(codebase.entries())
+    .map(([name, content]) =&gt; `=== ${name} ===\n${content}`)
+    .join("\n\n");
+  const response = await client.messages.create({
+    model: "claude-sonnet-5-5",
+    max_tokens: 4096,
+    messages: [{
+      role: "user",
+      content: `Review all files for bugs, style issues, and security vulnerabilities. Provide specific line references for each issue.\n\n${allCode}`
+    }]
+  });
+  return parseReviewResults(response.content.find(b =&gt; b.type === "text").text);
+}</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Implementa pases de análisis local por archivo que produzcan comentarios estructurados para cada archivo por separado (cantidad de bugs, severidad, referencias a líneas concretas)</h3><p class="en">Implement per-file local analysis passes that produce structured feedback for each file individually (bug count, severity, specific line references)</p></div>
+    <p><strong>Por qué:</strong> los pases por archivo le dan a cada archivo toda la atención del modelo. Es la primera capa de la arquitectura de varios pases. El examen lo contrasta con el pase único para mostrar que la descomposición estructural resuelve la dilución de atención, no los mejores prompts ni las ventanas de contexto más grandes.</p>
+    <p><strong>Deberías ver:</strong> una profundidad de análisis consistente en todos los archivos. El último archivo recibe el mismo nivel de detalle que el primero. Cada revisión incluye la cantidad de bugs, la severidad y referencias a líneas concretas en un formato estructurado.</p>
+    <details class="hint"><summary>Pistas (Stuck? Get a nudge)</summary>
+      <p><strong>Pista 1:</strong> ¿cómo cambia el reparto de la atención al revisar un archivo a la vez? Cada archivo recibe todo el presupuesto de contexto.</p>
+      <p><strong>Pista 2:</strong> envía cada archivo por separado al modelo con el mismo prompt de revisión. Recoge una salida estructurada para cada uno: nombre del archivo, un array de problemas con números de línea, severidad y descripción.</p>
+      <p><strong>Pista 3:</strong></p>
+<pre>interface FileReview {
+  fileName: string;
+  issues: { line: number; severity: string; description: string }[];
+  bugCount: number;
+}
+
+async function perFileReview(codebase: Map&lt;string, string&gt;): Promise&lt;FileReview[]&gt; {
+  const reviews: FileReview[] = [];
+  for (const [name, content] of codebase) {
+    const response = await client.messages.create({
+      model: "claude-sonnet-5-5",
+      max_tokens: 2048,
+      messages: [{
+        role: "user",
+        content: `Review this file for bugs, style issues, and security vulnerabilities. Return JSON with issues array (line, severity, description).\n\n=== ${name} ===\n${content}`
+      }]
+    });
+    reviews.push(JSON.parse(response.content.find(b =&gt; b.type === "text").text));
+  }
+  return reviews;
+}</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Implementa un pase de integración entre archivos que revise problemas de flujo de datos, la consistencia de la API y la consistencia del uso de patrones en todos los archivos</h3><p class="en">Implement a cross-file integration pass that checks for data flow issues, API consistency, and pattern usage consistency across all files</p></div>
+    <p><strong>Por qué:</strong> los pases por archivo detectan los problemas locales, pero no ven los problemas transversales. El examen evalúa si incluyes un pase de integración entre archivos: agrupar en lotes sin él sigue pasando por alto los problemas de flujo de datos y las inconsistencias de patrones entre archivos.</p>
+    <p><strong>Deberías ver:</strong> un análisis separado que toma los resúmenes por archivo y busca problemas entre archivos: uso inconsistente de la API, problemas de flujo de datos entre módulos y patrones usados de forma distinta en distintos archivos.</p>
+    <details class="hint"><summary>Pistas (Stuck? Get a nudge)</summary>
+      <p><strong>Pista 1:</strong> ¿qué puede detectar un pase entre archivos que los pases por archivo no pueden? Piensa en las relaciones entre archivos.</p>
+      <p><strong>Pista 2:</strong> pasa los resúmenes de las revisiones por archivo, más información sobre la estructura de los archivos, a un prompt dedicado a la revisión entre archivos. Pregunta específicamente por el flujo de datos, las cadenas de imports, la consistencia de la API y el uso contradictorio de patrones.</p>
+      <p><strong>Pista 3:</strong></p>
+<pre>async function crossFilePass(codebase: Map&lt;string, string&gt;, perFileResults: FileReview[]): Promise&lt;CrossFileIssue[]&gt; {
+  const summary = perFileResults.map(r =&gt;
+    `${r.fileName}: ${r.bugCount} issues - ${r.issues.map(i =&gt; i.description).join("; ")}`
+  ).join("\n");
+  const imports = extractImportGraph(codebase);
+  const response = await client.messages.create({
+    model: "claude-sonnet-5-5",
+    max_tokens: 2048,
+    messages: [{
+      role: "user",
+      content: `Cross-file integration review. Check for:\n1. Data flow issues between modules\n2. Inconsistent API usage across files\n3. Same pattern handled differently in different files\n\nPer-file summaries:\n${summary}\n\nImport graph:\n${JSON.stringify(imports)}`
+    }]
+  });
+  return JSON.parse(response.content.find(b =&gt; b.type === "text").text);
+}</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Compara los resultados: documenta qué problemas detectó la revisión de un solo pase frente al enfoque de varios pases, con especial atención a la consistencia de la profundidad del análisis en todos los archivos</h3><p class="en">Compare results: document which issues the single-pass review caught versus the multi-pass approach, paying special attention to consistency of analysis depth across all files</p></div>
+    <p><strong>Por qué:</strong> esta comparación demuestra con números el argumento del examen. La dilución de atención no es un problema de capacidad del modelo: es un problema de arquitectura. El mismo modelo produce mejores resultados con una arquitectura de varios pases, lo que prueba que la solución es estructural.</p>
+    <p><strong>Deberías ver:</strong> una tabla comparativa que muestre más problemas encontrados en total con varios pases, cantidades de problemas consistentes entre archivos (sin cifras más bajas en los últimos archivos) y problemas entre archivos detectados solo por el pase de integración.</p>
+    <details class="hint"><summary>Pistas (Stuck? Get a nudge)</summary>
+      <p><strong>Pista 1:</strong> compara la cantidad de problemas por archivo entre un solo pase y varios pases. ¿Bajan las cifras en los últimos archivos con un solo pase pero no con varios pases?</p>
+      <p><strong>Pista 2:</strong> para cada archivo, compara la cantidad de problemas encontrados con un solo pase frente al pase por archivo. Calcula la desviación estándar de los problemas por archivo en cada enfoque: una desviación menor significa un análisis más consistente.</p>
+      <p><strong>Pista 3:</strong></p>
+<pre>function compareResults(singlePass: ReviewResult[], multiPass: FileReview[]) {
+  console.log("=== Consistency Comparison ===");
+  for (let i = 0; i &lt; multiPass.length; i++) {
+    const sp = singlePass.find(r =&gt; r.fileName === multiPass[i].fileName);
+    console.log(`${multiPass[i].fileName}: single-pass=${sp?.issues.length ?? 0}, multi-pass=${multiPass[i].bugCount}`);
+  }
+  const spCounts = singlePass.map(r =&gt; r.issues.length);
+  const mpCounts = multiPass.map(r =&gt; r.bugCount);
+  console.log(`Single-pass std dev: ${stdDev(spCounts).toFixed(2)}`);
+  console.log(`Multi-pass std dev: ${stdDev(mpCounts).toFixed(2)}`);
+}</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-6">
+    <div class="head"><div class="big">6</div><p class="eyebrow">Paso 6</p><h3>Registra los casos en que la revisión de un solo pase marcó un patrón en un archivo pero aprobó código idéntico en otro: son artefactos de la dilución de atención</h3><p class="en">Record any cases where the single-pass review flagged a pattern in one file but approved identical code in another — these are attention dilution artefacts</p></div>
+    <p><strong>Por qué:</strong> la evaluación contradictoria de un patrón es el síntoma más claro de la dilución de atención. El examen usa el ejemplo del <code>forEach</code>: marcado como ineficiente en el archivo 3 y aprobado sin comentarios en el archivo 11. Documentar estos artefactos demuestra la naturaleza estructural del problema.</p>
+    <p><strong>Deberías ver:</strong> al menos un caso en que la revisión de un solo pase trató de forma distinta patrones de código idénticos en archivos diferentes. La revisión de varios pases debe tratar el mismo patrón de forma consistente.</p>
+    <details class="hint"><summary>Pistas (Stuck? Get a nudge)</summary>
+      <p><strong>Pista 1:</strong> busca el mismo patrón de código en varios archivos. ¿Lo evaluó de forma consistente la revisión de un solo pase?</p>
+      <p><strong>Pista 2:</strong> compara lo que encontró el pase único en los archivos que contienen los mismos patrones. Busca casos en que un patrón se marcó en un archivo de los primeros pero se ignoró en uno de los últimos.</p>
+      <p><strong>Pista 3:</strong></p>
+<pre>function findContradictions(results: ReviewResult[], codebase: Map&lt;string, string&gt;): string[] {
+  const contradictions: string[] = [];
+  const patternFiles = findDuplicatePatterns(codebase);
+  for (const [pattern, files] of patternFiles) {
+    const flagged = files.filter(f =&gt;
+      results.find(r =&gt; r.fileName === f)?.issues.some(i =&gt; i.description.includes(pattern))
+    );
+    const notFlagged = files.filter(f =&gt; !flagged.includes(f));
+    if (flagged.length &gt; 0 &amp;&amp; notFlagged.length &gt; 0) {
+      contradictions.push(
+        `Pattern "${pattern}" flagged in [${flagged.join(", ")}] but approved in [${notFlagged.join(", ")}]`
+      );
+    }
+  }
+  return contradictions;
+}</pre>
+    </details>
+  </article>
+  <div class="box note"><p class="eyebrow">Nota sobre el código</p><p>El código de las pistas es del curso y se reproduce sin cambios. Usa funciones que no define (<code>parseReviewResults</code>, <code>extractImportGraph</code>, <code>stdDev</code>, <code>findDuplicatePatterns</code>) y tipos (<code>ReviewResult</code>, <code>CrossFileIssue</code>) que tendrás que escribir tú, y supone que el modelo devuelve JSON válido sin texto alrededor.</p></div>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Task decomposition</td><td>Partir un trabajo complejo en piezas manejables. El patrón equivocado empeora los resultados de formas predecibles.</td></tr>
+        <tr><td>Fixed pipeline / prompt chaining</td><td>Pasos predeterminados en orden; cada paso usa la salida del anterior. Consistente, confiable, fácil de depurar y monitorear. No se adapta a hallazgos inesperados.</td></tr>
+        <tr><td>Dynamic adaptive decomposition</td><td>El plan nace de lo que se descubre y cambia sobre la marcha. Más completa en tareas abiertas; menos predecible y más difícil de depurar y de estimar.</td></tr>
+        <tr><td>Cómo elegir</td><td>Pasos conocidos y entrada estructurada (revisión de código, extracción de documentos, compliance): pipeline fijo. Alcance desconocido (código heredado, auditoría de seguridad, depuración de un sistema desconocido): dinámica. Nunca por "lo más sofisticado".</td></tr>
+        <tr><td>Attention dilution</td><td>Demasiados ítems en un solo pase. Síntomas: profundidad que cae hacia los últimos ítems, mismo patrón marcado en uno y aprobado en otro, bugs obvios perdidos mientras se detectan detalles de estilo.</td></tr>
+        <tr><td>Multi-pass architecture</td><td>Un pase local por ítem (toda la atención) + un pase de integración entre ítems (flujo de datos, consistencia de patrones, dependencias).</td></tr>
+        <tr><td>Soluciones falsas</td><td>Modelo más potente, ventana de contexto más grande, prompt más detallado o repetido: todos dejan los ítems en un pase.</td></tr>
+        <tr><td>Batching</td><td>Reduce la dilución dentro del lote, pero sin pase de integración se pierden los problemas entre lotes. Es la opción "casi correcta".</td></tr>
+        <tr><td>Ejemplo de 14 archivos</td><td>14 pases por archivo (detectan null pointer y SQL injection en 10-14) + 1 pase de integración (detecta el <code>forEach</code> juzgado distinto en 3 y 11).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>task decomposition</td><td>descomposición de tareas</td><td>Partir un trabajo en piezas manejables.</td></tr>
+        <tr><td>fixed sequential pipeline</td><td>pipeline secuencial fijo</td><td>Pasos predeterminados, siempre en el mismo orden.</td></tr>
+        <tr><td>prompt chaining</td><td>encadenamiento de prompts</td><td>Otro nombre del pipeline fijo.</td></tr>
+        <tr><td>dynamic adaptive decomposition</td><td>descomposición dinámica y adaptativa</td><td>Subtareas generadas según lo que se descubre.</td></tr>
+        <tr><td>open-ended investigation</td><td>investigación abierta</td><td>Tarea cuyo alcance se desconoce al principio.</td></tr>
+        <tr><td>pass / single pass</td><td>pase / un solo pase</td><td>Una ejecución del modelo sobre una parte del trabajo.</td></tr>
+        <tr><td>attention dilution</td><td>dilución de atención</td><td>Profundidad desigual por demasiados ítems en un pase.</td></tr>
+        <tr><td>multi-pass architecture</td><td>arquitectura de varios pases</td><td>Pases por ítem + pase de integración.</td></tr>
+        <tr><td>local analysis pass / per-item layer</td><td>pase de análisis local / capa por ítem</td><td>Un pase dedicado a cada archivo, documento o módulo.</td></tr>
+        <tr><td>cross-file / cross-item integration pass</td><td>pase de integración entre archivos / entre ítems</td><td>Revisa relaciones entre ítems.</td></tr>
+        <tr><td>cross-cutting concerns</td><td>problemas transversales</td><td>Flujo de datos, patrones inconsistentes, dependencias entre archivos.</td></tr>
+        <tr><td>batching</td><td>agrupar en lotes</td><td>Insuficiente sin pase de integración.</td></tr>
+        <tr><td>legacy code</td><td>código heredado</td><td>Código antiguo que se sigue ejecutando.</td></tr>
+        <tr><td>pull request (PR)</td><td>solicitud de cambios</td><td>Propuesta de cambios antes de fusionarla (merge).</td></tr>
+        <tr><td>root cause</td><td>causa raíz</td><td>El origen real de un fallo.</td></tr>
+        <tr><td>skim</td><td>leer por encima</td><td>Lo que hace el modelo con los últimos ítems.</td></tr>
+        <tr><td>artefact</td><td>artefacto, huella</td><td>Síntoma visible de la dilución (veredictos contradictorios).</td></tr>
+        <tr><td>null pointer / SQL injection</td><td>puntero nulo / inyección SQL</td><td>Bugs obvios que se pierden en los últimos archivos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <div class="section-head">
+    <h2>Concept check: el patrón depende de si conoces los pasos, en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas vienen de las infografías "Concept check" de la plataforma de Wizeline, redibujados con el diseño de estos apuntes y traducidos. Se leen en orden: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen. Todo lo violeta es material adicional.</p>
+  </div>
+
+  <div class="section-head"><h3>Conceptos clave</h3><p class="en">Key concepts</p></div>
+  <p>Las cinco ideas de la lección, en tarjetas numeradas: título en español, original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc16k-t">
+        <title id="cc16k-t">Conceptos clave de la lección 1.6: 01 Pipeline fijo: Pasos conocidos: revisiones, extracción; 02 Descomposición dinámica: Abierta: código legacy, debugging; 03 Elegir el patrón: Alcance conocido → fijo · desconocido → dinámico; 04 Dilución de la atención: Los últimos elementos reciben una revisión superficial; 05 Multi-pass: Pasadas por elemento + pasada de integración</title>
+        <defs><marker id="cc16k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc16k-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc16k-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="40" cy="42" r="15" class="b-violet"/><text x="40" y="46" class="bn c">01</text>
+        <text x="66" y="45" class="t">Pipeline fijo</text>
+        <text x="66" y="63" class="s" style="font-style:italic">Fixed pipeline</text>
+        <text x="26" y="89" class="s" style="fill:var(--ink)">Pasos conocidos: revisiones, extracción</text>
+        <rect x="343.333" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="373.333" cy="42" r="15" class="b-violet"/><text x="373.333" y="46" class="bn c">02</text>
+        <text x="399.333" y="45" class="t">Descomposición dinámica</text>
+        <text x="399.333" y="63" class="s" style="font-style:italic">Dynamic decomposition</text>
+        <text x="359.333" y="89" class="s" style="fill:var(--ink)">Abierta: código legacy, debugging</text>
+        <rect x="676.667" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="706.667" cy="42" r="15" class="b-violet"/><text x="706.667" y="46" class="bn c">03</text>
+        <text x="732.667" y="45" class="t">Elegir el patrón</text>
+        <text x="732.667" y="63" class="s" style="font-style:italic">Pick the pattern</text>
+        <text x="692.667" y="89" class="s" style="fill:var(--ink)">Alcance conocido → fijo · desconocido →</text>
+        <text x="692.667" y="106" class="s" style="fill:var(--ink)">dinámico</text>
+        <rect x="176.667" y="151" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="206.667" cy="183" r="15" class="b-violet"/><text x="206.667" y="187" class="bn c">04</text>
+        <text x="232.667" y="186" class="t">Dilución de la atención</text>
+        <text x="232.667" y="204" class="s" style="font-style:italic">Attention dilution</text>
+        <text x="192.667" y="230" class="s" style="fill:var(--ink)">Los últimos elementos reciben una revisión</text>
+        <text x="192.667" y="247" class="s" style="fill:var(--ink)">superficial</text>
+        <rect x="510" y="151" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="540" cy="183" r="15" class="b-violet"/><text x="540" y="187" class="bn c">05</text>
+        <text x="566" y="186" class="t">Multi-pass</text>
+        <text x="526" y="230" class="s" style="fill:var(--ink)">Pasadas por elemento + pasada de integración</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Debajo de cada título, el original en inglés en cursiva.</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Flujo de trabajo</h3><p class="en">Workflow</p></div>
+  <p>La primera pregunta ante una tarea nueva es si los pasos se conocen de antemano. Si sí, pipeline fijo (prompt chaining) con una pasada por elemento y una pasada de integración al final; si no, descomposición dinámica, donde cada subtarea sale de lo encontrado y el plan evoluciona.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 380" role="img" aria-labelledby="cc16w-t">
+        <title id="cc16w-t">Flujo de descomposición: tarea nueva, ¿pasos conocidos de antemano?; sí: pipeline fijo, pasadas por elemento, pasada de integración; no: descomposición dinámica y siguiente subtarea según lo encontrado, en ciclo.</title>
+        <defs><marker id="cc16w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc16w-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc16w-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="150" width="130" height="60" rx="8" class="n-human"/><text x="75" y="185" class="t c">Tarea nueva</text>
+        <rect x="170" y="145" width="190" height="70" rx="8" class="n-gate"/><text x="265" y="176" class="t c">¿Pasos conocidos</text><text x="265" y="194" class="t c">de antemano?</text>
+        <rect x="410" y="40" width="170" height="60" rx="8" class="n-info"/><text x="495" y="67" class="t c">Pipeline fijo</text><text x="495" y="84" class="s c">prompt chaining</text>
+        <rect x="610" y="40" width="180" height="60" rx="8" class="n-info"/><text x="700" y="67" class="t c">Pasadas por elemento</text><text x="700" y="84" class="s c">atención completa a cada uno</text>
+        <rect x="820" y="40" width="170" height="60" rx="8" class="n-ai"/><text x="905" y="67" class="t c">Pasada de integración</text><text x="905" y="84" class="s c">problemas entre elementos</text>
+        <rect x="410" y="260" width="170" height="60" rx="8" class="n-info"/><text x="495" y="286" class="t c">Descomposición</text><text x="495" y="304" class="t c">dinámica</text>
+        <rect x="610" y="260" width="180" height="60" rx="8" class="n-info"/><text x="700" y="287" class="t c">Siguiente subtarea</text><text x="700" y="304" class="s c">según lo encontrado</text>
+        <path d="M140 180H168" class="e" marker-end="url(#cc16w-a)"/>
+        <path d="M360 180H385V70H408" class="e" marker-end="url(#cc16w-a)"/>
+        <text x="392" y="128" class="flow-acc">sí</text>
+        <path d="M385 180V290H408" class="e" marker-end="url(#cc16w-a)"/>
+        <text x="392" y="240" class="flow-acc">no</text>
+        <path d="M580 70H608" class="e" marker-end="url(#cc16w-a)"/>
+        <path d="M790 70H818" class="e-ok" marker-end="url(#cc16w-ao)"/>
+        <path d="M580 290H608" class="e" marker-end="url(#cc16w-a)"/>
+        <path d="M700 320V350H495V322" class="e-dash" marker-end="url(#cc16w-a)"/>
+        <text x="597" y="368" class="flow" style="text-anchor:middle">evoluciona el plan</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw info"></span>Paso</span><span class="key"><span class="sw ai"></span>Cierre</span><span class="key"><span class="sw dash"></span>El plan evoluciona</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Trampas del examen</h3><p class="en">Exam traps</p></div>
+  <p>Cada fila es una trampa: a la izquierda, la opción incorrecta; a la derecha, la correcta. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 406" role="img" aria-labelledby="cc16x-t">
+        <title id="cc16x-t">Trampas del examen de la lección 1.6, incorrecto a la izquierda y correcto a la derecha: Una sola pasada sobre un codebase grande → Por archivo + pasada de integración; Pipeline fijo para explorar → Descomposición dinámica; Plan dinámico para trabajo estructurado → Pipeline fijo; Una ventana de contexto más grande → Es estructural: multi-pass; Lotes sin pasada de integración → Agregar una pasada entre archivos</title>
+        <defs><marker id="cc16x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc16x-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc16x-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto</text>
+        <text x="550" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="67" r="11" class="b-crit"/><text x="34" y="71.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="62" class="t">Una sola pasada sobre un codebase grande</text>
+        <text x="58" y="79" class="s">“Single pass over a big codebase”</text>
+        <rect x="550" y="36" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="67" r="11" class="b-ok"/><path d="M568 67l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="62" class="t">Por archivo + pasada de integración</text>
+        <text x="598" y="79" class="s">“Per-file + integration pass”</text>
+        <path d="M466 67H536" class="e" marker-end="url(#cc16x-a)"/>
+        <rect x="10" y="110" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="141" r="11" class="b-crit"/><text x="34" y="145.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="136" class="t">Pipeline fijo para explorar</text>
+        <text x="58" y="153" class="s">“Fixed pipeline for exploration”</text>
+        <rect x="550" y="110" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="141" r="11" class="b-ok"/><path d="M568 141l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="136" class="t">Descomposición dinámica</text>
+        <text x="598" y="153" class="s">“Dynamic decomposition”</text>
+        <path d="M466 141H536" class="e" marker-end="url(#cc16x-a)"/>
+        <rect x="10" y="184" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="215" r="11" class="b-crit"/><text x="34" y="219.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="210" class="t">Plan dinámico para trabajo estructurado</text>
+        <text x="58" y="227" class="s">“Dynamic plan for structured work”</text>
+        <rect x="550" y="184" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="215" r="11" class="b-ok"/><path d="M568 215l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="210" class="t">Pipeline fijo</text>
+        <text x="598" y="227" class="s">“Fixed pipeline”</text>
+        <path d="M466 215H536" class="e" marker-end="url(#cc16x-a)"/>
+        <rect x="10" y="258" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="289" r="11" class="b-crit"/><text x="34" y="293.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="284" class="t">Una ventana de contexto más grande</text>
+        <text x="58" y="301" class="s">“Bigger context window”</text>
+        <rect x="550" y="258" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="289" r="11" class="b-ok"/><path d="M568 289l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="284" class="t">Es estructural: multi-pass</text>
+        <text x="598" y="301" class="s">“It’s structural: multi-pass”</text>
+        <path d="M466 289H536" class="e" marker-end="url(#cc16x-a)"/>
+        <rect x="10" y="332" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="363" r="11" class="b-crit"/><text x="34" y="367.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="358" class="t">Lotes sin pasada de integración</text>
+        <text x="58" y="375" class="s">“Batches, no integration pass”</text>
+        <rect x="550" y="332" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="363" r="11" class="b-ok"/><path d="M568 363l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="358" class="t">Agregar una pasada entre archivos</text>
+        <text x="598" y="375" class="s">“Add cross-file pass”</text>
+        <path d="M466 363H536" class="e" marker-end="url(#cc16x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Incorrecto (opción trampa)</span><span class="key"><span class="sw ai"></span>Correcto</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 1.6 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "1.6 Task Decomposition Strategies" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/1-agentic-architecture/1-6-task-decomposition">aicertguides.com/learn/1-agentic-architecture/1-6-task-decomposition</a> (consultado el 9 de diciembre de 2026). El texto se extrajo literal del HTML de la página; la respuesta correcta y las explicaciones del Practice Scenario, la dificultad del Build Exercise y las pistas "Stuck? Get a nudge" se leyeron de los datos incrustados en la página.</p>
+  <p>Fuentes listadas en la página: <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK Overview</a> (Anthropic) · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Anthropic Prompt Engineering Guide</a> (Anthropic) · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=8">CCAR-F Exam Guide v1.0: Task Statement 1.6</a> (Anthropic).</p>
+  <p>Elaboración propia (no viene del curso): los dos diagramas, los resúmenes de cada patrón, los ejemplos adicionales A (pseudocódigo de los dos patrones) y B (lotes sin integración, con la tabla comparativa), las preguntas guía, la nota sobre el código del ejercicio, la tabla de repaso y el glosario. El pseudocódigo de Python no es ejecutable tal cual; el código TypeScript del ejercicio es del curso y no se probó.</p>
+  <p>Anterior: <a href="1-5-agent-sdk-hooks.html">1.5 Agent SDK Hooks</a>. Siguiente: <a href="1-7-session-state-resumption.html">1.7 Session State and Resumption</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

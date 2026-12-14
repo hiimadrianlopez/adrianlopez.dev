@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4.2 Prompting con ejemplos (Few-Shot Prompting) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* "Por qué" / "Qué deberías ver" de cada paso del Build Exercise */
+  .entry dl.see { margin: 0; display: grid; gap: 8px; }
+  .entry dl.see dt { font-weight: 600; }
+  .entry dl.see dd { margin: 0; }
+  /* Código dentro de tarjetas de dos columnas: ajustar líneas largas */
+  .box .en { color: var(--muted); font-style: italic; }
+  .layer pre, .cols pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">4.2 Few-Shot Prompting</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#cuando">Cuándo</a>
+  <a href="#construir">Construir</a>
+  <a href="#alucinacion">Alucinación</a>
+  <a href="#falsos-positivos">Falsos positivos</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="4-1-system-prompts.html">Anterior: 4.1</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="4-3-structured-output.html">Siguiente: 4.3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 4 · Lección 4.2 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Si las instrucciones no dan una salida consistente, añade de 2 a 4 ejemplos con su razonamiento</h1>
+  <p class="en">Few-Shot Prompting</p>
+  <p class="lede">El few-shot prompting consiste en poner en el prompt unos pocos ejemplos resueltos: una entrada, la salida deseada y el razonamiento que lleva de una a otra. Es la técnica más eficaz para que Claude dé una salida consistente y con buen formato, por encima de añadir más instrucciones, umbrales de confianza o ajustes de temperatura. Esta página es la traducción completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Ejemplos antes que más instrucciones</b><span>Las instrucciones describen el formato otra vez; los ejemplos lo muestran. Ante una salida inconsistente, primero few-shot.</span></div>
+    <div class="verdict"><b>De 2 a 4, con razonamiento</b><span>Ejemplos dirigidos a los casos que fallan. El razonamiento es lo que enseña al modelo a generalizar.</span></div>
+    <div class="verdict warn"><b>No todo se arregla con few-shot</b><span>JSON malformado: <code>tool_use</code>. Valores inventados: campos nullable. Suma que no cuadra: validation-retry loop.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>25 min</b></span><span>Tiempo para completar la lección: <b>70 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>El <strong>few-shot prompting</strong> (prompting con pocos ejemplos) consiste en colocar en el prompt unos cuantos <strong>ejemplos resueltos</strong> (<em>worked examples</em>). Cada ejemplo empareja una entrada (<em>input</em>) con la salida deseada (<em>output</em>) e, idealmente, con el razonamiento que lleva a esa salida. Los ejemplos few-shot son la técnica más eficaz para obtener de Claude una salida consistente y bien formateada; añadir más instrucciones, umbrales de confianza (<em>confidence thresholds</em>) o ajustes de temperatura (<em>temperature</em>, el parámetro que controla cuánta variación aleatoria tiene la respuesta) consiguen menos. Cuando la salida es inconsistente, recurre primero a los ejemplos few-shot.</p>
+  <p>Ejemplo que recorre toda la lección (inventado): una librería en línea usa Claude en tres lugares. Un agente de soporte que responde a los clientes, una herramienta de revisión de código que revisa los pull requests de los desarrolladores y un pipeline (cadena de procesamiento automática) que lee las facturas de los proveedores.</p>
+</section>
+
+<!-- ================= WHEN TO DEPLOY ================= -->
+<section id="cuando">
+  <div class="section-head">
+    <h2>Cuándo usar ejemplos few-shot</h2>
+    <p class="en">When to Deploy Few-Shot Examples</p>
+    <p>El diagrama (elaboración propia) resume la sección: a la izquierda los tres síntomas que indican usar few-shot, cada uno con su caso en la librería; en el centro la técnica; a la derecha el resultado. Abajo, los problemas que se resuelven con otra técnica.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 340" role="img" aria-labelledby="fs-t">
+        <title id="fs-t">Tres síntomas (formato inconsistente, juicios inconsistentes en casos ambiguos y campos vacíos aunque el dato existe) llevan a la misma técnica, de 2 a 4 ejemplos few-shot con razonamiento, que produce una salida consistente. Otros problemas usan otras técnicas.</title>
+        <defs>
+          <marker id="fs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="fs-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Síntoma, con instrucciones detalladas</text>
+        <text x="430" y="24" class="lane">Técnica</text>
+        <text x="800" y="24" class="lane">Resultado</text>
+
+        <rect x="10" y="40" width="340" height="62" rx="8" class="n-gate"/>
+        <circle cx="10" cy="40" r="12" class="b-warn"/><text x="10" y="44" class="bn c">1</text>
+        <text x="28" y="66" class="t">Formato inconsistente</text>
+        <text x="28" y="86" class="s">lista, luego tabla, luego prosa</text>
+
+        <rect x="10" y="120" width="340" height="62" rx="8" class="n-gate"/>
+        <circle cx="10" cy="120" r="12" class="b-warn"/><text x="10" y="124" class="bn c">2</text>
+        <text x="28" y="146" class="t">Juicios inconsistentes en casos ambiguos</text>
+        <text x="28" y="166" class="s">shadowing: "critical" aquí, "minor" allá</text>
+
+        <rect x="10" y="200" width="340" height="62" rx="8" class="n-gate"/>
+        <circle cx="10" cy="200" r="12" class="b-warn"/><text x="10" y="204" class="bn c">3</text>
+        <text x="28" y="226" class="t">Campos vacíos, aunque el dato existe</text>
+        <text x="28" y="246" class="s">"forty copies at six pounds each"</text>
+
+        <rect x="430" y="96" width="290" height="110" rx="10" class="n-art"/>
+        <text x="575" y="130" class="t-lg c">Ejemplos few-shot</text>
+        <text x="575" y="156" class="s c">2 a 4 ejemplos dirigidos</text>
+        <text x="575" y="176" class="s c">input + output + razonamiento</text>
+
+        <rect x="800" y="96" width="270" height="110" rx="10" class="n-ai"/>
+        <text x="935" y="126" class="t c">Salida consistente</text>
+        <text x="935" y="150" class="s c">mismo formato en cada ejecución</text>
+        <text x="935" y="169" class="s c">mismo criterio en casos nuevos</text>
+        <text x="935" y="188" class="s c">datos de cualquier estructura</text>
+
+        <path d="M350 71 C390 71 390 130 428 130" class="e-acc" marker-end="url(#fs-aa)"/>
+        <path d="M350 151 H428" class="e-acc" marker-end="url(#fs-aa)"/>
+        <path d="M350 231 C390 231 390 172 428 172" class="e-acc" marker-end="url(#fs-aa)"/>
+        <path d="M720 151 H798" class="e" marker-end="url(#fs-a)"/>
+        <text x="759" y="141" class="flow c">generaliza</text>
+
+        <rect x="10" y="284" width="1060" height="44" rx="8" class="n-neutral"/>
+        <text x="540" y="311" class="s c">Otra técnica: JSON malformado → tool_use con JSON schema · valores inventados → campos opcionales/nullable · la suma no cuadra con el total → validation-retry loop</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Síntoma (disparador)</span>
+      <span class="key"><span class="sw art"></span>Técnica few-shot</span>
+      <span class="key"><span class="sw ai"></span>Resultado</span>
+      <span>Diagrama de elaboración propia; los casos son los de la librería de la lección.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-accent" id="disparador-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Disparador 1</p><h3>Las instrucciones detalladas por sí solas dan un formato inconsistente</h3><p class="en">Detailed instructions alone give inconsistent formatting</p></div>
+    <p>El prompt describe el formato con detalle y, aun así, la estructura cambia de una ejecución a otra: una lista con viñetas, luego una tabla, luego prosa. Añadir más instrucciones rara vez ayuda. Unos pocos ejemplos que muestren el formato exacto son la solución más eficaz. Dos respuestas sobre el estado de un pedido con el formato de la librería le muestran al modelo qué copiar.</p>
+  </article>
+
+  <article class="entry tone-accent" id="disparador-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Disparador 2</p><h3>El modelo toma decisiones de criterio inconsistentes en casos ambiguos</h3><p class="en">The model makes inconsistent judgement calls on ambiguous cases</p></div>
+    <p>La herramienta de revisión de código de la librería marca el <strong>shadowing de variables</strong> (<em>variable shadowing</em>: una variable interna con el mismo nombre que otra externa, que la "tapa") como "critical" (crítico) en un archivo y como "minor" (menor) en otro. Su agente de soporte envía "check my order" ("revisa mi pedido") a tools distintas según cómo esté redactado. Estos casos ambiguos necesitan ejemplos que demuestren la decisión correcta (<em>judgement call</em>), con su razonamiento.</p>
+  </article>
+
+  <article class="entry tone-accent" id="disparador-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Disparador 3</p><h3>La extracción devuelve campos vacíos o null para información que está en el documento</h3><p class="en">Extraction returns empty or null fields for information that is in the document</p></div>
+    <p>La información existe, pero en una forma inesperada: dentro de texto narrativo en lugar de una tabla estructurada, o repartida en varios párrafos. Los ejemplos few-shot que muestran la extracción a partir de estructuras de documento variadas resuelven esto. Un editorial que abastece a la librería escribe "forty copies at six pounds each" ("cuarenta ejemplares a seis libras cada uno") en una frase, y en las facturas de ese editorial Claude deja vacío el campo del precio.</p>
+  </article>
+</section>
+
+<!-- ================= HOW TO CONSTRUCT ================= -->
+<section id="construir">
+  <div class="section-head">
+    <h2>Cómo construir ejemplos eficaces</h2>
+    <p class="en">How to Construct Effective Examples</p>
+  </div>
+  <p>Usa de <strong>2 a 4 ejemplos dirigidos</strong> (<em>targeted examples</em>). Menos de 2 no establecen un patrón; ir mucho más allá de 4 añade tokens sin un beneficio proporcional. Elige ejemplos que cubran los casos ambiguos concretos que están causando problemas.</p>
+  <div class="box note"><p class="eyebrow">Estado actual · Current state (verificado el 29 de octubre de 2026)</p><p>Las buenas prácticas de prompting de Anthropic (<em>prompting best practices</em>) ahora dicen de 3 a 5 ejemplos; la guía del examen v1.0 dice de 2 a 4, y <strong>2 a 4 es la respuesta del examen</strong>.</p></div>
+  <p>Cada ejemplo debe mostrar el <strong>razonamiento</strong> (<em>reasoning</em>): además de la entrada y la salida, explica por qué se eligió una acción frente a otras alternativas plausibles. Ese razonamiento enseña al modelo a <strong>generalizar</strong> su criterio a patrones nuevos, en lugar de limitarse a imitar los casos de los ejemplos.</p>
+<pre>Example: Tool selection for "check my order #12345"
+Input: "check my order #12345"
+Selected tool: lookup_order
+Reasoning: The user provides an order number (#12345), indicating
+they want order-specific information. Even though this could be
+interpreted as a general customer query, the specific order
+identifier makes lookup_order the correct choice over get_customer.</pre>
+  <p>Traducción: <em>Ejemplo: selección de tool para "check my order #12345". Entrada: "check my order #12345" (revisa mi pedido #12345). Tool seleccionada: <code>lookup_order</code>. Razonamiento: el usuario da un número de pedido (#12345), lo que indica que quiere información de ese pedido concreto. Aunque podría interpretarse como una consulta general del cliente, el identificador específico del pedido hace que <code>lookup_order</code> sea la elección correcta frente a <code>get_customer</code>.</em></p>
+  <p>Sin el razonamiento, el modelo solo aprende "las consultas que mencionan un número de pedido van a <code>lookup_order</code>". Con el razonamiento, aprende el principio general: <strong>los identificadores específicos se dirigen a tools de búsqueda específicas</strong>.</p>
+
+  <p>El diagrama (elaboración propia) compara lo que aprende el modelo con el mismo ejemplo, sin y con la línea de razonamiento.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 320" role="img" aria-labelledby="rz-t">
+        <title id="rz-t">Comparación: un ejemplo con solo input y output enseña una coincidencia superficial (número de pedido lleva a lookup_order); el mismo ejemplo con razonamiento enseña el principio general (identificador específico lleva a tool de búsqueda específica).</title>
+        <defs>
+          <marker id="rz-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="rz-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="10" y="36" width="510" height="274" rx="10" class="z"/>
+        <rect x="560" y="36" width="510" height="274" rx="10" class="z"/>
+        <text x="10" y="24" class="lane">Ejemplo sin razonamiento</text>
+        <text x="560" y="24" class="lane">Ejemplo con razonamiento</text>
+
+        <!-- izquierda -->
+        <rect x="30" y="56" width="470" height="34" rx="6" class="n-human"/>
+        <text x="44" y="78" class="t">Input</text><text x="150" y="78" class="s">"check my order #12345"</text>
+        <rect x="30" y="98" width="470" height="34" rx="6" class="n-violet"/>
+        <text x="44" y="120" class="t">Output</text><text x="150" y="120" class="s">lookup_order</text>
+        <rect x="30" y="140" width="470" height="56" rx="6" class="z-sub"/>
+        <text x="265" y="173" class="s c">(sin razonamiento)</text>
+        <path d="M265 196 V226" class="e" marker-end="url(#rz-a)"/>
+        <rect x="30" y="228" width="470" height="62" rx="8" class="n-gate"/>
+        <text x="265" y="254" class="t c">Aprende: número de pedido → lookup_order</text>
+        <text x="265" y="274" class="s c">coincidencia superficial con los casos del ejemplo</text>
+
+        <!-- derecha -->
+        <rect x="580" y="56" width="470" height="34" rx="6" class="n-human"/>
+        <text x="594" y="78" class="t">Input</text><text x="700" y="78" class="s">"check my order #12345"</text>
+        <rect x="580" y="98" width="470" height="34" rx="6" class="n-violet"/>
+        <text x="594" y="120" class="t">Output</text><text x="700" y="120" class="s">lookup_order</text>
+        <rect x="580" y="140" width="470" height="56" rx="6" class="n-art"/>
+        <text x="594" y="163" class="t">Reasoning</text><text x="700" y="163" class="s">#12345 es un identificador de pedido concreto,</text>
+        <text x="700" y="182" class="s">por eso lookup_order y no get_customer</text>
+        <path d="M815 196 V226" class="e-ok" marker-end="url(#rz-ao)"/>
+        <rect x="580" y="228" width="470" height="62" rx="8" class="n-ai"/>
+        <text x="815" y="254" class="t c">Aprende: identificador específico → tool específica</text>
+        <text x="815" y="274" class="s c">generaliza el criterio a casos nuevos</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Input</span>
+      <span class="key"><span class="sw violet"></span>Output</span>
+      <span class="key"><span class="sw art"></span>Razonamiento</span>
+      <span class="key"><span class="sw gate"></span>Aprendizaje superficial</span>
+      <span class="key"><span class="sw ai"></span>Principio que generaliza</span>
+    </figcaption>
+  </figure>
+
+  <p><strong>Cubre los casos que fallan.</strong> Si la extracción funciona con tablas pero falla con texto narrativo, muestra una extracción correcta a partir de texto narrativo. Si la revisión de código es inconsistente con el shadowing de variables, muestra casos de shadowing clasificados con distintos niveles de severidad, con su razonamiento.</p>
+</section>
+
+<!-- ================= HALLUCINATION ================= -->
+<section id="alucinacion">
+  <div class="section-head">
+    <h2>El efecto de reducción de alucinaciones</h2>
+    <p class="en">The Hallucination Reduction Effect</p>
+  </div>
+  <p>Los ejemplos few-shot también reducen la <strong>alucinación</strong> (<em>hallucination</em>: que el modelo invente datos que no están en la fuente) en tareas de extracción. El modelo ve extracciones correctas a partir de estructuras variadas (citas en línea frente a bibliografías, descripciones narrativas frente a tablas estructuradas, encabezados frente a texto incrustado) y aprende de ellas a manejar la variedad estructural sin inventar datos.</p>
+  <p>Esto importa sobre todo en documentos con formato inconsistente. Una factura de proveedor puede listar los libros en una tabla en una página y en un párrafo en la siguiente. Sin ejemplos, el modelo a menudo extrae bien la tabla pero devuelve campos vacíos para la sección narrativa, o se inventa los valores. Mostrarle al modelo ambas estructuras mejora la calidad de la extracción. El pipeline de facturas de la librería necesita un ejemplo de cada tipo.</p>
+
+  <article class="entry tone-ok" id="ej-facturas">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Prompt few-shot para el pipeline de facturas: un ejemplo de tabla y uno narrativo</h3><p class="en">Código ilustrativo con el SDK de Python de Anthropic; no probado contra la API. Títulos y precios inventados.</p></div>
+    <p>Dos ejemplos, uno por cada estructura que aparece en las facturas: tabla y frase narrativa. Cada uno trae su razonamiento, que explica dónde estaba el dato y cómo se convirtió. Los ejemplos van entre etiquetas XML para que Claude los distinga de la factura real.</p>
+<pre>import anthropic
+
+client = anthropic.Anthropic()
+
+SYSTEM = """Extrae de cada factura de proveedor: titulo, cantidad y precio_unitario.
+Devuelve una línea JSON por libro."""
+
+EXAMPLES = """&lt;examples&gt;
+&lt;example&gt;
+&lt;document&gt;
+| Título            | Cant. | Precio |
+| El jardín secreto |  25   | £4.50  |
+&lt;/document&gt;
+&lt;output&gt;{"titulo": "El jardín secreto", "cantidad": 25, "precio_unitario": 4.50}&lt;/output&gt;
+&lt;reasoning&gt;Los datos están en una tabla: cada columna corresponde a un campo.&lt;/reasoning&gt;
+&lt;/example&gt;
+&lt;example&gt;
+&lt;document&gt;
+This month we are sending forty copies of Moby Dick at six pounds each.
+&lt;/document&gt;
+&lt;output&gt;{"titulo": "Moby Dick", "cantidad": 40, "precio_unitario": 6.00}&lt;/output&gt;
+&lt;reasoning&gt;No hay tabla: cantidad y precio están escritos con palabras dentro
+de una frase ("forty copies", "six pounds each"). Se convierten a números;
+el precio es por ejemplar, no el total.&lt;/reasoning&gt;
+&lt;/example&gt;
+&lt;/examples&gt;"""
+
+def extract(invoice_text: str) -&gt; str:
+    response = client.messages.create(
+        model=MODEL, max_tokens=1024, system=SYSTEM,
+        messages=[{"role": "user",
+                   "content": f"{EXAMPLES}\n\n&lt;document&gt;\n{invoice_text}\n&lt;/document&gt;"}],
+    )
+    return response.content[0].text</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Los ejemplos apuntan justo al caso que fallaba (el precio escrito con palabras) y no repiten tres veces el caso de tabla, que ya funcionaba. El razonamiento del segundo ejemplo cubre además una ambigüedad real: "six pounds each" es precio unitario, no total. En producción, la salida estructurada se obtiene mejor con <code>tool_use</code> y un JSON schema (lección 4.3); aquí se pide JSON en texto solo para que el ejemplo sea corto.</p></div>
+    <div class="box anti"><p class="eyebrow">Lo que este prompt no arregla</p><p>Si una factura no trae el precio en ninguna parte, los ejemplos few-shot no impiden que el modelo lo invente. Para eso el campo debe ser opcional o nullable en el schema (tabla de <a href="#examen">En el examen</a>).</p></div>
+    <p class="question">¿Qué tercer ejemplo añadirías si una factura mezcla una tabla con una nota al pie que cambia el precio de un título?</p>
+  </article>
+</section>
+
+<!-- ================= FALSE POSITIVES ================= -->
+<section id="falsos-positivos">
+  <div class="section-head">
+    <h2>Few-shot para reducir falsos positivos</h2>
+    <p class="en">Few-Shot for Reducing False Positives</p>
+  </div>
+  <p>En la revisión y el análisis de código, los ejemplos few-shot muestran qué marcar y qué ignorar. Los ejemplos que separan los patrones aceptables de los problemas reales reducen los <strong>falsos positivos</strong> (<em>false positives</em>: avisos sobre algo que no es un problema) y siguen detectando los problemas de verdad.</p>
+<pre>Example: Variable shadowing assessment
+Code: function process(items) {
+  const result = items.map(item =&gt; {
+    const result = transform(item);  <span class="cm">// shadows outer 'result'</span>
+    return result;
+  });
+  return result;
+}
+Severity: minor
+Reasoning: The inner 'result' shadows the outer variable but
+within a limited scope (arrow function). The code is still readable
+and the shadow does not cause a bug. This is a style preference,
+not a defect. Flag as minor only if style consistency is in scope.</pre>
+  <p>Traducción: <em>Ejemplo: evaluación de shadowing de variables. Código: (el de arriba; el comentario dice "tapa al <code>result</code> externo"). Severidad: minor. Razonamiento: el <code>result</code> interno tapa a la variable externa, pero dentro de un alcance limitado (la arrow function). El código sigue siendo legible y el shadowing no causa un bug. Es una preferencia de estilo, no un defecto. Márcalo como minor solo si la consistencia de estilo forma parte del alcance de la revisión.</em></p>
+  <p>Este ejemplo enseña al modelo a distinguir los bugs reales de los patrones benignos. Los falsos positivos bajan, y el modelo todavía puede generalizar al shadowing que sí es un problema.</p>
+
+  <article class="entry tone-ok" id="ej-shadowing">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El ejemplo pareja: shadowing que sí es un bug</h3><p class="en">Para cubrir "casos de shadowing con distintos niveles de severidad"; código ilustrativo</p></div>
+    <p>La lección pide mostrar shadowing con distintas severidades. Este segundo ejemplo, junto al del curso, le da a la herramienta de revisión de la librería el contraste que necesita: el mismo patrón de nombres, pero aquí el shadowing rompe el resultado.</p>
+<pre>Example: Variable shadowing assessment
+Code: function orderTotal(lines) {
+  let total = 0;
+  for (const line of lines) {
+    <span class="bad">let total = line.price * line.qty;</span>  <span class="cm">// shadows outer 'total'</span>
+    total += line.shipping;
+  }
+  return total;                        <span class="cm">// always returns 0</span>
+}
+Severity: critical
+Reasoning: The inner 'total' is declared inside the loop, so every
+addition goes to the inner variable and is lost at the end of each
+iteration. The outer accumulator never changes and the function
+always returns 0. The shadow changes behaviour: this is a defect,
+not a style preference.</pre>
+    <p>Traducción del razonamiento: el <code>total</code> interno se declara dentro del bucle, así que cada suma va a la variable interna y se pierde al final de cada iteración. El acumulador externo nunca cambia y la función siempre devuelve 0. El shadowing cambia el comportamiento: es un defecto, no una preferencia de estilo.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Criterio</th><th>Ejemplo del curso (<code>result</code>)</th><th>Ejemplo B (<code>total</code>)</th></tr></thead>
+        <tbody>
+          <tr><td>¿Cambia lo que devuelve la función?</td><td>No: la variable externa recibe el resultado de <code>map</code>.</td><td>Sí: la externa nunca se actualiza.</td></tr>
+          <tr><td>Alcance del shadowing</td><td>Arrow function, aislada.</td><td>Cuerpo del bucle que debía modificar el acumulador.</td></tr>
+          <tr><td>Severidad</td><td><span class="pill ok">minor</span></td><td><span class="pill crit">critical</span></td></tr>
+          <tr><td>Qué aprende el modelo</td><td colspan="2">El nombre repetido no decide la severidad; decide si el shadowing cambia el comportamiento.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">Con solo el ejemplo "minor" del curso, ¿qué error podría cometer la herramienta ante el código de orderTotal?</p>
+  </article>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Los ejemplos few-shot son la técnica más eficaz para lograr consistencia. Usa de 2 a 4 ejemplos dirigidos, con razonamiento, cuando las instrucciones por sí solas dan resultados inconsistentes, decisiones ambiguas o campos vacíos para datos que existen.</p></div>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen presenta escenarios en los que unas instrucciones detalladas producen resultados inconsistentes y pregunta si "añadirías más instrucciones" (<em>"add more instructions"</em>) o "añadirías ejemplos few-shot" (<em>"add few-shot examples"</em>). La respuesta es casi siempre añadir ejemplos few-shot. El examen también evalúa si reconoces cuándo corresponde otra técnica:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Problema · Problem</th><th>Técnica correcta · Correct Technique</th></tr></thead>
+      <tbody>
+        <tr><td>Formato de salida inconsistente<span class="why">Inconsistent output formatting</span></td><td><span class="pill tone-accent">Ejemplos few-shot</span><span class="why">Few-shot examples</span></td></tr>
+        <tr><td>Salida JSON malformada<span class="why">Malformed JSON output</span></td><td><code>tool_use</code> con JSON schemas<span class="why">tool_use with JSON schemas</span></td></tr>
+        <tr><td>Valores inventados para campos que faltan<span class="why">Fabricated values for missing fields</span></td><td>Campos del schema opcionales o nullable (que admiten <code>null</code>)<span class="why">Optional/nullable schema fields</span></td></tr>
+        <tr><td>Selección de la tool equivocada<span class="why">Wrong tool selection</span></td><td>Mejores descripciones de las tools (primero), luego few-shot<span class="why">Better tool descriptions (first), then few-shot</span></td></tr>
+        <tr><td>El modelo pasa por alto información en texto narrativo<span class="why">Model misses information in narrative text</span></td><td><span class="pill tone-accent">Ejemplos few-shot</span> que muestran extracción de texto narrativo<span class="why">Few-shot examples showing narrative extraction</span></td></tr>
+        <tr><td>La suma de lo extraído no coincide con el total<span class="why">Extraction sum does not match total</span></td><td>Bucle de validación y reintento (<em>validation-retry loop</em>)<span class="why">Validation-retry loop</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box tip"><p class="eyebrow">Cómo usar la tabla (elaboración propia)</p><p>Pregúntate si el modelo <em>podría</em> hacerlo bien y lo hace de forma irregular (formato, criterio, estructura del documento): eso es few-shot. Si el problema es la sintaxis de la salida, un dato que no existe o una comprobación aritmética, ningún ejemplo lo garantiza: hace falta schema, nullable o validación en código. En la librería: el precio escrito con palabras es few-shot; una factura sin precio es nullable; líneas que no suman el total de la factura es validation-retry.</p></div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Choosing 'add more detailed instructions' when output formatting is inconsistent"</blockquote>
+    <p><strong>Elegir "añadir instrucciones más detalladas" cuando el formato de la salida es inconsistente.</strong> Las instrucciones vuelven a describir el formato; los ejemplos muestran el formato objetivo. Más instrucciones rara vez arreglan una salida inconsistente, mientras que unos pocos ejemplos del formato exacto son la solución más eficaz.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Adding many examples to cover every case and variant"</blockquote>
+    <p><strong>Añadir muchos ejemplos para cubrir cada caso y variante.</strong> La guía del examen dice de 2 a 4 ejemplos dirigidos con razonamiento; la documentación actual (octubre de 2026) sugiere de 3 a 5. Muchos más ejemplos desperdician tokens sin un beneficio proporcional. Es el razonamiento de cada ejemplo lo que enseña al modelo a generalizar.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Using confidence thresholds to fix inconsistent judgement calls"</blockquote>
+    <p><strong>Usar umbrales de confianza para arreglar decisiones de criterio inconsistentes.</strong> Los umbrales de confianza están mal calibrados (la confianza que declara el modelo no refleja bien su acierto real) y no atacan la causa de fondo. Los ejemplos few-shot que demuestran la decisión correcta en casos ambiguos enseñan directamente a decidir de forma consistente.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta y opciones del curso. La respuesta correcta y la explicación de cada opción vienen de los datos incrustados en la página (tras el botón "Check Answer"), traducidas a partir de un parafraseo.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un pipeline de extracción encuentra los datos en tablas estructuradas, pero devuelve campos vacíos cuando la misma información está en párrafos narrativos. El prompt ya enumera cada campo requerido, y los documentos deben llegar al modelo tal como están. ¿Qué deberías probar primero?</h3><p class="en">An extraction pipeline finds data in structured tables but returns empty fields when the same information is in narrative paragraphs. The prompt already lists every required field, and documents must reach the model as they are. What should you try first?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Aumentar la ventana de contexto del modelo para procesar una parte mayor del documento.</p><p class="en">Increase the model's context window to process more of the document</p><p class="muted">El modelo ya encuentra los datos en las tablas. El problema no es el tamaño del contexto, sino el manejo inconsistente de distintas estructuras de documento.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Añadir un reintento de posprocesamiento que vuelva a extraer los campos vacíos.</p><p class="en">Add a post-processing retry that re-extracts any empty fields</p><p class="muted">Reintentar con el mismo prompt sobre el mismo documento devuelve los mismos campos vacíos. El modelo necesita ejemplos de extracción correcta a partir de texto narrativo, no otro intento.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Añadir un paso de preprocesamiento que convierta todo el texto narrativo en tablas.</p><p class="en">Add a pre-processing step to convert all narrative text into tables</p><p class="muted">El escenario exige que los documentos lleguen al modelo en su forma original, y convertir el texto añade complejidad. El modelo debe manejar formatos variados, y los ejemplos few-shot le enseñan a hacerlo.</p></div>
+      <div class="box tip"><p class="eyebrow">D · correcta</p><p>Añadir ejemplos few-shot que muestren la extracción correcta tanto de tablas estructuradas como de párrafos narrativos.</p><p class="en">Add few-shot examples showing correct extraction from both structured tables and narrative paragraphs</p><p class="muted">Los ejemplos few-shot que muestran el manejo correcto de estructuras de documento variadas atacan directamente la calidad de extracción inconsistente entre formatos.</p></div>
+    </div>
+    <p class="question">¿Qué dos datos del enunciado descartan B y C? (pista: "el prompt ya enumera cada campo" y "tal como están")</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un prompt de extracción reforzado con few-shot</h2>
+    <p class="en">Build Exercise: Build a Few-Shot Enhanced Extraction Prompt · 45 minutos</p>
+    <p>Traducido del curso. La página muestra una etiqueta de dificultad cuyo nivel no se pudo leer. Las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón) de cada paso están ocultas en la página y no se pudieron recuperar; el <a href="#ej-facturas">ejemplo A</a> sirve como punto de partida.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué aprenderás</p><ul>
+      <li>Los tres disparadores para usar ejemplos few-shot: formato inconsistente, decisiones de criterio ambiguas y campos vacíos para datos que existen.</li>
+      <li>Cómo construir ejemplos few-shot eficaces con razonamiento, no solo pares de entrada y salida.</li>
+      <li>Usar de 2 a 4 ejemplos dirigidos que cubran los escenarios concretos que fallan.</li>
+      <li>Distinguir cuándo los ejemplos few-shot son la técnica correcta frente a cambios de schema o bucles de validación.</li>
+      <li>Medir el impacto de los ejemplos few-shot en la tasa de campos vacíos y en la consistencia del formato.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Prompt base sin ejemplos, probado en 10 documentos variados.</li>
+        <li>Registrar qué campos fallan en qué estructuras.</li>
+        <li>Crear 3 ejemplos few-shot con razonamiento.</li>
+        <li>Repetir los 10 documentos y comparar.</li>
+        <li>Documentar qué mejora con few-shot y qué necesita otra técnica.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un prompt de extracción base con instrucciones detalladas pero sin ejemplos, y pruébalo en 10 documentos con estructuras variadas: tablas, párrafos narrativos y formatos mixtos</h3><p class="en">Create a base extraction prompt with detailed instructions but no examples, and test it on 10 documents with varied structures</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Una línea base sin ejemplos muestra el problema de consistencia que evalúa el examen: las instrucciones detalladas por sí solas producen una salida inconsistente entre estructuras de documento variadas, que es justo el disparador de los ejemplos few-shot.</dd>
+      <dt>Qué deberías ver</dt><dd>Resultados inconsistentes en los 10 documentos: campos extraídos bien de las tablas pero vacíos o erróneos en los párrafos narrativos, formatos de salida que cambian entre ejecuciones y un manejo inconsistente de los casos límite (<em>edge cases</em>).</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Registra qué campos quedan vacíos o son inconsistentes de forma sistemática en cada estructura de documento</h3><p class="en">Record which fields are consistently empty or inconsistent across document structures</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Identificar los patrones de fallo concretos te dice exactamente qué tienen que demostrar tus ejemplos few-shot; el examen evalúa diagnosticar el problema antes de prescribir la solución.</dd>
+      <dt>Qué deberías ver</dt><dd>Una tabla o un registro de qué campos fallan en qué tipos de documento. Patrón típico: fechas extraídas bien de las tablas pero omitidas en el texto narrativo, importes inconsistentes cuando están escritos con palabras en lugar de cifras, partidas (<em>line items</em>) vacías cuando están incrustadas en párrafos.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Crea 3 ejemplos few-shot dirigidos a los patrones que fallan; cada uno debe incluir un razonamiento que explique por qué la extracción se hizo así</h3><p class="en">Create 3 few-shot examples targeting the failing patterns, each with reasoning</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Los ejemplos con razonamiento enseñan al modelo a generalizar a patrones nuevos en lugar de solo imitar casos concretos; sin razonamiento, el modelo solo aprende una coincidencia de patrones superficial. El examen evalúa específicamente que los ejemplos con razonamiento superan a los pares desnudos de entrada y salida.</dd>
+      <dt>Qué deberías ver</dt><dd>Tres ejemplos, cada uno con una estructura de documento distinta (tabla, narrativa, mixta), que muestran la extracción correcta Y una sección de razonamiento que explica cómo se localizó el dato y por qué se tomaron esas decisiones de extracción.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Vuelve a ejecutar los mismos 10 documentos con el prompt few-shot y compara la tasa de campos vacíos, la consistencia del formato y la precisión de la extracción</h3><p class="en">Re-run the same 10 documents with the few-shot prompt and compare</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Cuantificar la mejora demuestra que los ejemplos few-shot son la técnica de primera elección para los problemas de consistencia; el examen espera que sepas que superan a las instrucciones adicionales en este tipo de problemas.</dd>
+      <dt>Qué deberías ver</dt><dd>Un descenso medible de los campos vacíos (sobre todo en los documentos narrativos), mejor consistencia del formato entre tipos de documento y mayor precisión general. La mejora debería ser más drástica en los tipos de documento que antes fallaban.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Documenta qué patrones estructurales se benefician más de los ejemplos few-shot y cuáles necesitan otras técnicas, como cambios de schema</h3><p class="en">Document which structural patterns benefit most from few-shot examples and which need different techniques such as schema changes</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El examen evalúa emparejar la técnica correcta con el problema correcto. Los ejemplos few-shot arreglan problemas de consistencia y de variedad estructural, pero el JSON malformado necesita <code>tool_use</code>, los valores inventados necesitan schemas nullable y las discrepancias en las sumas necesitan bucles de validación.</dd>
+      <dt>Qué deberías ver</dt><dd>Una matriz de decisión de qué tipos de problema mejoraron con ejemplos few-shot y cuáles siguen necesitando otras intervenciones. La extracción narrativa y la consistencia del formato deberían mejorar; la invención de datos que faltan no debería mejorar, y necesita cambios de schema.</dd>
+    </dl>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Few-shot prompting</td><td>Ejemplos resueltos en el prompt: input + output + razonamiento. La técnica más eficaz para consistencia; primera opción ante salida inconsistente.</td></tr>
+        <tr><td>Tres disparadores</td><td>Formato inconsistente pese a instrucciones detalladas; juicios inconsistentes en casos ambiguos; campos vacíos o null aunque el dato está en el documento.</td></tr>
+        <tr><td>Cuántos ejemplos</td><td>De 2 a 4 (respuesta del examen, guía v1.0). Menos de 2 no fija patrón; muchos más gastan tokens sin beneficio proporcional. La documentación actual dice 3 a 5.</td></tr>
+        <tr><td>Razonamiento</td><td>Explica por qué una acción y no las alternativas plausibles. Sin él: coincidencia superficial. Con él: el modelo generaliza el principio.</td></tr>
+        <tr><td>Qué ejemplos elegir</td><td>Los casos que fallan: texto narrativo si fallan los párrafos; shadowing con distintas severidades si el criterio es inconsistente.</td></tr>
+        <tr><td>Alucinación</td><td>Ejemplos con estructuras variadas (tabla y narrativa, citas en línea y bibliografía) reducen los datos inventados en extracción.</td></tr>
+        <tr><td>Falsos positivos</td><td>Ejemplos que separan patrones aceptables de problemas reales: menos avisos falsos sin perder los bugs reales.</td></tr>
+        <tr><td>"Más instrucciones"</td><td>Casi nunca es la respuesta ante formato inconsistente. Las instrucciones describen; los ejemplos muestran.</td></tr>
+        <tr><td>Umbrales de confianza</td><td>Mal calibrados y no atacan la causa. No arreglan juicios inconsistentes.</td></tr>
+        <tr><td>Otras técnicas</td><td>JSON malformado: <code>tool_use</code> + JSON schema. Valores inventados: campos opcionales/nullable. Tool equivocada: mejores descripciones primero, luego few-shot. Suma que no cuadra: validation-retry loop.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>few-shot prompting</td><td>prompting con pocos ejemplos</td><td>Poner ejemplos resueltos dentro del prompt.</td></tr>
+        <tr><td>worked example</td><td>ejemplo resuelto</td><td>Input, output deseado y, mejor, razonamiento.</td></tr>
+        <tr><td>targeted examples</td><td>ejemplos dirigidos</td><td>Elegidos para los casos que fallan.</td></tr>
+        <tr><td>reasoning</td><td>razonamiento</td><td>Por qué esa salida y no las alternativas.</td></tr>
+        <tr><td>generalise</td><td>generalizar</td><td>Aplicar el criterio a casos que no estaban en los ejemplos.</td></tr>
+        <tr><td>judgement call</td><td>decisión de criterio</td><td>Decisión que exige juicio, no una regla mecánica.</td></tr>
+        <tr><td>ambiguous case</td><td>caso ambiguo</td><td>Admite más de una interpretación razonable.</td></tr>
+        <tr><td>extraction</td><td>extracción</td><td>Sacar datos estructurados de un documento.</td></tr>
+        <tr><td>empty / null field</td><td>campo vacío / nulo</td><td>Campo sin valor en la salida.</td></tr>
+        <tr><td>narrative text</td><td>texto narrativo</td><td>Datos dentro de frases, no en una tabla.</td></tr>
+        <tr><td>inline citation / bibliography</td><td>cita en línea / bibliografía</td><td>Dos estructuras distintas para la misma información.</td></tr>
+        <tr><td>hallucination</td><td>alucinación</td><td>El modelo inventa datos que no están en la fuente.</td></tr>
+        <tr><td>false positive</td><td>falso positivo</td><td>Aviso sobre algo que no es un problema.</td></tr>
+        <tr><td>variable shadowing</td><td>ocultación de variables</td><td>Una variable interna con el mismo nombre que una externa.</td></tr>
+        <tr><td>severity</td><td>severidad</td><td>Nivel de gravedad: critical, minor...</td></tr>
+        <tr><td>confidence threshold</td><td>umbral de confianza</td><td>Mal calibrado; no arregla juicios inconsistentes.</td></tr>
+        <tr><td>temperature</td><td>temperatura</td><td>Parámetro de variación aleatoria de la respuesta.</td></tr>
+        <tr><td>tool_use with JSON schemas</td><td>uso de tools con JSON schemas</td><td>Solución para JSON malformado (lección 4.3).</td></tr>
+        <tr><td>optional / nullable schema field</td><td>campo opcional / que admite null</td><td>Solución para valores inventados.</td></tr>
+        <tr><td>validation-retry loop</td><td>bucle de validación y reintento</td><td>Solución para sumas que no cuadran (lección 4.4).</td></tr>
+        <tr><td>edge case</td><td>caso límite</td><td>Situación poco común.</td></tr>
+        <tr><td>line item</td><td>partida, línea de factura</td><td>Cada producto de una factura.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: 2–4 ejemplos con razonamiento corrigen la inconsistencia</h2>
+    <p class="en">Concept check</p>
+    <p>Estos 2 diagramas redibujan y traducen las infografías "Concept check" de la lección 4.2 en la plataforma de Wizeline. Las tarjetas resumen las ideas clave y la tabla final empareja cada trampa del examen con su respuesta correcta; el texto en cursiva o entre comillas es el original en inglés.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 6 ideas de la lección en tarjetas numeradas: el título y el resumen en español y, debajo, el original en inglés.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 262" role="img" aria-labelledby="cc42k-t">
+        <title id="cc42k-t">Conceptos clave de la lección 4.2: 1. Few-shot primero: La mejor solución para la inconsistencia; 2. 3 disparadores: Formato · criterio · extracción omitida; 3. 2–4 ejemplos + razonamiento: Explica el porqué; 4. Principios antes que patrones: El razonamiento generaliza; 5. Documentos variados: Menos alucinaciones; 6. Herramienta adecuada por problema: JSON → esquema · sumas → retry</title>
+        <defs><marker id="cc42k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="36" cy="44" r="13" class="b-violet"/><text x="36" y="48" class="bn c">01</text>
+        <text x="62" y="49" class="t">Few-shot primero</text>
+        <text x="62" y="69" class="s" style="fill:var(--ink)">La mejor solución para la inconsistencia</text>
+        <text x="62" y="88" class="s" style="font-style:italic">“Few-shot first”: Best fix for inconsistency</text>
+        <rect x="370" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="396" cy="44" r="13" class="b-violet"/><text x="396" y="48" class="bn c">02</text>
+        <text x="422" y="49" class="t">3 disparadores</text>
+        <text x="422" y="69" class="s" style="fill:var(--ink)">Formato · criterio · extracción omitida</text>
+        <text x="422" y="88" class="s" style="font-style:italic">“3 triggers”: Format · judgement · missed</text>
+        <text x="422" y="105" class="s" style="font-style:italic">extraction</text>
+        <rect x="730" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="756" cy="44" r="13" class="b-violet"/><text x="756" y="48" class="bn c">03</text>
+        <text x="782" y="49" class="t">2–4 ejemplos + razonamiento</text>
+        <text x="782" y="69" class="s" style="fill:var(--ink)">Explica el porqué</text>
+        <text x="782" y="88" class="s" style="font-style:italic">“2–4 examples + reasoning”: Explain why</text>
+        <rect x="10" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="36" cy="169" r="13" class="b-violet"/><text x="36" y="173" class="bn c">04</text>
+        <text x="62" y="174" class="t">Principios antes que patrones</text>
+        <text x="62" y="194" class="s" style="fill:var(--ink)">El razonamiento generaliza</text>
+        <text x="62" y="213" class="s" style="font-style:italic">“Principles over patterns”: Reasoning</text>
+        <text x="62" y="230" class="s" style="font-style:italic">generalises</text>
+        <rect x="370" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="396" cy="169" r="13" class="b-violet"/><text x="396" y="173" class="bn c">05</text>
+        <text x="422" y="174" class="t">Documentos variados</text>
+        <text x="422" y="194" class="s" style="fill:var(--ink)">Menos alucinaciones</text>
+        <text x="422" y="213" class="s" style="font-style:italic">“Varied documents”: Fewer hallucinations</text>
+        <rect x="730" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="756" cy="169" r="13" class="b-violet"/><text x="756" y="173" class="bn c">06</text>
+        <text x="782" y="174" class="t">Herramienta adecuada por problema</text>
+        <text x="782" y="194" class="s" style="fill:var(--ink)">JSON → esquema · sumas → retry</text>
+        <text x="782" y="213" class="s" style="font-style:italic">“Right tool per problem”: JSON → schema · sums</text>
+        <text x="782" y="230" class="s" style="font-style:italic">→ retry</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Material adicional (Wizeline)</span>
+      <span>Cada tarjeta: título traducido, resumen y, en cursiva, el texto original de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila empareja la respuesta incorrecta que aparece como distractor con la que corresponde. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 342" role="img" aria-labelledby="cc42t-t">
+        <title id="cc42t-t">Trampas del examen de la lección 4.2: incorrecto: Más instrucciones; correcto: Ejemplos few-shot; incorrecto: Umbrales de confianza; correcto: Ejemplos few-shot; incorrecto: Ejemplos sin razonamiento; correcto: Mostrar el porqué; incorrecto: Más de 4 ejemplos; correcto: 2–4 ejemplos dirigidos</title>
+        <defs><marker id="cc42t-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto (trampa)</text>
+        <text x="570" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="64" class="t">Más instrucciones</text>
+        <text x="26" y="84" class="s">“More instructions”</text>
+        <circle cx="456" cy="68.0" r="11" class="b-crit"/><path d="M452 64.0l8 8M460 64.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="36" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="64" class="t">Ejemplos few-shot</text>
+        <text x="586" y="84" class="s">“Few-shot examples”</text>
+        <circle cx="1046" cy="68.0" r="11" class="b-ok"/><path d="M1041 68.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 68.0 H558" class="e" marker-end="url(#cc42t-a)"/>
+        <rect x="10" y="112" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="140" class="t">Umbrales de confianza</text>
+        <text x="26" y="160" class="s">“Confidence thresholds”</text>
+        <circle cx="456" cy="144.0" r="11" class="b-crit"/><path d="M452 140.0l8 8M460 140.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="112" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="140" class="t">Ejemplos few-shot</text>
+        <text x="586" y="160" class="s">“Few-shot examples”</text>
+        <circle cx="1046" cy="144.0" r="11" class="b-ok"/><path d="M1041 144.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 144.0 H558" class="e" marker-end="url(#cc42t-a)"/>
+        <rect x="10" y="188" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="216" class="t">Ejemplos sin razonamiento</text>
+        <text x="26" y="236" class="s">“Examples without reasoning”</text>
+        <circle cx="456" cy="220.0" r="11" class="b-crit"/><path d="M452 216.0l8 8M460 216.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="188" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="216" class="t">Mostrar el porqué</text>
+        <text x="586" y="236" class="s">“Show the why”</text>
+        <circle cx="1046" cy="220.0" r="11" class="b-ok"/><path d="M1041 220.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 220.0 H558" class="e" marker-end="url(#cc42t-a)"/>
+        <rect x="10" y="264" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="292" class="t">Más de 4 ejemplos</text>
+        <text x="26" y="312" class="s">“More than 4 examples”</text>
+        <circle cx="456" cy="296.0" r="11" class="b-crit"/><path d="M452 292.0l8 8M460 292.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="264" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="292" class="t">2–4 ejemplos dirigidos</text>
+        <text x="586" y="312" class="s">“2–4 targeted”</text>
+        <circle cx="1046" cy="296.0" r="11" class="b-ok"/><path d="M1041 296.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 296.0 H558" class="e" marker-end="url(#cc42t-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 4.2 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "4.2 Few-Shot Prompting" del curso, <a href="https://aicertguides.com/learn/4-prompt-engineering/4-2-few-shot-prompting">aicertguides.com/learn/4-prompt-engineering/4-2-few-shot-prompting</a> (consultada el 9 de diciembre de 2026). Traducción a partir de un parafraseo detallado de la lección de aicertguides.com, no del texto literal. Los bloques de código, la tabla de "In the exam", las opciones del Practice Scenario y los títulos de las trampas sí son literales. La respuesta correcta y la explicación de cada opción del Practice Scenario vienen de los datos incrustados en la página (parafraseados). No se pudieron leer: las pistas "Stuck? Get a nudge" del Build Exercise, el nivel de dificultad del ejercicio y el widget interactivo "Learn this interactively".</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 4.2</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Prompt Engineering Overview</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> · <a href="https://academy.claude.com/courses/building-with-the-claude-api/providing-examples">Building with the Claude API: Providing examples (Claude Academy)</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=17">CCAR-F Exam Guide v1.0: Task Statement 4.2</a>.</p>
+  <p>Elaboración propia (no viene del curso): los dos diagramas, los ejemplos adicionales A (prompt few-shot de facturas, con títulos y precios inventados) y B (shadowing crítico en <code>orderTotal</code>), las traducciones de los bloques de código, la caja "Cómo usar la tabla", la aclaración de "mal calibrados" en la trampa 3, las preguntas guía, la tabla de repaso y el glosario. El código no se ejecutó contra la API; revísalo con la documentación del SDK.</p>
+  <p>Anterior: <a href="4-1-system-prompts.html">4.1 System Prompts with Explicit Criteria</a> · Siguiente: <a href="4-3-structured-output.html">4.3 Structured Output with Tool Use</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

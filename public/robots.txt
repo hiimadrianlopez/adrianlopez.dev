@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /projects/
+Disallow: /proyectos/
+Disallow: /acceso/
+Disallow: /es/acceso/
+Disallow: /en/acceso/
+Disallow: /auth/
+Allow: /
+
+Sitemap: https://adrianlopez.dev/sitemap.xml

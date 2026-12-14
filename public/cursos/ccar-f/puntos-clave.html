@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Puntos clave y errores que ya cometiste · repaso final · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="assets/doc-design.css">
+<style>
+  /* ajustes locales de esta página (no cambian la hoja compartida) */
+  .mk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+  .box.anti .q { font-weight: 600; font-style: italic; }
+  .box.anti .q .src { font-style: normal; font-weight: 400; color: var(--muted); font-size: .82rem; }
+  .box.anti .fix { border-top: 1px dashed var(--line); padding-top: 8px; }
+  .box.anti .fix > b:first-child { color: var(--ok); }
+  .box.anti .why > b:first-child { color: var(--ink); }
+  .box.anti .see { font-size: .9rem; color: var(--muted); }
+  .entry .big.sm { font-size: 1.15rem; }
+  .entry > .intro { margin: 0; }
+  .struct { display: grid; gap: 12px; }
+  .struct .head { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: center; }
+  .struct .head .num { grid-row: span 3; width: 30px; height: 30px; font-size: .85rem; }
+  .struct .head h3 { font-size: 1.2rem; }
+  .struct .head .en { color: var(--muted); font-style: italic; font-size: .92rem; }
+  .struct-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .struct-body .decide { display: grid; gap: 8px; }
+  .struct-body .decide .eyebrow { color: var(--accent); }
+  .struct-body .decide ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+  .struct-body .decide li { font-size: .95rem; }
+  .struct-body .decide .warnline { font-size: .9rem; color: var(--crit); }
+  .struct-body .decide .noteline { font-size: .9rem; color: var(--muted); }
+  .structs { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  .struct, .mk-cards > .box { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .struct .head { grid-template-columns: auto minmax(0, 1fr); }
+  .rule-list { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+  .rule-list li { font-size: .95rem; }
+  .layer .rule-list li { padding-left: 0; }
+  .layer .rule-list li::before { content: none; }
+  .layer ul.rule-list { list-style: disc; padding-left: 1.1em; }
+  .see-also { font-size: .9rem; color: var(--muted); }
+  td .les a { white-space: nowrap; }
+  td.kw { font-family: var(--font-mono); font-size: .82rem; }
+  @media (max-width: 760px) { .struct-body { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="index.html">CCAR-F</a>
+  <a class="here" href="#">Puntos clave</a>
+  <a href="#indice">Índice</a>
+  <a href="#fallaste">Lo que ya fallaste</a>
+  <a href="#estructuras">Estructuras</a>
+  <a href="#recomendaciones">Recomendaciones</a>
+  <a href="#orden">Orden de repaso</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#glosario">Glosario</a>
+</div></nav>
+
+<div class="wrap">
+<header>
+  <p class="eyebrow">CCAR-F · Repaso final · 16 errores · 13 estructuras · 10 de diciembre de 2026</p>
+  <h1>Tus errores se concentran en tres decisiones: qué patrón pide la tarea, quién decide en un hook y qué datos viajan al paso siguiente</h1>
+  <p class="en">Key points &amp; mistakes you already made · final review</p>
+  <p class="lede">Tercera página del repaso final, junto a las trampas del examen y los Concept check. Esta no traduce el curso: es una página de recomendaciones propias, construida a partir de los errores que ya cometiste en CertSafari (los cinco puntos que anotaste, el campo <code>model</code> y los diez fallos de la prueba 01). Cada error lleva la regla correcta y el enlace a la lección donde se estudia. Después vienen las estructuras de código que hay que reconocer en una pregunta, reglas de decisión por dominio y un orden de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>La dependencia decide el patrón</b><span>¿Una subtarea usa la salida de otra? No: en paralelo. Sí y fija: en cadena. Se descubren sobre la marcha: adaptativa, con prioridad por impacto y cola acotada.</span></div>
+    <div class="verdict"><b>Los hooks se combinan</b><span>Todos los que coinciden se ejecutan en paralelo y gana el más restrictivo: <code>deny</code> &gt; <code>defer</code> &gt; <code>ask</code> &gt; <code>allow</code>. <code>ask</code> le pregunta al humano.</span></div>
+    <div class="verdict info"><b>Lo que no viaja no existe</b><span>Historial completo con cada <code>tool_result</code>, handoff autocontenido, verificación dentro de los argumentos de la tool: el paso siguiente solo ve lo que recibe.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>Es elaboración propia basada en las lecciones del curso, en la prueba 01 y en la documentación oficial de hooks (consultada el 10 de diciembre de 2026). Cada error va en una caja roja con formato fijo: arriba, la opción equivocada en inglés tal como podría aparecer en el examen (se indica si la frase es de una lección o de redacción propia); después el <b>instinto equivocado</b>, la <b>regla correcta</b> en verde, el <b>por qué</b> y la <b>lección</b> donde se estudia. Los textos de las preguntas de CertSafari no se copian: solo la regla aprendida. Cuando una regla no está en la lección, se dice de dónde sale.</p></div>
+</header>
+
+<section id="indice">
+  <div class="section-head">
+    <h2>Dieciséis errores en seis lecciones del Dominio 1; la 1.6 y la 1.5 suman la mitad</h2>
+    <p class="en">Index</p>
+    <p>Cada barra cuenta los errores de una lección: en terracota los diez fallos de la prueba 01 y en violeta los seis que anotaste por tu cuenta (los cinco puntos y el campo <code>model</code>). Debajo, las cinco partes de la página.</p>
+  </div>
+  <figure><div class="diagram-scroll"><svg viewBox="0 0 1000 330" role="img" aria-labelledby="ix-t"><title id="ix-t">Errores por lección: 1.6 tiene 4 de la prueba 01; 1.5 tiene 2 de la prueba y 2 anotados; 1.4 tiene 1 y 2; 1.1 tiene 1 y 1; 1.3 tiene 1 y 1; 1.2 tiene 1 de la prueba.</title>
+    <text x="10" y="32" class="t">1.6 Task Decomposition</text><text x="10" y="49" class="s">Q10 · Q13 · Q14 · Q19</text>
+    <rect x="340" y="20" width="400" height="28" rx="4" class="b-acc"/><text x="352" y="39" class="on-bar">4 de la prueba 01</text><text x="756" y="39" class="t">4</text>
+
+    <text x="10" y="84" class="t">1.5 Agent SDK Hooks</text><text x="10" y="101" class="s">Q8 · Q16 · hooks en paralelo · ask</text>
+    <rect x="340" y="72" width="200" height="28" rx="4" class="b-acc"/><rect x="540" y="72" width="200" height="28" rx="4" class="b-violet"/><text x="352" y="91" class="on-bar">2 de la prueba</text><text x="552" y="91" class="on-bar">2 anotados</text><text x="756" y="91" class="t">4</text>
+
+    <text x="10" y="136" class="t">1.4 Workflow &amp; Handoff</text><text x="10" y="153" class="s">Q17 · SubagentStop · is_verified</text>
+    <rect x="340" y="124" width="100" height="28" rx="4" class="b-acc"/><rect x="440" y="124" width="200" height="28" rx="4" class="b-violet"/><text x="352" y="143" class="on-bar">1</text><text x="452" y="143" class="on-bar">2 anotados</text><text x="656" y="143" class="t">3</text>
+
+    <text x="10" y="188" class="t">1.1 Agentic Loops</text><text x="10" y="205" class="s">Q6 · historial + tool_result</text>
+    <rect x="340" y="176" width="100" height="28" rx="4" class="b-acc"/><rect x="440" y="176" width="100" height="28" rx="4" class="b-violet"/><text x="352" y="195" class="on-bar">1</text><text x="452" y="195" class="on-bar">1</text><text x="556" y="195" class="t">2</text>
+
+    <text x="10" y="240" class="t">1.3 Subagent Invocation</text><text x="10" y="257" class="s">Q7 · campo model</text>
+    <rect x="340" y="228" width="100" height="28" rx="4" class="b-acc"/><rect x="440" y="228" width="100" height="28" rx="4" class="b-violet"/><text x="352" y="247" class="on-bar">1</text><text x="452" y="247" class="on-bar">1</text><text x="556" y="247" class="t">2</text>
+
+    <text x="10" y="292" class="t">1.2 Orchestration</text><text x="10" y="309" class="s">Q12</text>
+    <rect x="340" y="280" width="100" height="28" rx="4" class="b-acc"/><text x="352" y="299" class="on-bar">1</text><text x="456" y="299" class="t">1</text>
+  </svg></div>
+  <figcaption><span class="key"><span class="sw art"></span>Prueba 01 · CertSafari (10 fallos)</span> <span class="key"><span class="sw violet"></span>Anotados por ti (5 puntos + campo <code>model</code>)</span> · Dominios 2 a 5: sin fallos registrados todavía.</figcaption></figure>
+
+  <div class="layers three">
+    <div class="layer tone-violet"><p class="eyebrow"><a href="#fallaste">1 · Lo que ya fallaste</a></p><h3>16 errores con su regla</h3><p class="en muted"><em>Mistakes you already made</em></p><ul><li><a href="#g-anotados">Grupo 1 · 6 anotados por ti</a></li><li><a href="#g-a">Área A · patrón de descomposición</a></li><li><a href="#g-b">Área B · matcher de hooks</a></li><li><a href="#g-c">Área C · datos entre pasos</a></li><li><a href="#g-d">Área D · quién ejecuta las tools, y el brief</a></li></ul></div>
+    <div class="layer tone-info"><p class="eyebrow"><a href="#estructuras">2 · Estructuras</a></p><h3>13 estructuras y el campo que decide</h3><p class="en muted"><em>Structures to recognise</em></p><ul><li>AgentDefinition, retorno y matcher de hooks.</li><li>Historial <code>messages</code>, definición de tool, <code>tool_choice</code>, <code>stop_reason</code>, Batches.</li><li>Error estructurado, <code>.mcp.json</code>, CLAUDE.md, rules y skills.</li></ul></div>
+    <div class="layer tone-accent"><p class="eyebrow"><a href="#recomendaciones">3 · Recomendaciones</a></p><h3>Reglas por dominio y palabras clave</h3><p class="en muted"><em>Exam recommendations</em></p><ul><li><a href="#recomendaciones">Tres filtros para descartar opciones</a></li><li><a href="#reglas">Reglas de decisión por dominio</a></li><li><a href="#si-dice">Si la pregunta dice… busca la opción que…</a></li><li><a href="#orden">4 · Orden de repaso</a> · <a href="#repaso">5 · Repaso y glosario</a></li></ul></div>
+  </div>
+</section>
+
+<section id="fallaste">
+  <div class="section-head">
+    <h2>Lo que ya fallaste: casi siempre elegiste la opción que deja la decisión al modelo o al orden de ejecución</h2>
+    <p class="en">Mistakes you already made</p>
+    <p>Primero los seis errores que anotaste por tu cuenta (violeta), después los diez de la prueba 01 agrupados en las áreas A a D de su reporte (terracota). En los seis anotados no quedó registrada la opción que elegiste, así que el "instinto equivocado" es la trampa más probable (inferida, elaboración propia); en la prueba 01 sale del reporte de CertSafari.</p>
+  </div>
+
+  <article class="entry tone-violet" id="g-anotados">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Grupo 1 · 6 errores · anotados por ti en CertSafari</p><h3>Los hooks combinan sus decisiones, y los datos tienen que viajar dentro de la llamada</h3><p class="en">Mistakes you noted · lecciones 1.5, 1.4, 1.1 y 1.3</p></div>
+    <p class="intro">Los dos primeros errores son de la misma idea: varios hooks PreToolUse que coinciden con una tool no compiten por orden, se ejecutan a la vez y sus decisiones se combinan. El diagrama sigue un reembolso de $900 con tres políticas de la lección 1.5 convertidas en tres hooks independientes (combinación ilustrativa).</p>
+    <figure><div class="diagram-scroll"><svg viewBox="0 0 1000 320" role="img" aria-labelledby="hp-t"><title id="hp-t">Tres hooks PreToolUse se ejecutan en paralelo sobre process_refund; sus decisiones allow, ask y deny se combinan y gana la más restrictiva, deny, así que la tool no se ejecuta. Debajo, la prioridad deny, defer, ask, allow.</title>
+      <defs>
+        <marker id="hp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        <marker id="hp-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+      </defs>
+      <rect x="10" y="95" width="170" height="60" rx="8" class="n-human"/><text x="26" y="121" class="t">Claude pide</text><text x="26" y="140" class="m">process_refund $900</text>
+      <text x="360" y="14" class="lane c">En paralelo</text>
+      <rect x="260" y="22" width="200" height="50" rx="8" class="n-neutral"/><text x="276" y="43" class="t">Hook A · AML</text><text x="276" y="61" class="s">devuelve allow</text>
+      <rect x="260" y="100" width="200" height="50" rx="8" class="n-neutral"/><text x="276" y="121" class="t">Hook B · confirmar</text><text x="276" y="139" class="s">devuelve ask</text>
+      <rect x="260" y="178" width="200" height="50" rx="8" class="n-crit"/><text x="276" y="199" class="t">Hook C · umbral $500</text><text x="276" y="217" class="s">devuelve deny + reason</text>
+      <path d="M180 125 C220 125 220 47 258 47" class="e" marker-end="url(#hp-a)"/>
+      <path d="M180 125 H258" class="e" marker-end="url(#hp-a)"/>
+      <path d="M180 125 C220 125 220 203 258 203" class="e" marker-end="url(#hp-a)"/>
+      <rect x="540" y="95" width="210" height="60" rx="8" class="n-gate"/><text x="556" y="121" class="t">Se combinan</text><text x="556" y="140" class="s">gana la más restrictiva</text>
+      <path d="M460 47 C500 47 500 125 538 125" class="e" marker-end="url(#hp-a)"/>
+      <path d="M460 125 H538" class="e" marker-end="url(#hp-a)"/>
+      <path d="M460 203 C500 203 500 125 538 125" class="e" marker-end="url(#hp-a)"/>
+      <rect x="820" y="95" width="170" height="60" rx="8" class="n-crit"/><text x="836" y="121" class="t">deny</text><text x="836" y="140" class="s">la tool no se ejecuta</text>
+      <path d="M750 125 H818" class="e-crit" marker-end="url(#hp-ac)"/>
+      <text x="10" y="284" class="zone-label">Prioridad</text>
+      <rect x="100" y="264" width="90" height="30" rx="6" class="n-crit"/><text x="145" y="284" class="t c">deny</text>
+      <text x="208" y="285" class="t c">&gt;</text>
+      <rect x="226" y="264" width="90" height="30" rx="6" class="n-gate"/><text x="271" y="284" class="t c">defer</text>
+      <text x="334" y="285" class="t c">&gt;</text>
+      <rect x="352" y="264" width="90" height="30" rx="6" class="n-info"/><text x="397" y="284" class="t c">ask</text>
+      <text x="460" y="285" class="t c">&gt;</text>
+      <rect x="478" y="264" width="90" height="30" rx="6" class="n-ai"/><text x="523" y="284" class="t c">allow</text>
+      <text x="600" y="276" class="s">El orden en que terminan no es determinista:</text>
+      <text x="600" y="293" class="s">cada hook decide por su cuenta, sin contar con los demás.</text>
+    </svg></div>
+    <figcaption><span class="key"><span class="sw human"></span>Petición del modelo</span> <span class="key"><span class="sw"></span>Hook independiente</span> <span class="key"><span class="sw gate"></span>Combinación</span> <span class="key"><span class="sw crit"></span>Bloqueo</span> · Fuente de la regla: documentación de hooks del Agent SDK (10 de diciembre de 2026). La lección 1.5 solo lista los cuatro valores.</figcaption></figure>
+
+    <div class="mk-cards">
+      <div class="box anti" id="e1"><p class="eyebrow">Error 1 · lección 1.5 · hooks en paralelo</p><p class="q">“Run the PreToolUse hooks one after another and let the first decision win” <span class="src">· redacción propia</span></p><p><b>Instinto equivocado:</b> pensar que varios hooks PreToolUse sobre la misma tool se ejecutan en orden y que manda el primero (o el último) que responde, o que hay que encadenarlos a mano.</p><p class="fix"><b>Regla correcta:</b> todos los hooks que coinciden se ejecutan en paralelo y sus decisiones se unen: gana la más restrictiva, <code>deny</code> &gt; <code>defer</code> &gt; <code>ask</code> &gt; <code>allow</code>. Un solo <code>deny</code> bloquea la tool call aunque los demás digan <code>allow</code>.</p><p class="why"><b>Por qué:</b> la documentación lo dice así: <em>"When an event fires, the matching hooks run in parallel. For permission decisions, the most restrictive result applies. One hook's deny blocks the tool call."</em> Como el orden de terminación no es determinista, cada hook tiene que decidir solo con lo que recibe. Y añadir un hook nunca afloja una política que ya existe.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html#dos-tipos">1.5 · Dos tipos de hooks</a> (los cuatro valores de <code>permissionDecision</code>)</p></div>
+
+      <div class="box anti" id="e2"><p class="eyebrow">Error 2 · lección 1.5 · el valor ask</p><p class="q">“ask sends the tool call back to the model so it can reconsider” <span class="src">· redacción propia</span></p><p><b>Instinto equivocado:</b> leer <code>ask</code> como "pregúntale al modelo" o "que Claude lo piense otra vez".</p><p class="fix"><b>Regla correcta:</b> <code>ask</code> le pregunta a un humano: pide a la persona usuaria que confirme la llamada (<em>"prompts the user to confirm"</em>). <code>deny</code> la bloquea y su <code>permissionDecisionReason</code> vuelve al modelo; <code>allow</code> la deja pasar.</p><p class="why"><b>Por qué:</b> <code>ask</code> es el valor que mete a una persona en el bucle antes de ejecutar. Si el enunciado dice "requires the user's confirmation", busca <code>ask</code>; si dice "must never run", busca <code>deny</code>. Las reglas <code>deny</code> y <code>ask</code> de los settings se evalúan igual. Fuente: referencia de hooks de Claude Code (10 de diciembre de 2026); la lección traduce <code>ask</code> como "preguntar" sin decir a quién.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html#dos-tipos">1.5 · Dos tipos de hooks</a></p></div>
+
+      <div class="box anti" id="e3"><p class="eyebrow">Error 3 · lección 1.4 · SubagentStop</p><p class="q">“Rely on the coordinator's prompt to wait until every parallel subagent has finished” <span class="src">· redacción propia</span></p><p><b>Instinto equivocado:</b> confiar en que el coordinador "sabrá" que las investigaciones en paralelo terminaron, o buscar ese control en el prompt.</p><p class="fix"><b>Regla correcta:</b> el hook SubagentStop se dispara cuando un subagent termina (<em>"When a subagent finishes"</em>). Le da al coordinador un punto de control para: 1) registrar que cada investigación paralela terminó; 2) recoger la salida de cada subagent; 3) confirmar que ambos terminaron antes de redactar la respuesta final al cliente.</p><p class="why"><b>Por qué:</b> es un evento del ciclo de vida: se ejecuta siempre que un subagent termina, sin depender del modelo. Con exit code 2, o <code>decision: "block"</code> con un <code>reason</code>, mantiene al subagent trabajando (por ejemplo, si su salida no cumple el schema). No reescribe la salida: para eso, un PostToolUse sobre la tool Agent (Task) con <code>updatedToolOutput</code>. La lección lo presenta como contexto fuera de la guía v1.0, aunque CertSafari lo pregunte.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-4-workflow-enforcement-handoff.html#subagents">1.4 · Hooks del ciclo de vida: SubagentStart y SubagentStop</a></p></div>
+
+      <div class="box anti" id="e4"><p class="eyebrow">Error 4 · lecciones 1.4 y 1.5 · verificación antes del reembolso</p><p class="q">“Have the hook read a global is_verified flag before allowing process_refund” <span class="src">· redacción propia</span></p><p><b>Instinto equivocado:</b> guardar el resultado de la verificación en una variable global (<code>is_verified</code>) y que el hook la consulte.</p><p class="fix"><b>Regla correcta:</b> el resultado de la verificación forma parte de los argumentos de <code>process_refund</code>, para que el hook PreToolUse lo compruebe directamente en <code>tool_input</code> antes de permitir el reembolso. Si falta o no cuadra: <code>deny</code> con <code>permissionDecisionReason</code> ("llama primero a <code>get_customer</code>").</p><p class="why"><b>Por qué:</b> una global la comparten todas las sesiones: la verificación de un cliente puede dejar pasar el reembolso de otro, o quedar vieja. Con el dato en la llamada, el hook decide solo con lo que ve, sin estado oculto. Matiz propio: que el argumento sea comprobable (el <code>customer_id</code> verificado que devolvió <code>get_customer</code>), no un booleano que el modelo podría escribir. La lección 1.4 resuelve lo mismo con estado por sesión y compara además el <code>customer_id</code> de la llamada; el ejercicio de la 1.5 usa una bandera de módulo (<code>amlState</code>) solo para simplificar.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-4-workflow-enforcement-handoff.html#ej-gate">1.4 · Ejemplo adicional A</a> (su pregunta guía: por qué no una global) · <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html#pre">1.5 · PreToolUse</a></p></div>
+
+      <div class="box anti" id="e5"><p class="eyebrow">Error 5 · lección 1.1 · historial y tool_result</p><p class="q">“Leaving tool results out of the conversation history, or replacing the history with a summary, to cut token spend” <span class="src">· frase de la lección 1.1</span></p><p><b>Instinto equivocado:</b> enviar solo el último resultado, resumir el historial o suponer que la API recuerda el turno anterior.</p><p class="fix"><b>Regla correcta:</b> conservar todos los mensajes anteriores, añadir el turno del assistant tal como llegó (texto y bloques <code>tool_use</code>) y después un mensaje <code>user</code> con un <code>tool_result</code> por cada <code>tool_use</code>, enlazado por su <code>tool_use_id</code>, en una request nueva.</p><p class="why"><b>Por qué:</b> la Messages API no guarda estado entre llamadas: lo que no va en la request no existe para el modelo. Sin el <code>tool_result</code>, Claude vuelve a pedir la misma tool; sin el turno del assistant, el <code>tool_result</code> no responde a ningún <code>tool_use</code>.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-1-agentic-loops.html#ej-codigo">1.1 · Ejemplo A (código)</a> · <a href="1-agentic-architecture/1-1-agentic-loops.html#ej-traza">Ejemplo B (traza)</a> · relacionado con <a href="#q6">Q6</a></p></div>
+
+      <div class="box anti" id="e6"><p class="eyebrow">Error 6 · lección 1.3 · campo model del AgentDefinition</p><p class="q">“Change the model option of query() so that one subagent runs on a more capable model” <span class="src">· redacción propia</span></p><p><b>Instinto equivocado:</b> cambiar el modelo del coordinador, usar una variable de entorno global o pedir "use a more capable model" en el prompt. Es la "propiedad del JSON" que no recordabas.</p><p class="fix"><b>Regla correcta:</b> poner el modelo en el campo <code>model</code> del AgentDefinition de ese subagent. Solo cambia ese subagent; el coordinador sigue con el <code>model</code> de <code>query()</code> y los subagents sin <code>model</code> (o con <code>inherit</code>) usan el de la conversación principal.</p><p class="why"><b>Por qué:</b> <code>model</code> es configuración de cada definición; el modelo principal solo es el respaldo. Cambiar <code>query()</code> cambia el coordinador y a todos los que heredan, y un texto en el prompt no cambia con qué modelo se ejecuta nada. La lección 1.3 solo lista <code>description</code>, system prompt y <code>tools</code>: <code>model</code> sale de la documentación oficial.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-3-subagent-invocation-context.html#task-tool">1.3 · El Task tool</a> · <a href="pruebas/prueba-01-certsafari-d1.html#modelo">Prueba 01 · el campo model</a></p></div>
+    </div>
+  </article>
+
+  <article class="entry tone-accent" id="g-a">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Prueba 01 · Área A · 4 errores</p><h3>El patrón de descomposición sale de las dependencias, no de lo sofisticado que suene</h3><p class="en">Task decomposition pattern selection · lecciones 1.6 y 1.2</p></div>
+    <p class="intro">Antes de mirar las opciones, pregúntate si alguna subtarea consume la salida de otra y si las subtareas se conocen de antemano. Los nombres de los patrones (sectioning, routing, orchestrator-workers) vienen de "Building effective agents"; la lección 1.6 solo trabaja el pipeline fijo y la descomposición dinámica.</p>
+    <div class="mk-cards">
+      <div class="box anti" id="q10"><p class="eyebrow">Q10 · lección 1.6 · acciones fijas e independientes</p><p class="q">“Choosing dynamic adaptive decomposition for a structured task whose steps are known in advance” <span class="src">· frase de la lección 1.6</span></p><p><b>Instinto equivocado:</b> delegar dinámicamente (orchestrator-workers) un trabajo que siempre son las mismas acciones y que no dependen entre sí.</p><p class="fix"><b>Regla correcta:</b> si las subtareas son siempre las mismas y ninguna usa la salida de otra, se ejecutan a la vez (parallelization · sectioning). Si cada una usa la salida de la anterior, prompt chaining.</p><p class="why"><b>Por qué:</b> un orquestador añade una llamada y variabilidad para decidir algo que nunca cambia. Señales: "always the same", "never depend on each other".</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-6-task-decomposition.html#elegir">1.6 · Cómo elegir un patrón</a> · <a href="1-agentic-architecture/1-3-subagent-invocation-context.html#paralelo">1.3 · Paralelo frente a secuencial</a></p></div>
+      <div class="box anti" id="q12"><p class="eyebrow">Q12 · lección 1.2 · todos los subagents para todo</p><p class="q">“Routing every query through the full subagent pipeline and caching the unused subagents' results to cut cost” <span class="src">· frase de la lección 1.2</span></p><p><b>Instinto equivocado:</b> paralelizar todos los subagents para bajar la latencia.</p><p class="fix"><b>Regla correcta:</b> el coordinador clasifica primero (un prompt ligero con salida estructurada: complejidad y subagents necesarios) e invoca solo esos: routing o selección dinámica.</p><p class="why"><b>Por qué:</b> paralelizar baja el tiempo de reloj, no los tokens ni el cómputo, y la respuesta sigue esperando al más lento. El problema era invocar subagents que la consulta no necesita.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-2-orchestration-patterns.html#coordinador">1.2 · Las responsabilidades del coordinador</a></p></div>
+      <div class="box anti" id="q13"><p class="eyebrow">Q13 · lección 1.6 · cola que crece sin control</p><p class="q">“Stop the investigation at the first finding to keep the queue from growing” <span class="src">· redacción propia</span></p><p><b>Instinto equivocado:</b> parar en el primer hallazgo.</p><p class="fix"><b>Regla correcta:</b> mantener la descomposición adaptativa, pero puntuar cada subtarea por impacto esperado, ejecutar primero las de mayor puntuación y limitar la cola a un tamaño fijo, descartando las pistas más débiles.</p><p class="why"><b>Por qué:</b> el primer hallazgo puede ser una causa menor; el problema era cómo se generan y ordenan las subtareas. La lección habla de "áreas de alto impacto" y "plan priorizado"; el límite de la cola no aparece en ella.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-6-task-decomposition.html#dinamica">1.6 · Descomposición dinámica y adaptativa</a></p></div>
+      <div class="box anti" id="q19"><p class="eyebrow">Q19 · lección 1.6 · 40 archivos en un pase</p><p class="q">“Suggesting a more powerful model, a larger context window or a more detailed prompt as the fix for attention dilution” <span class="src">· frase de la lección 1.6</span></p><p><b>Instinto equivocado:</b> mantener un solo pase y ordenar los archivos por riesgo.</p><p class="fix"><b>Regla correcta:</b> un pase local por archivo y después un pase de integración sobre esos hallazgos.</p><p class="why"><b>Por qué:</b> toda opción que deja los 40 archivos en el mismo pase (ranking, mejor prompt, modelo mayor, ventana mayor) no toca la causa. Si el enunciado dice "restructuring", pide un cambio de estructura.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-6-task-decomposition.html#dilucion">1.6 · La dilución de atención</a> · <a href="1-agentic-architecture/1-6-task-decomposition.html#solucion">Varios pases</a></p></div>
+    </div>
+  </article>
+
+  <article class="entry tone-accent" id="g-b">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Prueba 01 · Área B · 2 errores</p><h3>El matcher decide qué llamadas ve un hook: exacto, regex sin anclar o todas</h3><p class="en">Hook matcher scope · lección 1.5</p></div>
+    <p class="intro">Según la documentación oficial (consultada para la prueba 01): un matcher con solo letras, dígitos, <code>_</code>, <code>-</code>, espacios, comas y <code>|</code> se compara de forma exacta; con cualquier otro carácter es una regex de JavaScript sin anclar; omitido, vacío o <code>*</code> coincide con todas las tools. La lección 1.5 solo muestra ejemplos, sin esta regla.</p>
+    <div class="mk-cards">
+      <div class="box anti" id="q8"><p class="eyebrow">Q8 · lección 1.5 · todas las tools de un servidor MCP</p><p class="q">“Use mcp__billing as an exact matcher to cover the billing server” <span class="src">· redacción propia</span></p><p><b>Instinto equivocado:</b> un patrón exacto o anclado de principio a fin.</p><p class="fix"><b>Regla correcta:</b> <code>mcp__billing__.*</code>. Las tools MCP se llaman <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>, con doble guion bajo, y el <code>.*</code> convierte el matcher en regex sin anclar.</p><p class="why"><b>Por qué:</b> <code>mcp__billing</code> solo tiene letras y guiones bajos, así que es coincidencia exacta, y ninguna tool se llama así: el hook no se ejecutaría nunca. <code>mcp__inventory__…</code>, <code>Bash</code> y <code>Read</code> no contienen <code>mcp__billing__</code> y quedan fuera.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html#ej-codigo">1.5 · Ejemplo B</a> (<code>mcp__support__.*</code>) · <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html#paso-4">Paso 4</a> (matcher exacto)</p></div>
+      <div class="box anti" id="q16"><p class="eyebrow">Q16 · lección 1.5 · auditar cada tool call</p><p class="q">“Register the audit hook only for the tools that modify files” <span class="src">· redacción propia</span></p><p><b>Instinto equivocado:</b> acotar el hook de auditoría a las tools que cambian archivos.</p><p class="fix"><b>Regla correcta:</b> un hook PreToolUse sin matcher que envía cada llamada al servicio de auditoría y devuelve <code>{}</code>.</p><p class="why"><b>Por qué:</b> sin matcher, el hook ve todas las tools (requisito "every tool call", "no call ever missing"); <code>{}</code> es "sin opinión": no aprueba, no bloquea y no cambia argumentos ni resultado. Y es determinista: una instrucción en el prompt no garantiza el registro.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html#paso-4">1.5 · Paso 4</a> (<code>return {}</code>) · <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html#decision">El marco de decisión</a></p></div>
+    </div>
+  </article>
+
+  <article class="entry tone-accent" id="g-c">
+    <div class="head"><div class="big">C</div><p class="eyebrow">Prueba 01 · Área C · 2 errores</p><h3>Un pase posterior o un humano solo ve lo que la salida anterior registró</h3><p class="en">Inter-pass information handoff · lecciones 1.6, 1.4 y 1.3</p></div>
+    <p class="intro">Cuando algo se pierde entre pasos, la primera pregunta es "¿estaba el dato en la entrada de este paso?", no "¿estaban bien sus instrucciones?". Es la misma idea que el error 4 (la verificación va dentro de la llamada) y el error 5 (el <code>tool_result</code> va en el historial).</p>
+    <div class="mk-cards">
+      <div class="box anti" id="q14"><p class="eyebrow">Q14 · lección 1.6 · el segundo pase no ve la firma</p><p class="q">“Blaming the synthesis agent's prompt when claims in its report lose their source citations” <span class="src">· frase de la lección 1.3, mismo patrón</span></p><p><b>Instinto equivocado:</b> culpar a la redacción del prompt del segundo pase.</p><p class="fix"><b>Regla correcta:</b> cada reporte del primer pase debe registrar los datos que el segundo necesita comparar: las firmas de las funciones exportadas y sus puntos de llamada (<em>call sites</em>).</p><p class="why"><b>Por qué:</b> ninguna instrucción recupera un dato que no está en la entrada. La arquitectura (pases por archivo + integración) ya era correcta; fallaba lo que viajaba entre pases.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-6-task-decomposition.html#solucion">1.6 · Varios pases</a> · <a href="1-agentic-architecture/1-3-subagent-invocation-context.html#regla1">1.3 · Reglas 1 y 2</a></p></div>
+      <div class="box anti" id="q17"><p class="eyebrow">Q17 · lección 1.4 · traspaso a un supervisor</p><p class="q">“Handoff summaries that omit critical fields like customer ID or recommended action” <span class="src">· frase de la lección 1.4</span></p><p><b>Instinto equivocado:</b> remitir al supervisor al transcript, sin hallazgo ni siguiente paso.</p><p class="fix"><b>Regla correcta:</b> un handoff autocontenido con customer ID, resumen de la conversación, causa raíz, importe si aplica y acción recomendada.</p><p class="why"><b>Por qué:</b> el humano no tiene acceso al transcript; el resumen es lo único que recibe. Si el enunciado dice "will not have access to the conversation transcript", descarta cualquier "see the conversation".</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-4-workflow-enforcement-handoff.html#handoff">1.4 · Protocolos de traspaso estructurado</a></p></div>
+    </div>
+  </article>
+
+  <article class="entry tone-accent" id="g-d">
+    <div class="head"><div class="big">D</div><p class="eyebrow">Prueba 01 · Área D y patrón repetido · 2 errores</p><h3>Tu código ejecuta las tools, y un subagent necesita un objetivo, no un guion</h3><p class="en">Client-side tool execution · goal-and-quality-bar brief · lecciones 1.1 y 1.3</p></div>
+    <div class="mk-cards">
+      <div class="box anti" id="q6"><p class="eyebrow">Q6 · lección 1.1 · quién ejecuta las tools</p><p class="q">“With tool_choice auto, the API runs the tools and keeps the loop going” <span class="src">· redacción propia</span></p><p><b>Instinto equivocado:</b> creer que <code>tool_choice: auto</code> hace que la API ejecute las tools, o que el resultado se puede inyectar en un turno abierto.</p><p class="fix"><b>Regla correcta:</b> con la Messages API directa, tu aplicación ejecuta las client-side tools y devuelve cada salida como <code>tool_result</code> en la siguiente request (ver <a href="#e5">error 5</a>).</p><p class="why"><b>Por qué:</b> <code>tool_choice</code> solo decide si el modelo puede o debe pedir una tool. La respuesta con <code>stop_reason: "tool_use"</code> ya terminó. La excepción son las server tools (por ejemplo, web search): las ejecuta Anthropic.</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-1-agentic-loops.html#ciclo">1.1 · El ciclo de vida del loop</a> · <a href="1-agentic-architecture/1-1-agentic-loops.html#estado-actual">Estado actual</a></p></div>
+      <div class="box anti" id="q7"><p class="eyebrow">Q7 · lección 1.3 · guion frente a brief</p><p class="q">“Writing a subagent's prompt as an exact step-by-step procedure so it cannot deviate from the plan” <span class="src">· frase de la lección 1.3</span></p><p><b>Instinto equivocado:</b> añadir un paso de verificación al guion de cuatro pasos.</p><p class="fix"><b>Regla correcta:</b> un brief con el objetivo y el criterio de calidad (<em>quality bar</em>); el subagent decide cuántas fuentes leer y qué informar.</p><p class="why"><b>Por qué:</b> un paso más sigue siendo un guion que no se adapta a lo inesperado (fuentes sin fecha, seis mejor que cinco). Cuidado con el extremo opuesto: si el trabajo es fijo e independiente, sí va una estructura fija (Q10).</p><p class="see"><b>Lección:</b> <a href="1-agentic-architecture/1-3-subagent-invocation-context.html#regla3">1.3 · Regla 3: objetivos, no procedimientos</a></p></div>
+    </div>
+  </article>
+</section>
+
+<section id="estructuras">
+  <div class="section-head">
+    <h2>Trece estructuras que aparecen en las preguntas, y en cada una un solo campo decide la respuesta</h2>
+    <p class="en">Structures to recognise in a question</p>
+    <p>El mapa agrupa las estructuras por dónde viven: Agent SDK, Messages API, MCP y archivos de Claude Code. Cada número lleva a su tarjeta. Los bloques de código son versiones cortas de los de cada lección (los valores son ilustrativos); a la derecha, qué campo mirar para contestar.</p>
+  </div>
+  <figure><div class="diagram-scroll"><svg viewBox="0 0 1080 305" role="img" aria-labelledby="st-t"><title id="st-t">Mapa de las 13 estructuras: Agent SDK con AgentDefinition, retorno de hook y matcher; Messages API con historial, definición de tool, tool_choice, Batches y stop_reason; MCP con error estructurado y .mcp.json; Claude Code con CLAUDE.md, rules con paths y frontmatter de SKILL.md.</title>
+    <text x="10" y="30" class="lane">Agent SDK · Dominio 1</text>
+    <text x="280" y="30" class="lane">Messages API · Dominios 1, 2, 4</text>
+    <text x="550" y="30" class="lane">MCP · Dominio 2</text>
+    <text x="820" y="30" class="lane">Claude Code · Dominio 3</text>
+    <a href="#s1"><rect x="10" y="50" width="250" height="40" rx="8" class="n-violet"/><circle cx="34" cy="70" r="12" class="b-violet"/><text x="34" y="74" class="bn c">1</text><text x="56" y="75" class="t">AgentDefinition</text></a>
+    <a href="#s2"><rect x="10" y="100" width="250" height="40" rx="8" class="n-violet"/><circle cx="34" cy="120" r="12" class="b-violet"/><text x="34" y="124" class="bn c">2</text><text x="56" y="125" class="t">Retorno de un hook</text></a>
+    <a href="#s3"><rect x="10" y="150" width="250" height="40" rx="8" class="n-violet"/><circle cx="34" cy="170" r="12" class="b-violet"/><text x="34" y="174" class="bn c">3</text><text x="56" y="175" class="t">Config de hooks con matcher</text></a>
+    <a href="#s4"><rect x="280" y="50" width="250" height="40" rx="8" class="n-info"/><circle cx="304" cy="70" r="12" class="b-info"/><text x="304" y="74" class="bn c">4</text><text x="326" y="75" class="t">Historial messages</text></a>
+    <a href="#s5"><rect x="280" y="100" width="250" height="40" rx="8" class="n-info"/><circle cx="304" cy="120" r="12" class="b-info"/><text x="304" y="124" class="bn c">5</text><text x="326" y="125" class="t">Definición de una tool</text></a>
+    <a href="#s6"><rect x="280" y="150" width="250" height="40" rx="8" class="n-info"/><circle cx="304" cy="170" r="12" class="b-info"/><text x="304" y="174" class="bn c">6</text><text x="326" y="175" class="t">tool_choice</text></a>
+    <a href="#s12"><rect x="280" y="200" width="250" height="40" rx="8" class="n-info"/><circle cx="304" cy="220" r="12" class="b-info"/><text x="304" y="224" class="bn c">12</text><text x="326" y="225" class="t">Batches · custom_id</text></a>
+    <a href="#s13"><rect x="280" y="250" width="250" height="40" rx="8" class="n-info"/><circle cx="304" cy="270" r="12" class="b-info"/><text x="304" y="274" class="bn c">13</text><text x="326" y="275" class="t">Valores de stop_reason</text></a>
+    <a href="#s7"><rect x="550" y="50" width="250" height="40" rx="8" class="n-ai"/><circle cx="574" cy="70" r="12" class="b-ok"/><text x="574" y="74" class="bn c">7</text><text x="596" y="75" class="t">Error estructurado</text></a>
+    <a href="#s8"><rect x="550" y="100" width="250" height="40" rx="8" class="n-ai"/><circle cx="574" cy="120" r="12" class="b-ok"/><text x="574" y="124" class="bn c">8</text><text x="596" y="125" class="t">.mcp.json y ~/.claude.json</text></a>
+    <a href="#s9"><rect x="820" y="50" width="250" height="40" rx="8" class="n-art"/><circle cx="844" cy="70" r="12" class="b-acc"/><text x="844" y="74" class="bn c">9</text><text x="866" y="75" class="t">Jerarquía de CLAUDE.md</text></a>
+    <a href="#s10"><rect x="820" y="100" width="250" height="40" rx="8" class="n-art"/><circle cx="844" cy="120" r="12" class="b-acc"/><text x="844" y="124" class="bn c">10</text><text x="866" y="125" class="t">.claude/rules/ con paths</text></a>
+    <a href="#s11"><rect x="820" y="150" width="250" height="40" rx="8" class="n-art"/><circle cx="844" cy="170" r="12" class="b-acc"/><text x="844" y="174" class="bn c">11</text><text x="866" y="175" class="t">Frontmatter de SKILL.md</text></a>
+  </svg></div>
+  <figcaption><span class="key"><span class="sw violet"></span>Agent SDK</span> <span class="key"><span class="sw info"></span>Messages API</span> <span class="key"><span class="sw ai"></span>MCP</span> <span class="key"><span class="sw art"></span>Archivos de Claude Code</span> · Haz clic en una caja para ir a su tarjeta.</figcaption></figure>
+
+  <div class="structs">
+    <div class="box struct" id="s1">
+      <div class="head"><span class="num violet">1</span><p class="eyebrow">Lección 1.3 · y la documentación para <code>model</code></p><h3>AgentDefinition: la descripción decide cuándo se lanza; model, con qué modelo</h3><p class="en">AgentDefinition · description, prompt, tools, model</p></div>
+      <div class="struct-body">
+<pre>// opciones de query(): la clave es el nombre del subagent
+allowedTools: ["Agent", "Read"],   // "Task" en la guía v1.0
+agents: {
+  "security-reviewer-strict": {
+    description: "Strict review for payment or auth changes",
+    prompt: "You are a strict security reviewer...",
+    tools: ["Read", "Grep", "Glob"],
+    model: "opus"        // solo este subagent
+  }
+}</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li><code>description</code>: el coordinador la lee para decidir cuándo invocar al subagent.</li>
+          <li><code>prompt</code>: el system prompt del subagent (el campo es <code>prompt</code>, no <code>systemPrompt</code>).</li>
+          <li><code>tools</code>: acotadas al rol (mínimo privilegio).</li>
+          <li><code>model</code>: cambia el modelo solo de ese subagent (<a href="#e6">error 6</a>).</li>
+          <li>Sin <code>"Task"</code> (o <code>"Agent"</code>) en el <code>allowedTools</code> del coordinador no se lanza ningún subagent.</li>
+        </ul><p class="noteline">La lección 1.3 lista tres partes; <code>model</code> no aparece en ella.</p></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s2">
+      <div class="head"><span class="num violet">2</span><p class="eyebrow">Lección 1.5</p><h3>Retorno de un hook: hookSpecificOutput lleva la decisión; un objeto vacío no opina</h3><p class="en">Hook return value · hookSpecificOutput</p></div>
+      <div class="struct-body">
+<pre>// PreToolUse: bloquear con motivo
+return { hookSpecificOutput: {
+  hookEventName: "PreToolUse",
+  permissionDecision: "deny",   // allow | deny | ask | defer
+  permissionDecisionReason: "Refund exceeds the $500 threshold."
+  // updatedInput: {...}  reescribe los argumentos
+}};
+
+// PostToolUse: cambiar lo que ve el modelo
+return { hookSpecificOutput: {
+  hookEventName: "PostToolUse",
+  updatedToolOutput: normalised
+}};
+
+return {};   // sin opinión: sigue el flujo normal</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li><code>hookEventName</code>: tiene que coincidir con el evento.</li>
+          <li><code>permissionDecision</code>: solo en PreToolUse; <code>ask</code> = confirmar con el humano; varios hooks: gana el más restrictivo.</li>
+          <li><code>permissionDecisionReason</code>: le dice al modelo por qué, para que no reintente sin más.</li>
+          <li><code>updatedInput</code> (Pre) reescribe argumentos; <code>updatedToolOutput</code> (Post) reemplaza el resultado (antes <code>updatedMCPToolOutput</code>, solo MCP).</li>
+          <li><code>{}</code>: ni aprueba ni bloquea (hook de auditoría, <a href="#q16">Q16</a>).</li>
+        </ul><p class="warnline">Bloquear en PostToolUse llega tarde: la acción ya ocurrió.</p></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s3">
+      <div class="head"><span class="num violet">3</span><p class="eyebrow">Lección 1.5 · regla del matcher según la documentación</p><h3>Config de hooks: el matcher decide qué tools ve cada hook</h3><p class="en">Hook configuration · matcher</p></div>
+      <div class="struct-body">
+<pre>const hooks = {
+  PreToolUse: [
+    // exacto: una sola tool
+    { matcher: "mcp__payments__process_refund",
+      hooks: [blockLargeRefunds] },
+    // regex sin anclar: todo el servidor billing
+    { matcher: "mcp__billing__.*", hooks: [reviewBilling] },
+    // sin matcher: todas las tools
+    { hooks: [auditEveryCall] }
+  ],
+  PostToolUse: [
+    { matcher: "mcp__banking__aml_check",
+      hooks: [recordAmlResult] }
+  ]
+};</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li><code>matcher</code> con solo letras, dígitos, <code>_ - , |</code> y espacios: exacto o lista (<code>Edit|Write</code>).</li>
+          <li>Con otro carácter (<code>.</code>, <code>*</code>, <code>^</code>…): regex sin anclar; <code>Edit.*</code> también coincide con <code>NotebookEdit</code>.</li>
+          <li>Sin matcher, vacío o <code>*</code>: todas las tools.</li>
+          <li>Tools MCP: <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>, doble guion bajo.</li>
+          <li>"Son los matchers, no los callbacks, los que deciden qué tool ve cada hook" (comentario del ejercicio de la 1.5).</li>
+        </ul><p class="noteline"><code>auditEveryCall</code> y <code>reviewBilling</code> son nombres ilustrativos; los otros dos callbacks son del ejercicio de la 1.5.</p></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s4">
+      <div class="head"><span class="num info">4</span><p class="eyebrow">Lección 1.1</p><h3>Historial messages: cada tool_result responde a un tool_use por su id</h3><p class="en">Conversation history · tool_use, tool_result, tool_use_id</p></div>
+      <div class="struct-body">
+<pre>messages = [
+  {"role": "user", "content": "¿Cuándo llega mi pedido 4417?"},
+  # turno del assistant, tal como llegó
+  {"role": "assistant", "content": [
+    {"type": "text", "text": "Voy a buscarlo."},
+    {"type": "tool_use", "id": "toolu_01",
+     "name": "lookup_order", "input": {"order_id": "4417"}}]},
+  # mensaje user que añade tu código
+  {"role": "user", "content": [
+    {"type": "tool_result", "tool_use_id": "toolu_01",
+     "content": "pedido 4417 enviado"}]}
+]
+# request siguiente: messages completo, no solo el último</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li><code>tool_use_id</code> = el <code>id</code> del bloque <code>tool_use</code> al que responde.</li>
+          <li>Orden: turno del assistant completo y después un mensaje <code>user</code> con un <code>tool_result</code> por cada <code>tool_use</code>.</li>
+          <li>Cada request lleva todo el historial: la API no guarda estado.</li>
+          <li>Tu código ejecuta la tool; la API solo la pide (<a href="#q6">Q6</a>).</li>
+        </ul><p class="warnline">Trampa: quitar tool results o resumir el historial para ahorrar tokens.</p></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s5">
+      <div class="head"><span class="num info">5</span><p class="eyebrow">Lección 2.1</p><h3>Definición de una tool: la description es lo que el modelo usa para elegir</h3><p class="en">Tool definition · name, description, input_schema</p></div>
+      <div class="struct-body">
+<pre>{
+  "name": "lookup_order",
+  "description": "Retrieves order details by order number or
+    tracking ID. Requires one identifier (#NNNNN) ...
+    Use for questions like 'Where is my package?' ...
+    It does not cancel or modify orders ...
+    Do NOT use for customer identity verification;
+    use get_customer for that.",
+  "input_schema": {
+    "type": "object",
+    "properties": {"identifier": {"type": "string",
+      "description": "Order number (#NNNNN) or tracking ID"}},
+    "required": ["identifier"]
+  }
+}</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li><code>description</code> con cinco elementos: qué hace, entradas y formato, consultas de ejemplo, casos límite y fronteras frente a la tool parecida.</li>
+          <li>Mala selección entre dos tools parecidas: el primer arreglo es ampliar las descripciones, no few-shot, routing classifier ni consolidar.</li>
+          <li><code>input_schema</code>: JSON Schema de los parámetros; <code>required</code> marca lo obligatorio.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s6">
+      <div class="head"><span class="num info">6</span><p class="eyebrow">Lecciones 2.3 y 4.3</p><h3>tool_choice: auto permite texto, any garantiza una llamada, la forzada elige la tool</h3><p class="en">tool_choice · auto, any, forced tool</p></div>
+      <div class="struct-body">
+<pre>// tool o texto (por defecto)
+"tool_choice": {"type": "auto"}
+// alguna tool; la elige Claude
+"tool_choice": {"type": "any"}
+// esa tool concreta
+"tool_choice": {"type": "tool", "name": "extract_metadata"}
+
+// por request: tras la forzada, la siguiente vuelve a auto</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li>"Structured output required" + tipo de documento desconocido: <code>any</code>.</li>
+          <li>"Must run first": tool forzada, y luego <code>auto</code> (si no, se repite la misma tool en un loop).</li>
+          <li><code>auto</code> no garantiza ninguna llamada.</li>
+          <li><code>tool_choice</code> no decide quién ejecuta la tool (<a href="#q6">Q6</a>).</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s7">
+      <div class="head"><span class="num ok">7</span><p class="eyebrow">Lección 2.2</p><h3>Error estructurado: isRetryable dice si reenviar igual; errorCategory, qué hacer si no</h3><p class="en">Structured error response · isError, errorCategory, isRetryable</p></div>
+      <div class="struct-body">
+<pre>{
+  "isError": true,
+  "content": [{"type": "text",
+               "text": "Refund exceeds policy limit"}],
+  "structuredContent": {
+    "errorCategory": "business",
+    "isRetryable": false,
+    "description": "Refund of £750 exceeds the £500 automatic
+      limit. Escalate to a human agent with the details."
+  }
+}
+
+// vacío válido: NO es un error
+{ "isError": false,
+  "content": [{"type": "text",
+               "text": "No customer found ..."}],
+  "structuredContent": {"resultCount": 0} }</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li><code>isError</code>: separa la falla de acceso del resultado vacío válido.</li>
+          <li><code>isRetryable</code>: solo <code>transient</code> es <code>true</code>; <code>false</code> no significa "abandonar".</li>
+          <li><code>errorCategory</code>: <code>transient</code> reintentar · <code>validation</code> corregir el input · <code>business</code> otro camino o escalar · <code>permission</code> otras credenciales o escalar.</li>
+          <li><code>description</code>: le dice al agente cómo seguir.</li>
+        </ul><p class="noteline">Los tres campos son convención de la aplicación dentro de <code>structuredContent</code>; el sobre de MCP solo define <code>content</code>, <code>structuredContent</code> e <code>isError</code>.</p></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s8">
+      <div class="head"><span class="num ok">8</span><p class="eyebrow">Lección 2.4</p><h3>.mcp.json es del equipo y va en git; ~/.claude.json es solo tuyo</h3><p class="en">MCP server configuration · project vs user</p></div>
+      <div class="struct-body">
+<pre>// .mcp.json (raíz del repo, en git)
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {"Authorization": "Bearer ${GITHUB_TOKEN}"}
+    },
+    "billing-db": {
+      "command": "node",
+      "args": [
+        "${BILLING_MCP_DIR:-./tools/billing-mcp}/server.js"],
+      "env": {"DATABASE_URL": "${DATABASE_URL}"}
+    }
+  }
+}
+// ~/.claude.json: servidores personales o en prueba</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li>La ubicación: proyecto (<code>.mcp.json</code>, compartido) frente a usuario (<code>~/.claude.json</code>, personal).</li>
+          <li><code>${VAR}</code>: el archivo nombra variables, nunca valores; <code>${VAR:-default}</code> da un valor por defecto.</li>
+          <li>Remoto: <code>"type": "http"</code> + <code>url</code>; local: <code>command</code> + <code>args</code> (stdio).</li>
+          <li>Integración estándar: primero un servidor de la comunidad.</li>
+        </ul><p class="warnline">Trampa: pegar el token porque "el repositorio es privado".</p></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s9">
+      <div class="head"><span class="num">9</span><p class="eyebrow">Lección 3.1</p><h3>Jerarquía de CLAUDE.md: la ubicación decide quién la recibe, y no hay precedencia</h3><p class="en">CLAUDE.md hierarchy · user, project, directory</p></div>
+      <div class="struct-body">
+<pre>~/.claude/CLAUDE.md          # usuario: solo tú, fuera de git
+proyecto/
+├── CLAUDE.local.md          # personal en este repo (.gitignore)
+├── .claude/
+│   ├── CLAUDE.md            # proyecto: todo el equipo
+│   │                        #   @./standards/naming.md
+│   ├── settings.json        # reglas que deben cumplirse
+│   └── rules/               # ver tarjeta 10
+└── packages/api/CLAUDE.md   # directorio: al trabajar ahí</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li>"New team member" + "inconsistent behaviour": la convención está en el <code>~/.claude/CLAUDE.md</code> de alguien y no viaja por git.</li>
+          <li>Los archivos se concatenan: leerse al final no gana un conflicto.</li>
+          <li>Regla que debe cumplirse siempre: <code>settings.json</code> o un hook, no CLAUDE.md.</li>
+          <li><code>@ruta</code> inserta el archivo en línea: ordena, pero no achica el contexto.</li>
+          <li>Diagnóstico: <code>/memory</code> en el examen (<code>/context</code> en el producto actual).</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s10">
+      <div class="head"><span class="num">10</span><p class="eyebrow">Lección 3.3</p><h3>.claude/rules/ con paths: la regla solo se carga al tocar archivos que coinciden</h3><p class="en">Path-specific rules · paths frontmatter</p></div>
+      <div class="struct-body">
+<pre># .claude/rules/testing.md
+---
+paths: ["**/*.test.tsx", "**/*.test.ts"]
+---
+# Testing conventions
+- ...
+
+# .claude/rules/terraform.md
+---
+paths: ["terraform/**/*", "**/*.tf"]
+---</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li><code>paths</code> con globs: <code>**</code> cruza carpetas a cualquier profundidad.</li>
+          <li>Tests junto al código en 50+ carpetas: siempre una regla con <code>paths</code>, no el CLAUDE.md raíz ni uno por carpeta.</li>
+          <li>Sin <code>paths</code>, la regla se carga en todas las sesiones.</li>
+          <li>Un archivo puede coincidir con varias reglas: se cargan todas.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s11">
+      <div class="head"><span class="num">11</span><p class="eyebrow">Lección 3.2</p><h3>Frontmatter de una skill: context: fork aísla la salida verbosa</h3><p class="en">Skill frontmatter · context, allowed-tools, argument-hint</p></div>
+      <div class="struct-body">
+<pre># ~/.claude/skills/analyse-feature/SKILL.md
+---
+description: "Analyse a feature area of the codebase ..."
+context: fork
+allowed-tools:
+  - Read
+  - Grep
+  - Glob
+argument-hint: "Provide a feature description ..."
+---</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li>Skill = carpeta con <code>SKILL.md</code>; un archivo plano en <code>.claude/skills/</code> no crea comando.</li>
+          <li><code>.claude/</code> es del equipo (git); <code>~/.claude/</code> es personal.</li>
+          <li><code>context: fork</code>: salida verbosa que satura la conversación principal.</li>
+          <li><code>allowed-tools</code>: en el examen "restricts" (el producto actual las aprueba de antemano).</li>
+          <li><code>argument-hint</code>: en el examen pide los parámetros; <code>description</code> permite que Claude la invoque solo.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s12">
+      <div class="head"><span class="num info">12</span><p class="eyebrow">Lección 4.5</p><h3>Batches API: custom_id empareja cada request con su respuesta</h3><p class="en">Message Batches API · custom_id</p></div>
+      <div class="struct-body">
+<pre>client.messages.batches.create({
+  requests: docs.map((doc, i) => ({
+    custom_id: `debt-report-${i}`,
+    params: {
+      model: "...", max_tokens: 4096,
+      messages: [{ role: "user", content: doc }]
+    }
+  }))
+});</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li><code>custom_id</code>: correlaciona request y response; los fallidos se reenvían por <code>custom_id</code>, nunca el batch entero.</li>
+          <li>50 % de ahorro, hasta 24 h sin garantía: planifica con las 24 h completas.</li>
+          <li>Sin tool calling multi-turno dentro de una request.</li>
+          <li>Bloqueante (alguien espera): API sincrónica; tolerante a la latencia: batch.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="box struct" id="s13">
+      <div class="head"><span class="num info">13</span><p class="eyebrow">Lección 1.1</p><h3>stop_reason es la única señal para seguir o terminar el loop</h3><p class="en">stop_reason values</p></div>
+      <div class="struct-body">
+<pre>"tool_use"   -&gt; ejecutar tools, añadir tool_result
+               y enviar otra request
+"end_turn"   -&gt; salir y presentar la respuesta
+
+// estado actual (no evaluado en la guía v1.0)
+"pause_turn" -&gt; reenviar: la server tool continúa
+"max_tokens" | "stop_sequence" | "refusal"
+  | "model_context_window_exceeded"
+             -&gt; "no terminó, revisa por qué"</pre>
+        <div class="decide"><p class="eyebrow">Qué campo decide la respuesta</p><ul>
+          <li>El examen evalúa <code>tool_use</code> (continuar) y <code>end_turn</code> (terminar).</li>
+          <li>Nunca <code>content[0].type == "text"</code>, ni buscar "I'm done" en el texto.</li>
+          <li>El iteration cap es solo una salvaguarda contra loops desbocados, no arregla salidas prematuras.</li>
+          <li><code>refusal</code> es HTTP 200, no un error.</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="recomendaciones">
+  <div class="section-head">
+    <h2>Recomendaciones: tres filtros descartan la mayoría de las opciones incorrectas antes de leerlas a fondo</h2>
+    <p class="en">Exam recommendations</p>
+    <p>Elaboración propia a partir de las trampas de las 30 lecciones y de tus errores. Lee el enunciado buscando estas señales; cada fila del diagrama descarta un tipo de opción y apunta al tipo que suele ser correcto.</p>
+  </div>
+  <figure><div class="diagram-scroll"><svg viewBox="0 0 1000 300" role="img" aria-labelledby="fi-t"><title id="fi-t">Tres filtros: si la pregunta pide garantía, descarta prompts y few-shot y busca código determinista; si algo no llega al paso siguiente, descarta mejorar el prompt de destino y arregla lo que viaja; si ofrece algo más grande, descarta modelo o ventana mayor y busca dividir o aislar.</title>
+    <defs>
+      <marker id="fi-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+      <marker id="fi-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+    </defs>
+    <text x="10" y="24" class="lane">Si la pregunta…</text>
+    <text x="360" y="24" class="lane">Descarta</text>
+    <text x="700" y="24" class="lane">Busca</text>
+    <rect x="10" y="40" width="300" height="62" rx="8" class="n-gate"/><text x="26" y="66" class="t">1 · Pide garantía</text><text x="26" y="86" class="s">always · every · 100 % · must never</text>
+    <rect x="360" y="40" width="290" height="62" rx="8" class="n-crit"/><text x="376" y="66" class="t">Prompt más fuerte, few-shot</text><text x="376" y="86" class="s">siguen siendo probabilísticos</text>
+    <rect x="700" y="40" width="290" height="62" rx="8" class="n-ai"/><text x="716" y="66" class="t">Código determinista</text><text x="716" y="86" class="s">hook · gate · schema · tool_choice any</text>
+    <path d="M310 71 H358" class="e-crit" marker-end="url(#fi-a)"/><path d="M650 71 H698" class="e-ok" marker-end="url(#fi-o)"/>
+    <rect x="10" y="130" width="300" height="62" rx="8" class="n-gate"/><text x="26" y="156" class="t">2 · Algo no llega al paso siguiente</text><text x="26" y="176" class="s">keeps missing · no access to transcript</text>
+    <rect x="360" y="130" width="290" height="62" rx="8" class="n-crit"/><text x="376" y="156" class="t">Mejorar el prompt de destino</text><text x="376" y="176" class="s">no recupera un dato ausente</text>
+    <rect x="700" y="130" width="290" height="62" rx="8" class="n-ai"/><text x="716" y="156" class="t">Arreglar lo que viaja</text><text x="716" y="176" class="s">tool_result · handoff · metadatos · argumentos</text>
+    <path d="M310 161 H358" class="e-crit" marker-end="url(#fi-a)"/><path d="M650 161 H698" class="e-ok" marker-end="url(#fi-o)"/>
+    <rect x="10" y="220" width="300" height="62" rx="8" class="n-gate"/><text x="26" y="246" class="t">3 · Ofrece algo más grande</text><text x="26" y="266" class="s">larger model · bigger context · one pass</text>
+    <rect x="360" y="220" width="290" height="62" rx="8" class="n-crit"/><text x="376" y="246" class="t">Más modelo, más ventana</text><text x="376" y="266" class="s">la atención sigue diluida</text>
+    <rect x="700" y="220" width="290" height="62" rx="8" class="n-ai"/><text x="716" y="246" class="t">Dividir o aislar</text><text x="716" y="266" class="s">pases por ítem · subagents · scratchpad</text>
+    <path d="M310 251 H358" class="e-crit" marker-end="url(#fi-a)"/><path d="M650 251 H698" class="e-ok" marker-end="url(#fi-o)"/>
+  </svg></div>
+  <figcaption><span class="key"><span class="sw gate"></span>Señal del enunciado</span> <span class="key"><span class="sw crit"></span>Opción que suele ser trampa</span> <span class="key"><span class="sw ai"></span>Opción que suele ser correcta</span> · Elaboración propia.</figcaption></figure>
+
+  <div class="section-head" id="reglas">
+    <h2>Reglas de decisión por dominio, una línea cada una</h2>
+    <p class="en">Decision rules by domain</p>
+    <p>Cada línea resume la respuesta que el curso marca como correcta en un tipo de escenario. Los porcentajes son el peso de cada dominio en el examen.</p>
+  </div>
+  <div class="layers three">
+    <div class="layer tone-accent"><p class="eyebrow">Dominio 1 · 27 %</p><h3>Arquitectura y orquestación</h3><ul class="rule-list">
+      <li>Dinero, seguridad o compliance: prerequisite gate o hook PreToolUse, nunca solo prompt.</li>
+      <li>Bloquear: PreToolUse. Transformar resultados: PostToolUse.</li>
+      <li>Varios hooks: se ejecutan en paralelo y gana el más restrictivo.</li>
+      <li>Independientes: paralelo. Dependientes: cadena. Alcance abierto: adaptativa con prioridad.</li>
+      <li>El subagent no hereda nada: todo va en su prompt, con metadatos.</li>
+      <li>Brief con objetivo y criterio de calidad, no pasos.</li>
+      <li>Handoff con los cinco campos; nunca "ver el transcript".</li>
+      <li>Resultados obsoletos tras reanudar: sesión nueva con resumen inyectado.</li>
+    </ul></div>
+    <div class="layer tone-accent"><p class="eyebrow">Dominio 2 · 18 %</p><h3>Tools e integración MCP</h3><ul class="rule-list">
+      <li>Dos tools que se confunden: ampliar descripciones primero.</li>
+      <li>Demasiadas tools: repartir por rol (4-5) y tools acotadas.</li>
+      <li>Error con categoría, <code>isRetryable</code> y descripción; un vacío válido no es error.</li>
+      <li>Solo <code>transient</code> se reenvía igual; <code>business</code> va por otro camino o se escala.</li>
+      <li>Servidores del equipo en <code>.mcp.json</code> con <code>${VAR}</code>; personales en <code>~/.claude.json</code>.</li>
+      <li>Integración estándar: servidor de la comunidad antes que uno propio.</li>
+      <li>Contenido: Grep. Nombres de archivo: Glob. Edit antes que Read + Write.</li>
+    </ul></div>
+    <div class="layer tone-accent"><p class="eyebrow">Dominio 3 · 20 %</p><h3>Configuración de Claude Code</h3><ul class="rule-list">
+      <li>La convención no le llega a un compañero: está en <code>~/.claude/</code>, muévela al proyecto.</li>
+      <li>Un tipo de archivo en muchas carpetas: <code>.claude/rules/</code> con <code>paths</code>.</li>
+      <li>Salida verbosa que satura: <code>context: fork</code>.</li>
+      <li>Workflow bajo demanda: skill. Convención siempre presente: CLAUDE.md o rules.</li>
+      <li>Cambio grande o ambiguo: plan mode y después ejecución directa.</li>
+      <li>Job de CI que espera entrada: <code>-p</code>.</li>
+      <li>Revisar código generado: una instancia independiente, no la misma sesión.</li>
+    </ul></div>
+    <div class="layer tone-accent"><p class="eyebrow">Dominio 4 · 20 %</p><h3>Prompts y salida estructurada</h3><ul class="rule-list">
+      <li>Prompt vago: criterios explícitos. Resultados inconsistentes: few-shot.</li>
+      <li>JSON malformado: <code>tool_use</code> con schema. Valores inventados: campos nullable, <code>"unclear"</code>, <code>"other"</code> + detalle.</li>
+      <li>Salida garantizada con tipo desconocido: <code>any</code>. Paso obligatorio: tool forzada.</li>
+      <li>Retry solo si el error es corregible, con documento, extracción fallida y error concreto.</li>
+      <li>Batch solo para lo que puede esperar; reintentar por <code>custom_id</code>.</li>
+      <li>Muchos archivos: pases por archivo + integración, con revisor independiente.</li>
+    </ul></div>
+    <div class="layer tone-accent"><p class="eyebrow">Dominio 5 · 15 %</p><h3>Contexto y confiabilidad</h3><ul class="rule-list">
+      <li>Importes o fechas que se pierden al resumir: case facts block persistente.</li>
+      <li>Exploración larga que degrada: scratchpad con hallazgos; <code>/compact</code> proactivo.</li>
+      <li>Escalar por petición explícita, vacío de política o falta de progreso; no por sentimiento ni confianza autodeclarada.</li>
+      <li>Timeout de un subagent: error estructurado al coordinador; ni silencio ni abortar todo.</li>
+      <li>Precisión agregada alta: validar por segmento, muestreo estratificado, umbrales calibrados.</li>
+      <li>Fuentes en conflicto: anotar ambos valores con fuente y fecha.</li>
+    </ul></div>
+    <div class="layer muted"><p class="eyebrow">Para todos</p><h3>Antes de elegir</h3><ul class="rule-list">
+      <li>Subraya la palabra que fija el requisito: "guarantee", "every", "first step", "team-wide".</li>
+      <li>Si dos opciones resuelven el problema, el examen prefiere la de menos esfuerzo y más efecto.</li>
+      <li>Si la guía v1.0 y el producto actual difieren, responde con la guía.</li>
+      <li>Las trampas suenan razonables: un adjetivo más en el prompt no es una solución.</li>
+    </ul></div>
+  </div>
+
+  <div class="section-head" id="si-dice">
+    <h2>Si la pregunta dice… busca la opción que…</h2>
+    <p class="en">Keyword to answer map</p>
+    <p>Las palabras clave están en inglés, como aparecerían en el enunciado. La última columna enlaza a la lección; las filas marcadas con un número de error vienen de lo que ya fallaste.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Si la pregunta dice…</th><th>Busca la opción que…</th><th>Descarta</th><th>Lección</th></tr></thead>
+      <tbody>
+        <tr><td class="kw">guarantee · must always · 100% · never</td><td>Lo aplica en código: hook, prerequisite gate, schema</td><td>Prompt más fuerte, few-shot</td><td class="les"><a href="1-agentic-architecture/1-4-workflow-enforcement-handoff.html">1.4</a> · <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html">1.5</a></td></tr>
+        <tr><td class="kw">every tool call · audit · no call ever missing</td><td>Usa un hook sin matcher que devuelve <code>{}</code></td><td>Matcher acotado, instrucción en el prompt</td><td class="les"><a href="#q16">Q16</a> · <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html">1.5</a></td></tr>
+        <tr><td class="kw">every tool from the billing server</td><td>Usa el matcher <code>mcp__billing__.*</code></td><td><code>mcp__billing</code> exacto o anclado</td><td class="les"><a href="#q8">Q8</a> · <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html">1.5</a></td></tr>
+        <tr><td class="kw">multiple hooks · one hook denies</td><td>Asume que todos se ejecutan y gana el más restrictivo (<code>deny</code>)</td><td>"El primero o el último decide"</td><td class="les"><a href="#e1">Error 1</a> · <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html">1.5</a></td></tr>
+        <tr><td class="kw">user must confirm · human approval before running</td><td>Usa <code>ask</code> (confirmación del humano)</td><td>Pedirle al modelo que lo reconsidere</td><td class="les"><a href="#e2">Error 2</a> · <a href="1-agentic-architecture/1-5-agent-sdk-hooks.html">1.5</a></td></tr>
+        <tr><td class="kw">block before it happens · prevent</td><td>Usa PreToolUse</td><td>PostToolUse (ya ocurrió)</td><td class="les"><a href="1-agentic-architecture/1-5-agent-sdk-hooks.html">1.5</a></td></tr>
+        <tr><td class="kw">normalise · mixed date formats</td><td>Usa PostToolUse con <code>updatedToolOutput</code></td><td>Dejarlo al modelo, PreToolUse</td><td class="les"><a href="1-agentic-architecture/1-5-agent-sdk-hooks.html">1.5</a></td></tr>
+        <tr><td class="kw">verified customer · before process_refund</td><td>Pone la verificación en los argumentos y el hook la comprueba en <code>tool_input</code></td><td>Variable global <code>is_verified</code>, instrucción en el prompt</td><td class="les"><a href="#e4">Error 4</a> · <a href="1-agentic-architecture/1-4-workflow-enforcement-handoff.html">1.4</a></td></tr>
+        <tr><td class="kw">when each subagent finishes · both parallel subagents done</td><td>Usa SubagentStop como punto de control</td><td>Confiar en el prompt del coordinador</td><td class="les"><a href="#e3">Error 3</a> · <a href="1-agentic-architecture/1-4-workflow-enforcement-handoff.html">1.4</a></td></tr>
+        <tr><td class="kw">always the same actions · never depend on each other</td><td>Ejecuta en paralelo</td><td>Orquestador dinámico</td><td class="les"><a href="#q10">Q10</a> · <a href="1-agentic-architecture/1-6-task-decomposition.html">1.6</a></td></tr>
+        <tr><td class="kw">simple requests · every ticket goes through all subagents</td><td>Clasifica y llama solo lo necesario</td><td>Paralelizar todos</td><td class="les"><a href="#q12">Q12</a> · <a href="1-agentic-architecture/1-2-orchestration-patterns.html">1.2</a></td></tr>
+        <tr><td class="kw">open-ended · unknown scope · keep the adaptive approach</td><td>Adaptativa con prioridad por impacto y cola acotada</td><td>Pipeline fijo, parar en el primer hallazgo</td><td class="les"><a href="#q13">Q13</a> · <a href="1-agentic-architecture/1-6-task-decomposition.html">1.6</a></td></tr>
+        <tr><td class="kw">too many files in one pass · generic comments</td><td>Pases por archivo + pase de integración</td><td>Ranking, modelo mayor, ventana mayor</td><td class="les"><a href="#q19">Q19</a> · <a href="1-agentic-architecture/1-6-task-decomposition.html">1.6</a></td></tr>
+        <tr><td class="kw">second pass keeps missing · synthesis loses citations</td><td>Arregla lo que registra el paso anterior</td><td>Prompt más específico en el paso posterior</td><td class="les"><a href="#q14">Q14</a> · <a href="1-agentic-architecture/1-3-subagent-invocation-context.html">1.3</a></td></tr>
+        <tr><td class="kw">will not have access to the transcript</td><td>Handoff con customer ID, resumen, causa raíz, importe y acción</td><td>"See the conversation"</td><td class="les"><a href="#q17">Q17</a> · <a href="1-agentic-architecture/1-4-workflow-enforcement-handoff.html">1.4</a></td></tr>
+        <tr><td class="kw">using the Messages API directly</td><td>Tu código ejecuta la tool y envía <code>tool_result</code> en la siguiente request</td><td>"La API ejecuta la tool", turno abierto</td><td class="les"><a href="#q6">Q6</a> · <a href="1-agentic-architecture/1-1-agentic-loops.html">1.1</a></td></tr>
+        <tr><td class="kw">premature termination · loop ends early</td><td>Revisa <code>stop_reason</code></td><td>Iteration cap, buscar texto</td><td class="les"><a href="1-agentic-architecture/1-1-agentic-loops.html">1.1</a></td></tr>
+        <tr><td class="kw">more capable model for one subagent</td><td>Pone <code>model</code> en su AgentDefinition</td><td>Cambiar <code>query()</code>, el prompt o una variable global</td><td class="les"><a href="#e6">Error 6</a> · <a href="1-agentic-architecture/1-3-subagent-invocation-context.html">1.3</a></td></tr>
+        <tr><td class="kw">structured output required · unknown document type</td><td>Usa <code>tool_choice</code> <code>any</code></td><td><code>auto</code></td><td class="les"><a href="2-tool-design-mcp/2-3-tool-distribution-choice.html">2.3</a> · <a href="4-prompt-engineering/4-3-structured-output.html">4.3</a></td></tr>
+        <tr><td class="kw">must run first · mandatory first step</td><td>Fuerza esa tool y luego vuelve a <code>auto</code></td><td><code>any</code>, instrucción en el prompt</td><td class="les"><a href="2-tool-design-mcp/2-3-tool-distribution-choice.html">2.3</a></td></tr>
+        <tr><td class="kw">timeout · empty results · operation failed</td><td>Error estructurado; el vacío válido es éxito</td><td>Vacío marcado como éxito, abortar todo, reintentar el vacío</td><td class="les"><a href="2-tool-design-mcp/2-2-structured-error-responses.html">2.2</a> · <a href="5-context-management/5-3-error-propagation.html">5.3</a></td></tr>
+        <tr><td class="kw">shared with the team · credentials</td><td>Va en <code>.mcp.json</code> con <code>${VAR}</code></td><td><code>~/.claude.json</code>, token pegado</td><td class="les"><a href="2-tool-design-mcp/2-4-mcp-server-integration.html">2.4</a></td></tr>
+        <tr><td class="kw">new team member · inconsistent behaviour</td><td>Mueve la convención al CLAUDE.md del proyecto</td><td>Pedir a cada uno que la copie</td><td class="les"><a href="3-claude-code-config/3-1-claude-md-hierarchy.html">3.1</a></td></tr>
+        <tr><td class="kw">test files next to the code in many directories</td><td>Regla en <code>.claude/rules/</code> con <code>paths</code></td><td>CLAUDE.md raíz o uno por carpeta</td><td class="les"><a href="3-claude-code-config/3-3-path-specific-rules.html">3.3</a></td></tr>
+        <tr><td class="kw">verbose output floods the main conversation</td><td>Usa <code>context: fork</code></td><td>Más instrucciones en CLAUDE.md</td><td class="les"><a href="3-claude-code-config/3-2-slash-commands-skills.html">3.2</a></td></tr>
+        <tr><td class="kw">overnight · can wait · cut cost</td><td>Batch solo para lo tolerante; lo bloqueante, sincrónico</td><td>Todo al batch</td><td class="les"><a href="4-prompt-engineering/4-5-batch-processing.html">4.5</a></td></tr>
+        <tr><td class="kw">context lost · forgets amounts after summary</td><td>Case facts block persistente</td><td>Resumir más, "pay attention to everything"</td><td class="les"><a href="5-context-management/5-1-context-window-management.html">5.1</a></td></tr>
+        <tr><td class="kw">multiple sources · conflicting values</td><td>Anota ambos valores con fuente y fecha</td><td>El más reciente, el promedio</td><td class="les"><a href="5-context-management/5-6-information-provenance.html">5.6</a></td></tr>
+        <tr><td class="kw">97% overall accuracy · high-confidence only</td><td>Valida por segmento con muestreo estratificado</td><td>Confiar en el agregado</td><td class="les"><a href="5-context-management/5-5-human-review-calibration.html">5.5</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="orden">
+  <div class="section-head">
+    <h2>Repasa primero la 1.6 y la 1.5, que suman la mitad de tus errores, y termina el Dominio 1 antes de pasar a los demás</h2>
+    <p class="en">Suggested review order</p>
+    <p>Orden de elaboración propia: de más errores a menos, y el Dominio 1 completo antes que el resto porque pesa el 27 % del examen. El diagrama se lee de izquierda a derecha.</p>
+  </div>
+  <figure><div class="diagram-scroll"><svg viewBox="0 0 1060 140" role="img" aria-labelledby="or-t"><title id="or-t">Orden de repaso: 1.6 con 4 errores, 1.5 con 4, 1.4 con 3, 1.1 con 2, el resto del Dominio 1 (1.2, 1.3 y 1.7) y después los dominios 2 a 5.</title>
+    <defs><marker id="or-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker></defs>
+    <rect x="10" y="40" width="156" height="78" rx="8" class="n-art"/><circle cx="24" cy="40" r="12" class="b-acc"/><text x="24" y="44" class="bn c">1</text><text x="88" y="68" class="t c">1.6 Decomposition</text><text x="88" y="88" class="s c">4 errores</text><text x="88" y="105" class="s c">patrón y pases</text>
+    <rect x="186" y="40" width="156" height="78" rx="8" class="n-art"/><circle cx="200" cy="40" r="12" class="b-acc"/><text x="200" y="44" class="bn c">2</text><text x="264" y="68" class="t c">1.5 Hooks</text><text x="264" y="88" class="s c">4 errores</text><text x="264" y="105" class="s c">combinar · matcher</text>
+    <rect x="362" y="40" width="156" height="78" rx="8" class="n-art"/><circle cx="376" cy="40" r="12" class="b-acc"/><text x="376" y="44" class="bn c">3</text><text x="440" y="68" class="t c">1.4 Handoff</text><text x="440" y="88" class="s c">3 errores</text><text x="440" y="105" class="s c">SubagentStop · gate</text>
+    <rect x="538" y="40" width="156" height="78" rx="8" class="n-art"/><circle cx="552" cy="40" r="12" class="b-acc"/><text x="552" y="44" class="bn c">4</text><text x="616" y="68" class="t c">1.1 Loops</text><text x="616" y="88" class="s c">2 errores</text><text x="616" y="105" class="s c">historial completo</text>
+    <rect x="714" y="40" width="156" height="78" rx="8" class="n-info"/><circle cx="728" cy="40" r="12" class="b-info"/><text x="728" y="44" class="bn c">5</text><text x="792" y="68" class="t c">Resto del D1</text><text x="792" y="88" class="s c">1.2 · 1.3 · 1.7</text><text x="792" y="105" class="s c">routing · model · brief</text>
+    <rect x="890" y="40" width="156" height="78" rx="8" class="n-neutral"/><circle cx="904" cy="40" r="12" class="b-info"/><text x="904" y="44" class="bn c">6</text><text x="968" y="68" class="t c">Dominios 2 a 5</text><text x="968" y="88" class="s c">sin fallos aún</text><text x="968" y="105" class="s c">3 y 4, luego 2 y 5</text>
+    <path d="M166 79 H184" class="e-acc" marker-end="url(#or-a)"/><path d="M342 79 H360" class="e-acc" marker-end="url(#or-a)"/><path d="M518 79 H536" class="e-acc" marker-end="url(#or-a)"/><path d="M694 79 H712" class="e-acc" marker-end="url(#or-a)"/><path d="M870 79 H888" class="e-acc" marker-end="url(#or-a)"/>
+  </svg></div>
+  <figcaption><span class="key"><span class="sw art"></span>Lecciones con errores</span> <span class="key"><span class="sw info"></span>Resto del Dominio 1</span> <span class="key"><span class="sw"></span>Dominios sin errores registrados</span></figcaption></figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Lección</th><th>Qué releer</th><th>Errores que refuerza</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td><a href="1-agentic-architecture/1-6-task-decomposition.html">1.6 Task Decomposition</a></td><td>Cómo elegir un patrón · Descomposición dinámica · Dilución de atención · Varios pases · <a href="pruebas/prueba-01-certsafari-d1.html#area-a">Área A de la prueba 01</a></td><td><a href="#q10">Q10</a> · <a href="#q13">Q13</a> · <a href="#q14">Q14</a> · <a href="#q19">Q19</a></td></tr>
+        <tr><td class="n"><span class="num">2</span></td><td><a href="1-agentic-architecture/1-5-agent-sdk-hooks.html">1.5 Agent SDK Hooks</a></td><td>Dos tipos de hooks · PreToolUse · Ejercicio pasos 4 y 5 · <a href="pruebas/prueba-01-certsafari-d1.html#area-b">Área B</a> · tarjetas <a href="#s2">2</a> y <a href="#s3">3</a> de esta página</td><td><a href="#q8">Q8</a> · <a href="#q16">Q16</a> · <a href="#e1">Error 1</a> · <a href="#e2">Error 2</a></td></tr>
+        <tr><td class="n"><span class="num">3</span></td><td><a href="1-agentic-architecture/1-4-workflow-enforcement-handoff.html">1.4 Workflow &amp; Handoff</a></td><td>Cómo funciona un prerequisite gate y su Ejemplo A · SubagentStart y SubagentStop · Traspaso estructurado</td><td><a href="#q17">Q17</a> · <a href="#e3">Error 3</a> · <a href="#e4">Error 4</a></td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td><a href="1-agentic-architecture/1-1-agentic-loops.html">1.1 Agentic Loops</a></td><td>El ciclo de vida · Ejemplos A y B · Estado actual · tarjetas <a href="#s4">4</a> y <a href="#s13">13</a></td><td><a href="#q6">Q6</a> · <a href="#e5">Error 5</a></td></tr>
+        <tr><td class="n"><span class="num">5</span></td><td><a href="1-agentic-architecture/1-2-orchestration-patterns.html">1.2</a> · <a href="1-agentic-architecture/1-3-subagent-invocation-context.html">1.3</a> · <a href="1-agentic-architecture/1-7-session-state-resumption.html">1.7</a></td><td>Responsabilidades del coordinador · El Task tool y Reglas 1 a 3 · Reanudar frente a empezar de nuevo · tarjeta <a href="#s1">1</a></td><td><a href="#q12">Q12</a> · <a href="#q7">Q7</a> · <a href="#e6">Error 6</a></td></tr>
+        <tr><td class="n"><span class="num">6</span></td><td>Dominios 3 y 4 (20 % cada uno), después 2 (18 %) y 5 (15 %)</td><td>Tarjetas <a href="#s5">5</a> a <a href="#s12">12</a> · <a href="trampas-examen.html">Trampas del examen</a> · <a href="concept-check.html">Concept check</a> · <a href="practica/index.html">App de práctica</a></td><td>Sin errores registrados todavía</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p class="en">Review table</p>
+    <p>Lo mínimo para el examen a partir de tus errores y de las estructuras de esta página (elaboración propia).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Varios hooks PreToolUse</td><td>Se ejecutan en paralelo; gana la decisión más restrictiva: <code>deny</code> &gt; <code>defer</code> &gt; <code>ask</code> &gt; <code>allow</code>. Un <code>deny</code> basta.</td></tr>
+        <tr><td><code>ask</code></td><td>Pide confirmación al humano. <code>deny</code> bloquea y devuelve el motivo al modelo.</td></tr>
+        <tr><td>SubagentStop</td><td>Se dispara cuando un subagent termina: registrar, recoger la salida y confirmar que todos terminaron. Exit 2 o <code>decision: "block"</code> lo mantiene trabajando; no reescribe la salida.</td></tr>
+        <tr><td>Verificación antes de reembolsar</td><td>Dentro de los argumentos de <code>process_refund</code>, comprobada por el hook en <code>tool_input</code>; nunca una global compartida.</td></tr>
+        <tr><td>Historial</td><td>Todo el historial + turno del assistant + <code>tool_result</code> con su <code>tool_use_id</code>, en una request nueva.</td></tr>
+        <tr><td><code>model</code> en AgentDefinition</td><td>Cambia solo ese subagent; el coordinador se fija en <code>query()</code>.</td></tr>
+        <tr><td>Patrón de descomposición</td><td>Independientes: paralelo. Dependientes: cadena. Desconocidas: adaptativa con prioridad por impacto y cola acotada.</td></tr>
+        <tr><td>Seleccionar frente a paralelizar</td><td>Paralelizar baja la latencia, no el coste; invoca solo los subagents necesarios.</td></tr>
+        <tr><td>Dilución de atención</td><td>Pases por ítem + pase de integración; nada que deje todo en un pase.</td></tr>
+        <tr><td>Matcher</td><td>Exacto con caracteres simples; regex sin anclar con <code>.</code> o <code>*</code>; sin matcher, todas. Servidor completo: <code>mcp__billing__.*</code>.</td></tr>
+        <tr><td><code>{}</code></td><td>Sin opinión: sigue el flujo normal, no cambia nada (auditoría).</td></tr>
+        <tr><td>Datos entre pasos</td><td>Si falta un dato aguas abajo, se arregla la salida anterior, no el prompt siguiente.</td></tr>
+        <tr><td>Handoff</td><td>Customer ID, resumen, causa raíz, importe si aplica, acción recomendada.</td></tr>
+        <tr><td>Brief</td><td>Objetivo + criterio de calidad; el subagent decide cómo.</td></tr>
+        <tr><td><code>tool_choice</code></td><td><code>auto</code> puede dar texto; <code>any</code> garantiza una llamada; forzada, una tool concreta (luego <code>auto</code>).</td></tr>
+        <tr><td>Error estructurado</td><td><code>isError</code>, <code>errorCategory</code>, <code>isRetryable</code> (solo <code>transient</code> es <code>true</code>), <code>description</code>; vacío válido con <code>isError: false</code>.</td></tr>
+        <tr><td>Configuración compartida</td><td>Proyecto en git (<code>.mcp.json</code>, <code>.claude/</code>); usuario personal (<code>~/.claude.json</code>, <code>~/.claude/</code>).</td></tr>
+        <tr><td><code>stop_reason</code></td><td><code>tool_use</code> continúa, <code>end_turn</code> termina; el cap es solo salvaguarda.</td></tr>
+        <tr><td>Batches</td><td><code>custom_id</code>, 50 % de ahorro, hasta 24 h, sin tools multi-turno; solo lo que puede esperar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p class="en">Glossary</p>
+    <p>Términos de esta página tal como aparecen en las preguntas.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>permission decision</td><td>decisión de permiso</td><td><code>allow</code>, <code>deny</code>, <code>ask</code>, <code>defer</code>.</td></tr>
+        <tr><td>most restrictive result applies</td><td>se aplica el resultado más restrictivo</td><td>Regla al combinar varios hooks.</td></tr>
+        <tr><td>prompts the user to confirm</td><td>pide al usuario que confirme</td><td>Lo que hace <code>ask</code>.</td></tr>
+        <tr><td>defer</td><td>aplazar</td><td>Cuarto valor; la lección no detalla su uso.</td></tr>
+        <tr><td>lifecycle hook</td><td>hook del ciclo de vida</td><td>SubagentStart, SubagentStop.</td></tr>
+        <tr><td>checkpoint</td><td>punto de control</td><td>Momento fijo donde el coordinador comprueba algo.</td></tr>
+        <tr><td>tool input</td><td>argumentos de la tool</td><td>Lo que el hook PreToolUse ve (<code>tool_input</code>).</td></tr>
+        <tr><td>global state / session-scoped state</td><td>estado global / estado por sesión</td><td>El global se comparte entre sesiones.</td></tr>
+        <tr><td>stateless</td><td>sin estado</td><td>La Messages API no recuerda requests anteriores.</td></tr>
+        <tr><td>client-side tool / server tool</td><td>tool del cliente / del servidor</td><td>La ejecuta tu código / la ejecuta Anthropic.</td></tr>
+        <tr><td>matcher</td><td>filtro de coincidencia</td><td>Decide qué tools ve un hook.</td></tr>
+        <tr><td>unanchored regex</td><td>regex sin anclar</td><td>Basta con encontrar el patrón en cualquier parte del nombre.</td></tr>
+        <tr><td>sectioning / routing</td><td>división en secciones / enrutamiento</td><td>Paralelo por tareas distintas / clasificar y elegir ruta.</td></tr>
+        <tr><td>orchestrator-workers</td><td>orquestador y trabajadores</td><td>Subtareas decididas en tiempo de ejecución.</td></tr>
+        <tr><td>bounded queue</td><td>cola acotada</td><td>Tamaño máximo de subtareas pendientes.</td></tr>
+        <tr><td>attention dilution</td><td>dilución de atención</td><td>Demasiados ítems en un pase.</td></tr>
+        <tr><td>call site</td><td>punto de llamada</td><td>Dónde se llama a una función.</td></tr>
+        <tr><td>handoff</td><td>traspaso</td><td>Paso del caso a una persona u otro agente.</td></tr>
+        <tr><td>quality bar</td><td>criterio de calidad</td><td>Lo mínimo que debe cumplir el resultado.</td></tr>
+        <tr><td>retryable</td><td>reintentable</td><td>Reenviar la misma llamada puede funcionar.</td></tr>
+        <tr><td>path-scoped rule</td><td>regla con alcance por ruta</td><td><code>.claude/rules/</code> con <code>paths</code>.</td></tr>
+        <tr><td>latency-tolerant / blocking</td><td>tolerante a la latencia / bloqueante</td><td>Puede esperar al batch / alguien espera la respuesta.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="see-also">Ver también: <a href="trampas-examen.html">Trampas del examen</a> · <a href="concept-check.html">Concept check</a> · <a href="pruebas/prueba-01-certsafari-d1.html">Prueba 01</a> · <a href="pruebas/index.html">Registro de pruebas</a> · <a href="index.html">Portada del curso</a></p>
+</section>
+
+<footer>
+  <p>Fuentes: las lecciones del proyecto (sobre todo 1.1 a 1.6, 2.1 a 2.4, 3.1 a 3.3, 4.3 y 4.5), las páginas <code>trampas-examen</code> y <code>concept-check</code>, y la nota <code>pruebas/prueba-01-certsafari-d1</code>. Las frases en inglés marcadas "frase de la lección" se copian de las trampas de cada lección; las marcadas "redacción propia" no salen del curso ni de CertSafari.</p>
+  <p>Documentación oficial consultada el 10 de diciembre de 2026: <a href="https://code.claude.com/docs/en/agent-sdk/hooks">Agent SDK · hooks</a> (hooks en paralelo, resultado más restrictivo, prioridad <code>deny</code> &gt; <code>defer</code> &gt; <code>ask</code> &gt; <code>allow</code>) y <a href="https://code.claude.com/docs/en/hooks">Claude Code · hooks</a> (<code>ask</code> pide confirmación al usuario; reglas deny y ask de settings; SubagentStop "When a subagent finishes" y <code>decision: "block"</code>). La regla de los matchers y el campo <code>model</code> vienen de la consulta del 9 de diciembre de 2026 registrada en la prueba 01.</p>
+  <p>No están en las lecciones (vienen de la documentación o de CertSafari): la combinación de hooks en paralelo y su prioridad; que <code>ask</code> pregunta al humano; el campo <code>model</code> del AgentDefinition; la regla exacto frente a regex y "sin matcher = todas"; la cola acotada (Q13); los nombres sectioning, routing y orchestrator-workers; y pasar la verificación como argumento de <code>process_refund</code> (la lección 1.4 usa estado por sesión). Elaboración propia: la selección y agrupación de errores, el "instinto equivocado" de los seis errores anotados, los diagramas, las reglas por dominio, la tabla de palabras clave, el orden de repaso, la tabla de repaso y el glosario. Los textos de las preguntas de CertSafari no se reproducen.</p>
+  <p>Volver a la <a href="index.html">portada del curso</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

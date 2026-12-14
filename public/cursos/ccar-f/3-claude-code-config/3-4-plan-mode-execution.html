@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3.4 Plan mode frente a ejecución directa (Plan Mode vs Direct Execution) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas plegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; margin-top: 8px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] summary { margin-bottom: 6px; }
+  details.hint p { margin: 6px 0 0; }
+  details.hint pre { margin: 6px 0 0; white-space: pre-wrap; }
+  .entry dl.see { margin: 0; display: grid; gap: 8px; }
+  .entry dl.see dt { font-weight: 600; }
+  .entry dl.see dd { margin: 0; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">3.4 Plan Mode vs Direct Execution</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#plan-mode">Plan mode</a>
+  <a href="#ejecucion-directa">Ejecución directa</a>
+  <a href="#explore">Explore</a>
+  <a href="#hibrido">Híbrido</a>
+  <a href="#marco">Marco</a>
+  <a href="#complejidad">Complejidad</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="3-3-path-specific-rules.html">Anterior: 3.3</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="3-5-iterative-refinement.html">Siguiente: 3.5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 3 · Lección 3.4 · actualizado el 9 de diciembre de 2026</p>
+  <h1>La ambigüedad de la tarea, no su dificultad, decide si planificar o ejecutar directo</h1>
+  <p class="en">Plan Mode vs Direct Execution</p>
+  <p class="lede">Claude Code trabaja en dos modos principales. En plan mode lee el codebase, analiza dependencias y propone un enfoque sin tocar archivos; en ejecución directa (<em>direct execution</em>) hace los cambios de inmediato. Si la tarea tiene decisiones de diseño por tomar, se planifica primero; si la solución ya se conoce, se ejecuta. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Ambigüedad, no dificultad</b><span>Un bug difícil pero bien definido va en ejecución directa; una feature simple con tres formas posibles va en plan mode.</span></div>
+    <div class="verdict"><b>Plan y después ejecución</b><span>El híbrido es lo habitual en migraciones: plan mode decide el patrón una vez, la ejecución directa lo aplica archivo por archivo.</span></div>
+    <div class="verdict warn"><b>No esperes a que aparezca la complejidad</b><span>Si el requisito ya la dice ("monolito a microservicios"), elige plan mode desde el inicio.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>29 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Claude Code trabaja en dos modos principales. En <strong>plan mode</strong> (modo de planificación), Claude lee el codebase (el código del proyecto), analiza las dependencias y propone un enfoque sin modificar ningún archivo. En <strong>direct execution</strong> (ejecución directa), Claude se salta la fase de planificación y hace los cambios de inmediato. Hay criterios claros que deciden qué modo le conviene a cada tarea.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: el equipo de ingeniería de una empresa de pagos, cuyo servicio de facturación (<em>billing service</em>) tiene cuatro trabajos pendientes. Dos son pequeños: un bug de fechas con un stack trace claro y el cambio de una tarifa (<em>fee rate</em>) en un archivo de configuración. Un <strong>stack trace</strong> es el informe de error que nombra la función y la línea que fallan. Dos son más grandes. Uno agrega un nuevo proveedor de tarjetas (<em>card provider</em>), al que el servicio podría llamar directamente o a través de una cola de mensajes (<em>message queue</em>). El otro cambia la biblioteca de logging en 30 archivos.</p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 440" role="img" aria-labelledby="pm-t">
+        <title id="pm-t">Matriz de ambigüedad frente a dificultad: la mitad superior, con mucha ambigüedad, corresponde a plan mode; la mitad inferior, con poca ambigüedad, a ejecución directa, sin importar la dificultad</title>
+        <defs>
+          <marker id="pm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="140" y="20" width="370" height="180" class="n-violet" style="fill-opacity:.55"/>
+        <rect x="510" y="20" width="370" height="180" class="n-violet" style="fill-opacity:.55"/>
+        <rect x="140" y="200" width="370" height="180" class="n-ai" style="fill-opacity:.55"/>
+        <rect x="510" y="200" width="370" height="180" class="n-ai" style="fill-opacity:.55"/>
+
+        <text x="156" y="46" class="t">Plan mode</text><text x="156" y="65" class="s">ambigua, aunque parezca sencilla</text>
+        <text x="526" y="46" class="t">Plan mode</text><text x="526" y="65" class="s">ambigua y difícil</text>
+        <text x="156" y="226" class="t">Direct execution</text><text x="156" y="245" class="s">clara y sencilla</text>
+        <text x="526" y="226" class="t">Direct execution</text><text x="526" y="245" class="s">clara, aunque sea difícil</text>
+
+        <path d="M140 200 H880" class="e-acc"/>
+        <text x="870" y="192" class="flow-acc" text-anchor="end">frontera: ¿hay decisiones de diseño?</text>
+
+        <!-- puntos -->
+        <circle cx="250" cy="125" r="6" class="b-acc"/><text x="262" y="129" class="s" style="fill:var(--ink)">Feature simple con 3 formas posibles</text>
+        <circle cx="720" cy="92" r="6" class="b-acc"/><text x="732" y="96" class="s" style="fill:var(--ink)">Monolito a microservicios</text>
+        <circle cx="600" cy="125" r="6" class="b-acc"/><text x="612" y="129" class="s" style="fill:var(--ink)">Nuevo proveedor de tarjetas</text>
+        <circle cx="560" cy="160" r="6" class="b-acc"/><text x="572" y="164" class="s" style="fill:var(--ink)">Logging en 30 archivos</text>
+        <circle cx="200" cy="340" r="6" class="b-acc"/><text x="212" y="344" class="s" style="fill:var(--ink)">Tarifa en archivo de config</text>
+        <circle cx="300" cy="295" r="6" class="b-acc"/><text x="312" y="299" class="s" style="fill:var(--ink)">Bug de fecha con stack trace</text>
+        <circle cx="680" cy="310" r="6" class="b-acc"/><text x="692" y="314" class="s" style="fill:var(--ink)">Bug difícil, causa conocida</text>
+
+        <!-- ejes -->
+        <path d="M140 380 H890" class="e" marker-end="url(#pm-a)"/>
+        <path d="M140 380 V12" class="e" marker-end="url(#pm-a)"/>
+        <text x="140" y="400" class="s">menos difícil</text>
+        <text x="880" y="400" class="s" text-anchor="end">más difícil</text>
+        <text x="510" y="428" class="flow c">Dificultad: no decide el modo</text>
+        <text x="124" y="290" class="s c" transform="rotate(-90 124 290)">poca ambigüedad</text>
+        <text x="124" y="110" class="s c" transform="rotate(-90 124 110)">mucha ambigüedad</text>
+        <text x="96" y="200" class="flow-acc c" transform="rotate(-90 96 200)">Ambigüedad: decide el modo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Plan mode</span>
+      <span class="key"><span class="sw ai"></span>Direct execution</span>
+      <span>Ubicación de los cuatro trabajos del servicio de facturación y de los dos casos del Key Concept. La línea terracota es la frontera: lo que la cruza es la ambigüedad, nunca la dificultad. Posiciones ilustrativas (elaboración propia).</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= PLAN MODE ================= -->
+<section id="plan-mode">
+  <div class="section-head">
+    <h2>Plan mode: cuándo usarlo</h2>
+    <p class="en">Plan Mode: When to Use It</p>
+  </div>
+  <p>Plan mode es para tareas complejas en las que necesitas explorar el codebase, evaluar varios enfoques y diseñar una estrategia antes de hacer cambios. En cada una de estas tareas tienes que entender el código existente antes de la primera edición. Úsalo cuando:</p>
+  <ul>
+    <li><strong>Hay cambios a gran escala</strong> (<em>large-scale changes</em>). Reestructurar un monolito (una sola aplicación grande) en microservicios (servicios pequeños y separados), reorganizar un sistema de módulos o refactorizar una abstracción central exigen entender la estructura existente antes de cambiarla.</li>
+    <li><strong>Existen varios enfoques válidos</strong> (<em>multiple valid approaches</em>). Distintas arquitecturas de integración, por ejemplo, tienen distintos requisitos de infraestructura. Necesitas evaluar los enfoques antes de elegir uno.</li>
+    <li><strong>Hay que tomar decisiones de arquitectura</strong> (<em>architectural decisions</em>). Los límites entre servicios (<em>service boundaries</em>), las dependencias entre módulos y los contratos de API tienen consecuencias para el trabajo posterior. Planificar evita retrabajo costoso (<em>costly rework</em>).</li>
+    <li><strong>Se necesitan modificaciones en varios archivos</strong> (<em>multi-file modifications</em>). Una migración de biblioteca que afecta a más de 45 archivos exige una estrategia consistente. Sin un plan, corres el riesgo de aplicar la migración de forma inconsistente entre archivos.</li>
+    <li><strong>Es necesario explorar el codebase</strong> (<em>codebase exploration</em>). Necesitas entender las dependencias, rastrear los flujos de datos o mapear la estructura existente antes de cambiar nada.</li>
+  </ul>
+  <p>En la empresa de pagos, plan mode encaja con el trabajo del proveedor de tarjetas y con el cambio de logging.</p>
+  <p>A plan mode se <strong>cambia</strong>, no se pide. Hay tres formas de cambiar:</p>
+<pre><span class="cm"># 1. Iniciar la sesión directamente en plan mode</span>
+claude --permission-mode plan
+
+<span class="cm"># 2. Durante una sesión: pulsar Shift+Tab hasta que la barra de estado muestre plan mode activado</span>
+
+<span class="cm"># 3. Anteponer /plan a un único prompt</span>
+/plan Analiza cómo integrar el nuevo proveedor de tarjetas en el servicio de facturación</pre>
+  <p class="muted">El tercer prompt es un ejemplo propio; los tres mecanismos son los del curso.</p>
+  <p>A partir de ahí, Claude no escribe nada en disco hasta que apruebes el plan. Escribir "in plan mode" ("en plan mode") en el cuerpo de un prompt no hace nada. <code>/plan</code> al inicio de un prompt sí cambia a plan mode.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">No cambia de modo (ilustración propia)</p><p>"Please work in plan mode and tell me how you would add the card provider." Es solo texto dentro del prompt: Claude sigue en el modo en que estaba y puede editar archivos.</p></div>
+    <div class="box ex"><p class="eyebrow">Sí cambia de modo (ilustración propia)</p><p><code>/plan</code> al inicio del prompt, Shift+Tab hasta ver plan mode en la barra de estado, o <code>claude --permission-mode plan</code> al arrancar. Nada se escribe en disco hasta que apruebas.</p></div>
+  </div>
+</section>
+
+<!-- ================= DIRECT EXECUTION ================= -->
+<section id="ejecucion-directa">
+  <div class="section-head">
+    <h2>Ejecución directa: cuándo usarla</h2>
+    <p class="en">Direct Execution: When to Use It</p>
+  </div>
+  <p>La ejecución directa es para cambios bien entendidos con un alcance claro y limitado. Úsala cuando:</p>
+  <ul>
+    <li><strong>El cambio está bien acotado</strong> (<em>well-scoped</em>). Una corrección de bug en un solo archivo con un stack trace claro. Agregar una condición de validación de fecha. Actualizar un valor de configuración.</li>
+    <li><strong>El enfoque correcto ya se conoce</strong>. Sabes qué hay que cambiar, dónde y cómo. No hay ninguna decisión de diseño que tomar.</li>
+    <li><strong>El alcance es limitado</strong> (<em>limited scope</em>). Una función, un archivo, una modificación clara.</li>
+  </ul>
+  <p>Un plan resuelve decisiones de diseño. Una tarea simple y bien definida no tiene decisiones de diseño, así que planificar no aporta nada. El bug de fechas y el cambio de tarifa son tareas así: la solución de cada una ya se conoce.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>La elección del modo depende de la <strong>ambigüedad</strong>, no de la <strong>dificultad</strong>. Una corrección de bug difícil pero bien definida (stack trace claro, una sola función, causa conocida) encaja con la ejecución directa. Una petición de feature aparentemente simple que podría implementarse de tres formas distintas y afecta a varios módulos encaja con plan mode.</p></div>
+</section>
+
+<!-- ================= EXPLORE SUBAGENT ================= -->
+<section id="explore">
+  <div class="section-head">
+    <h2>El Explore subagent</h2>
+    <p class="en">The Explore Subagent</p>
+  </div>
+  <p>Un <strong>subagent</strong> (subagente) es un ayudante que trabaja en su propio contexto, separado de la conversación principal. El <strong>Explore subagent</strong> mantiene fuera de la conversación principal la salida extensa (<em>verbose</em>) del descubrimiento. En tareas de varias fases, explorar produce listados de archivos, grafos de dependencias, extractos de código y notas de análisis. Cuando esa salida se queda en la conversación principal, llena la ventana de contexto (<em>context window</em>, la cantidad de texto que el modelo tiene presente a la vez) y degrada las respuestas posteriores.</p>
+  <p>El Explore subagent:</p>
+  <ul>
+    <li>Ejecuta la exploración de forma aislada.</li>
+    <li>Produce resúmenes de lo que encuentra.</li>
+    <li>Devuelve esos resúmenes a la conversación principal.</li>
+    <li>Mantiene libre la ventana de contexto principal para el trabajo de implementación.</li>
+  </ul>
+  <p>Usa el Explore subagent cuando el descubrimiento es extenso pero la implementación necesita un contexto enfocado. Mapear los archivos del servicio de facturación que importan la biblioteca de logging antigua es uno de esos descubrimientos.</p>
+</section>
+
+<!-- ================= HYBRID ================= -->
+<section id="hibrido">
+  <div class="section-head">
+    <h2>El enfoque híbrido: planificar y después ejecutar</h2>
+    <p class="en">The Hybrid Approach: Plan Then Execute</p>
+    <p>El diagrama sigue la migración de logging del servicio de facturación. Se lee de izquierda a derecha: la fase 1 ocurre en plan mode y no escribe en disco; la exploración extensa ocurre en el carril del Explore subagent y solo sube un resumen; tras tu aprobación, la fase 2 aplica el mismo patrón a los 30 archivos.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 380" role="img" aria-labelledby="hy-t">
+        <title id="hy-t">Enfoque híbrido para migrar el logging en 30 archivos: en plan mode se activa el modo, el Explore subagent mapea imports y diferencias de API en un contexto aislado y devuelve un resumen, Claude diseña el plan, la persona lo aprueba y en ejecución directa se aplica el patrón archivo por archivo</title>
+        <defs>
+          <marker id="hy-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="hy-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="hy-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <!-- carriles -->
+        <rect x="130" y="40" width="940" height="80" rx="6" class="z"/>
+        <rect x="130" y="135" width="940" height="105" rx="6" class="z"/>
+        <rect x="130" y="255" width="940" height="110" rx="6" class="z-acc"/>
+        <text x="10" y="84" class="lane">Tú</text>
+        <text x="10" y="182" class="lane">Conversación</text><text x="10" y="198" class="lane">principal</text>
+        <text x="10" y="314" class="lane">Explore</text><text x="10" y="330" class="lane">subagent</text>
+        <text x="140" y="26" class="zone-label">Fase 1 · plan mode (no escribe en disco)</text>
+        <text x="740" y="26" class="zone-label">Fase 2 · direct execution</text>
+        <path d="M720 32 V368" class="e-dash"/>
+        <text x="1060" y="356" class="zone-label" text-anchor="end">contexto aislado</text>
+
+        <!-- nodos -->
+        <rect x="140" y="55" width="190" height="50" rx="8" class="n-human"/>
+        <text x="235" y="76" class="t c">Activar plan mode</text><text x="235" y="94" class="s c">Shift+Tab, /plan o flag</text>
+
+        <rect x="140" y="160" width="190" height="60" rx="8" class="n-human"/>
+        <text x="235" y="186" class="t c">Pedir el análisis</text><text x="235" y="205" class="s c">logging en 30 archivos</text>
+
+        <rect x="140" y="290" width="320" height="60" rx="8" class="n-neutral"/>
+        <text x="300" y="316" class="t c">Mapear imports y diferencias de API</text><text x="300" y="335" class="s c">listados, grafos y extractos se quedan aquí</text>
+
+        <rect x="380" y="160" width="190" height="60" rx="8" class="n-violet"/>
+        <text x="475" y="186" class="t c">Diseñar el plan</text><text x="475" y="205" class="s c">patrón + casos límite</text>
+
+        <rect x="560" y="55" width="140" height="50" rx="8" class="n-gate"/>
+        <text x="630" y="76" class="t c">Aprobar el plan</text><text x="630" y="94" class="s c">decisión tuya</text>
+
+        <rect x="740" y="160" width="320" height="60" rx="8" class="n-ai"/>
+        <text x="900" y="186" class="t c">Aplicar el patrón archivo por archivo</text><text x="900" y="205" class="s c">el mismo cambio en los 30 archivos</text>
+
+        <!-- flechas -->
+        <path d="M235 105 V158" class="e" marker-end="url(#hy-a)"/>
+        <path d="M235 220 V288" class="e" marker-end="url(#hy-a)"/>
+        <text x="243" y="278" class="flow">delega</text>
+        <path d="M430 290 V222" class="e-ok" marker-end="url(#hy-ao)"/>
+        <text x="438" y="278" class="flow-acc">solo un resumen</text>
+        <path d="M570 190 H630 V107" class="e" marker-end="url(#hy-a)"/>
+        <text x="640" y="150" class="flow">plan propuesto</text>
+        <path d="M700 80 H900 V158" class="e-acc" marker-end="url(#hy-aa)"/>
+        <text x="810" y="72" class="flow-acc c">aprobado: sale de plan mode</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Acción tuya</span>
+      <span class="key"><span class="sw violet"></span>Plan (fase 1)</span>
+      <span class="key"><span class="sw gate"></span>Aprobación</span>
+      <span class="key"><span class="sw ai"></span>Ejecución (fase 2)</span>
+      <span class="key"><span class="sw dash"></span>Contexto aislado del subagent</span>
+      <span>Elaboración propia a partir del texto de la lección.</span>
+    </figcaption>
+  </figure>
+
+  <p>Una combinación habitual es plan mode para investigar y después ejecución directa para implementar. El patrón tiene dos fases:</p>
+  <ul>
+    <li><strong>Fase de plan</strong> (<em>plan phase</em>): usa plan mode para explorar el codebase, entender las dependencias, evaluar enfoques y diseñar la estrategia de implementación.</li>
+    <li><strong>Fase de ejecución</strong> (<em>execute phase</em>): cambia a ejecución directa e implementa el enfoque planificado archivo por archivo. La estrategia ya está decidida.</li>
+  </ul>
+  <p>Cuando decides el patrón una sola vez, todos los archivos reciben el mismo cambio. La migración de logging del servicio de facturación en 30 archivos se divide en estas dos fases:</p>
+  <div class="layers two">
+    <article class="layer tone-accent"><p class="eyebrow">Plan</p><ul>
+      <li>Identificar todos los archivos que importan la biblioteca antigua.</li>
+      <li>Mapear las diferencias de API entre la biblioteca antigua y la nueva.</li>
+      <li>Diseñar el patrón de migración.</li>
+      <li>Revisar los casos límite (<em>edge cases</em>).</li>
+    </ul></article>
+    <article class="layer tone-accent"><p class="eyebrow">Ejecución</p><ul>
+      <li>Aplicar el patrón de migración a cada archivo usando el enfoque planificado.</li>
+    </ul></article>
+  </div>
+
+  <article class="entry tone-ok" id="ej-migracion">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Qué produce la fase de plan en la migración de logging</h3><p class="en">Bibliotecas <code>oldlog</code> y <code>newlog</code> inventadas; código ilustrativo, no probado</p></div>
+    <p>Las dos bibliotecas tratan distinto los niveles de log y el contexto estructurado: <code>oldlog</code> mete los datos dentro del mensaje con <code>%s</code> y tiene un nivel <code>trace</code>; <code>newlog</code> recibe los datos como campos con nombre y no tiene <code>trace</code>. Esas son decisiones que se toman una sola vez en el plan; si se tomaran archivo por archivo, cada archivo podría terminar con un criterio diferente.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Uso en <code>oldlog</code></th><th>Decisión del plan para <code>newlog</code></th><th>Archivos (ilustrativo)</th></tr></thead>
+        <tbody>
+          <tr><td><code>log.warn(...)</code></td><td><code>log.warning(...)</code></td><td>22</td></tr>
+          <tr><td><code>log.trace(...)</code></td><td><code>log.debug(...)</code> con el campo <code>verbose=True</code> (no existe <code>trace</code>)</td><td>6</td></tr>
+          <tr><td><code>"factura %s", invoice_id</code></td><td>evento fijo + campo: <code>"invoice_processed", invoice_id=...</code></td><td>30</td></tr>
+          <tr><td>Caso límite: <code>log.error(e)</code> dentro de <code>except</code></td><td><code>log.error("...", exc_info=True)</code> para conservar el stack trace</td><td>4</td></tr>
+        </tbody>
+      </table>
+    </div>
+<pre><span class="cm"># Antes (billing/fees.py)</span>
+<span class="bad">log.warn("Tarifa %s aplicada a la factura %s", fee_rate, invoice_id)</span>
+
+<span class="cm"># Después: el mismo patrón en los 30 archivos</span>
+<span class="ok">log.warning("fee_applied", fee_rate=fee_rate, invoice_id=invoice_id)</span></pre>
+    <p>Los dos prompts, uno por fase:</p>
+<pre><span class="cm"># Fase 1, con plan mode activado (Shift+Tab o /plan)</span>
+/plan Usa el Explore subagent para encontrar todos los archivos de billing/ que
+importan oldlog. Mapea cada uso a newlog (niveles y contexto estructurado),
+propone un único patrón de migración y lista los casos límite. No modifiques archivos.
+
+<span class="cm"># Fase 2, después de aprobar el plan (ejecución directa)</span>
+Aplica el patrón aprobado a cada archivo de la lista, uno por uno.</pre>
+    <p class="question">Si en la fase 2 aparece un uso de oldlog que el plan no cubre, ¿lo decides en ese archivo o vuelves a actualizar el patrón para todos?</p>
+  </article>
+</section>
+
+<!-- ================= DECISION FRAMEWORK ================= -->
+<section id="marco">
+  <div class="section-head">
+    <h2>Resumen del marco de decisión</h2>
+    <p class="en">Decision Framework Summary</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Características de la tarea</th><th>Modo</th></tr></thead>
+      <tbody>
+        <tr><td>Reestructuración arquitectónica<span class="why">Architectural restructuring</span></td><td><span class="pill tone-violet">Plan mode</span></td></tr>
+        <tr><td>Migración de biblioteca (muchos archivos)<span class="why">Library migration (many files)</span></td><td><span class="pill tone-violet">Plan mode</span> y después <span class="pill tone-ok">direct execution</span></td></tr>
+        <tr><td>Varios enfoques de implementación válidos<span class="why">Multiple valid implementation approaches</span></td><td><span class="pill tone-violet">Plan mode</span></td></tr>
+        <tr><td>Hace falta explorar el codebase<span class="why">Codebase exploration needed</span></td><td><span class="pill tone-violet">Plan mode</span> con Explore subagent</td></tr>
+        <tr><td>Bug en un solo archivo con stack trace claro<span class="why">Single-file bug fix with clear stack trace</span></td><td><span class="pill tone-ok">Direct execution</span></td></tr>
+        <tr><td>Agregar una validación a una función<span class="why">Adding a validation check to one function</span></td><td><span class="pill tone-ok">Direct execution</span></td></tr>
+        <tr><td>Actualizar un valor de configuración<span class="why">Configuration value update</span></td><td><span class="pill tone-ok">Direct execution</span></td></tr>
+        <tr><td>Solución conocida, ubicación conocida, enfoque conocido<span class="why">Known fix, known location, known approach</span></td><td><span class="pill tone-ok">Direct execution</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <article class="entry tone-ok" id="ej-clasificar">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Clasificar por ambigüedad: seis tareas de la empresa de pagos</h3><p class="en">Ambiguity, not difficulty</p></div>
+    <p>La pregunta que decide no es "¿cuánto cuesta?", sino "¿queda alguna decisión de diseño por tomar?". Las dos últimas filas son las que el examen usa para confundir.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tarea</th><th>¿Decisión de diseño pendiente?</th><th>Modo</th></tr></thead>
+        <tbody>
+          <tr><td>Cambiar la tarifa de 2,9 % a 3,1 % en <code>config/fees.yaml</code></td><td>No: valor y lugar conocidos</td><td><span class="pill tone-ok">Direct execution</span></td></tr>
+          <tr><td>Bug de fechas: el stack trace apunta a <code>parse_due_date()</code>, línea 88</td><td>No: causa y ubicación conocidas</td><td><span class="pill tone-ok">Direct execution</span></td></tr>
+          <tr><td>Agregar el nuevo proveedor de tarjetas</td><td>Sí: llamada directa o cola de mensajes</td><td><span class="pill tone-violet">Plan mode</span></td></tr>
+          <tr><td>Cambiar la biblioteca de logging en 30 archivos</td><td>Sí: cómo mapear niveles y contexto</td><td><span class="pill tone-violet">Plan mode</span> y después <span class="pill tone-ok">direct execution</span></td></tr>
+          <tr><td>Condición de carrera (<em>race condition</em>) difícil, ya diagnosticada en una función: falta un bloqueo</td><td>No: es difícil, pero la solución se conoce</td><td><span class="pill tone-ok">Direct execution</span></td></tr>
+          <tr><td>"Agrega un descuento por pronto pago" (suena pequeño), que puede ir en facturas, en tarifas o en un servicio nuevo</td><td>Sí: tres sitios posibles, varios módulos</td><td><span class="pill tone-violet">Plan mode</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">¿Qué dato del enunciado de la condición de carrera te dice que no hace falta planificar, aunque la tarea sea difícil?</p>
+  </article>
+</section>
+
+<!-- ================= RECOGNISING COMPLEXITY ================= -->
+<section id="complejidad">
+  <div class="section-head">
+    <h2>Reconocer la complejidad desde el principio</h2>
+    <p class="en">Recognising Complexity Upfront</p>
+  </div>
+  <p>No empieces en ejecución directa esperando a que aparezca la complejidad. Cuando los requisitos ya dicen que la tarea es compleja, como "reestructurar el monolito en microservicios" (<em>restructure the monolith into microservices</em>), elige plan mode de inmediato. Esa complejidad no va a surgir más tarde: ya está en la descripción de la tarea. Una petición para dividir el servicio de facturación en servicios separados es ese caso.</p>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa si sabes elegir el modo correcto para una tarea dada. El híbrido de planificar y después ejecutar es habitual, y el examen espera que lo reconozcas: primero plan mode y después ejecución directa, no un modo o el otro. Una trampa común es el cambio tardío de ejecución directa a plan mode.</p>
+  <p>Plan mode forma parte del Dominio 3, que vale el 20 % de la nota. Ningún otro examen de Anthropic le da tanto peso a Claude Code, así que este examen es lo más parecido a una certificación de Claude Code.</p>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Defaulting to direct execution for multi-file architectural changes"</blockquote>
+    <p><strong>Usar por defecto la ejecución directa para cambios arquitectónicos en varios archivos.</strong> Las modificaciones en varios archivos con varios enfoques válidos requieren plan mode. La ejecución directa arriesga un retrabajo costoso cuando las dependencias se descubren tarde. Si la tarea implica decisiones de arquitectura o afecta a muchos archivos, planifica primero.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Using plan mode for a single-file bug fix with a clear stack trace"</blockquote>
+    <p><strong>Usar plan mode para corregir un bug en un solo archivo con un stack trace claro.</strong> Una corrección en una sola función con causa conocida y stack trace claro es el caso más claro de ejecución directa. Plan mode agrega una sobrecarga (<em>overhead</em>) innecesaria cuando el problema, la ubicación y la solución están todos claros.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Doing verbose codebase discovery in the main conversation"</blockquote>
+    <p><strong>Hacer un descubrimiento extenso del codebase en la conversación principal.</strong> La salida del descubrimiento, como listados de archivos y extractos de código, llena la ventana de contexto y degrada las respuestas posteriores. El Explore subagent ejecuta la exploración de forma aislada y devuelve resúmenes, lo que mantiene el contexto principal libre para la implementación.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Starting direct execution and switching to plan mode only when complexity emerges"</blockquote>
+    <p><strong>Empezar en ejecución directa y cambiar a plan mode solo cuando aparece la complejidad.</strong> Cuando la complejidad ya está en los requisitos (por ejemplo, reestructurar un monolito), hay que elegir plan mode desde el inicio. La complejidad es conocida, no especulativa. No esperes sorpresas.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta y explicación de cada opción traducidas del curso: vienen de los datos de la propia página (los que muestra el botón "Check Answer"). El orden de las letras puede variar respecto a la página; identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Tu equipo tiene tres tareas. La (1) es reestructurar un monolito en microservicios. La (2) es corregir una null pointer exception en una sola función con un stack trace claro. La (3) es migrar de una biblioteca de logging a otra en 30 archivos; las dos bibliotecas manejan de forma distinta los niveles de log y el contexto estructurado. ¿Qué modo hay que usar en cada una?</h3><p class="en">Your team faces three tasks. Task (1) is to restructure a monolith into microservices. Task (2) is to fix a null pointer exception in a single function with a clear stack trace. Task (3) is to migrate from one logging library to another across 30 files. The two libraries handle log levels and structured context differently. Which mode should be used for each?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Ejecución directa para las tres, con instrucciones iniciales exhaustivas.</p><p class="muted">La tarea 1 (reestructurar el monolito) requiere explorar el codebase y diseñar la arquitectura. Unas instrucciones iniciales exhaustivas suponen que ya conoces la estructura correcta sin haber explorado.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Plan mode para las tres, ya que todas implican cambios de código.</p><p class="muted">La tarea 2 es una corrección de bug bien entendida y de alcance limitado. Plan mode haría perder tiempo en un cambio en el que el problema y la solución ya están claros.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Plan mode para (1) y (3), ejecución directa para (2).</p><p class="muted">La tarea 1 implica decisiones de arquitectura con varios enfoques válidos. La tarea 3 afecta a 30 archivos con un patrón que hay que diseñar antes de ejecutar. La tarea 2 es una corrección en una sola función con un stack trace claro, así que la ejecución directa es la adecuada.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Plan mode para (1), ejecución directa para (2) y (3).</p><p class="muted">Leída como un simple cambio de una llamada de log por otra, la tarea 3 parece lo bastante mecánica para la ejecución directa. Pero las dos bibliotecas tratan de forma distinta los niveles de log y el contexto estructurado, así que los 30 archivos necesitan las mismas decisiones de mapeo tomadas de antemano: es justo el tipo de migración de biblioteca que la guía manda a plan mode.</p></div>
+    </div>
+    <p class="question">¿Qué frase del enunciado convierte la tarea 3 de "mecánica" en una tarea con decisiones de diseño? (Compárala con el ejemplo A.)</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: practicar la decisión entre plan mode y ejecución directa</h2>
+    <p class="en">Build Exercise: Practice Plan Mode vs Direct Execution Decision-Making · Intermedio · 45 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón) vienen de los datos de la página; ábrelas solo si las necesitas. Los prompts de las pistas se dejan en inglés, como en el original, con la traducción debajo.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué aprenderás</p><ul>
+      <li>Aplicar el marco de decisión para elegir entre plan mode y ejecución directa según la ambigüedad de la tarea.</li>
+      <li>Ejecutar el patrón híbrido de planificar y después ejecutar en migraciones de varios archivos.</li>
+      <li>Usar el Explore subagent para aislar la salida extensa del descubrimiento de la conversación principal.</li>
+      <li>Reconocer la complejidad desde el principio en lugar de esperar a que aparezca.</li>
+      <li>Distinguir la dificultad de la tarea de su ambigüedad al elegir el modo de ejecución.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Plan mode para una tarea compleja de varios archivos.</li>
+        <li>Ejecución directa para un bug simple en un solo archivo.</li>
+        <li>Híbrido: planificar una migración de biblioteca y ejecutarla.</li>
+        <li>Explore subagent para un descubrimiento extenso.</li>
+        <li>Escribir tu propio marco de decisión.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Identifica en un codebase una tarea compleja de varios archivos (refactorización, migración o reestructuración) y usa plan mode para explorar las dependencias y diseñar un enfoque</h3><p class="en">Identify a complex multi-file task in a codebase (refactoring, migration, or restructuring) and use plan mode to explore dependencies and design an approach</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Plan mode es para tareas con varios enfoques válidos, decisiones de arquitectura o modificaciones en varios archivos. El examen evalúa si eliges plan mode desde el inicio cuando la complejidad está en los requisitos, en lugar de esperar sorpresas.</dd>
+      <dt>Qué deberías ver</dt><dd>Claude Code explora el codebase sin modificar ningún archivo. La salida incluye: dependencias identificadas entre módulos, varios enfoques posibles con sus ventajas y desventajas (<em>tradeoffs</em>) y una estrategia de implementación recomendada. No se cambia ningún archivo durante la fase de planificación.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Elige una tarea que implique decisiones de arquitectura o que afecte a más de unos pocos archivos. Una refactorización, una migración o una reestructuración sirven.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Primero cambia a plan mode: inicia la sesión con <code>claude --permission-mode plan</code>, pulsa Shift+Tab hasta que la barra de estado muestre plan mode activado, o antepón <code>/plan</code> al prompt. Después pide a Claude que analice la estructura existente antes de proponer cambios. Busca tareas en las que no haya un único enfoque obvio.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>With plan mode on, start with: "Analyse the authentication module. Map all files importing from auth/, identify the dependency chain, and propose two approaches for extracting it into a standalone service. Do not modify any files."
+Expected output: a dependency map and two or more approaches with tradeoffs.</pre>
+      <p>Con plan mode activado, empieza con: "Analiza el módulo de autenticación. Mapea todos los archivos que importan desde <code>auth/</code>, identifica la cadena de dependencias y propone dos enfoques para extraerlo a un servicio independiente. No modifiques ningún archivo". Resultado esperado: un mapa de dependencias y dos o más enfoques con sus ventajas y desventajas.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Identifica un bug simple en un solo archivo y usa la ejecución directa para corregirlo; observa la ganancia de eficiencia frente a planificar</h3><p class="en">Identify a simple single-file bug and use direct execution to fix it — observe the efficiency gain over planning</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La ejecución directa es correcta cuando el problema, la ubicación y la solución están todos claros. El examen evalúa que no sobreplanifiques cambios bien entendidos. La decisión depende de la ambigüedad, no de la dificultad.</dd>
+      <dt>Qué deberías ver</dt><dd>Claude Code hace la corrección de inmediato, sin fase de planificación. El cambio se limita a un solo archivo o función. El tiempo total desde el prompt hasta la corrección es claramente más corto que en la tarea de plan mode del paso anterior.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Elige un bug con un stack trace o un mensaje de error claro que apunte a una sola función en un solo archivo.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Un buen ejemplo es una comprobación de nulo que falta en una función, un error por uno (<em>off-by-one error</em>) o una errata en un valor de configuración. La solución debe ser obvia antes de empezar.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Try: "Fix the null pointer exception in src/utils/format.ts line 42 — the user object may be undefined when called from the unauthenticated route."
+Claude should fix the single function immediately without exploring the broader codebase.</pre>
+      <p>Prueba: "Corrige la null pointer exception en <code>src/utils/format.ts</code>, línea 42: el objeto <code>user</code> puede ser <code>undefined</code> cuando se llama desde la ruta sin autenticar". Claude debería corregir esa única función de inmediato, sin explorar el resto del codebase.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Usa el enfoque híbrido: plan mode para diseñar una estrategia de migración de una biblioteca en varios archivos, y después cambia a ejecución directa para implementar el plan</h3><p class="en">Use the hybrid approach: plan mode to design a migration strategy for a library change across multiple files, then switch to direct execution to implement the plan</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El híbrido de planificar y después ejecutar es un patrón concreto que evalúa el examen. Plan mode diseña la estrategia; la ejecución directa la aplica de forma consistente. Es el enfoque correcto para tareas como las migraciones de bibliotecas que afectan a muchos archivos.</dd>
+      <dt>Qué deberías ver</dt><dd>Fase 1 (plan): Claude identifica todos los archivos que importan la biblioteca antigua, mapea las diferencias de API y produce un patrón de migración. Fase 2 (ejecución): Claude aplica el patrón de migración archivo por archivo con el enfoque planificado. La implementación es consistente en todos los archivos.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Elige una migración de biblioteca, real o simulada, que afecte a varios archivos. Primero planifica, después ejecuta el plan.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Por ejemplo, migra de una biblioteca de fechas a otra. Primero pide a Claude que planifique: encontrar todos los imports, mapear las diferencias de API, identificar casos límite. Después pide a Claude que ejecute el plan archivo por archivo.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Phase 1: "Plan a migration from moment.js to date-fns. Identify all files importing moment, map the API differences for each usage pattern, and design the migration approach. Do not modify files yet."
+Phase 2: "Now execute the migration plan. Apply the date-fns replacements to each file using the patterns you identified."</pre>
+      <p>Fase 1: "Planifica una migración de moment.js a date-fns. Identifica todos los archivos que importan moment, mapea las diferencias de API para cada patrón de uso y diseña el enfoque de migración. Todavía no modifiques archivos". Fase 2: "Ahora ejecuta el plan de migración. Aplica los reemplazos de date-fns a cada archivo usando los patrones que identificaste".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Usa el Explore subagent para una tarea de descubrimiento extensa del codebase y observa cómo mantiene el contexto de la conversación principal libre de salida extensa</h3><p class="en">Use the Explore subagent for a verbose codebase discovery task and observe how it keeps the main conversation context free of verbose output</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El Explore subagent aísla la salida extensa del descubrimiento para que el contexto de la conversación principal siga enfocado. Sin aislamiento, los listados de archivos y los análisis extensos llenan la ventana de contexto y degradan las respuestas siguientes.</dd>
+      <dt>Qué deberías ver</dt><dd>El Explore subagent ejecuta la tarea de descubrimiento y devuelve un resumen conciso a la conversación principal. La salida extensa completa (listados de archivos, grafos de dependencias, extractos de código) no aparece en la conversación principal. Las respuestas siguientes en la conversación principal mantienen una buena calidad.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Dale a Claude una tarea amplia de exploración del codebase y observa si la conversación principal se llena de salida extensa.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>El Explore subagent se usa en tareas de varias fases en las que el descubrimiento produce mucha salida. Pide la exploración de un módulo grande o de un área funcional.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Ask: "Use the Explore subagent to map the entire src/api/ module: list all files, trace the dependency graph, identify patterns and anti-patterns, and summarise the findings."
+The main conversation should show a summary, not pages of file listings.</pre>
+      <p>Pide: "Usa el Explore subagent para mapear todo el módulo <code>src/api/</code>: lista todos los archivos, rastrea el grafo de dependencias, identifica patrones y anti-patrones, y resume lo que encuentres". La conversación principal debería mostrar un resumen, no páginas de listados de archivos.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Escribe un marco de decisión: lista tus criterios para elegir entre plan mode y ejecución directa, con ejemplos de cada uno</h3><p class="en">Create a written decision framework: list your criteria for choosing plan mode vs direct execution, with examples for each</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Interiorizar los criterios de decisión es esencial para el examen. El marco debe cubrir la distinción clave: la ambigüedad determina el modo, no la dificultad. Una corrección difícil pero bien definida es ejecución directa; una feature que suena simple pero tiene varios enfoques es plan mode.</dd>
+      <dt>Qué deberías ver</dt><dd>Un marco de decisión claro con al menos cuatro criterios para plan mode y tres para ejecución directa. Cada criterio tiene un ejemplo concreto. El marco trata de forma explícita la distinción entre ambigüedad y dificultad.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Piensa en qué hace que una tarea sea ambigua o bien definida. Lista las señales de cada modo.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Criterios de plan mode: varios enfoques válidos, decisiones de arquitectura, cambios en varios archivos, necesidad de explorar el codebase. Criterios de ejecución directa: solución conocida, ubicación conocida, alcance limitado, stack trace claro.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Your framework should include entries like:
+
+Plan Mode When:
+- Multiple valid approaches exist (e.g., monolith to microservices — where do service boundaries go?)
+- Multi-file modifications needed (e.g., library migration across 30+ files)
+- Codebase exploration required (e.g., understanding dependency chains before refactoring)
+
+Direct Execution When:
+- Clear stack trace points to a single function (e.g., null pointer at line 42)
+- Known fix, known location (e.g., update a config value)
+- Limited scope, no design decisions (e.g., add a validation check)</pre>
+      <p>Tu marco debería incluir entradas como estas. <strong>Plan mode cuando:</strong> existen varios enfoques válidos (por ejemplo, de monolito a microservicios: ¿dónde van los límites entre servicios?); se necesitan modificaciones en varios archivos (por ejemplo, migrar una biblioteca en más de 30 archivos); hace falta explorar el codebase (por ejemplo, entender las cadenas de dependencias antes de refactorizar). <strong>Ejecución directa cuando:</strong> un stack trace claro apunta a una sola función (por ejemplo, un null pointer en la línea 42); la solución y la ubicación se conocen (por ejemplo, actualizar un valor de configuración); el alcance es limitado y no hay decisiones de diseño (por ejemplo, agregar una validación).</p>
+    </details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Plan mode</td><td>Lee el codebase, analiza dependencias y propone un enfoque sin modificar archivos. No escribe en disco hasta que apruebas el plan.</td></tr>
+        <tr><td>Direct execution</td><td>Se salta la planificación y cambia de inmediato. Para cambios bien acotados con solución, ubicación y enfoque conocidos.</td></tr>
+        <tr><td>Criterio decisivo</td><td>Ambigüedad, no dificultad. Bug difícil pero bien definido: ejecución directa. Feature simple con tres formas posibles: plan mode.</td></tr>
+        <tr><td>Señales de plan mode</td><td>Cambios a gran escala, varios enfoques válidos, decisiones de arquitectura, varios archivos (por ejemplo, migración de 45+ archivos), exploración necesaria.</td></tr>
+        <tr><td>Cómo activar plan mode</td><td><code>claude --permission-mode plan</code>, Shift+Tab hasta verlo en la barra de estado, o <code>/plan</code> al inicio del prompt. Escribir "in plan mode" en el prompt no hace nada.</td></tr>
+        <tr><td>Explore subagent</td><td>Explora en un contexto aislado y devuelve solo resúmenes; así la salida extensa no llena la ventana de contexto principal.</td></tr>
+        <tr><td>Híbrido</td><td>Plan mode para investigar y decidir el patrón; ejecución directa para aplicarlo archivo por archivo. Es la respuesta típica en migraciones de bibliotecas.</td></tr>
+        <tr><td>Complejidad declarada</td><td>Si el requisito ya la dice ("monolito a microservicios"), plan mode desde el inicio. Cambiar tarde de ejecución directa a plan mode es una trampa.</td></tr>
+        <tr><td>Practice Scenario</td><td>Monolito y migración de logging con niveles y contexto distintos: plan mode. Null pointer con stack trace claro: ejecución directa.</td></tr>
+        <tr><td>Peso del dominio</td><td>Dominio 3 = 20 % de la nota; es el examen de Anthropic con más peso en Claude Code.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>plan mode</td><td>modo de planificación</td><td>Explora y propone sin escribir en disco.</td></tr>
+        <tr><td>direct execution</td><td>ejecución directa</td><td>Cambia de inmediato, sin fase de plan.</td></tr>
+        <tr><td>codebase</td><td>código del proyecto</td><td>El conjunto de archivos de código.</td></tr>
+        <tr><td>stack trace</td><td>traza de la pila</td><td>Informe de error que nombra la función y la línea que fallan.</td></tr>
+        <tr><td>ambiguity / difficulty</td><td>ambigüedad / dificultad</td><td>La ambigüedad decide el modo; la dificultad no.</td></tr>
+        <tr><td>well-scoped / limited scope</td><td>bien acotado / alcance limitado</td><td>Una función, un archivo, un cambio claro.</td></tr>
+        <tr><td>multiple valid approaches</td><td>varios enfoques válidos</td><td>Señal de plan mode.</td></tr>
+        <tr><td>architectural decisions</td><td>decisiones de arquitectura</td><td>Límites de servicios, dependencias, contratos de API.</td></tr>
+        <tr><td>service boundaries</td><td>límites entre servicios</td><td>Dónde se corta un monolito.</td></tr>
+        <tr><td>monolith / microservices</td><td>monolito / microservicios</td><td>Una aplicación grande / servicios pequeños separados.</td></tr>
+        <tr><td>costly rework</td><td>retrabajo costoso</td><td>Lo que evita planificar.</td></tr>
+        <tr><td>library migration</td><td>migración de biblioteca</td><td>Caso típico del híbrido plan y ejecución.</td></tr>
+        <tr><td>Explore subagent</td><td>subagente de exploración</td><td>Explora aislado y devuelve resúmenes.</td></tr>
+        <tr><td>verbose output</td><td>salida extensa</td><td>Listados, grafos y extractos que llenan el contexto.</td></tr>
+        <tr><td>context window</td><td>ventana de contexto</td><td>Lo que el modelo tiene presente a la vez.</td></tr>
+        <tr><td>plan then execute (hybrid)</td><td>planificar y después ejecutar (híbrido)</td><td>Dos fases: plan mode y luego ejecución directa.</td></tr>
+        <tr><td>edge case</td><td>caso límite</td><td>Uso poco común que el plan debe cubrir.</td></tr>
+        <tr><td>upfront</td><td>desde el inicio</td><td>Cuándo elegir plan mode si la complejidad es conocida.</td></tr>
+        <tr><td>overhead</td><td>sobrecarga</td><td>Lo que añade plan mode a una tarea clara.</td></tr>
+        <tr><td>tradeoffs</td><td>ventajas y desventajas</td><td>Lo que plan mode compara entre enfoques.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > h3 + p.en { margin-top: -20px; color: var(--muted); font-style: italic; font-size: .95rem; }</style>
+  <div class="section-head">
+    <h2>Concept check: la ambigüedad decide el modo y lo habitual es planificar y después ejecutar, en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Este bloque viene de las infografías &quot;Concept check&quot; de la lección 3.4 en la plataforma de Wizeline, redibujadas y traducidas. Se lee en orden: primero las tarjetas de conceptos clave, luego el flujo de trabajo y al final las trampas del examen. En las trampas, rojo es la respuesta incorrecta típica y verde la correcta.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Seis tarjetas: los dos modos, el Explore subagent, el enfoque híbrido y los dos criterios de decisión (ambigüedad y complejidad declarada).</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 276" role="img" aria-labelledby="cc1-t">
+        <title id="cc1-t">Conceptos clave de la lección 3.4: 01 Plan mode, Varios archivos, varios enfoques válidos; 02 Direct execution, Alcance claro y limitado; 03 Explore subagent, Deja el descubrimiento fuera del contexto; 04 Plan → ejecutar, Híbrido, no uno u otro; 05 Ambigüedad, no dificultad, Decide el modo; 06 Complejidad declarada, Planificar desde el inicio</title>
+        <rect x="10" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="40" r="15" class="b-violet"/><text x="38" y="44" class="bn c">01</text>
+        <text x="62" y="45" class="t">Plan mode</text>
+        <text x="26" y="71" class="s" style="fill:var(--ink)">Varios archivos, varios enfoques válidos</text>
+        <text x="26" y="92" class="s" font-style="italic">“Plan mode · Multi-file, multiple valid</text>
+        <text x="26" y="109" class="s" font-style="italic">approaches”</text>
+        <rect x="342" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="370" cy="40" r="15" class="b-violet"/><text x="370" y="44" class="bn c">02</text>
+        <text x="394" y="45" class="t">Direct execution</text>
+        <text x="358" y="71" class="s" style="fill:var(--ink)">Alcance claro y limitado</text>
+        <text x="358" y="92" class="s" font-style="italic">“Direct execution · Clear, limited scope”</text>
+        <rect x="674" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="702" cy="40" r="15" class="b-violet"/><text x="702" y="44" class="bn c">03</text>
+        <text x="726" y="45" class="t">Explore subagent</text>
+        <text x="690" y="71" class="s" style="fill:var(--ink)">Deja el descubrimiento fuera del contexto</text>
+        <text x="690" y="92" class="s" font-style="italic">“Explore subagent · Keeps discovery out of</text>
+        <text x="690" y="109" class="s" font-style="italic">context”</text>
+        <rect x="10" y="146" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="38" cy="176" r="15" class="b-violet"/><text x="38" y="180" class="bn c">04</text>
+        <text x="62" y="181" class="t">Plan → ejecutar</text>
+        <text x="26" y="207" class="s" style="fill:var(--ink)">Híbrido, no uno u otro</text>
+        <text x="26" y="228" class="s" font-style="italic">“Plan → execute · Hybrid, not either/or”</text>
+        <rect x="342" y="146" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="370" cy="176" r="15" class="b-violet"/><text x="370" y="180" class="bn c">05</text>
+        <text x="394" y="181" class="t">Ambigüedad, no dificultad</text>
+        <text x="358" y="207" class="s" style="fill:var(--ink)">Decide el modo</text>
+        <text x="358" y="228" class="s" font-style="italic">“Ambiguity, not difficulty · Decides the</text>
+        <text x="358" y="245" class="s" font-style="italic">mode”</text>
+        <rect x="674" y="146" width="316" height="120" rx="10" class="n-neutral"/>
+        <circle cx="702" cy="176" r="15" class="b-violet"/><text x="702" y="180" class="bn c">06</text>
+        <text x="726" y="181" class="t">Complejidad declarada</text>
+        <text x="690" y="207" class="s" style="fill:var(--ink)">Planificar desde el inicio</text>
+        <text x="690" y="228" class="s" font-style="italic">“Stated complexity · Plan from the start”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span>
+      <span>Cada tarjeta: título y resumen en español; debajo, en cursiva, el texto original en inglés de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo empieza con una tarea nueva y una sola pregunta. Si la respuesta es sí, se planifica (con el Explore subagent si hace falta descubrir) y después se ejecuta; si es no, se ejecuta directo.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 280" role="img" aria-labelledby="cc2-t">
+        <title id="cc2-t">Flujo de decisión de la lección 3.4: una tarea nueva pasa por la pregunta de si es ambigua o toca muchos archivos; si la respuesta es sí, va a plan mode, que trabaja con el Explore subagent, y después a direct execution; si es no, va directo a direct execution</title>
+        <defs>
+          <marker id="cc2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="cc2-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="cc2-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="195" width="170" height="56" rx="8" class="n-human"/>
+        <text x="95" y="228" class="t c">Nueva tarea</text>
+        <rect x="225" y="190" width="210" height="66" rx="8" class="n-gate"/>
+        <text x="330" y="218" class="t c">¿Ambigua o con</text><text x="330" y="237" class="t c">muchos archivos?</text>
+        <rect x="520" y="40" width="210" height="60" rx="8" class="n-violet"/>
+        <text x="625" y="66" class="t c">Plan mode</text><text x="625" y="85" class="s c">leer y diseñar, sin ediciones</text>
+        <rect x="780" y="40" width="210" height="60" rx="8" class="n-violet"/>
+        <text x="885" y="66" class="t c">Explore subagent</text><text x="885" y="85" class="s c">devuelve resúmenes</text>
+        <rect x="780" y="195" width="210" height="56" rx="8" class="n-ai"/>
+        <text x="885" y="228" class="t c">Direct execution</text>
+
+        <path d="M180 223 H223" class="e" marker-end="url(#cc2-a)"/>
+        <path d="M330 190 V70 H518" class="e-acc" marker-end="url(#cc2-aa)"/>
+        <text x="340" y="135" class="flow-acc">sí</text>
+        <path d="M733 70 H777" class="e-dash" marker-start="url(#cc2-d)" marker-end="url(#cc2-d)"/>
+        <path d="M435 223 H778" class="e" marker-end="url(#cc2-a)"/>
+        <text x="607" y="215" class="flow c">no</text>
+        <path d="M625 100 V145 H885 V193" class="e-acc" marker-end="url(#cc2-aa)"/>
+        <text x="755" y="137" class="flow-acc c">después</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Inicio</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw violet"></span>Planificación (sin ediciones)</span>
+      <span class="key"><span class="sw ai"></span>Ejecución</span>
+      <span class="key"><span class="sw dash"></span>Ida y vuelta con el Explore subagent</span>
+      <span>Etiquetas del original: "yes" (sí), "no", "then" (después).</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro errores de elección de modo: los dos primeros eligen el modo contrario, el tercero olvida el híbrido y el cuarto espera demasiado para planificar.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 326" role="img" aria-labelledby="cc3-t">
+        <title id="cc3-t">Trampas del examen de la lección 3.4: incorrecto: Direct execution en 10 o más archivos; correcto: Plan mode; incorrecto: Plan mode para un stack trace claro; correcto: Direct execution; incorrecto: Plan mode O direct execution; correcto: Plan mode Y DESPUÉS direct execution; incorrecto: Cambiar a plan mode más tarde; correcto: Planificar desde el inicio</title>
+        <defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="18" class="lane">Incorrecto</text>
+        <text x="540" y="18" class="lane">Correcto</text>
+        <rect x="10" y="30" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="61" r="11" class="b-crit"/><text x="34" y="65" class="bn c">×</text>
+        <text x="56" y="57" class="t">Direct execution en 10 o más archivos</text>
+        <text x="56" y="76" class="s">“Direct on 10+ files”</text>
+        <path d="M462 61 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="30" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="61" r="11" class="b-ok"/><path d="M559 61.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="57" class="t">Plan mode</text>
+        <text x="586" y="76" class="s">“Plan mode”</text>
+        <rect x="10" y="104" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="135" r="11" class="b-crit"/><text x="34" y="139" class="bn c">×</text>
+        <text x="56" y="131" class="t">Plan mode para un stack trace claro</text>
+        <text x="56" y="150" class="s">“Plan for a clear stack trace”</text>
+        <path d="M462 135 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="104" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="135" r="11" class="b-ok"/><path d="M559 135.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="131" class="t">Direct execution</text>
+        <text x="586" y="150" class="s">“Direct execution”</text>
+        <rect x="10" y="178" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="209" r="11" class="b-crit"/><text x="34" y="213" class="bn c">×</text>
+        <text x="56" y="205" class="t">Plan mode O direct execution</text>
+        <text x="56" y="224" class="s">“Plan OR direct”</text>
+        <path d="M462 209 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="178" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="209" r="11" class="b-ok"/><path d="M559 209.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="205" class="t">Plan mode Y DESPUÉS direct execution</text>
+        <text x="586" y="224" class="s">“Plan THEN direct”</text>
+        <rect x="10" y="252" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="283" r="11" class="b-crit"/><text x="34" y="287" class="bn c">×</text>
+        <text x="56" y="279" class="t">Cambiar a plan mode más tarde</text>
+        <text x="56" y="298" class="s">“Switch to plan later”</text>
+        <path d="M462 283 H528" class="e" marker-end="url(#cc3-a)"/>
+        <rect x="540" y="252" width="450" height="62" rx="8" class="n-ai"/>
+        <circle cx="564" cy="283" r="11" class="b-ok"/><path d="M559 283.5 l3.5 3.5 6-7" style="fill:none;stroke:var(--surface);stroke-width:2"/>
+        <text x="586" y="279" class="t">Planificar desde el inicio</text>
+        <text x="586" y="298" class="s">“Plan upfront”</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Respuesta incorrecta típica</span>
+      <span class="key"><span class="sw ai"></span>Respuesta correcta</span>
+      <span>Debajo de cada frase, entre comillas, el original en inglés tal como aparece en la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 3.4 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "3.4 Plan Mode vs Direct Execution" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/3-claude-code-config/3-4-plan-mode-execution">aicertguides.com/learn/3-claude-code-config/3-4-plan-mode-execution</a> (consultado el 9 de diciembre de 2026). La respuesta y las explicaciones del Practice Scenario y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos incrustados en la página, no del texto visible. Los widgets interactivos (Concept Check, Build Coach, Drill Mode) no se pudieron usar.</p>
+  <p>Fuentes listadas en la página: <a href="https://code.claude.com/docs/en/commands#plan">Claude Code Plan Mode Documentation</a> · <a href="https://code.claude.com/docs/en/permission-modes#analyze-before-you-edit-with-plan-mode">Claude Code Permission Modes, Plan mode</a> · <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 3.4 y Sample Question 5</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=14">CCAR-F Exam Guide v1.0: Task Statement 3.4</a>.</p>
+  <p>Elaboración propia (no viene del curso): los dos diagramas (posiciones ilustrativas), las ilustraciones "no cambia de modo / sí cambia de modo", el prompt de ejemplo con <code>/plan</code>, los ejemplos adicionales A (bibliotecas <code>oldlog</code> y <code>newlog</code> inventadas, conteos de archivos ilustrativos) y B (tarifa del 2,9 %, línea 88, condición de carrera y descuento por pronto pago son inventados), las preguntas guía, la traducción de los prompts de las pistas, la tabla de repaso y el glosario.</p>
+  <p>Anterior: <a href="3-3-path-specific-rules.html">3.3 Path-Specific Rules for Conditional Convention Loading</a> · Siguiente: <a href="3-5-iterative-refinement.html">3.5 Iterative Refinement Techniques</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

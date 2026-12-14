@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-DLC · Conceptos clave</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../../assets/ai-dlc.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../../index.html">AI-DLC</a>
+  <a href="../index.html">01 · Principios</a>
+  <a href="../principios/principles.html">1.1 Principios</a>
+  <a href="../fases/fases.html">1.2 Fases</a>
+  <a class="here" href="conceptos-clave.html">1.3 Conceptos</a>
+  <a href="../recorrido/recorrido-peluqueria.html">1.4 Recorrido</a>
+  <a href="#jerarquia">Jerarquía</a>
+  <a href="#glosario">Glosario</a>
+  <a href="#contexto">Contexto</a>
+  <a href="#patron">Patrón</a>
+  <a href="#agile">Agile</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Curso AWS AI-DLC · Módulo 1 · Lección 1.3 · Conceptos · 7 de diciembre de 2026</p>
+  <h1>Conceptos clave: intent, units, bolts y rituales</h1>
+  <p class="lede">El vocabulario de AI-DLC. El trabajo parte de una <b>intención</b>, que la IA descompone en <b>units of work</b>; cada unit se construye en <b>bolts</b> cortos, y las decisiones se toman en sesiones de equipo (<b>mob</b>) a lo largo de las <a href="../fases/fases.html">tres fases</a>. Todo lo decidido queda escrito en el repositorio.</p>
+  <div class="verdicts">
+    <div class="verdict info"><b>Intent → Units → Bolts</b><span>Del objetivo de negocio a ciclos de horas o días.</span></div>
+    <div class="verdict"><b>Mob Elaboration y Construction</b><span>El equipo valida en una sesión lo que propone la IA.</span></div>
+    <div class="verdict accent"><b>Contexto persistente</b><span>Planes y decisiones viven como archivos, no en el chat.</span></div>
+  </div>
+</header>
+
+<section id="jerarquia">
+  <div class="section-head">
+    <h2>Jerarquía del trabajo</h2>
+    <p>Una intención se divide en units independientes; cada unit avanza en bolts pequeños y comprobables.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="je-t">
+        <title id="je-t">Intención dividida en tres units y cada unit en bolts</title>
+        <text x="10" y="56" class="lane">Intent</text>
+        <text x="10" y="156" class="lane">Units of work</text>
+        <text x="10" y="266" class="lane">Bolts</text>
+        <rect x="330" y="24" width="420" height="58" rx="10" class="n-human"/>
+        <text x="540" y="49" class="t c">«Que mis clientes reserven citas en línea»</text>
+        <text x="540" y="69" class="s c">objetivo de negocio · lo expresa una persona</text>
+
+        <rect x="150" y="126" width="250" height="56" rx="8" class="n-info"/><text x="275" y="151" class="t c">Reservas</text><text x="275" y="170" class="s c">calendario, disponibilidad</text>
+        <rect x="430" y="126" width="250" height="56" rx="8" class="n-info"/><text x="555" y="151" class="t c">Pagos y anticipos</text><text x="555" y="170" class="s c">cobro, devoluciones</text>
+        <rect x="710" y="126" width="250" height="56" rx="8" class="n-info"/><text x="835" y="151" class="t c">Recordatorios</text><text x="835" y="170" class="s c">mensajes antes de la cita</text>
+
+        <rect x="130" y="238" width="120" height="50" rx="8" class="n-art"/><text x="190" y="260" class="t c">crear</text><text x="190" y="278" class="s c">reserva</text>
+        <rect x="260" y="238" width="120" height="50" rx="8" class="n-art"/><text x="320" y="260" class="t c">cancelar</text><text x="320" y="278" class="s c">cita</text>
+        <rect x="390" y="238" width="120" height="50" rx="8" class="n-art"/><text x="450" y="260" class="t c">reprogramar</text><text x="450" y="278" class="s c">cita</text>
+        <rect x="560" y="238" width="120" height="50" rx="8" class="n-art" style="stroke-dasharray:5 4"/><text x="620" y="260" class="t c">anticipo</text><text x="620" y="278" class="s c">al reservar</text>
+        <rect x="770" y="238" width="130" height="50" rx="8" class="n-art" style="stroke-dasharray:5 4"/><text x="835" y="260" class="t c">aviso 24 h</text><text x="835" y="278" class="s c">antes</text>
+
+        <path d="M440 82 L275 126" class="e"/><path d="M540 82 L555 126" class="e"/><path d="M640 82 L835 126" class="e"/>
+        <path d="M230 182 L190 238" class="e"/><path d="M275 182 L320 238" class="e"/><path d="M320 182 L450 238" class="e"/>
+        <path d="M555 182 L620 238" class="e-dash"/><path d="M835 182 L835 238" class="e-dash"/>
+        <text x="1060" y="268" class="s" text-anchor="end">horas o días</text>
+        <text x="1060" y="284" class="s" text-anchor="end">cada uno</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Intención (persona)</span>
+      <span class="key"><span class="sw info"></span>Unit de trabajo</span>
+      <span class="key"><span class="sw art"></span>Bolt</span>
+      <span class="key"><span class="sw dash"></span>Bolt pendiente</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario</h2>
+    <p>Los términos que se repiten en todo el curso.</p>
+  </div>
+  <div class="layers three">
+    <article class="layer" id="intent" style="--c:var(--ink)">
+      <p class="eyebrow">Intent</p>
+      <h3>Intención</h3>
+      <p>Declaración de alto nivel del propósito: qué se quiere lograr y por qué. Es el punto de partida de la <a href="../principios/principles.html#p2">conversación invertida</a>.</p>
+      <p class="foot">Ej.: «Quiero que mis clientes puedan reservar citas».</p>
+    </article>
+    <article class="layer tone-info" id="unit">
+      <p class="eyebrow">Unit of Work</p>
+      <h3>Unidad de trabajo</h3>
+      <p>Bloque cohesivo y autocontenido que entrega valor medible, parecido a una épica o a un subdominio en DDD. Permite avanzar en paralelo con poco acoplamiento.</p>
+      <p class="foot">Ej.: Reservas, Pagos, Recordatorios.</p>
+    </article>
+    <article class="layer tone-accent" id="bolt">
+      <p class="eyebrow">Bolt</p>
+      <h3>Ciclo corto</h3>
+      <p>La iteración más pequeña: horas o días, en lugar de sprints de semanas. Produce un resultado pequeño y comprobable (<a href="../principios/principles.html#p6">principio 6</a>).</p>
+      <p class="foot">Ej.: bolt "cancelar citas".</p>
+    </article>
+    <article class="layer tone-ok" id="mob-elaboration">
+      <p class="eyebrow">Mob Elaboration</p>
+      <h3>Sesión de Inception</h3>
+      <p>Todo el equipo (negocio, producto, desarrollo, QA) con la IA en una sola sesión: la IA propone historias, preguntas y units; el equipo aclara y valida.</p>
+      <p class="foot">Sustituye semanas de refinamiento por separado.</p>
+    </article>
+    <article class="layer tone-violet" id="mob-construction">
+      <p class="eyebrow">Mob Construction</p>
+      <h3>Sesión de Construction</h3>
+      <p>El equipo valida en tiempo real el modelo de dominio, el diseño lógico, el código y las pruebas que propone la IA.</p>
+      <p class="foot">Las decisiones técnicas se toman con todos presentes.</p>
+    </article>
+    <article class="layer" id="contexto-persistente" style="--c:var(--warn)">
+      <p class="eyebrow">Contexto persistente</p>
+      <h3>La memoria es el repositorio</h3>
+      <p>Planes, requisitos, decisiones y diseños se guardan como archivos en el repositorio. Cualquier sesión posterior, humana o de IA, retoma el contexto sin depender del historial del chat.</p>
+      <p class="foot">Ver el diagrama de abajo.</p>
+    </article>
+  </div>
+</section>
+
+<section id="contexto">
+  <div class="section-head">
+    <h2>Contexto persistente: de la conversación al repositorio</h2>
+    <p>Cada etapa deja un documento aprobado que alimenta la siguiente. Si la sesión se cierra, el siguiente paso arranca leyendo esos archivos, no recordando el chat. Los nombres de archivo son ilustrativos.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="cx-t">
+        <title id="cx-t">Sesiones con la IA que escriben y leen documentos del repositorio</title>
+        <defs>
+          <marker id="cx-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="cx-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="40" class="lane">Sesiones</text>
+        <rect x="140" y="20" width="230" height="56" rx="8" class="n-ai"/><text x="255" y="45" class="t c">Sesión 1 · lunes</text><text x="255" y="64" class="s c">requisitos e historias</text>
+        <rect x="440" y="20" width="230" height="56" rx="8" class="n-ai"/><text x="555" y="45" class="t c">Sesión 2 · martes</text><text x="555" y="64" class="s c">diseño de Reservas</text>
+        <rect x="740" y="20" width="230" height="56" rx="8" class="n-ai"/><text x="855" y="45" class="t c">Sesión 3 · miércoles</text><text x="855" y="64" class="s c">código y pruebas</text>
+
+        <rect x="130" y="120" width="940" height="190" rx="12" class="z"/>
+        <text x="1054" y="300" class="zone-label" text-anchor="end">Repositorio · carpeta de documentos del proyecto</text>
+        <text x="10" y="220" class="lane">Archivos</text>
+
+        <rect x="150" y="160" width="210" height="34" rx="6" class="n-art"/><text x="164" y="182" class="m" style="fill:var(--ink)">requisitos.md</text>
+        <rect x="150" y="202" width="210" height="34" rx="6" class="n-art"/><text x="164" y="224" class="m" style="fill:var(--ink)">historias.md</text>
+        <rect x="150" y="244" width="210" height="34" rx="6" class="n-art"/><text x="164" y="266" class="m" style="fill:var(--ink)">units.md</text>
+
+        <rect x="450" y="160" width="210" height="34" rx="6" class="n-art"/><text x="464" y="182" class="m" style="fill:var(--ink)">dominio-reservas.md</text>
+        <rect x="450" y="202" width="210" height="34" rx="6" class="n-art"/><text x="464" y="224" class="m" style="fill:var(--ink)">decisiones.md</text>
+
+        <rect x="750" y="160" width="210" height="34" rx="6" class="n-art"/><text x="764" y="182" class="m" style="fill:var(--ink)">plan-codigo.md</text>
+        <rect x="750" y="202" width="210" height="34" rx="6" class="n-neutral"/><text x="764" y="224" class="m" style="fill:var(--ink)">src/ · tests/</text>
+        <rect x="750" y="244" width="210" height="34" rx="6" class="n-art"/><text x="764" y="266" class="m" style="fill:var(--ink)">estado.md</text>
+
+        <path d="M255 76 V158" class="e" marker-end="url(#cx-a)"/><text x="262" y="112" class="flow">escribe</text>
+        <path d="M555 76 V158" class="e" marker-end="url(#cx-a)"/><text x="562" y="112" class="flow">escribe</text>
+        <path d="M855 76 V158" class="e" marker-end="url(#cx-a)"/><text x="862" y="112" class="flow">escribe</text>
+        <path d="M360 219 C405 219 405 48 438 48" class="e-acc" marker-end="url(#cx-aa)"/>
+        <path d="M660 219 C705 219 705 48 738 48" class="e-acc" marker-end="url(#cx-aa)"/>
+        <text x="372" y="112" class="flow-acc">lee</text><text x="672" y="112" class="flow-acc">lee</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Sesión con la IA</span>
+      <span class="key"><span class="sw art"></span>Documento aprobado</span>
+      <span class="key"><span class="sw human"></span>Código</span>
+      <span>Un archivo de estado permite saber en qué etapa va el proyecto y retomarlo.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="patron">
+  <div class="section-head">
+    <h2>El patrón que se repite en cada paso</h2>
+    <p>La secuencia de mensajes entre persona e IA dentro de cualquier etapa.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll sm">
+      <svg viewBox="0 0 760 380" role="img" aria-labelledby="pa-t">
+        <title id="pa-t">Secuencia: intención, preguntas, respuestas, plan, aprobación, ejecución, resultado y revisión</title>
+        <defs>
+          <marker id="pa-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="pa-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="80" y="10" width="160" height="40" rx="8" class="n-human"/><text x="160" y="35" class="t c">Persona</text>
+        <rect x="520" y="10" width="160" height="40" rx="8" class="n-ai"/><text x="600" y="35" class="t c">IA</text>
+        <line x1="160" y1="50" x2="160" y2="370" class="e-dash"/>
+        <line x1="600" y1="50" x2="600" y2="370" class="e-dash"/>
+        <path d="M160 86 H598" class="e" marker-end="url(#pa-a)"/><text x="380" y="80" class="flow c">1. intención y contexto</text>
+        <path d="M600 126 H162" class="e-ok" marker-end="url(#pa-o)"/><text x="380" y="120" class="flow c">2. preguntas de aclaración</text>
+        <path d="M160 166 H598" class="e" marker-end="url(#pa-a)"/><text x="380" y="160" class="flow c">3. respuestas: reglas del negocio</text>
+        <path d="M600 206 H162" class="e-ok" marker-end="url(#pa-o)"/><text x="380" y="200" class="flow c">4. plan propuesto (por escrito)</text>
+        <path d="M160 246 H598" class="e" marker-end="url(#pa-a)"/><text x="380" y="240" class="flow-acc c">5. aprobación o ajustes</text>
+        <path d="M600 270 C650 270 650 296 602 296" class="e-ok" marker-end="url(#pa-o)"/><text x="660" y="288" class="flow">6. ejecuta</text>
+        <path d="M600 330 H162" class="e-ok" marker-end="url(#pa-o)"/><text x="380" y="324" class="flow c">7. resultado y artefactos</text>
+        <rect x="70" y="344" width="180" height="26" rx="6" class="n-gate"/><text x="160" y="362" class="s c" style="fill:var(--ink)">8. revisa y valida</text>
+      </svg>
+    </div>
+  </figure>
+</section>
+
+<section id="agile">
+  <div class="section-head">
+    <h2>Equivalencias con Agile / Scrum</h2>
+    <p>Para conectar el vocabulario nuevo con lo conocido (<a href="../principios/principles.html#p6">principio 6</a>).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Scrum / Agile</th><th>AI-DLC</th><th>Diferencia principal</th></tr></thead>
+      <tbody>
+        <tr><td>Sprint (1–2 semanas)</td><td><b>Bolt</b></td><td>Horas o días</td></tr>
+        <tr><td>Épica</td><td><b>Unit of Work</b></td><td>La propone la IA al descomponer</td></tr>
+        <tr><td>Visión u objetivo</td><td><b>Intent</b></td><td>Inicia la conversación con la IA</td></tr>
+        <tr><td>Refinamiento y planning</td><td><b>Mob Elaboration</b></td><td>Una sesión, con la IA preguntando</td></tr>
+        <tr><td>Desarrollo y code review</td><td><b>Mob Construction</b></td><td>Validación en tiempo real</td></tr>
+        <tr><td>La persona propone, la herramienta ejecuta</td><td><b>La IA propone, la persona valida</b></td><td>Cambia quién inicia</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Navegación entre módulos">
+  <a class="prev" href="../fases/fases.html"><span class="dir">Anterior</span><span class="ttl">1.2 · Las tres fases</span></a>
+  <a class="home" href="../../index.html"><span class="dir">AI-DLC</span><span class="ttl">Todos los módulos</span></a>
+  <a class="next" href="../recorrido/recorrido-peluqueria.html"><span class="dir">Siguiente</span><span class="ttl">1.4 · Recorrido: la peluquería</span></a>
+</nav>
+
+<footer>
+  <p>Fuentes: documento de definición de AI-DLC de AWS y repositorio <code>aidlc-workflows</code> de AWS Labs. Glosario complementario; se ajustará con los siguientes módulos del curso.</p>
+  <p>Siguiente: <a href="../recorrido/recorrido-peluqueria.html">recorrido completo con la peluquería</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

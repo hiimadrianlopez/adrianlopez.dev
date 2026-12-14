@@ -1,0 +1,45 @@
+# Proyecto compose aislado de auditi (auditoria-financiera). Vive en /opt/adrianlopez.dev en el droplet.
+name: adrianlopez-dev
+
+services:
+  web:
+    image: ghcr.io/hiimadrianlopez/adrianlopez.dev:${TAG:-latest}
+    pull_policy: missing      # si la imagen ya está en el droplet (despliegue local) no la busca en GHCR
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8088:8080"   # solo localhost; el nginx del host hace proxy
+    volumes:
+      - ./private:/srv/private:ro
+    depends_on:
+      auth: { condition: service_healthy }
+    mem_limit: 32m
+    cpus: 0.25
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+    labels:
+      dev.adrianlopez.site: "true"
+
+  # código de un solo uso por Telegram para /projects/. Sin puertos publicados: solo lo ve nginx.
+  auth:
+    image: ghcr.io/hiimadrianlopez/adrianlopez.dev-auth:${TAG:-latest}
+    pull_policy: missing
+    restart: unless-stopped
+    env_file: ./auth.env          # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, SESSION_SECRET, ALLOWED_ORIGINS (chmod 600)
+    mem_limit: 64m
+    cpus: 0.25
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+    labels:
+      dev.adrianlopez.site: "true"

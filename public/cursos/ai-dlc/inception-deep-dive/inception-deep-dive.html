@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-DLC Inception Deep Dive · del intent a units de trabajo en paralelo</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/ai-dlc.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">AI-DLC</a>
+  <a class="here" href="#">05 · Inception Deep Dive</a>
+  <a href="#resumen">Resumen</a>
+  <a href="#why-what-how">Why / What / How</a>
+  <a href="#ciclo">Ciclo</a>
+  <a href="#mob">Mob Elaboration</a>
+  <a href="#intent">Intent</a>
+  <a href="#brownfield">Brownfield</a>
+  <a href="#historias">Historias</a>
+  <a href="#units">Units</a>
+  <a href="#flujo">Flujo</a>
+  <a href="#exito">Éxito</a>
+  <a href="#mentalidad">Mentalidad</a>
+  <a href="#glosario">Glosario</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#referencias">Referencias</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Módulo 5 de 8 · Guía de estudio en español · AI-DLC · Inception Deep Dive · fuentes consultadas el 8 de diciembre de 2026</p>
+  <h1>Inception convierte un intent de negocio en units que varios equipos construyen en paralelo</h1>
+  <p class="lede">Inception es la primera fase de AI-DLC. Su trabajo es pasar de "necesitamos construir algo" a un entendimiento compartido de qué se construye, por qué y cómo se reparte, en horas y no en semanas. Todos los ejemplos usan el mismo caso: un portal de ideas para los empleados de Grupo Nova.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Why / What / How</b><span>El <em>intent</em> (intención) dice por qué se hace; las <em>user stories</em> (historias de usuario), qué recibe el usuario; las <em>units of work</em> (unidades de trabajo), cómo se reparte el trabajo en bloques que se construyen por separado.</span></div>
+    <div class="verdict"><b>Mob Elaboration</b><span>La IA propone el desglose y las personas de producto, desarrollo y QA lo contrastan con la realidad (<em>reality check</em>) en tiempo real, en la misma sesión.</span></div>
+    <div class="verdict info"><b>Éxito = empezar a construir</b><span>Si después de Inception los equipos todavía necesitan reuniones de aclaración, Inception no terminó su trabajo.</span></div>
+  </div>
+  <p class="muted">Ver también: <a href="../principles/conceptos/conceptos-clave.html">Conceptos clave</a> · <a href="../principles/fases/fases.html">Las tres fases</a> · <a href="../planning-and-metrics/planning-and-metrics.html">Planning &amp; Metrics</a> · <a href="../workflow-and-decisions/high-velocity-decision-making.html">Toma de decisiones</a> · <a href="../best-practices/ai-dlc-best-practices.html">Best Practices</a> · <a href="../principles/index.html">Principios</a></p>
+</header>
+
+<!-- ============ RESUMEN ============ -->
+<section id="resumen">
+  <div class="section-head">
+    <h2>El módulo en seis ideas</h2>
+    <p>Los <em>key points</em> del curso, en inglés tal como aparecen, con su traducción y una frase que los explica. El color del número es el de la pieza a la que se refiere en toda la guía.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Key point del curso</th><th>En español, en una frase</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>The Inception Phase answers three questions: Why (Intent - the business purpose), What (User Stories - value-delivering outcomes), and How (Units of Work - independently buildable technical clusters).</td><td>Inception responde tres preguntas: por qué (el intent, el propósito de negocio), qué (las user stories, resultados que dan valor) y cómo (las units of work, grupos técnicos que se construyen por separado).</td></tr>
+        <tr><td class="n"><span class="num violet">2</span></td><td>Mob Elaboration is the core ritual - AI proposes breakdowns, humans from product, development, and QA provide reality checks in real time.</td><td>El ritual central es Mob Elaboration: la IA propone cómo dividir el trabajo y las personas de producto, desarrollo y QA lo contrastan con la realidad en el momento.</td></tr>
+        <tr><td class="n"><span class="num">3</span></td><td>A well-structured Intent is expressed in business language, describes specific capabilities, and avoids premature technology decisions.</td><td>Un buen intent usa lenguaje de negocio, describe capacidades concretas y no elige tecnología antes de tiempo.</td></tr>
+        <tr><td class="n"><span class="num info">4</span></td><td>User Stories are the smallest negotiable slice of functionality that delivers user value, each with clear, testable acceptance criteria.</td><td>Una user story es la porción más pequeña de funcionalidad que se puede negociar y que da valor al usuario; cada una tiene criterios de aceptación claros y comprobables.</td></tr>
+        <tr><td class="n"><span class="num ok">5</span></td><td>Units of Work are self-contained, loosely coupled clusters of related User Stories designed for parallel execution by independent teams.</td><td>Una unit of work es un grupo autocontenido de historias relacionadas, con poca dependencia de las demás, pensado para que equipos distintos trabajen en paralelo.</td></tr>
+        <tr><td class="n"><span class="num ok">6</span></td><td>Success means teams can begin building immediately after Inception - no further clarification meetings needed.</td><td>Inception tuvo éxito si los equipos pueden empezar a construir en cuanto termina, sin más reuniones para aclarar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box ex"><p class="eyebrow">El caso de toda la guía · ilustrativo, elaboración propia</p><p>Grupo Nova es una empresa ficticia de unos 2000 empleados repartidos en varias áreas. Quiere un portal donde cualquier empleado proponga ideas, un grupo las evalúe de forma justa y las mejores se conviertan en iniciativas. El portal vivirá dentro de la intranet que la empresa ya tiene, así que hay código existente que entender. En la sesión participan Sofía (Product Owner), Carmen (facilitadora), Andrés y Paula (desarrollo), Jorge (QA), la IA y, como invitada, Elena, del área de Cumplimiento (<em>compliance</em>: cumplimiento de normas y leyes).</p></div>
+
+  <div class="box note"><p class="eyebrow">Cómo leer las marcas de procedencia</p>
+    <ul>
+      <li><b>Del video:</b> lo que dice la transcripción o aparece en las diapositivas que anotaste.</li>
+      <li><b>Fuente oficial:</b> white paper de AI-DLC, blogs de AWS o la documentación de <code>aidlc-workflows</code>, con su enlace en las referencias.</li>
+      <li><b>Interpretación:</b> una lectura razonable que no está escrita en ninguna fuente oficial (por ejemplo, el detalle de los seis pasos de la diapositiva del flujo).</li>
+      <li><b>Ilustrativo:</b> elaboración propia para estudiar (el portal de ideas, los nombres, los números, la agenda, los diagramas y los ejercicios).</li>
+    </ul>
+  </div>
+
+  <p>Tus apuntes siguen el orden del video. Esta tabla dice dónde está cada parte en la guía.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Lo que anotaste</th><th>Dónde está en esta guía</th></tr></thead>
+      <tbody>
+        <tr><td>Without inception / with inception</td><td><a href="#sin-con">Sin Inception, la IA construye lo que pediste</a></td></tr>
+        <tr><td>The "why" the intent, "what" user stories and "how" units of work</td><td><a href="#why-what-how">Tres preguntas: por qué, qué y cómo</a></td></tr>
+        <tr><td>Inception, the goal: build context on existing code, elaborate intent with requirements and stories, plan with units of work</td><td><a href="#ciclo">El ciclo de tres pasos</a></td></tr>
+        <tr><td>Mob elaboration: Intent &gt; (AI proposes breakdown) &gt; initial user stories and units of work &gt; (mob refinement and alignment) &gt; final user stories and units of work</td><td><a href="#mob">Mob Elaboration</a></td></tr>
+        <tr><td>The inception workflow: kickoff &gt; reverse engineer &gt; AI planning &gt; mob clarification &gt; AI elaboration &gt; mob review</td><td><a href="#flujo">El flujo completo en seis pasos</a></td></tr>
+        <tr><td>Success indicators: faster builds, independent validations, adaptive recommendations, inter-team alignment, decision traceability</td><td><a href="#exito">Indicadores de éxito</a></td></tr>
+        <tr><td>Implementation checklist</td><td><a href="#checklist">Checklist de implementación</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ QUÉ ES ============ -->
+<section id="que-es">
+  <div class="section-head">
+    <p class="eyebrow">Del video y del white paper</p>
+    <h2>Inception es la puerta de entrada: captura intents y los convierte en units</h2>
+    <p>El video presenta Inception como la puerta de entrada (<em>gateway</em>) al desarrollo guiado por IA. Su objetivo es corto: capturar intents y traducirlos en units para el desarrollo.</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"The Inception Phase focuses on capturing Intents and translating them into Units for development."</p>
+    <p class="es">La fase de Inception se centra en capturar intents y traducirlos en units para el desarrollo. (White paper)</p>
+  </blockquote>
+  <p>Lo nuevo está en cómo se hace. Participan el Product Owner, los desarrolladores, QA y, sobre todo, la IA "as an active participant. Not just a tool" (como participante activo, no solo como herramienta). La IA ayuda a pensar implicaciones, dependencias y la mejor estructura del trabajo antes de comprometerse a construir nada. El video lo aclara así: "This isn't about feeding requirements to AI and getting back a task list" (no se trata de darle requisitos a la IA y recibir una lista de tareas). Se trata de colaborar: la IA aporta ideas sobre cómo descomponer el trabajo (<em>decomposition</em>), detecta problemas posibles y estructura el trabajo para que avance en paralelo.</p>
+  <p>El resultado que importa son units of work bien definidas, con límites claros y pocas dependencias, que varios equipos ejecutan a la vez. El video usa una imagen: Inception fabrica bloques de construcción que se montan por separado y después se conectan.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Rol</th><th>Qué aporta (del video)</th><th>Pregunta típica en la sesión (portal, ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Product Owner</b><span class="why">Sofía</span></td><td>Representa el valor de negocio y las necesidades de los usuarios.</td><td>"¿Esto hace que participen más empleados?"</td></tr>
+        <tr><td><b>Developers</b><span class="why">Andrés, Paula</span></td><td><em>Technical reality checks</em>: comprueban que lo propuesto se puede construir y aportan ideas de implementación.</td><td>"¿Podemos usar el inicio de sesión que ya tiene la intranet?"</td></tr>
+        <tr><td><b>QA</b><span class="why">Jorge</span></td><td>Piensa en la <em>testability</em> (si se puede probar) y en los <em>edge cases</em> (casos límite, situaciones poco comunes).</td><td>"¿Qué pasa si un evaluador recibe su propia idea?"</td></tr>
+        <tr><td><span class="pill tone-violet">IA</span></td><td>Propone desgloses, identifica patrones y sugiere estructuras.</td><td>"¿Quién puede enviar ideas: todos los empleados o solo algunos?"</td></tr>
+        <tr><td><b>Facilitadora</b><span class="why">Carmen</span></td><td>Dirige la sesión (el video y el white paper hablan de <em>a facilitator</em>).</td><td>"Llevamos veinte minutos en esto: ¿lo decidimos o lo dejamos registrado como riesgo?"</td></tr>
+        <tr><td><b>Otros stakeholders</b><span class="why">Elena</span></td><td>El white paper incluye a "other relevant stakeholders" (otras partes interesadas relevantes).</td><td>"¿Qué datos personales de los empleados se van a mostrar?"</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="question">En tu equipo, ¿la IA es una herramienta a la que se le piden tareas o un participante al que se le pide opinión sobre cómo dividir el trabajo?</p>
+</section>
+
+<!-- ============ SIN / CON ============ -->
+<section id="sin-con">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Sin Inception, la IA construye lo que pediste; con Inception, lo que necesitabas</h2>
+    <p>La pregunta del video es directa: si ya hacemos levantamiento de requisitos y planificación, ¿para qué otra cosa? La respuesta es que la IA cambia el riesgo.</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"AI is incredibly powerful. But it's also incredibly literal. Give it vague requirements, and you'll get precisely what you asked for. Which is rarely what you actually needed."</p>
+    <p class="es">La IA es increíblemente potente, pero también increíblemente literal. Si le das requisitos vagos, obtendrás exactamente lo que pediste, que pocas veces es lo que de verdad necesitabas.</p>
+  </blockquote>
+  <p>El video compara seis problemas típicos con lo que aporta Inception. La primera columna es la versión "sin Inception" (<em>without</em>) y la segunda, la versión "con Inception" (<em>with</em>). Los ejemplos del portal son ilustrativos.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Sin Inception</th><th>Con Inception</th><th>Ejemplo en el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill crit">Ambiguous requirements</span><span class="why">Requisitos ambiguos</span></td><td><span class="pill ok">Clear scope and success criteria upfront</span><span class="why">Alcance y criterios de éxito claros desde el principio</span></td><td>Sin: "leaderboard en tiempo real", sin más. Con: "el leaderboard se actualiza en menos de 1 minuto tras una nueva puntuación".</td></tr>
+        <tr><td><span class="pill crit">Misaligned stakeholders and teams</span><span class="why">Interesados y equipos desalineados</span></td><td><span class="pill ok">Strategic and organizational alignment</span><span class="why">Alineación estratégica y organizacional</span></td><td>Sin: Sofía imagina un concurso con premios y Andrés un buzón de sugerencias. Con: todos comparten el mismo intent: ideas evaluadas de forma justa que se convierten en iniciativas.</td></tr>
+        <tr><td><span class="pill crit">Inconsistent artifacts and handoffs</span><span class="why">Artefactos y traspasos inconsistentes</span></td><td><span class="pill ok">Unified project context and artifact standards</span><span class="why">Un contexto único y estándares para los artefactos</span></td><td>Sin: producto escribe historias en un documento, desarrollo hace especificaciones en otro y cada uno llama distinto a lo mismo ("propuesta", "idea", "iniciativa"). Con: una sola carpeta de artefactos y un vocabulario común.</td></tr>
+        <tr><td><span class="pill crit">Rework and scope creep downstream</span><span class="why">Retrabajo y crecimiento del alcance más adelante</span></td><td><span class="pill ok">Defined units and iteration plans</span><span class="why">Units definidas y planes de iteración</span></td><td>Sin: en la tercera semana alguien dice "no pensamos en el directorio de empleados". Con: esa integración ya está en las units desde el inicio y hay bolts sugeridos.</td></tr>
+        <tr><td><span class="pill crit">No context memory</span><span class="why">Sin memoria de contexto</span></td><td><span class="pill ok">Context and assumption documents</span><span class="why">Documentos de contexto y de supuestos</span></td><td>Sin: cada sesión con la IA empieza de cero y se vuelve a discutir si la evaluación es a ciegas. Con: la decisión queda escrita con su motivo y la IA la lee en la siguiente sesión.</td></tr>
+        <tr><td><span class="pill crit">Late ethical, bias and compliance issues</span><span class="why">Problemas éticos, de sesgo y de cumplimiento descubiertos tarde</span></td><td><span class="pill ok">Quality and governance from day one</span><span class="why">Calidad y gobierno desde el primer día</span></td><td>Sin: después del lanzamiento se nota que los jefes puntúan mejor las ideas de su propio equipo y que el leaderboard muestra datos personales. Con: Jorge y Elena lo plantean en la sesión y se decide evaluación a ciegas, varios evaluadores y qué datos se muestran.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El video da un ejemplo de alcance claro que conviene recordar: "Not just build a recommendation engine, but build a recommendation engine that handles these specific user scenarios with these performance characteristics, integrating with these existing systems" (no solo "construye un motor de recomendaciones", sino "construye un motor de recomendaciones que atienda estos escenarios de usuario concretos, con estas características de rendimiento, integrado con estos sistemas existentes"). Un alcance claro nombra escenarios, rendimiento e integraciones.</p>
+  <p>Sobre la desalineación, la frase del video es: "Everyone thinks they are building the same thing. But they are actually building different interpretations of the same idea" (todos creen que construyen lo mismo, pero en realidad construyen interpretaciones distintas de la misma idea).</p>
+  <div class="box note"><p class="eyebrow">Fuente oficial · blog original de AI-DLC</p><p>"With continuous clarification, teams build precisely what they have in mind, rather than an abstract AI interpretation of the intent" (con aclaración continua, los equipos construyen exactamente lo que tienen en mente y no una interpretación abstracta del intent hecha por la IA).</p></div>
+  <p class="question">¿Qué palabra de tu proyecto actual ("tiempo real", "rápido", "seguro") significa algo distinto para cada persona del equipo?</p>
+</section>
+
+<!-- ============ WHY WHAT HOW ============ -->
+<section id="why-what-how">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Tres preguntas: el intent dice por qué, las historias qué y las units cómo</h2>
+    <p>Inception responde tres preguntas que todo proyecto debe tener claras: <em>why</em> (por qué), <em>what</em> (qué) y <em>how</em> (cómo). Cada tarjeta resume una; el diagrama de abajo las aplica al portal.</p>
+  </div>
+  <div class="layers three">
+    <article class="layer tone-accent"><p class="eyebrow">Why · Intent</p><h3>El propósito de negocio</h3><ul>
+      <li>No es una especificación técnica: es la razón por la que el trabajo importa a la organización.</li>
+      <li>Ejemplos del video: "increase customer retention" (retener más clientes), "reduce operational costs" (reducir costos operativos), "enter a new market segment" (entrar en un nuevo segmento).</li>
+      <li>"The intent serves as your North Star throughout the entire development process": es la estrella polar a la que se vuelve para decidir los <em>trade-offs</em> (elegir entre dos opciones).</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">What · User stories</p><h3>Lo que cambia para el usuario</h3><ul>
+      <li>Resultados desde la perspectiva del usuario, no tareas técnicas ni requisitos del sistema.</li>
+      <li>Responden a "What will be different for our users when this work is complete?" (¿qué será distinto para nuestros usuarios cuando esto esté terminado?).</li>
+      <li>Comprobables, valiosas y centradas en resultados (<em>outcomes</em>), no en productos entregados (<em>outputs</em>).</li>
+    </ul></article>
+    <article class="layer tone-ok"><p class="eyebrow">How · Units of work</p><h3>Cómo se reparte el trabajo</h3><ul>
+      <li>"Independently buildable and deployable technical scope": alcance técnico que se construye y despliega de forma independiente.</li>
+      <li>Las historias se agrupan por límites técnicos, capacidades de los equipos y forma de desplegar.</li>
+      <li>Ejemplo del video: un equipo hace la unit de autenticación, otro la de procesamiento de datos y un tercero la de reportes, a la vez.</li>
+    </ul></article>
+  </div>
+  <p>La cadena completa, con las palabras del video: "Your intent drives your user stories, and your user stories cluster into units" (el intent guía las historias y las historias se agrupan en units). Y las units, aunque se ejecuten por separado, siguen sirviendo al mismo intent. El diagrama se lee de arriba abajo: el intent del portal se descompone en siete historias y las historias se agrupan en cuatro units. US-07 tiene borde punteado porque no la propuso la IA: la añadió el mob durante la sesión.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 402" role="img" aria-labelledby="h-t">
+        <title id="h-t">Jerarquía Why, What, How del portal de ideas: un intent, siete user stories y cuatro units of work</title>
+        <defs>
+          <marker id="h-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="58" class="lane">Why · por qué</text><text x="10" y="76" class="s">Intent</text>
+        <rect x="192" y="24" width="898" height="78" rx="10" class="n-art"/>
+        <text x="641" y="51" class="t c">Intent · Portal de ideas de Grupo Nova</text>
+        <text x="641" y="71" class="s c" style="fill:var(--ink)">ideas evaluadas de forma justa que se convierten en iniciativas</text>
+        <text x="641" y="90" class="s c">opening statement + 6 capability statements · en lenguaje de negocio · North Star de los trade-offs</text>
+
+        <text x="10" y="134" class="flow">la IA desglosa,</text><text x="10" y="149" class="flow">el mob ajusta</text>
+        <path d="M641 102 V134" class="e"/>
+        <path d="M246 134 H1022" class="e"/>
+        <path d="M246 134 V158" class="e" marker-end="url(#h-a)"/>
+        <path d="M362 134 V158" class="e" marker-end="url(#h-a)"/>
+        <path d="M500 134 V158" class="e" marker-end="url(#h-a)"/>
+        <path d="M616 134 V158" class="e" marker-end="url(#h-a)"/>
+        <path d="M754 134 V158" class="e" marker-end="url(#h-a)"/>
+        <path d="M870 134 V158" class="e" marker-end="url(#h-a)"/>
+        <path d="M1022 134 V158" class="e" marker-end="url(#h-a)"/>
+
+        <text x="10" y="190" class="lane">What · qué</text><text x="10" y="208" class="s">User stories</text>
+        <rect x="192" y="160" width="108" height="70" rx="8" class="n-info"/>
+        <text x="246" y="186" class="t c">US-01</text><text x="246" y="206" class="s c">enviar una idea</text><text x="246" y="221" class="s c">con formulario</text>
+        <rect x="308" y="160" width="108" height="70" rx="8" class="n-info"/>
+        <text x="362" y="186" class="t c">US-02</text><text x="362" y="206" class="s c">ver el estado</text><text x="362" y="221" class="s c">de mis ideas</text>
+        <rect x="446" y="160" width="108" height="70" rx="8" class="n-info"/>
+        <text x="500" y="186" class="t c">US-03</text><text x="500" y="206" class="s c">puntuar a ciegas</text><text x="500" y="221" class="s c">métricas 1 a 5</text>
+        <rect x="562" y="160" width="108" height="70" rx="8" class="n-info" style="stroke-dasharray:5 4"/>
+        <text x="616" y="186" class="t c">US-07</text><text x="616" y="206" class="s c">asignar tres</text><text x="616" y="221" class="s c">evaluadores</text>
+        <rect x="700" y="160" width="108" height="70" rx="8" class="n-info"/>
+        <text x="754" y="186" class="t c">US-04</text><text x="754" y="206" class="s c">leaderboard</text><text x="754" y="221" class="s c">en tiempo real</text>
+        <rect x="816" y="160" width="108" height="70" rx="8" class="n-info"/>
+        <text x="870" y="186" class="t c">US-05</text><text x="870" y="206" class="s c">comparar ideas</text><text x="870" y="221" class="s c">área y trimestre</text>
+        <rect x="954" y="160" width="136" height="70" rx="8" class="n-info"/>
+        <text x="1022" y="186" class="t c">US-06</text><text x="1022" y="206" class="s c">reconocimiento</text><text x="1022" y="221" class="s c">al top 3 trimestral</text>
+
+        <text x="10" y="262" class="flow">se agrupan</text><text x="10" y="277" class="flow">por cohesión</text>
+        <path d="M246 230 V284" class="e" marker-end="url(#h-a)"/>
+        <path d="M362 230 V284" class="e" marker-end="url(#h-a)"/>
+        <path d="M500 230 V284" class="e" marker-end="url(#h-a)"/>
+        <path d="M616 230 V284" class="e" marker-end="url(#h-a)"/>
+        <path d="M754 230 V284" class="e" marker-end="url(#h-a)"/>
+        <path d="M870 230 V284" class="e" marker-end="url(#h-a)"/>
+        <path d="M1022 230 V284" class="e" marker-end="url(#h-a)"/>
+
+        <text x="10" y="316" class="lane">How · cómo</text><text x="10" y="334" class="s">Units of work</text>
+        <rect x="192" y="286" width="224" height="66" rx="8" class="n-ai"/>
+        <text x="304" y="314" class="t c">Envío de ideas</text><text x="304" y="334" class="s c">U1 · US-01, US-02</text>
+        <rect x="446" y="286" width="224" height="66" rx="8" class="n-ai"/>
+        <text x="558" y="314" class="t c">Evaluación</text><text x="558" y="334" class="s c">U2 · US-03, US-07</text>
+        <rect x="700" y="286" width="224" height="66" rx="8" class="n-ai"/>
+        <text x="812" y="314" class="t c">Insights</text><text x="812" y="334" class="s c">U3 · US-04, US-05</text>
+        <rect x="954" y="286" width="136" height="66" rx="8" class="n-ai"/>
+        <text x="1022" y="314" class="t c">Reconocimiento</text><text x="1022" y="334" class="s c">U4 · US-06</text>
+
+        <text x="641" y="388" class="flow-acc c">cada unit la construye un equipo distinto, en paralelo, al servicio del mismo intent</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Intent · why</span>
+      <span class="key"><span class="sw info"></span>User story · what</span>
+      <span class="key"><span class="sw ai"></span>Unit of work · how</span>
+      <span class="key"><span class="sw dash"></span>Historia que añadió el mob en la sesión</span>
+      <span>Colores de toda la guía: terracota = intent, azul = historias, verde = units, violeta = IA. Caso ilustrativo.</span>
+    </figcaption>
+  </figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th></th><th>Why · Intent</th><th>What · User stories</th><th>How · Units of work</th></tr></thead>
+      <tbody>
+        <tr><td><b>Pregunta</b></td><td>¿Por qué importa este trabajo?</td><td>¿Qué cambia para el usuario?</td><td>¿Cómo se reparte para construirlo en paralelo?</td></tr>
+        <tr><td><b>Perspectiva</b></td><td>Negocio</td><td>Usuario</td><td>Equipo</td></tr>
+        <tr><td><b>Ejemplo del video</b></td><td>Retener más clientes</td><td>Ver el inventario en tiempo real para comprar con información</td><td>Autenticación, procesamiento de datos y reportes en paralelo</td></tr>
+        <tr><td><b>Portal (ilustrativo)</b></td><td>Ideas evaluadas de forma justa que se convierten en iniciativas</td><td>US-01 a US-07</td><td>U1 Envío de ideas, U2 Evaluación, U3 Insights, U4 Reconocimiento</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="question">Si mañana hubiera que recortar alcance, ¿a cuál de las tres preguntas volverías primero para decidir qué se queda?</p>
+</section>
+
+<!-- ============ CICLO ============ -->
+<section id="ciclo">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Inception trabaja en un ciclo de tres pasos que se repite</h2>
+    <p>El instructor describe un flujo central de tres pasos "that I like to think of as a loop" (que me gusta ver como un ciclo), porque se recorre varias veces a medida que el entendimiento crece. Cada paso alimenta al siguiente y la IA aprende de las correcciones humanas para recomendar mejor en la siguiente vuelta. El diagrama se lee de izquierda a derecha; dentro de cada paso, lo que hace la IA (violeta) y lo que hace el mob (gris).</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 330" role="img" aria-labelledby="lp-t">
+        <title id="lp-t">Ciclo de tres pasos de Inception: construir contexto, elaborar el intent y planificar units, con retorno</title>
+        <defs>
+          <marker id="lp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="lp-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="20" y="6" width="364" height="26" rx="13" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="36" y="23" class="s" style="fill:var(--ink)">greenfield: este paso se salta · brownfield: es crítico</text>
+
+        <rect x="20" y="44" width="320" height="180" rx="10" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <circle cx="46" cy="72" r="13" class="n-human"/><text x="46" y="77" class="t c">1</text>
+        <text x="68" y="78" class="t-lg">Construir contexto</text>
+        <text x="40" y="104" class="s">Build context on existing code</text>
+        <rect x="36" y="118" width="288" height="30" rx="6" class="n-violet"/>
+        <text x="48" y="138" class="s" style="fill:var(--ink)">IA · modela el sistema actual</text>
+        <rect x="36" y="156" width="288" height="30" rx="6" class="n-human"/>
+        <text x="48" y="176" class="s" style="fill:var(--ink)">Mob · valida los modelos</text>
+        <text x="40" y="210" class="s">Sale: modelos estático y dinámico</text>
+
+        <rect x="390" y="44" width="320" height="180" rx="10" class="n-neutral"/>
+        <circle cx="416" cy="72" r="13" class="n-human"/><text x="416" y="77" class="t c">2</text>
+        <text x="438" y="78" class="t-lg">Elaborar el intent</text>
+        <text x="410" y="104" class="s">Elaborate intent with requirements and stories</text>
+        <rect x="406" y="118" width="288" height="30" rx="6" class="n-violet"/>
+        <text x="418" y="138" class="s" style="fill:var(--ink)">IA · historias, casos límite y NFR</text>
+        <rect x="406" y="156" width="288" height="30" rx="6" class="n-human"/>
+        <text x="418" y="176" class="s" style="fill:var(--ink)">Mob · reality check (compliance, UX)</text>
+        <text x="410" y="210" class="s" style="fill:var(--info);font-weight:600">Sale: requisitos y user stories</text>
+
+        <rect x="760" y="44" width="320" height="180" rx="10" class="n-neutral"/>
+        <circle cx="786" cy="72" r="13" class="n-human"/><text x="786" y="77" class="t c">3</text>
+        <text x="808" y="78" class="t-lg">Planificar units</text>
+        <text x="780" y="104" class="s">Plan with units of work</text>
+        <rect x="776" y="118" width="288" height="30" rx="6" class="n-violet"/>
+        <text x="788" y="138" class="s" style="fill:var(--ink)">IA · agrupa historias en units</text>
+        <rect x="776" y="156" width="288" height="30" rx="6" class="n-human"/>
+        <text x="788" y="176" class="s" style="fill:var(--ink)">Mob · ajusta por equipos y despliegue</text>
+        <text x="780" y="210" class="s" style="fill:var(--ok);font-weight:600">Sale: units of work</text>
+
+        <path d="M340 134 H388" class="e-acc" marker-end="url(#lp-aa)"/>
+        <path d="M710 134 H758" class="e-acc" marker-end="url(#lp-aa)"/>
+        <path d="M920 224 C920 290 180 290 180 226" class="e-dash" marker-end="url(#lp-a)"/>
+        <text x="550" y="314" class="flow c">se repite cuando el entendimiento crece: la IA aprende de cada corrección</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Lo hace la IA</span>
+      <span class="key"><span class="sw human"></span>Lo hace el mob (personas)</span>
+      <span class="key"><span class="sw dash"></span>Paso que se salta en greenfield</span>
+      <span>Los tres pasos y el ciclo vienen del video; las etiquetas de salida son un resumen propio.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-violet" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Construir contexto sobre el código existente</h3><p class="en">Build context on existing code</p></div>
+    <p>La IA tiene que entender lo que ya existe antes de recomendar qué construir. En un proyecto <em>greenfield</em> (terreno virgen: se empieza desde cero) este paso se salta. En uno <em>brownfield</em> (terreno ya construido: se trabaja sobre un sistema existente) es crítico para que lo nuevo se integre bien. No se trata solo de documentar APIs o esquemas de base de datos: se busca un entendimiento semántico, es decir, del significado: cómo funciona el sistema, qué patrones sigue, qué restricciones tiene y qué puntos de extensión ofrece (<em>extension points</em>: lugares preparados para añadir funciones sin romper lo que hay).</p>
+    <div class="box ex"><p class="eyebrow">Portal · ilustrativo</p><p>La IA describe la intranet: inicio de sesión único (SSO), directorio de empleados y servicio de avisos. El mob valida y corrige esa descripción. El detalle está en la sección <a href="#brownfield">Brownfield</a>.</p></div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Elaborar el intent en requisitos e historias</h3><p class="en">Elaborate the intent with requirements and user stories</p></div>
+    <p>"This is where AI does the heavy lifting. But human review is essential" (aquí la IA hace el trabajo pesado, pero la revisión humana es imprescindible). La IA genera historias completas, encuentra casos límite que nadie había pensado y sugiere requisitos no funcionales (<em>NFR</em>: cómo debe comportarse el sistema, por ejemplo en rendimiento o seguridad) a partir del intent. Las personas ponen el <em>reality check</em>. El video da dos ejemplos:</p>
+    <div class="cols">
+      <blockquote class="quote"><p class="en">"Yes, that user story makes sense, but our compliance team will never approve that approach."</p><p class="es">Sí, la historia tiene sentido, pero nuestro equipo de cumplimiento nunca aprobará ese enfoque.</p></blockquote>
+      <blockquote class="quote"><p class="en">"That's technically possible, but it does not align with our user experience principles."</p><p class="es">Técnicamente es posible, pero no encaja con nuestros principios de experiencia de usuario.</p></blockquote>
+    </div>
+    <div class="box ex"><p class="eyebrow">Portal · ilustrativo</p><p>La IA propone mostrar nombre y foto del autor en el leaderboard; Elena explica que Cumplimiento no lo aprobaría sin consentimiento. La IA propone un formulario de quince campos; Sofía dice que va contra el principio de la intranet de formularios cortos.</p></div>
+  </article>
+
+  <article class="entry tone-ok" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Planificar con units of work</h3><p class="en">Plan with units of work</p></div>
+    <p>La IA propone cómo agrupar las historias en units que se ejecutan de forma independiente, y las personas aprueban o ajustan según la estructura de los equipos, la capacidad de despliegue y las restricciones de la organización.</p>
+    <div class="box ex"><p class="eyebrow">Portal · ilustrativo</p><p>La IA junta Evaluación e Insights en una sola unit; Andrés explica que los dashboards los hará otro equipo y se separan.</p></div>
+    <div class="box tip"><p class="eyebrow">Consejo</p><p>Tres vueltas cortas suelen dar mejor resultado que una larga: la IA se equivoca menos en la segunda vuelta porque ya tiene las correcciones de la primera.</p></div>
+    <p class="question">¿Qué restricción de tu organización (legal, de experiencia de usuario, de equipos) nunca adivinaría una IA sin que alguien se la dijera?</p>
+  </article>
+</section>
+
+<!-- ============ MOB ELABORATION ============ -->
+<section id="mob">
+  <div class="section-head">
+    <p class="eyebrow">Del video y del white paper</p>
+    <h2>Mob Elaboration: la IA propone y el equipo pone el reality check en tiempo real</h2>
+    <p><em>Mob</em> significa "grupo" y <em>elaboration</em>, "elaboración, desarrollo detallado". Si conoces el <em>mob programming</em> (programación en grupo: todo el equipo trabaja a la vez en el mismo código y la misma pantalla), te resultará familiar, con una diferencia: "AI is an active participant in the mob" (la IA es un participante activo del grupo).</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"This phase uses the "Mob Elaboration", a collaborative requirements elaboration and decomposition ritual. This happens in a single room with a shared screen led by a facilitator. During Mob Elaboration, AI plays a central role in proposing an initial breakdown of the Intent into User Stories, Acceptance Criteria and Units [...]. The Product Owner, Developers, QA and other relevant stakeholders (the mob) collaboratively review and refine these AI-generated artefacts by adjusting under-engineered or over-engineered parts and aligning them with real-world constraints."</p>
+    <p class="es">Esta fase usa Mob Elaboration, un ritual colaborativo para elaborar y descomponer requisitos. Ocurre en una sola sala, con una pantalla compartida y dirigida por un facilitador. La IA tiene un papel central: propone un primer desglose del intent en historias de usuario, criterios de aceptación y units. El Product Owner, los desarrolladores, QA y otras partes interesadas (el <em>mob</em>) revisan y refinan juntos esos artefactos, ajustando lo que quedó corto (<em>under-engineered</em>) o excesivo (<em>over-engineered</em>) y alineándolo con las restricciones reales. (White paper)</p>
+  </blockquote>
+  <p><b>Setup (preparación).</b> Una sala o una pantalla compartida, con una persona que facilita. Cada rol tiene su tarea: el Product Owner representa el valor de negocio y a los usuarios; los desarrolladores, la realidad técnica; QA, la capacidad de probar y los casos límite; la IA propone desgloses, patrones y estructuras.</p>
+  <p><b>Cómo funciona.</b> Es el flujo que anotaste de la diapositiva: el intent entra; la IA propone el desglose (<em>AI proposes breakdown</em>); salen historias y units iniciales; el mob las refina y se alinea (<em>mob refinement and alignment</em>); salen historias y units finales. La propuesta de la IA "isn't a final answer. It's a starting point for conversation" (no es la respuesta final, es el punto de partida de la conversación). En el diagrama, arriba va el flujo; abajo, el mob en la sala, con la IA dentro del grupo.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 344" role="img" aria-labelledby="mb-t">
+        <title id="mb-t">Flujo de Mob Elaboration: intent, propuesta de la IA, borrador, refinamiento del mob y versión final, con los roles de la sala</title>
+        <defs>
+          <marker id="mb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="mb-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="540" y="22" class="flow c">cada corrección vuelve a la IA: la siguiente propuesta es mejor</text>
+        <path d="M770 80 C770 34 310 34 310 78" class="e-dash" marker-end="url(#mb-a)"/>
+
+        <rect x="10" y="80" width="170" height="96" rx="8" class="n-art"/>
+        <text x="95" y="114" class="t c">Intent</text><text x="95" y="134" class="s c">propósito de negocio</text><text x="95" y="152" class="s c">lo trae el PO</text>
+        <rect x="215" y="80" width="190" height="96" rx="8" class="n-violet"/>
+        <text x="310" y="114" class="t c">La IA propone</text><text x="310" y="134" class="s c">el desglose</text><text x="310" y="152" class="s c">y sus preguntas</text>
+        <rect x="440" y="80" width="200" height="96" rx="8" class="n-neutral"/>
+        <text x="540" y="104" class="t c">Borrador inicial</text>
+        <rect x="454" y="116" width="172" height="24" rx="5" class="n-info"/><text x="540" y="132" class="s c" style="fill:var(--ink)">historias iniciales</text>
+        <rect x="454" y="146" width="172" height="24" rx="5" class="n-ai"/><text x="540" y="162" class="s c" style="fill:var(--ink)">units iniciales</text>
+        <rect x="675" y="80" width="190" height="96" rx="8" class="n-gate"/>
+        <text x="770" y="114" class="t c">El mob refina</text><text x="770" y="134" class="s c">y se alinea</text><text x="770" y="152" class="s c">reality check</text>
+        <rect x="900" y="80" width="190" height="96" rx="8" class="n-neutral"/>
+        <text x="995" y="104" class="t c">Versión final</text>
+        <rect x="914" y="116" width="162" height="24" rx="5" class="n-info"/><text x="995" y="132" class="s c" style="fill:var(--ink)">historias finales</text>
+        <rect x="914" y="146" width="162" height="24" rx="5" class="n-ai"/><text x="995" y="162" class="s c" style="fill:var(--ink)">units finales</text>
+
+        <path d="M180 128 H213" class="e-acc" marker-end="url(#mb-aa)"/>
+        <path d="M405 128 H438" class="e-acc" marker-end="url(#mb-aa)"/>
+        <path d="M640 128 H673" class="e-acc" marker-end="url(#mb-aa)"/>
+        <path d="M865 128 H898" class="e-acc" marker-end="url(#mb-aa)"/>
+
+        <rect x="10" y="204" width="1080" height="130" rx="10" class="z"/>
+        <rect x="20" y="220" width="150" height="50" rx="8" class="n-human"/>
+        <text x="95" y="240" class="t c">Facilitadora</text><text x="95" y="258" class="s c">dirige la sesión</text>
+        <rect x="225" y="220" width="170" height="50" rx="8" class="n-violet"/>
+        <text x="310" y="240" class="t c">IA · participante</text><text x="310" y="258" class="s c">propone, detecta patrones</text>
+        <rect x="450" y="220" width="180" height="50" rx="8" class="n-human"/>
+        <text x="540" y="240" class="t c">Product Owner</text><text x="540" y="258" class="s c">valor de negocio</text>
+        <rect x="685" y="220" width="170" height="50" rx="8" class="n-human"/>
+        <text x="770" y="240" class="t c">Developers</text><text x="770" y="258" class="s c">reality check técnico</text>
+        <rect x="910" y="220" width="170" height="50" rx="8" class="n-human"/>
+        <text x="995" y="240" class="t c">QA</text><text x="995" y="258" class="s c">casos límite, pruebas</text>
+        <path d="M310 218 V179" class="e-dash" marker-end="url(#mb-a)"/>
+        <text x="318" y="198" class="flow">propone</text>
+        <path d="M770 218 V179" class="e-dash" marker-end="url(#mb-a)"/>
+        <text x="778" y="198" class="flow">el mob corrige</text>
+        <text x="26" y="318" class="lane">El mob · una sala o pantalla compartida, con facilitadora</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Intent</span>
+      <span class="key"><span class="sw violet"></span>IA</span>
+      <span class="key"><span class="sw info"></span>Historias</span>
+      <span class="key"><span class="sw ai"></span>Units</span>
+      <span class="key"><span class="sw gate"></span>Decisión del mob</span>
+      <span class="key"><span class="sw human"></span>Personas</span>
+      <span>Flujo de la diapositiva del video; la disposición de los roles es elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Beneficio (del video)</th><th>En español</th></tr></thead>
+      <tbody>
+        <tr><td>Compressing days of traditional requirements gathering into hours</td><td>Comprimir en horas los días que lleva el levantamiento de requisitos tradicional.</td></tr>
+        <tr><td>Achieving shared understanding across all stakeholders in real time</td><td>Lograr un entendimiento compartido entre todos los interesados, en el momento.</td></tr>
+        <tr><td>Resolving conflicts early when they are cheap to fix rather than late when they are expensive</td><td>Resolver los conflictos pronto, cuando arreglarlos es barato, y no tarde, cuando es caro.</td></tr>
+        <tr><td>Aligning on scope and constraints before anyone starts building</td><td>Acordar alcance y restricciones antes de que nadie empiece a construir.</td></tr>
+        <tr><td>Preparing for the construction phase with clear, actionable work items</td><td>Llegar a Construction con elementos de trabajo claros y listos para ejecutar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El video habla de días que pasan a horas; el white paper va más lejos: "Mob Elaboration condenses weeks or even months of sequential work into a few hours" (condensa semanas o incluso meses de trabajo secuencial en unas pocas horas).</p>
+
+  <h3>El ejemplo oficial, paso a paso, y su versión en el portal</h3>
+  <p>El white paper describe las interacciones de una sesión con el intent "Develop a recommendation engine for cross-selling products" (desarrollar un motor de recomendaciones para la venta cruzada de productos), un caso greenfield. La última columna aplica cada paso al portal (ilustrativo).</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Qué dice el white paper</th><th>En español</th><th>En el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num violet">a</span></td><td>"AI asks clarifying questions (e.g., "Who are the primary users? What key business outcomes should this achieve?"), ensuring a comprehensive understanding of the goal and minimize the ambiguity in the original intention"</td><td>La IA hace preguntas de aclaración ("¿quiénes son los usuarios principales?, ¿qué resultados de negocio debe lograr?") para entender el objetivo y reducir la ambigüedad.</td><td>La IA pregunta quién envía ideas, quién evalúa, con qué métricas, si la evaluación es a ciegas, qué es "tiempo real" y qué reconocimiento hay.</td></tr>
+        <tr><td class="n"><span class="num violet">b</span></td><td>"AI elaborates the clarified intention into user stories, non-functional requirements (NFRs), and risk descriptions. The team validates these artefacts and provides oversight, and the corrections needed to AI."</td><td>La IA convierte el intent aclarado en historias, NFR y descripciones de riesgos; el equipo los valida, supervisa y corrige.</td><td>Seis historias (US-01 a US-06), NFR de rendimiento y privacidad, y riesgos de sesgo.</td></tr>
+        <tr><td class="n"><span class="num violet">c</span></td><td>"AI composes the highly cohesive stories into Units, e.g., "User Data Collection," "Recommendation Algorithm Selection," and "API Integration.""</td><td>La IA agrupa las historias muy relacionadas en units, por ejemplo recogida de datos de usuario, selección del algoritmo e integración por API.</td><td>U1 Envío de ideas, U2 Evaluación, U3 Insights, U4 Reconocimiento.</td></tr>
+        <tr><td class="n"><span class="num warn">d</span></td><td>"The Product Owner validates these outputs, adjusting wherever needed to refine the Units. Example: The Product Owner notices that User Data Collection lacks privacy compliance details and adjusts the requirements to include GDPR-specific considerations."</td><td>El Product Owner valida y ajusta. Ejemplo: nota que a la recogida de datos le faltan detalles de privacidad y añade consideraciones del GDPR (el reglamento europeo de protección de datos).</td><td>Elena y Sofía notan que nadie dijo qué datos personales se muestran; se añade un requisito de privacidad a U3 y U4. Jorge añade US-07.</td></tr>
+        <tr><td class="n"><span class="num violet">e</span></td><td>"AI generates a PRFAQ for the module (optional), summarizing the business intent, functionality, and expected benefits."</td><td>La IA genera un PRFAQ (opcional) que resume el intent, la funcionalidad y los beneficios esperados.</td><td>PRFAQ de "Ideas Nova" (ver la tabla de salidas).</td></tr>
+        <tr><td class="n"><span class="num warn">f</span></td><td>"Developers and Product Owners validate the PRFAQ and associated risks, ensuring alignment with the overall objectives."</td><td>Desarrolladores y Product Owners validan el PRFAQ y los riesgos asociados.</td><td>El mob revisa el PRFAQ y los riesgos y aprueba.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Las preguntas de la IA en el portal (ilustrativo)</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Pregunta de la IA</th><th>Respuesta del mob</th><th>Quién responde</th></tr></thead>
+      <tbody>
+        <tr><td>¿Quién puede enviar ideas: todos los empleados o solo algunos?</td><td>Todos los empleados con cuenta en la intranet.</td><td>Sofía</td></tr>
+        <tr><td>¿Quién forma el grupo evaluador y cuántos evalúan cada idea?</td><td>Un grupo de evaluadores de varias áreas; tres evaluadores por idea.</td><td>Sofía</td></tr>
+        <tr><td>¿Qué métricas usa la evaluación?</td><td>Impacto, factibilidad y costo, cada una de 1 a 5.</td><td>Sofía y Andrés</td></tr>
+        <tr><td>¿Los evaluadores ven las puntuaciones de los demás?</td><td>No: evaluación a ciegas, para reducir el sesgo.</td><td>Elena y Jorge</td></tr>
+        <tr><td>¿Qué significa "tiempo real" para el leaderboard?</td><td>Que se actualice en menos de 1 minuto tras una nueva puntuación.</td><td>Andrés y Jorge</td></tr>
+        <tr><td>¿Qué reconocimiento recibe el top 3 y cada cuánto?</td><td>Top 3 trimestral, con anuncio en la intranet.</td><td>Sofía</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Lo que sale de Inception según el white paper</h3>
+  <blockquote class="quote">
+    <p class="en">"The outputs of this phase include well defined Units and their respective components containing a) PRFAQ, b) User Stories, c) Non-Functional Requirement (NFR) definitions, d) Description of Risks (matching with organization's Risk Register, if present), e) Measurement Criteria that traces to the business intent and the f) Suggested Bolts using which the Units can be constructed."</p>
+    <p class="es">Las salidas de esta fase son units bien definidas, cada una con: a) PRFAQ, b) historias de usuario, c) definición de requisitos no funcionales, d) descripción de riesgos (coherente con el registro de riesgos de la organización, si existe), e) criterios de medición que se pueden rastrear hasta el intent de negocio y f) bolts sugeridos para construir las units.</p>
+  </blockquote>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Salida</th><th>Qué es</th><th>En el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><b>PRFAQ</b></td><td><em>Press Release + Frequently Asked Questions</em>: un texto con forma de nota de prensa y preguntas frecuentes, escrito como si el producto ya existiera. Según el white paper, resume el intent, la funcionalidad y los beneficios esperados.</td><td>"Grupo Nova lanza Ideas Nova: cualquier empleado puede proponer una mejora y recibir una evaluación justa de tres colegas." FAQ: "¿Quién evalúa mi idea? Tres evaluadores, sin ver las puntuaciones de los demás."</td></tr>
+        <tr><td><span class="pill tone-info">User stories</span></td><td>Historias de usuario con criterios de aceptación.</td><td>US-01 a US-07.</td></tr>
+        <tr><td><b>NFR</b></td><td><em>Non-functional requirements</em>: cómo debe comportarse el sistema (rendimiento, seguridad, disponibilidad), no qué hace.</td><td>Leaderboard actualizado en menos de 1 minuto; datos personales de empleados protegidos; portal disponible en el horario de la intranet.</td></tr>
+        <tr><td><span class="pill crit">Risks</span></td><td>Riesgos, alineados con el <em>Risk Register</em> (registro de riesgos) de la organización si existe.</td><td>Sesgo en la evaluación (mitigado con evaluación a ciegas y tres evaluadores); privacidad de los datos de empleados; rendimiento del leaderboard en el anuncio trimestral; disponibilidad dentro de la intranet.</td></tr>
+        <tr><td><b>Measurement criteria</b></td><td>Criterios de medición que se pueden rastrear (<em>trace</em>) hasta el intent.</td><td>Participación por área y trimestre; ideas aprobadas que se convierten en iniciativas.</td></tr>
+        <tr><td><span class="pill tone-ok">Suggested bolts</span></td><td>Bolts sugeridos. Un <em>bolt</em> es "the smallest iteration in AI-DLC" (la iteración más pequeña de AI-DLC), de horas o días. Inception los sugiere; Construction los ejecuta.</td><td>Bolt 1: U1 envío básico · bolt 2: U2 evaluación a ciegas · bolt 3: U3 leaderboard · bolt 4: U4 reconocimiento.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box note"><p class="eyebrow">Sobre el PRFAQ</p><p>Que el PRFAQ sea una práctica de Amazon conocida como <em>working backwards</em> (trabajar hacia atrás: empezar por el anuncio al cliente y después decidir qué construir) es contexto general, no viene de las fuentes de este módulo. Las fuentes solo dicen que el PRFAQ es opcional y resume intent, funcionalidad y beneficios.</p></div>
+
+  <h3>Agenda de una sesión para el portal (ilustrativa)</h3>
+  <p>Una sesión de unas tres horas y media. Los horarios son un ejemplo; el orden sigue el <a href="#flujo">flujo de seis pasos</a>.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Hora</th><th>Bloque</th><th>Qué pasa</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">09:00–09:20</td><td><b>Kickoff</b></td><td>Sofía lee el intent. Carmen repasa roles, reglas y qué artefactos deben salir. Se envía el setup prompt.</td></tr>
+        <tr><td class="nw">09:20–09:50</td><td><b>Contexto</b></td><td>El mob revisa los modelos estático y dinámico de la intranet que la IA preparó (reverse engineering). Andrés corrige un detalle de los roles.</td></tr>
+        <tr><td class="nw">09:50–10:30</td><td><b>Preguntas</b></td><td>La IA plantea sus preguntas; el mob responde. La IA detecta una contradicción sobre quién evalúa y repregunta.</td></tr>
+        <tr><td class="nw">10:30–10:45</td><td class="muted">Pausa</td><td></td></tr>
+        <tr><td class="nw">10:45–11:30</td><td><b>Historias</b></td><td>La IA propone historias y criterios; el mob ajusta. Jorge añade US-07; Elena añade el requisito de privacidad.</td></tr>
+        <tr><td class="nw">11:30–12:05</td><td><b>Units</b></td><td>La IA agrupa las historias en units; el mob separa Evaluación e Insights y acuerda los eventos entre units.</td></tr>
+        <tr><td class="nw">12:05–12:30</td><td><b>Cierre</b></td><td>NFR, riesgos, criterios de medición y bolts sugeridos. Decisiones registradas. Aprobación.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="cols">
+    <div class="box tip"><p class="eyebrow">Consejo</p><p>Que en la sala esté quien puede decidir. Si la respuesta a una pregunta de la IA es "lo consulto y te digo", la sesión pierde su razón de ser. Ver <a href="../planning-and-metrics/planning-and-metrics.html#colocation">equipo multifuncional en el mismo lugar</a> en Planning &amp; Metrics.</p></div>
+    <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Convertir la sesión en una demo: la IA presenta un documento enorme, todos asienten y nadie corrige. Otro: que la IA genere las historias y se manden por correo "para revisarlas cuando puedan". En los dos casos se pierde el reality check en tiempo real.</p></div>
+  </div>
+  <p class="question">¿Qué decisión de tu último proyecto tardó una semana y se habría resuelto en diez minutos con todas las personas en la sala?</p>
+</section>
+
+<!-- ============ INTENT ============ -->
+<section id="intent">
+  <div class="section-head">
+    <p class="eyebrow">Del video y del white paper</p>
+    <h2>Un buen intent habla del negocio, detalla capacidades y no elige tecnología</h2>
+    <p>"An intent is a broad business-focused statement expressed in business language" (un intent es una declaración amplia, centrada en el negocio y escrita en lenguaje de negocio). Es no técnico a propósito: primero se captura el <em>why</em> y después se piensa en el <em>how</em>.</p>
+  </div>
+  <blockquote class="quote">
+    <p class="en">"An Intent in AI-DLC is a high-level statement of purpose that encapsulates what needs to be achieved, whether a business goal, a feature, or a technical outcome (ex. performance scaling). It serves as the starting point for AI-driven decomposition into actionable tasks, aligning human objectives with AI-generated plans."</p>
+    <p class="es">Un intent es una declaración de propósito de alto nivel que resume qué hay que lograr, ya sea un objetivo de negocio, una funcionalidad o un resultado técnico (por ejemplo, escalar el rendimiento). Es el punto de partida para que la IA lo descomponga en tareas accionables, alineando los objetivos humanos con los planes que genera la IA. (White paper)</p>
+  </blockquote>
+  <div class="box note"><p class="eyebrow">Reconstrucción</p><p>El texto exacto de la diapositiva no quedó capturado. Los dos intents de abajo son una reconstrucción a partir de lo que dice el video. Las seis capacidades usan las palabras del video; la frase de apertura es elaboración propia.</p></div>
+  <p>El diagrama muestra la anatomía: a la izquierda, el intent vago y sus problemas; a la derecha, los tres elementos del intent bien escrito, todos en terracota porque son parte del <em>why</em>.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 340" role="img" aria-labelledby="an-t">
+        <title id="an-t">Anatomía del intent: intent vago con sus problemas frente a los tres elementos del intent bien estructurado</title>
+        <defs>
+          <marker id="an-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="20" width="350" height="306" rx="10" class="n-crit"/>
+        <text x="30" y="50" class="t">Intent vago</text>
+        <text x="30" y="70" class="s">reconstrucción a partir del video</text>
+        <text x="30" y="100" class="s" style="fill:var(--ink);font-style:italic">Build an ideation portal using React.js</text>
+        <text x="30" y="118" class="s" style="fill:var(--ink);font-style:italic">where employees can submit ideas and</text>
+        <text x="30" y="136" class="s" style="fill:var(--ink);font-style:italic">an approval group can approve them.</text>
+        <line x1="30" y1="166" x2="340" y2="166" class="grid-line"/>
+        <circle cx="36" cy="196" r="4" class="b-crit"/><text x="48" y="200" class="s" style="fill:var(--ink)">no detalla capacidades</text>
+        <circle cx="36" cy="224" r="4" class="b-crit"/><text x="48" y="228" class="s" style="fill:var(--ink)">¿qué es «submit» o «review and score»?</text>
+        <circle cx="36" cy="252" r="4" class="b-crit"/><text x="48" y="256" class="s" style="fill:var(--ink)">la IA supone o pregunta de más</text>
+        <circle cx="36" cy="280" r="4" class="b-crit"/><text x="48" y="284" class="s" style="fill:var(--ink)">se pierden requisitos</text>
+        <circle cx="36" cy="308" r="4" class="b-crit"/><text x="48" y="312" class="s" style="fill:var(--ink)">React.js: decisión prematura</text>
+
+        <path d="M360 173 H407" class="e-acc" marker-end="url(#an-aa)"/>
+
+        <rect x="410" y="20" width="680" height="76" rx="10" class="n-art"/>
+        <circle cx="436" cy="48" r="12" class="b-acc"/><text x="436" y="52" class="bn c">1</text>
+        <text x="458" y="53" class="t">Opening statement · frase de apertura</text>
+        <text x="458" y="78" class="s">Contexto de negocio y propósito: por qué lo construimos y qué problema resuelve</text>
+
+        <rect x="410" y="110" width="680" height="126" rx="10" class="n-art"/>
+        <circle cx="436" cy="138" r="12" class="b-acc"/><text x="436" y="142" class="bn c">2</text>
+        <text x="458" y="143" class="t">Capability statements · capacidades concretas</text>
+        <rect x="430" y="158" width="200" height="30" rx="6" class="n-neutral"/><text x="530" y="178" class="s c" style="fill:var(--ink)">envío con campos guiados</text>
+        <rect x="650" y="158" width="200" height="30" rx="6" class="n-neutral"/><text x="750" y="178" class="s c" style="fill:var(--ink)">evaluación con métricas</text>
+        <rect x="870" y="158" width="200" height="30" rx="6" class="n-neutral"/><text x="970" y="178" class="s c" style="fill:var(--ink)">acceso seguro por roles</text>
+        <rect x="430" y="196" width="200" height="30" rx="6" class="n-neutral"/><text x="530" y="216" class="s c" style="fill:var(--ink)">dashboards y leaderboards</text>
+        <rect x="650" y="196" width="200" height="30" rx="6" class="n-neutral"/><text x="750" y="216" class="s c" style="fill:var(--ink)">analítica comparativa</text>
+        <rect x="870" y="196" width="200" height="30" rx="6" class="n-neutral"/><text x="970" y="216" class="s c" style="fill:var(--ink)">reconocimiento al top</text>
+
+        <rect x="410" y="250" width="680" height="76" rx="10" class="n-art"/>
+        <circle cx="436" cy="278" r="12" class="b-acc"/><text x="436" y="282" class="bn c">3</text>
+        <text x="458" y="283" class="t">Business language · lenguaje de negocio</text>
+        <text x="458" y="308" class="s">Sin React ni microservicios: dice qué debe lograr el sistema, no cómo construirlo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Intent vago y sus problemas</span>
+      <span class="key"><span class="sw art"></span>Elementos del intent (why)</span>
+      <span>Los tres elementos y las seis capacidades vienen del video; el texto del intent es una reconstrucción.</span>
+    </figcaption>
+  </figure>
+
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">El intent vago</p>
+<pre>Build an ideation portal using React.js
+where employees can submit ideas and an
+approval group can approve them.</pre>
+      <p><em>Traducción:</em> construir un portal de ideas con React.js donde los empleados puedan enviar ideas y un grupo de aprobación pueda aprobarlas.</p>
+      <ul>
+        <li>Dice lo que se quiere a alto nivel, pero no detalla qué capacidades debe ofrecer el sistema. ¿Qué significa en la práctica "submit ideas" (enviar ideas) o "review and score" (revisar y puntuar)?</li>
+        <li>Cuando la IA intenta descomponerlo, ve muchos huecos y tiene que suponer demasiado. Eso lleva a demasiadas preguntas de aclaración o a requisitos que se pierden.</li>
+        <li>Nombrar React.js es prematuro: "Technology decisions should emerge from requirements, not constrain them from the start" (las decisiones de tecnología deben surgir de los requisitos, no limitarlos desde el principio).</li>
+      </ul>
+    </div>
+    <div class="box ex"><p class="eyebrow">El intent bien estructurado</p>
+<pre>Grupo Nova wants to tap into the ideas of
+employees from every area. We need a single
+place where anyone can propose an improvement,
+where ideas are evaluated fairly and
+transparently, and where the best ones become
+business initiatives. The goal is to increase
+employee participation in innovation and to
+turn more ideas into real results.
+
+The portal must provide:
+1. User-friendly idea submission with
+   structured input fields.
+2. A robust evaluation framework with
+   quantifiable metrics.
+3. Secure, role-based access for
+   independent assessment.
+4. Real-time dashboards and leaderboards.
+5. Analytics capabilities for comparative
+   analysis.
+6. A recognition system for top ideas.</pre>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Elemento</th><th>Texto</th><th>Traducción y explicación</th></tr></thead>
+      <tbody>
+        <tr><td><span class="num">1</span> <b>Opening statement</b><span class="why">Frase de apertura</span></td><td>"Grupo Nova wants to tap into the ideas of employees from every area. [...]"</td><td>Grupo Nova quiere aprovechar las ideas de los empleados de todas las áreas. Necesita un solo lugar donde cualquiera proponga una mejora, donde las ideas se evalúen de forma justa y transparente y donde las mejores se conviertan en iniciativas. El objetivo: más participación en la innovación y más ideas convertidas en resultados. Da el contexto de negocio: por qué se construye y qué problema resuelve.</td></tr>
+        <tr><td rowspan="6"><span class="num">2</span> <b>Capability statements</b><span class="why">Declaraciones de capacidad</span></td><td>1. User-friendly idea submission with structured input fields.</td><td>Envío de ideas fácil de usar, con campos estructurados (guiados).</td></tr>
+        <tr><td>2. A robust evaluation framework with quantifiable metrics.</td><td>Un marco de evaluación sólido, con métricas cuantificables.</td></tr>
+        <tr><td>3. Secure, role-based access for independent assessment.</td><td>Acceso seguro basado en roles, para que cada evaluación sea independiente.</td></tr>
+        <tr><td>4. Real-time dashboards and leaderboards.</td><td>Paneles (<em>dashboards</em>) y clasificaciones (<em>leaderboards</em>) en tiempo real.</td></tr>
+        <tr><td>5. Analytics capabilities for comparative analysis.</td><td>Capacidades de analítica para comparar.</td></tr>
+        <tr><td>6. A recognition system for top ideas.</td><td>Un sistema de reconocimiento para las mejores ideas.</td></tr>
+        <tr><td><span class="num">3</span> <b>Business language</b><span class="why">Lenguaje de negocio</span></td><td>Todo el texto</td><td>Fíjate en lo que falta: no menciona React, ni microservicios, ni ninguna implementación técnica. Describe qué debe hacer el sistema, no cómo construirlo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Cada capacidad describe un área de valor concreta que el sistema debe entregar. Por eso la IA puede descomponerla sin inventar: la capacidad 1 da lugar a US-01, la 3 a US-03 y a US-07, la 4 a US-04, la 5 a US-05 y la 6 a US-06. La capacidad 2 se concreta en las métricas que el mob acuerda en las preguntas (impacto, factibilidad y costo).</p>
+
+  <h3>Tipos de intent y nivel de abstracción</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tipo (video y white paper)</th><th>Ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td><b>Business goal</b><span class="why">Objetivo de negocio</span></td><td>"Increase customer retention" (video).</td></tr>
+        <tr><td><b>New feature</b><span class="why">Nueva funcionalidad</span></td><td>El portal de ideas (ilustrativo).</td></tr>
+        <tr><td><b>Technical outcome</b><span class="why">Resultado técnico</span></td><td>"Performance scaling" (white paper). En el portal: que el leaderboard aguante el pico de visitas del anuncio trimestral (ilustrativo).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>La clave es el nivel de abstracción: "Specific enough to provide direction, general enough to allow for creative solutions" (lo bastante concreto para dar dirección y lo bastante general para permitir soluciones creativas).</p>
+  <p>El intent también es el ancla de todo el ciclo de vida. Cuando en Construction aparezca un <em>trade-off</em> difícil, se vuelve a él. El video pone como ejemplo la pregunta "Does this technical decision support our goal of improving the customer onboarding experience?" (¿esta decisión técnica apoya nuestro objetivo de mejorar la experiencia de alta de clientes?), de otro proyecto. En el portal sería: "¿esta decisión ayuda a que las ideas se evalúen de forma justa?".</p>
+
+  <div class="cols">
+    <div class="box"><p class="eyebrow">Checklist para revisar un intent · elaboración propia</p>
+      <ul class="checklist stacked">
+        <li>Empieza con el contexto de negocio y el problema que resuelve.</li>
+        <li>Cada capacidad describe un área de valor concreta, no "un sistema de ideas".</li>
+        <li>No nombra lenguajes, frameworks, bases de datos ni arquitecturas.</li>
+        <li>Una persona de negocio lo entiende sin ayuda.</li>
+        <li>Deja espacio para que el equipo y la IA propongan soluciones.</li>
+        <li>Sirve para decidir un trade-off: se puede preguntar "¿esto apoya el intent?".</li>
+      </ul>
+    </div>
+    <div class="box anti"><p class="eyebrow">Anti-patrones</p>
+      <ul>
+        <li><b>Intent tecnológico:</b> "Build it with React and microservices". Decide el <em>how</em> antes del <em>why</em>.</li>
+        <li><b>Intent lista de tareas:</b> "crear la tabla de ideas, crear el endpoint de votos". Eso ya es implementación.</li>
+        <li><b>Intent demasiado amplio:</b> "mejorar la innovación en la empresa". No da dirección y la IA tiene que inventar casi todo.</li>
+        <li><b>Intent demasiado detallado:</b> pantallas, campos y colores en el intent. No deja espacio a soluciones creativas.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="question">¿Podría una persona de negocio leer tu intent y decir "sí, eso es lo que necesitamos" sin preguntar qué significa ninguna palabra?</p>
+</section>
+
+<!-- ============ BROWNFIELD ============ -->
+<section id="brownfield">
+  <div class="section-head">
+    <p class="eyebrow">Del video y del white paper</p>
+    <h2>En brownfield, la IA primero estudia el sistema con un modelo estático y uno dinámico</h2>
+    <p>"Before AI can recommend what to build, it needs to understand what already exists" (antes de recomendar qué construir, la IA necesita entender lo que ya existe). Para darle ese contexto se crean dos tipos de modelos.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer"><p class="eyebrow">Static model · modelo estático</p><h3>La estructura</h3><ul>
+      <li>Video: "the structure, the fixed elements, and relationships that don't change frequently": la estructura, los elementos fijos y las relaciones que cambian poco. "The architectural skeleton of your system": el esqueleto arquitectónico.</li>
+      <li>White paper: "components, descriptions, responsibilities and relationships" (componentes, descripciones, responsabilidades y relaciones).</li>
+      <li>Responde: ¿cuáles son los componentes principales?, ¿cómo se organizan?, ¿qué estructuras de datos son clave?, ¿dónde están los puntos de integración?</li>
+    </ul></article>
+    <article class="layer"><p class="eyebrow">Dynamic model · modelo dinámico</p><h3>Las interacciones</h3><ul>
+      <li>Video: "interactions. The processes and behaviours that show how elements change over time": las interacciones, los procesos y comportamientos. Los flujos y casos de uso principales.</li>
+      <li>White paper: "how the components interact to realize the most significant use cases" (cómo interactúan los componentes para realizar los casos de uso más importantes).</li>
+      <li>Responde: ¿qué pasa, y en qué orden, cuando un usuario hace algo importante?</li>
+    </ul></article>
+  </div>
+  <p>No se trata de documentar cada clase y cada método, sino la estructura con significado que influye en cómo se debe diseñar lo nuevo. Con estos modelos, en vez de proponer soluciones que chocan con los patrones existentes, la IA sugiere enfoques que extienden y mejoran lo que ya hay. En greenfield los modelos son simples o no existen; en brownfield, el video dice que invertir tiempo en modelos precisos "pays dividends" (da frutos) durante todo el desarrollo.</p>
+  <p>El white paper añade quién los revisa: "Developers collaborate with product managers to review, validate and correct the static and dynamic models that are reverse engineered by AI" (los desarrolladores colaboran con los product managers para revisar, validar y corregir los modelos estático y dinámico que la IA obtuvo por ingeniería inversa). <em>Reverse engineering</em> (ingeniería inversa) es partir del código para reconstruir cómo está diseñado el sistema.</p>
+  <p>El diagrama aplica los dos modelos a la intranet de Grupo Nova (ilustrativo). A la izquierda, el modelo estático: qué componentes existen, de qué se encarga cada uno y cómo se relacionan. A la derecha, el modelo dinámico: dos recorridos en orden, de arriba abajo; las flechas verdes son respuestas.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 490" role="img" aria-labelledby="sd-t">
+        <title id="sd-t">Modelo estático de la intranet (componentes y relaciones) y modelo dinámico (secuencias de inicio de sesión y de aviso corporativo)</title>
+        <defs>
+          <marker id="sd-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="sd-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="10" y="10" width="520" height="470" rx="10" class="z"/>
+        <text x="26" y="34" class="lane">Modelo estático · estructura</text>
+        <path d="M200 116 L130 210" class="e"/>
+        <path d="M340 116 L410 210" class="e"/>
+        <path d="M270 116 V360" class="e"/>
+        <path d="M370 380 L430 266" class="e"/>
+        <rect x="150" y="60" width="240" height="56" rx="8" class="n-human"/>
+        <text x="270" y="84" class="t c">Intranet web</text><text x="270" y="102" class="s c">páginas y menú corporativo</text>
+        <rect x="30" y="210" width="200" height="56" rx="8" class="n-human"/>
+        <text x="130" y="234" class="t c">SSO / Auth</text><text x="130" y="252" class="s c">inicio de sesión y roles</text>
+        <rect x="310" y="210" width="200" height="56" rx="8" class="n-human"/>
+        <text x="410" y="234" class="t c">Employee Directory</text><text x="410" y="252" class="s c">perfiles, área y jefe</text>
+        <rect x="170" y="360" width="200" height="56" rx="8" class="n-human"/>
+        <text x="270" y="384" class="t c">Notification Service</text><text x="270" y="402" class="s c">avisos y correos</text>
+        <text x="150" y="166" class="flow" text-anchor="end">autentica con</text>
+        <text x="390" y="166" class="flow">consulta perfiles</text>
+        <text x="278" y="300" class="flow">publica avisos</text>
+        <text x="408" y="336" class="flow">busca destinatarios</text>
+        <text x="26" y="446" class="s">Componentes, responsabilidades, relaciones y puntos de integración.</text>
+        <text x="26" y="466" class="s">Lo crea la IA por ingeniería inversa; el equipo lo valida.</text>
+
+        <rect x="550" y="10" width="540" height="470" rx="10" class="z"/>
+        <text x="566" y="34" class="lane">Modelo dinámico · interacciones</text>
+        <path d="M616 80 V466" class="e-dash"/>
+        <path d="M720 80 V466" class="e-dash"/>
+        <path d="M824 80 V466" class="e-dash"/>
+        <path d="M928 80 V466" class="e-dash"/>
+        <path d="M1032 80 V466" class="e-dash"/>
+        <rect x="568" y="46" width="96" height="34" rx="6" class="n-human"/><text x="616" y="68" class="t c">Empleado</text>
+        <rect x="672" y="46" width="96" height="34" rx="6" class="n-human"/><text x="720" y="68" class="t c">Intranet</text>
+        <rect x="776" y="46" width="96" height="34" rx="6" class="n-human"/><text x="824" y="68" class="t c">SSO</text>
+        <rect x="880" y="46" width="96" height="34" rx="6" class="n-human"/><text x="928" y="68" class="t c">Directory</text>
+        <rect x="984" y="46" width="96" height="34" rx="6" class="n-human"/><text x="1032" y="68" class="t c">Notification</text>
+
+        <rect x="566" y="88" width="230" height="22" rx="4" class="n-neutral"/>
+        <text x="576" y="103" class="s" style="fill:var(--ink)">Caso 1 · inicio de sesión y perfil</text>
+        <path d="M616 134 H718" class="e" marker-end="url(#sd-a)"/><text x="668" y="128" class="flow c">abre intranet</text>
+        <path d="M720 166 H822" class="e" marker-end="url(#sd-a)"/><text x="772" y="160" class="flow c">valida sesión</text>
+        <path d="M824 198 H722" class="e-ok" marker-end="url(#sd-ao)"/><text x="772" y="192" class="flow c">token + roles</text>
+        <path d="M720 230 H926" class="e" marker-end="url(#sd-a)"/><text x="876" y="224" class="flow c">pide perfil</text>
+        <path d="M928 262 H722" class="e-ok" marker-end="url(#sd-ao)"/><text x="876" y="256" class="flow c">perfil y área</text>
+        <path d="M720 294 H618" class="e-ok" marker-end="url(#sd-ao)"/><text x="668" y="288" class="flow c">muestra perfil</text>
+
+        <rect x="566" y="312" width="230" height="22" rx="4" class="n-neutral"/>
+        <text x="576" y="327" class="s" style="fill:var(--ink)">Caso 2 · aviso corporativo</text>
+        <path d="M720 360 H1030" class="e" marker-end="url(#sd-a)"/><text x="980" y="354" class="flow c">publica aviso</text>
+        <path d="M1032 392 H930" class="e" marker-end="url(#sd-a)"/><text x="980" y="386" class="flow c">destinatarios</text>
+        <path d="M928 424 H1030" class="e-ok" marker-end="url(#sd-ao)"/><text x="980" y="418" class="flow c">correos</text>
+        <path d="M1032 456 H618" class="e-ok" marker-end="url(#sd-ao)"/><text x="668" y="450" class="flow c">envía aviso</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Componente existente de la intranet</span>
+      <span class="key"><span class="sw dash"></span>Línea de vida (modelo dinámico)</span>
+      <span>Flecha gris: petición · flecha verde: respuesta. Directory = Employee Directory; Notification = Notification Service. Intranet ilustrativa.</span>
+    </figcaption>
+  </figure>
+
+  <div class="box ex"><p class="eyebrow">Qué cambia en las units gracias a este contexto · ilustrativo</p>
+    <ul>
+      <li>U2 Evaluación toma el rol de evaluador del SSO existente en vez de crear otro inicio de sesión.</li>
+      <li>U4 Reconocimiento reutiliza Notification Service para anunciar el top 3, en vez de montar su propio sistema de correos.</li>
+      <li>U1 y U3 leen el área de cada empleado del Employee Directory: U1 para completar el formulario y U3 para comparar por área.</li>
+      <li>Sin estos modelos, lo probable es que la IA hubiera propuesto un login propio y una tabla de empleados duplicada.</li>
+    </ul>
+  </div>
+
+  <h3>Lo que produce la etapa Reverse Engineering en aidlc-workflows</h3>
+  <p><span class="pill open">Fuente oficial</span> La etapa produce nueve archivos. Los nombres vienen de la documentación; la descripción en español explica el nombre.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Archivo</th><th>Qué describe</th><th>Se parece a</th></tr></thead>
+      <tbody>
+        <tr><td><code>business-overview.md</code></td><td>Visión del negocio que cubre el sistema</td><td>Contexto</td></tr>
+        <tr><td><code>architecture.md</code></td><td>Arquitectura; incluye diagramas de interacción de cómo las transacciones de negocio cruzan los componentes</td><td>Modelo estático y dinámico</td></tr>
+        <tr><td><code>code-structure.md</code></td><td>Estructura del código</td><td>Modelo estático</td></tr>
+        <tr><td><code>api-documentation.md</code></td><td>APIs disponibles</td><td>Puntos de integración</td></tr>
+        <tr><td><code>component-inventory.md</code></td><td>Inventario de componentes</td><td>Modelo estático</td></tr>
+        <tr><td><code>technology-stack.md</code></td><td>Tecnologías en uso</td><td>Restricciones</td></tr>
+        <tr><td><code>dependencies.md</code></td><td>Dependencias</td><td>Relaciones</td></tr>
+        <tr><td><code>code-quality-assessment.md</code></td><td>Evaluación de la calidad del código</td><td>Riesgos</td></tr>
+        <tr><td><code>reverse-engineering-timestamp.md</code></td><td>Cuándo se hizo el análisis</td><td>Vigencia del contexto</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box anti"><p class="eyebrow">Las fuentes no coinciden en dónde se crean estos modelos</p>
+    <ul>
+      <li><b>White paper:</b> en proyectos brownfield, los modelos estático y dinámico se crean <b>al inicio de Construction</b>. También dice que "The inception phase activities in the brown-filed are same as that of the green-field" (las actividades de Inception en brownfield son las mismas que en greenfield).</li>
+      <li><b>Video del curso:</b> son el paso 1 de Inception ("build context on existing code").</li>
+      <li><b><code>aidlc-workflows</code>:</b> la etapa <em>Reverse Engineering</em> (2.1) también está dentro de Inception.</li>
+    </ul>
+    <p><b>Conclusión práctica:</b> el método evolucionó. Hoy el contexto del sistema existente se construye antes de elaborar el intent, para que las historias y las units encajen con lo que ya existe. Si lees el white paper, ten presente esta diferencia.</p>
+  </div>
+  <p>Más sobre este tema en la <a href="../best-practices/ai-dlc-best-practices.html">práctica 6 de Best Practices</a> (preparar contexto para sistemas existentes).</p>
+  <p class="question">¿Qué parte de tu sistema actual rompería una propuesta de la IA que no lo conoce?</p>
+</section>
+
+<!-- ============ HISTORIAS ============ -->
+<section id="historias">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Una user story describe valor para el usuario y se puede probar sola</h2>
+    <p>Las user stories en AI-DLC sirven para lo mismo que en el <em>agile</em> tradicional, con algunos matices para colaborar con la IA. Una buena historia expresa qué valor quiere el usuario, no cómo se implementa.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th></th><th>Historia</th><th>Traducción</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill ok">Buena</span><span class="why">Video</span></td><td>"As a customer, I want to see real-time inventory status so I can make informed purchasing decisions."</td><td>Como cliente, quiero ver el inventario en tiempo real para tomar decisiones de compra informadas.</td></tr>
+        <tr><td><span class="pill crit">Mala</span><span class="why">Video</span></td><td>"As a system, I need a database query that returns current stock levels."</td><td>Como sistema, necesito una consulta a la base de datos que devuelva el stock actual.</td></tr>
+        <tr><td><span class="pill ok">Buena</span><span class="why">Portal</span></td><td>"As an employee, I want to see a real-time leaderboard of the top-rated ideas so that I can follow which proposals are gaining support."</td><td>Como empleado, quiero ver un leaderboard en tiempo real de las ideas mejor puntuadas para seguir qué propuestas ganan apoyo.</td></tr>
+        <tr><td><span class="pill crit">Mala</span><span class="why">Portal</span></td><td>"As a system, I need an ideas table with a score column."</td><td>Como sistema, necesito una tabla de ideas con una columna de puntuación.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Las historias malas hablan de implementación: el "usuario" es el sistema y el resultado es una consulta o una tabla. Nadie fuera del equipo técnico nota la diferencia cuando están terminadas.</p>
+  <div class="layers">
+    <article class="layer tone-info"><p class="eyebrow">User value</p><h3>Valor para el usuario</h3><ul><li>Algo que el usuario experimenta.</li><li>Outcome (el cambio para el usuario: "sé qué pasó con mi idea"), no output (lo que se entrega: "una pantalla de estado").</li></ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Testability</p><h3>Comprobable</h3><ul><li>Se puede verificar si se cumple.</li><li>Criterios claros que validan personas y tests generados por la IA.</li></ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Independent delivery</p><h3>Entrega independiente</h3><ul><li>Se construye, prueba y entrega sola.</li><li>Da valor aunque otras historias no estén terminadas.</li></ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Smallest negotiable slice</p><h3>La porción más pequeña</h3><ul><li>"The smallest negotiable slice of functionality that delivers value".</li><li><em>Negotiable</em>: su alcance se puede conversar y ajustar. Permite construir, validar con usuarios y ajustar las siguientes.</li></ul></article>
+  </div>
+  <p><b>Lo distinto en AI-DLC.</b> Las historias son la unidad de conversación entre producto, desarrollo, QA y la IA: el lenguaje común para hablar de alcance, complejidad, dependencias y trade-offs. Cuando la IA descompone un intent en historias, "It's not just creating a task list. It's creating a shared vocabulary for the entire team" (no solo crea una lista de tareas, crea un vocabulario compartido para todo el equipo).</p>
+  <p>Además, los criterios de aceptación deben poder validarlos tanto las personas como los tests generados por la IA. Así se cierra un ciclo: la historia define los criterios, los criterios dan lugar a los tests y el resultado de los tests confirma si la historia se implementó bien.</p>
+
+  <h3>Las historias del portal (ilustrativo)</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>ID</th><th>Historia (inglés)</th><th>En español</th><th>Unit</th></tr></thead>
+      <tbody>
+        <tr><td class="nw"><span class="pill tone-info">US-01</span></td><td>As an employee, I want to submit an idea through a guided form (problem, proposal, expected benefit, area) so that my proposal arrives complete and is easy to evaluate.</td><td>Como empleado, quiero enviar una idea con un formulario guiado (problema, propuesta, beneficio esperado, área) para que mi propuesta llegue completa y sea fácil de evaluar.</td><td><span class="pill tone-ok">U1</span></td></tr>
+        <tr><td class="nw"><span class="pill tone-info">US-02</span></td><td>As an employee, I want to see the status of my ideas (submitted, under review, approved, rejected) so that I know what happened to them.</td><td>Como empleado, quiero ver el estado de mis ideas (enviada, en evaluación, aprobada, descartada) para saber qué pasó con ellas.</td><td><span class="pill tone-ok">U1</span></td></tr>
+        <tr><td class="nw"><span class="pill tone-info">US-03</span></td><td>As an evaluator, I want to score an idea on impact, feasibility and cost from 1 to 5 without seeing other evaluators' scores, so that my assessment is independent.</td><td>Como evaluador, quiero puntuar una idea en impacto, factibilidad y costo de 1 a 5 sin ver las puntuaciones de los otros evaluadores, para que mi evaluación sea independiente.</td><td><span class="pill tone-ok">U2</span></td></tr>
+        <tr><td class="nw"><span class="pill tone-info">US-04</span></td><td>As an employee, I want to see a real-time leaderboard of the top-rated ideas so that I can follow which proposals are gaining support.</td><td>Como empleado, quiero ver un leaderboard en tiempo real de las ideas mejor puntuadas para seguir qué propuestas ganan apoyo.</td><td><span class="pill tone-ok">U3</span></td></tr>
+        <tr><td class="nw"><span class="pill tone-info">US-05</span></td><td>As an innovation manager, I want to compare ideas by area and by quarter so that I can see where participation and impact are growing.</td><td>Como responsable de innovación, quiero comparar ideas por área y por trimestre para ver dónde crecen la participación y el impacto.</td><td><span class="pill tone-ok">U3</span></td></tr>
+        <tr><td class="nw"><span class="pill tone-info">US-06</span></td><td>As an employee, I want to receive public recognition when my idea reaches the quarter's top 3 so that my contribution is visible.</td><td>Como empleado, quiero recibir un reconocimiento público cuando mi idea queda en el top 3 del trimestre para que mi aporte se vea.</td><td><span class="pill tone-ok">U4</span></td></tr>
+        <tr><td class="nw"><span class="pill tone-info">US-07</span></td><td>As an innovation manager, I want each new idea to be assigned to three evaluators so that no idea is left without evaluation.</td><td>Como responsable de innovación, quiero que cada idea nueva se asigne a tres evaluadores para que ninguna quede sin evaluar.<span class="why">La añadió Jorge (QA) en la sesión.</span></td><td><span class="pill tone-ok">U2</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Un criterio de aceptación por historia, con el formato <em>Given / When / Then</em> (Dado / Cuando / Entonces):</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>ID</th><th>Dado</th><th>Cuando</th><th>Entonces</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">US-01</td><td>un empleado con sesión iniciada</td><td>envía el formulario sin el campo "beneficio esperado"</td><td>el portal le indica qué falta y no envía la idea</td></tr>
+        <tr><td class="nw">US-02</td><td>una idea que pasó a evaluación</td><td>su autor abre "Mis ideas"</td><td>la ve con el estado "en evaluación"</td></tr>
+        <tr><td class="nw">US-03</td><td>dos evaluadores ya puntuaron una idea</td><td>el tercero la abre</td><td>no ve las puntuaciones de los otros dos</td></tr>
+        <tr><td class="nw">US-04</td><td>se registra una nueva puntuación</td><td>pasa menos de 1 minuto</td><td>el leaderboard ya muestra la nueva posición</td></tr>
+        <tr><td class="nw">US-05</td><td>un trimestre cerrado</td><td>el responsable de innovación filtra por área</td><td>ve el número de ideas y la puntuación media de cada área</td></tr>
+        <tr><td class="nw">US-06</td><td>el cierre del trimestre</td><td>se calcula el top 3</td><td>sus autores reciben un aviso y la intranet publica el anuncio</td></tr>
+        <tr><td class="nw">US-07</td><td>una idea nueva</td><td>se envía</td><td>queda asignada a tres evaluadores, ninguno de ellos su autor</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Dos criterios completos en inglés, con el formato que suele usarse para generar tests:</p>
+<pre><span class="kw">Scenario:</span> Blind evaluation (US-03)
+  <span class="kw">Given</span> two evaluators have already scored an idea
+  <span class="kw">When</span> the third evaluator opens the idea
+  <span class="kw">Then</span> the evaluator can score impact, feasibility and cost from 1 to 5
+  <span class="kw">And</span> the evaluator does not see the scores of the other evaluators
+
+<span class="kw">Scenario:</span> Leaderboard updates in near real time (US-04)
+  <span class="kw">Given</span> the leaderboard is open
+  <span class="kw">When</span> an evaluator submits a new score
+  <span class="kw">Then</span> the leaderboard shows the new ranking in less than 1 minute</pre>
+  <p class="muted"><em>Traducción:</em> Escenario "evaluación a ciegas": dado que dos evaluadores ya puntuaron una idea, cuando el tercero la abre, entonces puede puntuar impacto, factibilidad y costo de 1 a 5, y no ve las puntuaciones de los demás. Escenario "el leaderboard se actualiza casi en tiempo real": dado que el leaderboard está abierto, cuando un evaluador envía una puntuación nueva, entonces el leaderboard muestra la nueva clasificación en menos de 1 minuto.</p>
+
+  <h3>INVEST y MoSCoW, dos ayudas que usa aidlc-workflows</h3>
+  <p><span class="pill open">Fuente oficial</span> La etapa User Stories de <code>aidlc-workflows</code> usa el formato "As a [persona], I want...", notas INVEST y prioridad MoSCoW. Lo que significan las siglas es conocimiento general de agile, no viene de las fuentes del módulo.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Sigla</th><th>Significa</th><th>Para qué sirve</th></tr></thead>
+      <tbody>
+        <tr><td><b>INVEST</b></td><td><em>Independent</em> (independiente), <em>Negotiable</em> (negociable), <em>Valuable</em> (valiosa), <em>Estimable</em> (estimable), <em>Small</em> (pequeña), <em>Testable</em> (comprobable)</td><td>Revisar si una historia está bien escrita. Coincide con lo que pide el video: valor, prueba y entrega independiente.</td></tr>
+        <tr><td><b>MoSCoW</b></td><td><em>Must have</em> (imprescindible), <em>Should have</em> (debería estar), <em>Could have</em> (podría estar), <em>Won't have this time</em> (no esta vez)</td><td>Priorizar. En el portal (ilustrativo): Must, US-01, US-03 y US-07; Should, US-02, US-04 y US-06; Could, US-05; Won't, comentarios públicos en las ideas.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box anti"><p class="eyebrow">Anti-patrones</p>
+    <ul>
+      <li><b>Historia técnica:</b> "As a system, I need...". No hay usuario ni valor.</li>
+      <li><b>Historia gigante:</b> "Como empleado, quiero gestionar todo el ciclo de vida de mis ideas". No se puede entregar sola ni probar de una vez.</li>
+      <li><b>Criterio no comprobable:</b> "el leaderboard debe ser rápido". ¿Rápido cuánto? Mejor: "en menos de 1 minuto".</li>
+    </ul>
+  </div>
+  <p class="question">La pregunta del video: "What will be different for our users when this work is complete?" ¿Qué será distinto para el usuario cuando esta historia esté terminada?</p>
+</section>
+
+<!-- ============ UNITS ============ -->
+<section id="units">
+  <div class="section-head">
+    <p class="eyebrow">Del video y del white paper</p>
+    <h2>Una unit agrupa historias relacionadas para que un equipo la construya sin esperar a otro</h2>
+    <p>"A unit is a self-contained work element that can be built independently by a single team" (una unit es un elemento de trabajo autocontenido que un solo equipo puede construir de forma independiente). No es una simple colección de historias relacionadas: es un límite diseñado con cuidado para que el equipo trabaje con autonomía. Para el video, aquí es donde "the magic of parallel execution really happens" (ocurre la magia de la ejecución en paralelo).</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-ok"><p class="eyebrow">Loosely coupled · poco acopladas</p><h3>Ejecución independiente</h3><ul>
+      <li>Un equipo construye su unit sin esperar a que otro termine la suya.</li>
+      <li>Se coordinan las interfaces y los puntos de integración, pero el desarrollo avanza en paralelo.</li>
+      <li>Portal: el equipo de U3 construye el leaderboard con eventos de prueba; no espera a que U2 termine la evaluación.</li>
+    </ul></article>
+    <article class="layer tone-ok"><p class="eyebrow">High cohesion · alta cohesión</p><h3>Historias relacionadas</h3><ul>
+      <li>Comparten modelo de datos, lógica de negocio o flujos de usuario.</li>
+      <li>Construirlas juntas es eficiente y reduce la <em>cognitive load</em> (carga cognitiva: cuánto tiene que tener en la cabeza el equipo).</li>
+      <li>Portal: US-03 y US-07 comparten las reglas de evaluación y el mismo tipo de usuario, el evaluador.</li>
+    </ul></article>
+  </div>
+  <p>La idea más importante del video: "Units aren't just about organizing work, they're about organizing knowledge" (las units no solo organizan el trabajo, organizan el conocimiento). Cada unit es un dominio coherente que un equipo puede dominar y del que se hace responsable.</p>
+  <p><b>Cómo agrupa la IA.</b> Analiza las historias buscando patrones naturales: las que comparten datos, reglas de negocio o flujos de usuario tienden a ir juntas; las que dependen poco de otras pueden formar units independientes. El objetivo: "maximise team autonomy, while minimising cross-team coordination overhead" (maximizar la autonomía de cada equipo y minimizar el costo de coordinarse entre equipos).</p>
+  <p><b>Analogías oficiales.</b> El white paper compara las units con los <em>subdomains</em> de DDD (<em>Domain-Driven Design</em>, diseño guiado por el dominio: un subdominio es una parte del negocio con su propio lenguaje y sus reglas) y con las <em>epics</em> de Scrum. El blog original lo dice así: "Epics are replaced by Units of Work" (las épicas se sustituyen por units of work).</p>
+  <blockquote class="quote">
+    <p class="en">"A Unit represents a cohesive, self-contained work element derived from an Intent, specifically designed to deliver measurable value. [...] The units are loosely coupled, enabling autonomous development and independent deployment downstream."</p>
+    <p class="es">Una unit es un elemento de trabajo cohesivo y autocontenido, derivado de un intent y pensado para entregar valor medible. Las units están poco acopladas, lo que permite desarrollarlas con autonomía y desplegarlas de forma independiente más adelante. (White paper)</p>
+  </blockquote>
+
+  <h3>Historias y units: ingredientes y recetas</h3>
+  <p>Aquí es donde los equipos suelen confundirse. La analogía del video: "If user stories are ingredients, units are recipes" (si las historias son los ingredientes, las units son las recetas). Los ingredientes dicen qué sabores quieres lograr; la receta dice cómo combinarlos de forma eficiente para crear algo delicioso.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th></th><th>User stories · el what</th><th>Units of work · el how</th></tr></thead>
+      <tbody>
+        <tr><td><b>Describen</b></td><td>El valor concreto que experimentará el usuario</td><td>Cómo se agrupan historias relacionadas para desarrollarlas y desplegarlas de forma eficiente</td></tr>
+        <tr><td><b>Perspectiva</b></td><td>La del usuario</td><td>La del equipo</td></tr>
+        <tr><td><b>Se centran en</b></td><td>Resultados, no detalles de implementación</td><td>Límites técnicos y dependencias</td></tr>
+        <tr><td><b>Tamaño</b></td><td>La porción más pequeña que da valor</td><td>Varias historias relacionadas</td></tr>
+        <tr><td><b>Ejemplo del video</b></td><td>Crear perfil, actualizar perfil, ver perfil, gestionar la privacidad</td><td><em>User profile management unit</em>: las cuatro juntas, porque comparten modelo de datos, reglas e interfaz; se construye y despliega sin depender de <em>shopping cart</em> (carrito) ni de <em>payment processing</em> (pagos)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Las units del portal (ilustrativo)</h3>
+  <p>El diagrama muestra las cuatro units en verde, con sus historias en azul. Las flechas son los eventos que se acordaron en la sesión como contrato entre units: U1 publica <code>IdeaSubmitted</code> (idea enviada) y U2 publica <code>IdeaScored</code> (idea puntuada). Como los contratos se acordaron en Inception, los cuatro equipos pueden empezar el mismo día.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 368" role="img" aria-labelledby="ud-t">
+        <title id="ud-t">Cuatro units del portal con sus historias y los eventos IdeaSubmitted e IdeaScored que las conectan</title>
+        <defs>
+          <marker id="ud-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="395" y="18" class="m c">IdeaSubmitted</text>
+        <path d="M140 68 C140 22 650 22 650 68" class="e-acc" marker-end="url(#ud-aa)"/>
+
+        <rect x="10" y="70" width="190" height="166" rx="10" class="n-ai"/>
+        <text x="26" y="96" class="t">U1 · Envío de ideas</text>
+        <rect x="20" y="110" width="170" height="24" rx="5" class="n-info"/><text x="28" y="126" class="s" style="fill:var(--ink)">US-01 enviar idea</text>
+        <rect x="20" y="142" width="170" height="24" rx="5" class="n-info"/><text x="28" y="158" class="s" style="fill:var(--ink)">US-02 ver estado</text>
+        <text x="26" y="192" class="s">usa: SSO y Directory</text>
+        <text x="26" y="214" class="s">bolt 1 · envío básico</text>
+
+        <rect x="307" y="70" width="190" height="166" rx="10" class="n-ai"/>
+        <text x="323" y="96" class="t">U2 · Evaluación</text>
+        <rect x="317" y="110" width="170" height="24" rx="5" class="n-info"/><text x="325" y="126" class="s" style="fill:var(--ink)">US-03 puntuar a ciegas</text>
+        <rect x="317" y="142" width="170" height="24" rx="5" class="n-info" style="stroke-dasharray:5 4"/><text x="325" y="158" class="s" style="fill:var(--ink)">US-07 asigna evaluadores</text>
+        <text x="323" y="192" class="s">usa: rol de evaluador (SSO)</text>
+        <text x="323" y="214" class="s">bolt 2 · evaluación a ciegas</text>
+
+        <rect x="604" y="70" width="190" height="166" rx="10" class="n-ai"/>
+        <text x="620" y="96" class="t">U3 · Insights</text>
+        <rect x="614" y="110" width="170" height="24" rx="5" class="n-info"/><text x="622" y="126" class="s" style="fill:var(--ink)">US-04 leaderboard</text>
+        <rect x="614" y="142" width="170" height="24" rx="5" class="n-info"/><text x="622" y="158" class="s" style="fill:var(--ink)">US-05 comparar ideas</text>
+        <text x="620" y="192" class="s">usa: Directory (áreas)</text>
+        <text x="620" y="214" class="s">bolt 3 · leaderboard</text>
+
+        <rect x="900" y="70" width="190" height="166" rx="10" class="n-ai"/>
+        <text x="916" y="96" class="t">U4 · Reconocimiento</text>
+        <rect x="910" y="110" width="170" height="24" rx="5" class="n-info"/><text x="918" y="126" class="s" style="fill:var(--ink)">US-06 top 3 trimestral</text>
+        <text x="916" y="192" class="s">usa: Notification Service</text>
+        <text x="916" y="214" class="s">bolt 4 · reconocimiento</text>
+
+        <path d="M200 120 H305" class="e-acc" marker-end="url(#ud-aa)"/><text x="253" y="112" class="m c">IdeaSubmitted</text>
+        <path d="M497 120 H602" class="e-acc" marker-end="url(#ud-aa)"/><text x="550" y="112" class="m c">IdeaScored</text>
+        <path d="M440 236 C440 292 960 292 960 238" class="e-acc" marker-end="url(#ud-aa)"/>
+        <text x="700" y="304" class="m c">IdeaScored</text>
+
+        <rect x="10" y="318" width="1080" height="40" rx="8" class="n-neutral"/>
+        <text x="550" y="343" class="s c" style="fill:var(--ink)">Plataforma existente de la intranet: SSO / Auth con roles · Employee Directory · Notification Service</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Unit of work</span>
+      <span class="key"><span class="sw info"></span>User story</span>
+      <span class="key"><span class="sw dash"></span>Historia que añadió el mob</span>
+      <span>Flecha terracota: evento acordado como contrato (nombre en monoespaciado). Caso, eventos y bolts ilustrativos.</span>
+    </figcaption>
+  </figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Unit</th><th>Historias</th><th>Por qué van juntas</th><th>Publica / consume</th><th>Se apoya en la intranet</th><th>Bolt sugerido</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill tone-ok">U1 · Envío de ideas</span></td><td>US-01, US-02</td><td>El mismo dato (la idea) y el mismo usuario (su autor)</td><td>Publica <code>IdeaSubmitted</code></td><td>SSO (quién es), Directory (su área)</td><td>Bolt 1: envío básico</td></tr>
+        <tr><td><span class="pill tone-ok">U2 · Evaluación</span></td><td>US-03, US-07</td><td>Las mismas reglas (cómo se evalúa) y el mismo usuario (el evaluador)</td><td>Consume <code>IdeaSubmitted</code>, publica <code>IdeaScored</code></td><td>Rol de evaluador del SSO</td><td>Bolt 2: evaluación a ciegas</td></tr>
+        <tr><td><span class="pill tone-ok">U3 · Insights</span></td><td>US-04, US-05</td><td>Los mismos datos agregados: puntuaciones por idea, área y trimestre</td><td>Consume <code>IdeaSubmitted</code> e <code>IdeaScored</code></td><td>Directory (áreas)</td><td>Bolt 3: leaderboard</td></tr>
+        <tr><td><span class="pill tone-ok">U4 · Reconocimiento</span></td><td>US-06</td><td>Una regla propia: el top 3 trimestral</td><td>Consume <code>IdeaScored</code></td><td>Notification Service</td><td>Bolt 4: reconocimiento</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Un contrato puede ser tan simple como esto (ilustrativo). Fíjate en que <code>IdeaScored</code> no incluye quién puntuó: la evaluación a ciegas también se respeta en el contrato.</p>
+<pre><span class="kw">IdeaSubmitted</span>  { ideaId, area, submittedAt }
+<span class="kw">IdeaScored</span>     { ideaId, evaluatorCount, averageScore, scoredAt }</pre>
+
+  <h3>El prompt oficial para agrupar en units</h3>
+  <p>El Appendix A del white paper incluye este prompt (recortado; las palabras son las originales):</p>
+<pre><span class="kw">Your Role:</span> You are an experienced software architect. Before you start the task
+as mentioned below, please do the planning and write your steps in the
+units_plan.md file with checkboxes against each step in the plan. [...]
+<span class="kw">Your Task:</span> Refer to the user stories mvp_user_stories.md file. Group the user
+stories into multiple units that can be built independently. Each unit contains
+highly cohesive user stories that can be built by a single team. The units are
+loosely coupled with each other. For each unit, write their respective user
+stories and acceptance criteria in individual md files in the design/ folder.</pre>
+  <p class="muted"><em>Traducción:</em> Tu rol: eres un arquitecto de software con experiencia. Antes de empezar, planifica y escribe tus pasos en el archivo <code>units_plan.md</code>, con una casilla por paso. Tu tarea: a partir de las historias de <code>mvp_user_stories.md</code>, agrúpalas en varias units que se puedan construir de forma independiente. Cada unit contiene historias muy cohesivas que puede construir un solo equipo. Las units están poco acopladas entre sí. Para cada unit, escribe sus historias y criterios de aceptación en archivos <code>.md</code> separados en la carpeta <code>design/</code>.</p>
+
+  <h3>Lo que produce la etapa Units Generation en aidlc-workflows</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Archivo</th><th>Contenido (fuente oficial)</th></tr></thead>
+      <tbody>
+        <tr><td><code>unit-of-work.md</code></td><td>Nombre, descripción, límites y responsabilidades de cada unit.</td></tr>
+        <tr><td><code>unit-of-work-dependency.md</code></td><td>Grafo de dependencias dirigido y sin ciclos, con los puntos de integración y los grupos de units que se pueden desarrollar en paralelo.</td></tr>
+        <tr><td><code>unit-of-work-story-map.md</code></td><td>Mapa de historias: cada historia se asigna al menos a una unit.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>La versión 2.x añade después la etapa <em>Contract Design</em> (diseño de contratos entre units, para poder construirlas en paralelo) y <em>Delivery Planning</em> (plan de bolts). En el portal, los eventos <code>IdeaSubmitted</code> e <code>IdeaScored</code> son esos contratos.</p>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Dividir por capas técnicas: una unit "frontend", otra "backend" y otra "base de datos". Ningún equipo puede entregar valor solo y todos dependen de todos. Una unit debe cortar el sistema por áreas del negocio, no por capas (elaboración propia, coherente con la idea de subdominio).</p></div>
+  <p class="question">¿Podría este equipo terminar y desplegar su unit si los demás equipos se retrasan una semana?</p>
+</section>
+
+<!-- ============ FLUJO ============ -->
+<section id="flujo">
+  <div class="section-head">
+    <p class="eyebrow">Del video · detalle de los seis pasos: interpretación</p>
+    <h2>El flujo completo: seis pasos que alternan entre la IA y el mob</h2>
+    <p>El recorrido completo empieza con el intent, que entra en la sesión de Mob Elaboration. La IA analiza el intent y propone un primer conjunto de historias, que "aren't final, they are conversation starters" (no son definitivas, sirven para empezar la conversación). El mob las revisa, añade escenarios que faltan, quita los que sobran y ajusta el lenguaje a los estándares de la organización. Después, la IA propone cómo agrupar las historias en units, y el mob tiene en cuenta la estructura de equipos, la capacidad de despliegue, las restricciones técnicas y los límites organizativos para ajustarlas.</p>
+  </div>
+  <p>Durante todo el proceso, la IA construye memoria de contexto: "Every decision, every refinement, every trade-off gets captured and becomes input for future recommendations" (cada decisión, cada ajuste y cada trade-off queda registrado y se convierte en entrada para las siguientes recomendaciones). Por eso la IA recomienda mejor a medida que avanza la sesión.</p>
+  <p>La salida es un conjunto de units bien definidas, cada una con historias cohesivas, criterios de aceptación claros, requisitos no funcionales y evaluación de riesgos, diseñadas para ejecutarse en paralelo con pocas dependencias. Y el flujo es iterativo y adaptativo: cuando los equipos empiezan a construir y aprenden, esos aprendizajes vuelven a Inception; se añaden historias, se refinan las existentes y se ajustan los límites de las units.</p>
+  <p>La diapositiva resume el flujo en seis pasos: <b>kickoff</b> (arranque) &gt; <b>reverse engineer</b> (ingeniería inversa) &gt; <b>AI planning</b> (la IA planifica) &gt; <b>mob clarification</b> (el mob aclara) &gt; <b>AI elaboration</b> (la IA elabora) &gt; <b>mob review</b> (el mob revisa).</p>
+  <div class="box note"><p class="eyebrow">Interpretación</p><p>No se encontró una fuente oficial que describa estos seis pasos uno por uno. El detalle de abajo es una interpretación apoyada en el white paper (plan con preguntas, aclaración, elaboración y validación) y en el blog de Amazon Q Developer (preguntas en un archivo, detección de contradicciones y aprobación en cada etapa).</p></div>
+  <p>El diagrama tiene dos carriles: arriba, lo que hace la IA; abajo, lo que hace el mob. Las flechas terracota siguen el orden de los pasos. La franja de memoria de contexto recorre todos los pasos; la flecha punteada es el retorno cuando algo no cuadra.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 448" role="img" aria-labelledby="fl-t">
+        <title id="fl-t">Flujo completo de Inception en seis pasos, en carriles de IA y mob, con memoria de contexto, retorno y salida hacia Construction</title>
+        <defs>
+          <marker id="fl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="fl-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="112" y="30" width="978" height="130" rx="10" class="z"/>
+        <rect x="112" y="176" width="978" height="130" rx="10" class="z"/>
+        <text x="10" y="92" class="lane">IA</text><text x="10" y="110" class="s">propone y genera</text>
+        <text x="10" y="238" class="lane">Mob</text><text x="10" y="256" class="s">aclara y decide</text>
+
+        <path d="M261 246 H275 V100 H287" class="e-acc" marker-end="url(#fl-aa)"/>
+        <path d="M424 100 H450" class="e-acc" marker-end="url(#fl-aa)"/>
+        <path d="M587 100 H601 V246 H613" class="e-acc" marker-end="url(#fl-aa)"/>
+        <path d="M750 246 H764 V100 H776" class="e-acc" marker-end="url(#fl-aa)"/>
+        <path d="M913 100 H927 V246 H939" class="e-acc" marker-end="url(#fl-aa)"/>
+        <path d="M1008 286 V322 H519 V142" class="e-dash" marker-end="url(#fl-a)"/>
+
+        <rect x="126" y="206" width="135" height="80" rx="8" class="n-human"/>
+        <text x="193" y="236" class="t c">Kickoff</text><text x="193" y="256" class="s c">el PO trae el intent</text><text x="193" y="272" class="s c">roles y setup prompt</text>
+        <circle cx="126" cy="206" r="11" class="b-warn"/><text x="126" y="210" class="bn c">1</text>
+
+        <text x="356" y="52" class="s c">solo brownfield</text>
+        <rect x="289" y="60" width="135" height="80" rx="8" class="n-violet" style="stroke-dasharray:5 4"/>
+        <text x="356" y="90" class="t c">Reverse engineer</text><text x="356" y="110" class="s c">modelos del sistema;</text><text x="356" y="126" class="s c">el mob los valida</text>
+        <circle cx="289" cy="60" r="11" class="b-violet"/><text x="289" y="64" class="bn c">2</text>
+
+        <rect x="452" y="60" width="135" height="80" rx="8" class="n-violet"/>
+        <text x="519" y="90" class="t c">AI planning</text><text x="519" y="110" class="s c">plan con casillas</text><text x="519" y="126" class="s c">y preguntas</text>
+        <circle cx="452" cy="60" r="11" class="b-violet"/><text x="452" y="64" class="bn c">3</text>
+
+        <rect x="615" y="206" width="135" height="80" rx="8" class="n-human"/>
+        <text x="682" y="236" class="t c">Mob clarification</text><text x="682" y="256" class="s c">el mob responde;</text><text x="682" y="272" class="s c">la IA repregunta</text>
+        <circle cx="615" cy="206" r="11" class="b-warn"/><text x="615" y="210" class="bn c">4</text>
+
+        <rect x="778" y="60" width="135" height="80" rx="8" class="n-violet"/>
+        <text x="845" y="90" class="t c">AI elaboration</text><text x="845" y="110" class="s c">historias, NFR,</text><text x="845" y="126" class="s c">riesgos, units, bolts</text>
+        <circle cx="778" cy="60" r="11" class="b-violet"/><text x="778" y="64" class="bn c">5</text>
+
+        <rect x="941" y="206" width="135" height="80" rx="8" class="n-gate"/>
+        <text x="1008" y="236" class="t c">Mob review</text><text x="1008" y="256" class="s c">ajusta y aprueba</text><text x="1008" y="272" class="s c">registra decisiones</text>
+        <circle cx="941" cy="206" r="11" class="b-warn"/><text x="941" y="210" class="bn c">6</text>
+
+        <text x="764" y="338" class="flow c">si algo no cuadra, se vuelve a un paso anterior</text>
+
+        <text x="10" y="373" class="lane">Memoria</text>
+        <rect x="112" y="350" width="978" height="36" rx="8" class="z-sub"/>
+        <text x="601" y="373" class="s c" style="fill:var(--ink)">Memoria de contexto: cada decisión, ajuste y trade-off queda escrito en aidlc-docs/ y alimenta la siguiente propuesta</text>
+
+        <text x="10" y="424" class="lane">Salida</text>
+        <rect x="112" y="400" width="978" height="38" rx="8" class="n-ai"/>
+        <text x="601" y="424" class="s c" style="fill:var(--ink)">Units bien definidas, con historias cohesivas, criterios de aceptación, NFR y riesgos: listas para Construction</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Paso de la IA</span>
+      <span class="key"><span class="sw human"></span>Paso del mob</span>
+      <span class="key"><span class="sw gate"></span>Aprobación del mob</span>
+      <span class="key"><span class="sw dash"></span>Condicional (solo brownfield) o retorno</span>
+      <span class="key"><span class="sw ai"></span>Units de salida</span>
+      <span>Los seis nombres vienen de la diapositiva; su reparto en carriles y el detalle son interpretación. Lo aprendido en Construction también vuelve a Inception.</span>
+    </figcaption>
+  </figure>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Paso</th><th>Quién</th><th>Entra</th><th>Sale</th><th>En el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td class="nw"><span class="num warn">1</span> <b>Kickoff</b></td><td>Mob: PO y facilitadora. El workflow detecta si es greenfield o brownfield.</td><td>El intent</td><td>Sesión preparada: roles, carpeta de artefactos, setup prompt</td><td>Sofía lee el intent; Carmen explica las reglas; el workflow detecta brownfield porque hay una intranet.</td></tr>
+        <tr><td class="nw"><span class="num violet">2</span> <b>Reverse engineer</b></td><td>La IA crea los modelos; el mob los valida. Solo brownfield.</td><td>El código existente</td><td>Modelos estático y dinámico</td><td>La IA describe SSO, Directory y Notification. Andrés corrige que los roles del SSO se asignan por área.</td></tr>
+        <tr><td class="nw"><span class="num violet">3</span> <b>AI planning</b></td><td>La IA. No decide sola lo crítico.</td><td>Intent y contexto</td><td>Un plan con casillas y las preguntas que necesita resolver</td><td>La IA escribe el plan de historias con seis preguntas abiertas.</td></tr>
+        <tr><td class="nw"><span class="num warn">4</span> <b>Mob clarification</b></td><td>El mob responde junto; la IA detecta contradicciones y repregunta.</td><td>Las preguntas</td><td>Requisitos aclarados</td><td>Sofía dice "evalúan los jefes" y más tarde "evalúa un grupo de varias áreas". La IA señala la contradicción; se decide un grupo de varias áreas, tres por idea.</td></tr>
+        <tr><td class="nw"><span class="num violet">5</span> <b>AI elaboration</b></td><td>La IA</td><td>Requisitos aclarados</td><td>Historias, criterios, NFR, riesgos, units y bolts sugeridos</td><td>US-01 a US-06, U1 a U4, NFR y riesgos, bolts 1 a 4.</td></tr>
+        <tr><td class="nw"><span class="num warn">6</span> <b>Mob review</b></td><td>El mob ajusta lo que sobra o falta, aprueba y deja registradas las decisiones.</td><td>El borrador</td><td>La versión aprobada</td><td>Jorge añade US-07; Elena añade el requisito de privacidad; se aprueba. Lo que no cuadra vuelve al paso 3 o al 4.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Los seis pasos en las fuentes oficiales</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Paso de la diapositiva</th><th>Equivalente en las fuentes</th><th>Archivos</th></tr></thead>
+      <tbody>
+        <tr><td>1 · Kickoff</td><td><em>Workspace Detection</em> (blog de Amazon Q Developer) y el setup prompt (white paper, Appendix A)</td><td><code>aidlc-state.md</code>, <code>audit.md</code>, carpeta <code>aidlc-docs/</code></td></tr>
+        <tr><td>2 · Reverse engineer</td><td><em>2.1 Reverse Engineering</em>, solo brownfield (<code>aidlc-workflows</code>)</td><td>Los nueve archivos, de <code>business-overview.md</code> a <code>reverse-engineering-timestamp.md</code></td></tr>
+        <tr><td>3 · AI planning</td><td>Plan con casillas antes de trabajar (Appendix A); <em>Workflow Planning</em> en el blog de Amazon Q</td><td><code>user_stories_plan.md</code>, <code>units_plan.md</code>; <code>execution-plan.md</code></td></tr>
+        <tr><td>4 · Mob clarification</td><td><em>2.3 Requirements Analysis</em>: preguntas de opción múltiple en archivos</td><td><code>requirement-verification-questions.md</code> u otros <code>*-questions.md</code> con respuestas <code>[Answer]:</code>; <code>requirements.md</code></td></tr>
+        <tr><td>5 · AI elaboration</td><td><em>2.4 User Stories</em>, <em>2.7 Units Generation</em>, <em>2.8 Contract Design</em>, <em>2.9 Delivery Planning</em></td><td><code>stories.md</code>, <code>personas.md</code>, <code>unit-of-work.md</code>, <code>unit-of-work-dependency.md</code>, <code>unit-of-work-story-map.md</code></td></tr>
+        <tr><td>6 · Mob review</td><td>Punto de aprobación al final de cada etapa: <em>Approve</em> (aprobar) o <em>Request Changes</em> (pedir cambios)</td><td><code>audit.md</code>: "Every decision, input, and response is logged in an audit trail for traceability" (cada decisión, entrada y respuesta queda en un registro de auditoría)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box note"><p class="eyebrow">Versiones del workflow</p><p>En la versión 2.x de <code>aidlc-workflows</code>, Inception tiene nueve etapas: 2.1 Reverse Engineering, 2.2 Practices Discovery (descubrimiento de prácticas), 2.3 Requirements Analysis (siempre; la profundidad se adapta), 2.4 User Stories (condicional), 2.5 Refined Mockups &amp; UX Design (maquetas y diseño de experiencia de usuario), 2.6 Domain Design (diseño del dominio), 2.7 Units Generation, 2.8 Contract Design y 2.9 Delivery Planning. La documentación advierte que el workflow cambia de versión: úsalo como ejemplo de implementación, no como definición del método. El blog de Amazon Q (noviembre de 2025) describe una versión anterior con Workspace Detection y Workflow Planning. Ver también <a href="../principles/fases/fases.html">las etapas de Inception en Las tres fases</a>.</p></div>
+
+  <h3>Cómo se ve una pregunta de aclaración (ilustrativo)</h3>
+  <p>El blog de Amazon Q explica que la IA escribe sus preguntas en un archivo, con opciones múltiples y una opción abierta, y que el humano responde dentro del mismo archivo. La IA "checks if we've answered all the questions and identifies any contradictions or ambiguities in our answers" (comprueba que respondimos todo y detecta contradicciones o ambigüedades). El formato de abajo sigue la documentación de <code>aidlc-workflows</code>; el contenido es del portal.</p>
+  <div class="cols">
+<pre><span class="kw">## Question 3</span>
+Should evaluators see the scores given
+by other evaluators?
+
+A) Yes, always
+B) Only after they submit their own score
+C) No, never (blind evaluation)
+D) Other (please specify)
+
+<span class="kw">[Answer]:</span> C</pre>
+    <div class="box"><p class="eyebrow">Traducción</p><p>Pregunta 3: ¿los evaluadores deben ver las puntuaciones de los demás? A) Sí, siempre. B) Solo después de enviar la suya. C) No, nunca (evaluación a ciegas). D) Otra (especificar). Respuesta: C.</p></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Por qué la IA debe preguntar antes de proponer · fuente oficial</p><p>El blog de Amazon Q lo justifica así: "Since LLMs tend to make assumptions and rush towards outcomes, they must be explicitly instructed to align with the engineering rigor of the AI-DLC methodology" (como los modelos de lenguaje tienden a suponer y a correr hacia un resultado, hay que indicarles de forma explícita que sigan el rigor de ingeniería de AI-DLC). El patrón del blog original: "AI creates a plan, asks clarifying questions to seek context, and implements solutions only after receiving human validation" (la IA crea un plan, hace preguntas para obtener contexto e implementa solo después de la validación humana). Más en <a href="../workflow-and-decisions/high-velocity-decision-making.html">Toma de decisiones en AI-DLC</a>.</p></div>
+  <div class="box ex"><p class="eyebrow">La memoria de contexto en el portal · ilustrativo</p><p>En el paso 6 queda registrada la decisión "evaluación a ciegas: los evaluadores no ven otras puntuaciones; motivo: reducir el sesgo; la plantearon Elena y Jorge; responde a la capacidad 3 del intent". Semanas después, en Construction, Paula pide a la IA una pantalla de "comparar puntuaciones entre evaluadores". La IA lee el registro y avisa de que choca con esa decisión. El blog original lo describe así: "AI saves and maintains persistent context across all phases by storing plans, requirements, and design artifacts to your project repository" (la IA guarda y mantiene un contexto persistente en todas las fases, almacenando planes, requisitos y diseños en el repositorio del proyecto).</p></div>
+  <p class="question">En el portal, la contradicción sobre quién evalúa apareció en el paso 4. ¿Cuánto habría costado descubrirla en Construction, con U2 ya construida?</p>
+</section>
+
+<!-- ============ ÉXITO ============ -->
+<section id="exito">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>Inception funcionó si los equipos empiezan a construir sin más reuniones</h2>
+    <p>El video da seis señales de que Inception funciona; la diapositiva las resume en cinco etiquetas. La unión entre etiqueta y frase es nuestra lectura; los ejemplos son ilustrativos.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Indicador (diapositiva)</th><th>Frase del video y traducción</th><th>Cómo se ve en el portal (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><span class="num">1</span> <b>Faster builds</b><span class="why">Construcción más rápida</span></td><td>"Teams can start building immediately after inception without additional clarification meetings."<span class="why">Los equipos empiezan a construir justo después de Inception, sin reuniones de aclaración adicionales.</span></td><td>Al día siguiente de la sesión, los cuatro equipos arrancan su primer bolt. Nadie pide "una reunión rápida para aclarar".</td></tr>
+        <tr><td><span class="num ok">2</span> <b>Independent validations</b><span class="why">Validaciones independientes</span></td><td>"Units can be validated independently without waiting for other units to be complete."<span class="why">Cada unit se valida sola, sin esperar a que las demás estén terminadas.</span></td><td>El equipo de U2 prueba la evaluación a ciegas con eventos <code>IdeaSubmitted</code> de prueba, sin esperar a U1.</td></tr>
+        <tr><td><span class="num violet">3</span> <b>Adaptive recommendations</b><span class="why">Recomendaciones que se adaptan</span></td><td>"AI recommendation becomes more accurate and relevant as the session progresses"<span class="why">Las recomendaciones de la IA son más precisas y pertinentes a medida que avanza la sesión.</span></td><td>Después de la corrección de Elena sobre privacidad, la IA ya propone ocultar datos personales en US-04 y US-06 sin que nadie lo pida.</td></tr>
+        <tr><td><span class="num info">4</span> <b>Inter-team alignment</b><span class="why">Alineación entre equipos</span></td><td>"Cross-team coordination during development focuses on integration points, not requirement clarification." · "stakeholders reference the same artifacts when discussing scope or priorities"<span class="why">La coordinación entre equipos trata de los puntos de integración, no de aclarar requisitos. Todos citan los mismos artefactos al hablar de alcance o prioridades.</span></td><td>U2 y U3 hablan del contrato <code>IdeaScored</code>, no de qué significa "tiempo real". Sofía y Andrés discuten una prioridad con <code>stories.md</code> abierto.</td></tr>
+        <tr><td><span class="num">5</span> <b>Decision traceability</b><span class="why">Trazabilidad de las decisiones</span></td><td>"Technical decisions consistently trace back to business intent."<span class="why">Las decisiones técnicas se pueden rastrear siempre hasta el intent de negocio.</span></td><td>Evaluación a ciegas → capacidad 3 (independent assessment). Leaderboard en menos de 1 minuto → capacidad 4 (real-time dashboards). Privacidad de datos de empleados → riesgo de cumplimiento que detectó Elena en la sesión.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box anti"><p class="eyebrow">Señal de alarma</p><p>Si la semana siguiente un equipo pide una reunión para aclarar qué significa "tiempo real", falla <em>faster builds</em> y, con él, la alineación: el término no quedó definido como criterio de aceptación. Para medir esto con números, ver <em>requirement precision</em> en <a href="../planning-and-metrics/planning-and-metrics.html#req-precision">Planning &amp; Metrics</a>.</p></div>
+
+  <div class="section-head" id="checklist">
+    <h3>Checklist de implementación</h3>
+    <p>Del video: "essential implementation checklist" (lista esencial de verificación). Las siete casillas, en inglés y en español.</p>
+  </div>
+  <div class="layer">
+    <ul class="checklist stacked">
+      <li><b>Intent clearly articulates business purpose in non-technical language.</b> <span class="ref">El intent explica con claridad el propósito de negocio, sin lenguaje técnico.</span></li>
+      <li><b>User stories focus on user value and outcomes, not implementation details.</b> <span class="ref">Las historias se centran en el valor y los resultados para el usuario, no en detalles de implementación.</span></li>
+      <li><b>Units enable parallel execution with minimal cross-team dependencies.</b> <span class="ref">Las units permiten trabajar en paralelo con pocas dependencias entre equipos.</span></li>
+      <li><b>All key stakeholders participate actively in mob elaboration sessions.</b> <span class="ref">Todas las partes interesadas clave participan activamente en las sesiones de Mob Elaboration.</span></li>
+      <li><b>AI recommendations are systematically reviewed and refined by humans.</b> <span class="ref">Las personas revisan y ajustan de forma sistemática las recomendaciones de la IA.</span></li>
+      <li><b>Context memory is captured and accessible for future AI interactions.</b> <span class="ref">La memoria de contexto se guarda y está disponible para las siguientes interacciones con la IA.</span></li>
+      <li><b>Acceptance criteria are testable and measurable.</b> <span class="ref">Los criterios de aceptación son comprobables y medibles.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ MENTALIDAD ============ -->
+<section id="mentalidad">
+  <div class="section-head">
+    <p class="eyebrow">Del video</p>
+    <h2>De documentar a entenderse: el cambio de mentalidad que pide Inception</h2>
+    <p>"AI DLC requires a fundamental shift in mindset, moving from documentation to shared understanding" (AI-DLC exige un cambio de mentalidad profundo: pasar de la documentación al entendimiento compartido). No se trata de mejores documentos de requisitos ni de planes más detallados, sino de lograr una alineación real entre quienes tienen que trabajar juntos.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Idea del video</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td><b>Explicit alignment</b><span class="why">Alineación explícita</span></td><td>Todos (producto, desarrollo, QA y la IA) salen de la sesión con el mismo modelo mental. "Not just nodding in agreement in meetings" (no solo asentir en las reuniones).</td></tr>
+        <tr><td><b>Real-time decision-making</b><span class="why">Decidir en tiempo real</span></td><td>En vez de "we'll figure that out later" (ya lo veremos) o "let's schedule another meeting" (agendemos otra reunión), se decide en el momento, con las personas y el contexto presentes.</td></tr>
+        <tr><td><b>Cross-functional collaboration</b><span class="why">Colaboración multifuncional</span></td><td>Negocio, diseño e ingeniería aportan a la vez y desde el principio, en vez de pasarse el trabajo en cadena (<em>handoffs</em>): negocio a diseño, diseño a ingeniería.</td></tr>
+        <tr><td><b>Unlock parallel capabilities</b><span class="why">Desbloquear el trabajo en paralelo</span></td><td>"The value of inception is not only the document produced, but how swiftly can it unlock parallel capabilities" (el valor de Inception no es solo el documento, sino lo rápido que desbloquea el trabajo en paralelo).</td></tr>
+        <tr><td><b>Compressed cycle time</b><span class="why">Ciclo comprimido</span></td><td>Pasar de la idea de negocio a trabajo accionable en horas y no en semanas no es solo velocidad: conserva el contexto, el impulso y la claridad.</td></tr>
+        <tr><td><b>Reduced organizational friction</b><span class="why">Menos fricción</span></td><td>La coordinación se resuelve al principio; después los equipos se dedican a construir.</td></tr>
+        <tr><td><b>Governance and human-AI partnership</b><span class="why">Gobierno y alianza entre personas e IA</span></td><td>"This isn't about letting AI run wild or about humans micromanaging everything AI recommends" (no se trata de dejar que la IA haga lo que quiera ni de que las personas microgestionen todo lo que recomienda). Roles, responsabilidades y forma de decidir claros, que aprovechen lo mejor de cada parte.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Antes · documentación</p>
+      <ul>
+        <li>Cada rol escribe su documento y lo pasa al siguiente.</li>
+        <li>Las dudas viajan por correo durante días.</li>
+        <li>El documento se aprueba sin leerlo a fondo.</li>
+        <li>El contexto vive en la cabeza de las personas.</li>
+      </ul>
+    </div>
+    <div class="box tip"><p class="eyebrow">Después · entendimiento compartido</p>
+      <ul>
+        <li>Todos construyen el mismo artefacto en la misma sesión.</li>
+        <li>Las dudas se resuelven en minutos, con quien decide en la sala.</li>
+        <li>Cada historia y cada unit se discute y se ajusta.</li>
+        <li>El contexto queda en el repositorio y la IA lo reutiliza.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Cómo empezar</h3>
+  <div class="layers">
+    <article class="layer"><p class="eyebrow">1 · Del video</p><h3>Algo pequeño</h3><ul><li>Un proyecto pequeño y de bajo riesgo para practicar el proceso.</li></ul></article>
+    <article class="layer"><p class="eyebrow">2 · Del video</p><h3>Primero los rituales</h3><ul><li>Hacer bien los rituales antes de preocuparse por resultados perfectos.</li></ul></article>
+    <article class="layer"><p class="eyebrow">3 · Del video</p><h3>Incomodidad normal</h3><ul><li>"Expect the first few sessions to feel awkward. That's normal" (las primeras sesiones se sentirán incómodas; es normal).</li></ul></article>
+    <article class="layer"><p class="eyebrow">4 · Del video</p><h3>Práctica continua</h3><ul><li>Inception "is not a one-time event. It's an ongoing practice" (no es un evento único, es una práctica continua).</li></ul></article>
+  </div>
+  <div class="box ex"><p class="eyebrow">En Grupo Nova · ilustrativo</p><p>El portal de ideas es un buen primer proyecto: interno, de bajo riesgo y con usuarios cercanos para validar. No conviene estrenar Mob Elaboration con el sistema de nómina. En la primera sesión, Carmen corta tres discusiones que se alargan y las deja registradas como preguntas abiertas; en la tercera sesión ya no hace falta.</p></div>
+  <p class="question">¿Qué proyecto pequeño de tu entorno serviría para practicar una primera sesión de Mob Elaboration sin mucho riesgo?</p>
+</section>
+
+<!-- ============ FRASES ============ -->
+<section id="frases">
+  <div class="section-head"><h2>Frases del video para estudiar en inglés</h2><p>Citas literales de la transcripción, con traducción y lo que quieren decir.</p></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Frase</th><th>Traducción</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td>"AI is incredibly powerful. But it's also incredibly literal."</td><td>La IA es increíblemente potente, pero también increíblemente literal.</td><td>Hace lo que dices, no lo que quieres decir.</td></tr>
+        <tr><td>"Give it vague requirements, and you'll get precisely what you asked for. Which is rarely what you actually needed."</td><td>Si le das requisitos vagos, obtendrás exactamente lo que pediste, que pocas veces es lo que necesitabas.</td><td>La ambigüedad se paga después.</td></tr>
+        <tr><td>"Everyone thinks they are building the same thing. But they are actually building different interpretations of the same idea."</td><td>Todos creen construir lo mismo, pero construyen interpretaciones distintas de la misma idea.</td><td>Por eso hace falta alinearse en la misma sala.</td></tr>
+        <tr><td>"This isn't about feeding requirements to AI and getting back a task list."</td><td>No se trata de darle requisitos a la IA y recibir una lista de tareas.</td><td>La IA colabora en cómo dividir el trabajo.</td></tr>
+        <tr><td>"The intent serves as your North Star throughout the entire development process."</td><td>El intent es tu estrella polar durante todo el desarrollo.</td><td>Se vuelve a él para decidir los trade-offs.</td></tr>
+        <tr><td>"But humans provide the reality check."</td><td>Pero las personas ponen el contraste con la realidad.</td><td>La IA propone; las personas saben qué se aprobará y qué funciona.</td></tr>
+        <tr><td>"Technology decisions should emerge from requirements, not constrain them from the start."</td><td>Las decisiones de tecnología deben surgir de los requisitos, no limitarlos desde el principio.</td><td>No pongas React en el intent.</td></tr>
+        <tr><td>"Specific enough to provide direction, general enough to allow for creative solutions."</td><td>Lo bastante concreto para dar dirección, lo bastante general para permitir soluciones creativas.</td><td>El nivel justo de un intent.</td></tr>
+        <tr><td>"If user stories are ingredients, units are recipes."</td><td>Si las historias son los ingredientes, las units son las recetas.</td><td>Las historias dicen qué; las units, cómo se combinan.</td></tr>
+        <tr><td>"Units aren't just about organizing work, they're about organizing knowledge."</td><td>Las units no solo organizan el trabajo, organizan el conocimiento.</td><td>Cada equipo domina un área del negocio.</td></tr>
+        <tr><td>"Resolving conflicts early when they are cheap to fix rather than late when they are expensive."</td><td>Resolver los conflictos pronto, cuando son baratos de arreglar, y no tarde, cuando son caros.</td><td>La razón económica de Mob Elaboration.</td></tr>
+        <tr><td>"Expect the first few sessions to feel awkward. That's normal."</td><td>Espera que las primeras sesiones se sientan incómodas. Es normal.</td><td>La incomodidad inicial no significa que el método falle.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ GLOSARIO ============ -->
+<section id="glosario">
+  <div class="section-head"><h2>Glosario inglés-español</h2><p>Los términos en el orden en que aparecen en esta guía.</p></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Término</th><th>Traducción</th><th>Significado en este módulo</th></tr></thead>
+      <tbody>
+        <tr><td>Inception</td><td>Inicio, concepción</td><td>Primera fase de AI-DLC: qué se construye, por qué y cómo se reparte.</td></tr>
+        <tr><td>Intent</td><td>Intención</td><td>Declaración de propósito de negocio; el <em>why</em>.</td></tr>
+        <tr><td>User story</td><td>Historia de usuario</td><td>Resultado con valor para el usuario; el <em>what</em>.</td></tr>
+        <tr><td>Unit of work</td><td>Unidad de trabajo</td><td>Grupo cohesivo de historias que un equipo construye solo; el <em>how</em>.</td></tr>
+        <tr><td>Mob Elaboration</td><td>Elaboración en grupo</td><td>Ritual de Inception: la IA propone y el mob corrige en tiempo real.</td></tr>
+        <tr><td>Reality check</td><td>Contraste con la realidad</td><td>Lo que aportan las personas: si algo se aprobará, se puede construir o encaja.</td></tr>
+        <tr><td>Stakeholder</td><td>Parte interesada</td><td>Quien tiene interés o autoridad sobre el resultado.</td></tr>
+        <tr><td>Facilitator</td><td>Facilitador</td><td>Quien dirige la sesión y mantiene el foco.</td></tr>
+        <tr><td>Upfront</td><td>Desde el principio</td><td>Antes de empezar a construir.</td></tr>
+        <tr><td>Scope creep</td><td>Crecimiento descontrolado del alcance</td><td>El alcance aumenta poco a poco sin decisión explícita.</td></tr>
+        <tr><td>Rework</td><td>Retrabajo</td><td>Rehacer lo que ya estaba hecho.</td></tr>
+        <tr><td>Handoff</td><td>Traspaso</td><td>Pasar el trabajo de un rol o equipo a otro.</td></tr>
+        <tr><td>Context memory</td><td>Memoria de contexto</td><td>Decisiones y supuestos guardados para las siguientes sesiones con la IA.</td></tr>
+        <tr><td>Assumption</td><td>Supuesto</td><td>Algo que se da por cierto sin haberlo confirmado.</td></tr>
+        <tr><td>Governance</td><td>Gobierno</td><td>Reglas, roles y controles sobre cómo se decide.</td></tr>
+        <tr><td>North Star</td><td>Estrella polar</td><td>Referencia que orienta todas las decisiones.</td></tr>
+        <tr><td>Trade-off</td><td>Compromiso, disyuntiva</td><td>Elegir entre dos opciones que tienen ventajas e inconvenientes.</td></tr>
+        <tr><td>Greenfield / Brownfield</td><td>Proyecto desde cero / sobre un sistema existente</td><td>Determina si hace falta construir contexto del código.</td></tr>
+        <tr><td>Edge case</td><td>Caso límite</td><td>Situación poco común que suele romper el sistema.</td></tr>
+        <tr><td>Non-functional requirement (NFR)</td><td>Requisito no funcional</td><td>Cómo debe comportarse el sistema: rendimiento, seguridad, disponibilidad.</td></tr>
+        <tr><td>Breakdown</td><td>Desglose</td><td>División del intent en historias y units.</td></tr>
+        <tr><td>PRFAQ</td><td>Nota de prensa + preguntas frecuentes</td><td>Resumen opcional del intent, la funcionalidad y los beneficios.</td></tr>
+        <tr><td>Bolt</td><td>Bolt (iteración corta)</td><td>La iteración más pequeña de AI-DLC, de horas o días.</td></tr>
+        <tr><td>Reverse engineering</td><td>Ingeniería inversa</td><td>Reconstruir el diseño de un sistema a partir de su código.</td></tr>
+        <tr><td>Static model</td><td>Modelo estático</td><td>Componentes, responsabilidades y relaciones.</td></tr>
+        <tr><td>Dynamic model</td><td>Modelo dinámico</td><td>Cómo interactúan los componentes en los casos de uso principales.</td></tr>
+        <tr><td>Extension point</td><td>Punto de extensión</td><td>Lugar preparado para añadir funciones sin romper lo existente.</td></tr>
+        <tr><td>Acceptance criteria</td><td>Criterios de aceptación</td><td>Condiciones comprobables para dar una historia por cumplida.</td></tr>
+        <tr><td>Smallest negotiable slice</td><td>Porción negociable más pequeña</td><td>El tamaño ideal de una historia: pequeña, con valor y conversable.</td></tr>
+        <tr><td>Outcome vs output</td><td>Resultado vs producto entregado</td><td>El cambio para el usuario frente a la pantalla o la tabla que se entrega.</td></tr>
+        <tr><td>Loosely coupled</td><td>Poco acoplado</td><td>Que depende poco de otros; se construye sin esperar.</td></tr>
+        <tr><td>High cohesion</td><td>Alta cohesión</td><td>Que sus partes están muy relacionadas entre sí.</td></tr>
+        <tr><td>Cognitive load</td><td>Carga cognitiva</td><td>Cuánto tiene que tener en la cabeza un equipo para trabajar.</td></tr>
+        <tr><td>Traceability</td><td>Trazabilidad</td><td>Poder seguir una decisión hasta su origen en el intent.</td></tr>
+        <tr><td>Cycle time</td><td>Tiempo de ciclo</td><td>Tiempo desde la idea hasta el resultado.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ AUTOEVALUACIÓN ============ -->
+<section id="autoevaluacion">
+  <div class="section-head"><h2>Autoevaluación</h2><p>Intenta responder antes de abrir cada respuesta. Los ejercicios del gimnasio son ilustrativos.</p></div>
+  <div>
+    <details class="qa"><summary>1. ¿Qué tres preguntas responde Inception y con qué artefacto responde cada una?</summary><p><em>Why</em> con el intent (el propósito de negocio); <em>what</em> con las user stories (resultados que dan valor al usuario); <em>how</em> con las units of work (grupos de historias que un equipo construye y despliega de forma independiente).</p></details>
+    <details class="qa"><summary>2. Reescribe este intent: "Build a mobile app with Flutter for gym members to book classes."</summary><p>Problemas: nombra la tecnología (Flutter y "mobile app") y no detalla capacidades. Una versión mejor (ilustrativa): <em>opening statement</em>: "Our gym wants members to attend more classes and to stop losing bookings at the front desk." <em>Capability statements</em>: "Members can see the class schedule and book or cancel a place; a waiting list fills free places; members receive reminders; the gym can see attendance by class and time." Todo en lenguaje de negocio; si la app será móvil o web se decidirá a partir de los requisitos.</p></details>
+    <details class="qa"><summary>3. Clasifica cada frase como intent, user story, unit o ninguna</summary><p>a) "Reducir las bajas de socios del gimnasio este año" → <b>intent</b> (objetivo de negocio). b) "Como socio, quiero reservar una clase desde el móvil para asegurar mi lugar" → <b>user story</b>. c) "Reservas: reservar, cancelar y lista de espera" → <b>unit</b> (agrupa historias relacionadas). d) "Como sistema, necesito una tabla de clases" → <b>ninguna</b>: es una tarea técnica disfrazada de historia.</p></details>
+    <details class="qa"><summary>4. Corrige esta historia: "As a system, I need an ideas table with a score column."</summary><p>No tiene usuario ni valor. Versión corregida: "As an employee, I want to see a real-time leaderboard of the top-rated ideas so that I can follow which proposals are gaining support", con el criterio "el leaderboard muestra la nueva posición en menos de 1 minuto". La tabla será un detalle de implementación dentro de U3.</p></details>
+    <details class="qa"><summary>5. Agrupa estas seis historias del gimnasio en units y justifica: reservar clase, cancelar reserva, lista de espera, pagar la cuota, ver historial de pagos, recibir recordatorio de clase</summary><p>Una opción razonable: <b>Reservas</b> (reservar, cancelar, lista de espera: mismo dato, la plaza en una clase, y mismas reglas de cupo); <b>Pagos</b> (pagar cuota, historial: mismo dato, el pago, y otro equipo con otras reglas de seguridad); <b>Avisos</b> (recordatorio: escucha un evento "clase reservada" y no necesita saber cómo se reserva). Otra opción válida es dejar el recordatorio dentro de Reservas si es pequeño; lo importante es justificar por cohesión y acoplamiento.</p></details>
+    <details class="qa"><summary>6. ¿En qué se diferencian el modelo estático y el modelo dinámico? Da un ejemplo de la intranet</summary><p>El estático describe la estructura: componentes, responsabilidades y relaciones (la intranet usa el SSO para autenticar y el Directory para los perfiles). El dinámico describe interacciones en orden para un caso de uso (el empleado abre la intranet, la intranet valida la sesión con el SSO, pide el perfil al Directory y se lo muestra).</p></details>
+    <details class="qa"><summary>7. ¿Qué pasa con el paso "build context on existing code" en un proyecto greenfield?</summary><p>Se salta, o los modelos son muy simples, porque no hay código existente que entender. En brownfield, en cambio, es crítico para que las units nuevas se integren con lo que ya existe.</p></details>
+    <details class="qa"><summary>8. ¿Por qué la IA debe preguntar antes de proponer?</summary><p>Porque es literal y tiende a suponer: el blog de Amazon Q dice que los modelos "tend to make assumptions and rush towards outcomes". Si no pregunta, rellena los huecos con supuestos (qué es "tiempo real", quién evalúa) y se construye algo distinto de lo que se necesitaba.</p></details>
+    <details class="qa"><summary>9. La semana siguiente a Inception, el equipo de U3 pide una reunión para aclarar qué es "tiempo real". ¿Qué indicador falla y qué faltó?</summary><p>Falla <em>faster builds</em> (empezar a construir sin reuniones de aclaración) y también la alineación entre equipos. Faltó convertir "tiempo real" en un criterio de aceptación comprobable ("menos de 1 minuto") y en un NFR registrado.</p></details>
+    <details class="qa"><summary>10. ¿Dónde se crean los modelos estático y dinámico, en Inception o en Construction?</summary><p>Depende de la fuente. El white paper los ubica al inicio de Construction en brownfield. El curso (paso 1, "build context on existing code") y <code>aidlc-workflows</code> (etapa 2.1 Reverse Engineering) los ponen en Inception. La práctica actual es construir ese contexto antes de elaborar el intent.</p></details>
+    <details class="qa"><summary>11. ¿Cuáles son las seis salidas de Inception según el white paper?</summary><p>PRFAQ, user stories, definiciones de NFR, descripción de riesgos (alineada con el registro de riesgos, si existe), criterios de medición que se rastrean hasta el intent y bolts sugeridos para construir las units.</p></details>
+    <details class="qa"><summary>12. Para pensar (elaboración propia): US-02 muestra "aprobada" o "descartada", pero en el diagrama U1 no consume IdeaScored. ¿Cómo se entera U1 y qué problema aparece?</summary><p>Si U1 escucha <code>IdeaScored</code>, U1 y U2 dependen la una de la otra (U1 avisa a U2 de las ideas nuevas y U2 le devuelve el resultado). El grafo de <code>unit-of-work-dependency.md</code> debe ser sin ciclos, así que es una señal para revisar en el mob review. Opciones: mover el estado de la idea a la unit que es dueña de la evaluación (U2) y que U1 solo lo muestre a través de un contrato de lectura acordado, o aceptar la dependencia en los dos sentidos, dejarla registrada y construir contra contratos. Lo importante es que la decisión se tome y quede escrita en Inception, no que aparezca en Construction.</p></details>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Navegación entre módulos">
+  <a class="prev" href="../planning-and-metrics/planning-and-metrics.html"><span class="dir">Anterior</span><span class="ttl">04 · Planning &amp; Metrics</span></a>
+  <a class="home" href="../index.html"><span class="dir">AI-DLC</span><span class="ttl">Todos los módulos</span></a>
+  <a class="next" href="../construction-deep-dive/construction-deep-dive.html"><span class="dir">Siguiente</span><span class="ttl">06 · Construction Deep Dive</span></a>
+</nav>
+
+<footer id="referencias">
+  <p><b>Referencias oficiales</b> (consultadas el 8 de diciembre de 2026):</p>
+  <ul class="sources">
+    <li><a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/">AI-DLC Method Definition (white paper)</a>, Raja SP, Amazon Web Services · <a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/aidlc.pdf">PDF</a>. Definiciones de Intent, Unit y Bolt; Inception y Mob Elaboration; ejemplo del motor de recomendaciones; brownfield; Appendix A.</li>
+    <li><a href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/">AI-Driven Development Life Cycle: Reimagining Software Engineering</a> (AWS DevOps Blog, Raja SP, 31 de julio de 2025).</li>
+    <li><a href="https://aws.amazon.com/blogs/devops/building-with-ai-dlc-using-amazon-q-developer/">Building with AI-DLC using Amazon Q Developer</a> (AWS DevOps Blog, Will Matos, Raj Jain, Siddhesh Jog y Raja SP, 29 de noviembre de 2025).</li>
+    <li><a href="https://awslabs.github.io/aidlc-workflows/reference/04-stages/inception/">aidlc-workflows · etapas de Inception</a> y <a href="https://github.com/awslabs/aidlc-workflows">repositorio awslabs/aidlc-workflows</a> (versión 2.x, estado de diciembre de 2026).</li>
+  </ul>
+  <p><b>Alcance / procedencia.</b> Vienen <b>del video</b> (transcripción y diapositivas que anotaste) los seis key points, las tres preguntas Why / What / How, el ciclo de tres pasos, el flujo de Mob Elaboration, la comparación sin y con Inception, los tres elementos del intent y sus seis capacidades, los modelos estático y dinámico, las propiedades de historias y units, la analogía de ingredientes y recetas, los indicadores de éxito, el checklist, el cambio de mentalidad y todas las frases citadas del video. Vienen de <b>fuentes oficiales</b> las definiciones del white paper, las interacciones a–f, las seis salidas de Inception, los prompts del Appendix A, las etapas y archivos de <code>aidlc-workflows</code> y las citas de los blogs. Es <b>interpretación</b> el detalle de los seis pasos de la diapositiva (kickoff, reverse engineer, AI planning, mob clarification, AI elaboration, mob review) y su relación con las etapas de <code>aidlc-workflows</code>, así como la unión entre las cinco etiquetas de éxito y las frases del video. Es <b>elaboración propia e ilustrativo</b> el caso del portal de ideas de Grupo Nova (personas, intents reconstruidos, preguntas y respuestas, historias, criterios, units, eventos, contratos, bolts, NFR, riesgos y agenda), las checklists propias, los anti-patrones, todos los diagramas y los ejercicios. El significado de INVEST y MoSCoW y la relación del PRFAQ con <em>working backwards</em> son conocimiento general, no vienen de las fuentes del módulo.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2.5 Herramientas integradas (Built-in Tools) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas plegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; margin-top: 8px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] summary { margin-bottom: 6px; }
+  details.hint p { margin: 6px 0 0; }
+  .entry dl.see { margin: 0; display: grid; gap: 8px; }
+  .entry dl.see dt { font-weight: 600; }
+  .entry dl.see dd { margin: 0; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">2.5 Built-in Tools</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#grep-glob">Grep y Glob</a>
+  <a href="#read-write-edit">Edit</a>
+  <a href="#incremental">Exploración</a>
+  <a href="#wrappers">Wrappers</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="2-4-mcp-server-integration.html">Anterior: 2.4</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="2-quick-reference.html">Quick reference</a>
+  <a href="../3-claude-code-config/3-1-claude-md-hierarchy.html">Siguiente: 3.1</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 2 · Lección 2.5 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Grep busca dentro de los archivos, Glob busca por su nombre, y Edit va antes que Read + Write</h1>
+  <p class="en">Built-in Tools</p>
+  <p class="lede">Claude Code tiene seis herramientas integradas para trabajar con un código: Read, Write, Edit, Bash, Grep y Glob. Elegir la incorrecta cuesta tiempo, tokens de contexto o ambos. El examen pone escenarios donde alguien elige mal, sobre todo entre Grep y Glob. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con la explicación de cada opción y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Grep: contenido. Glob: rutas.</b><span>Para encontrar quién llama a una función, Grep. Para encontrar archivos de test por su nombre, Glob.</span></div>
+    <div class="verdict"><b>Edit primero, Read + Write como respaldo</b><span>Edit cambia solo el texto exacto. Read + Write gasta tokens en el archivo entero.</span></div>
+    <div class="verdict warn"><b>Nunca leer todo al inicio</b><span>Exploración incremental: Grep para encontrar el punto de entrada, Read para seguir el flujo.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>35 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p><strong>Claude Code</strong> permite que Claude trabaje sobre un código fuente (<em>codebase</em>). Le pides algo a Claude Code, por ejemplo "encuentra todos los archivos que llaman a esta función". En la mayoría de los casos, Claude decide entonces qué tools usar y las llama. Una <strong>tool</strong> (herramienta) es una acción que Claude Code puede realizar, como leer un archivo o buscar un texto. La documentación de Claude Code dice: <em>"For the most part, Claude decides when to use these tools and you don't need to name them yourself when interacting with Claude."</em> ("En general, Claude decide cuándo usar estas tools y no necesitas nombrarlas tú al interactuar con Claude"). Tú nombras las tools cuando configuras Claude Code, por ejemplo en las reglas de permisos (<em>permission rules</em>) o en el flag <code>--allowedTools</code>. Por eso necesitas saber qué hace cada tool y para qué trabajo sirve.</p>
+  <p>La guía del examen enumera seis <strong>tools integradas</strong> (<em>built-in tools</em>) para trabajar con un codebase:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tool</th><th>Qué hace (traducción del curso)</th><th>Original</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Read</strong></td><td>Carga el contenido completo de un archivo.</td><td><span class="why">loads the full contents of a file</span></td></tr>
+        <tr><td><strong>Write</strong></td><td>Guarda un archivo completo.</td><td><span class="why">saves a complete file</span></td></tr>
+        <tr><td><strong>Edit</strong></td><td>Reemplaza un texto exacto dentro de un archivo.</td><td><span class="why">replaces exact text in a file</span></td></tr>
+        <tr><td><strong>Bash</strong></td><td>Ejecuta comandos de shell.</td><td><span class="why">runs shell commands</span></td></tr>
+        <tr><td><strong>Grep</strong></td><td>Busca en lo que contienen los archivos.</td><td><span class="why">searches what files contain</span></td></tr>
+        <tr><td><strong>Glob</strong></td><td>Compara rutas de archivos con un patrón.</td><td><span class="why">matches file paths</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El último recuadro de esta sección explica cuándo Claude Code deja Grep y Glob fuera de sus tools por defecto (ver <a href="#estado-actual">Estado actual</a>). Cada archivo que Claude lee y mete en la <strong>ventana de contexto</strong> (<em>context window</em>, la cantidad máxima de texto que el modelo procesa a la vez) cuesta tokens. La ventana de contexto tiene un límite. Cada tool tiene un propósito específico. La tool incorrecta para un trabajo desperdicia tiempo, tokens de contexto o ambos.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una tienda deportiva que vende ropa y equipo deportivo en línea. Su desarrollador usa Claude Code sobre el codebase de la tienda: el manejo de pedidos, los reembolsos y sus tests. El desarrollador le pide a Claude encontrar código, cambiarlo y rastrear dónde se usa. Cada uno de estos trabajos necesita una tool distinta.</p>
+</section>
+
+<!-- ================= GREP VS GLOB ================= -->
+<section id="grep-glob">
+  <div class="section-head">
+    <h2>Grep frente a Glob: la distinción central</h2>
+    <p class="en">Grep vs Glob: The Core Distinction</p>
+    <p>El diagrama muestra un mismo archivo de la tienda visto por las dos tools: Glob solo mira la ruta (la barra azul de arriba), Grep solo mira el contenido (el cuerpo del archivo).</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 300" role="img" aria-labelledby="gg-t">
+        <title id="gg-t">Un mismo archivo, src/orders/OrderProcessor.ts: Glob compara su ruta con un patrón y no ve el contenido; Grep busca el texto processLegacyOrder dentro del contenido</title>
+        <defs>
+          <marker id="gg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="gg-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Un mismo archivo, dos tools distintas</text>
+
+        <!-- Archivo -->
+        <text x="400" y="44" class="s">ruta (path)</text>
+        <rect x="400" y="50" width="300" height="40" rx="8" class="n-info"/>
+        <text x="550" y="75" class="m c" style="fill:var(--ink)">src/orders/OrderProcessor.ts</text>
+        <rect x="400" y="90" width="300" height="176" rx="8" class="n-neutral"/>
+        <text x="416" y="118" class="m" style="fill:var(--muted)">import { processLegacyOrder }</text>
+        <text x="430" y="138" class="m" style="fill:var(--muted)">from './legacyOrders'</text>
+        <text x="416" y="166" class="m" style="fill:var(--muted)">export async function run(id) {</text>
+        <rect x="406" y="178" width="5" height="20" class="b-ok"/>
+        <text x="430" y="192" class="m">await processLegacyOrder(id)</text>
+        <text x="430" y="214" class="m" style="fill:var(--muted)">// ...</text>
+        <text x="416" y="236" class="m" style="fill:var(--muted)">}</text>
+        <text x="690" y="258" class="s" text-anchor="end">contenido</text>
+
+        <!-- Glob -->
+        <rect x="20" y="40" width="270" height="60" rx="8" class="n-violet"/>
+        <text x="155" y="66" class="t c">Glob</text>
+        <text x="155" y="85" class="s c">patrón: "**/*Processor.ts"</text>
+        <path d="M290 70 H398" class="e" marker-end="url(#gg-a)"/>
+        <text x="344" y="62" class="flow c">mira la ruta</text>
+        <text x="20" y="128" class="s">Encuentra archivos por nombre,</text>
+        <text x="20" y="146" class="s">extensión o estructura de carpetas.</text>
+        <text x="20" y="176" class="flow-crit">No ve lo que hay dentro del archivo:</text>
+        <text x="20" y="194" class="flow-crit">no puede encontrar quién llama a una función.</text>
+
+        <!-- Grep -->
+        <rect x="800" y="158" width="270" height="60" rx="8" class="n-ai"/>
+        <text x="935" y="184" class="t c">Grep</text>
+        <text x="935" y="203" class="s c">patrón: "processLegacyOrder"</text>
+        <path d="M800 188 H702" class="e-ok" marker-end="url(#gg-ao)"/>
+        <text x="751" y="180" class="flow c">contenido</text>
+        <text x="800" y="62" class="s">Encuentra llamadas a funciones,</text>
+        <text x="800" y="80" class="s">mensajes de error, imports y</text>
+        <text x="800" y="98" class="s">asignaciones de variables.</text>
+        <text x="800" y="128" class="flow-acc">Resultado: archivo + línea</text>
+        <text x="800" y="246" class="m">OrderProcessor.ts:4</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Glob: compara rutas</span>
+      <span class="key"><span class="sw ai"></span>Grep: busca en el contenido</span>
+      <span class="key"><span class="sw info"></span>Ruta del archivo</span>
+      <span>Archivo y número de línea ilustrativos (elaboración propia).</span>
+    </figcaption>
+  </figure>
+
+  <p><strong>Grep</strong> busca patrones en el contenido de los archivos. Es la tool para encontrar quién llama a una función (<em>function callers</em>), mensajes de error, sentencias <code>import</code> y asignaciones de variables. El desarrollador le pide a Claude todos los archivos del codebase de la tienda que llaman a <code>processLegacyOrder</code>. La tool correcta para esto es Grep, porque una llamada a función es texto dentro de un archivo.</p>
+<pre><span class="cm">// Encontrar todos los archivos que llaman a processLegacyOrder()</span>
+Grep: "processLegacyOrder"
+
+<span class="cm">// Encontrar todos los mensajes de error que contienen "timeout"</span>
+Grep: "timeout"
+
+<span class="cm">// Encontrar todos los archivos que importan un módulo concreto</span>
+Grep: "import.*from 'utils/auth'"</pre>
+  <p><strong>Glob</strong> compara rutas de archivos con patrones de nombre: nombre, extensión o estructura de carpetas. Es la tool para encontrar archivos de test, archivos de configuración o todos los archivos TypeScript de una carpeta. El desarrollador le pide a Claude todos los archivos de test del codebase de la tienda. La tool correcta para esto es Glob, porque los archivos de test comparten un patrón de nombre.</p>
+<pre><span class="cm">// Encontrar todos los archivos de test</span>
+Glob: "**/*.test.tsx"
+
+<span class="cm">// Encontrar todos los archivos de configuración</span>
+Glob: "**/config.*"
+
+<span class="cm">// Encontrar todos los archivos TypeScript de la carpeta orders</span>
+Glob: "src/orders/**/*.ts"</pre>
+  <p>Grep encuentra lo que hay dentro de los archivos. Glob encuentra archivos por su nombre. Por eso Glob no puede encontrar quién llama a una función: la ruta de un archivo no contiene ninguna información sobre lo que ese archivo llama. En sentido técnico, Grep sí puede encontrar un archivo de test cuando otro archivo menciona el nombre de ese test, porque ese nombre es entonces texto dentro de un archivo. Aun así, Grep es la tool equivocada para rutas.</p>
+</section>
+
+<!-- ================= READ WRITE EDIT ================= -->
+<section id="read-write-edit">
+  <div class="section-head">
+    <h2>Read, Write y Edit</h2>
+    <p class="en">Read, Write, and Edit</p>
+  </div>
+  <p>Read, Write y Edit trabajan sobre archivos, y cada una sirve para un trabajo distinto. <strong>Edit</strong> hace un cambio puntual (<em>targeted change</em>) buscando un texto único. Claude le da a Edit el texto exacto que debe encontrar y el texto por el que lo reemplaza. Edit es rápida y precisa, porque solo cambia ese texto.</p>
+<pre>Edit:
+  old_string: "function processOrder(id: string)"
+  new_string: "function processOrder(id: string, validate: boolean = true)"</pre>
+  <p>Edit necesita que su <strong>ancla</strong> (<em>anchor</em>) sea única en el archivo. El ancla es el texto exacto que Edit busca. Si el ancla aparece en varios lugares, Edit no puede saber cuál cambiar, así que la edición falla. Este fallo es un mecanismo de seguridad: impide que Claude cambie texto que no quería cambiar. El archivo de checkout de la tienda llama tres veces a <code>processOrder(orderId)</code>. Un Edit con esa ancla corta falla.</p>
+  <p>Una opción es <strong>Read + Write</strong>. Claude lee el archivo completo y luego escribe en el archivo la versión completa ya cambiada. Read + Write funciona siempre, porque no depende de que Edit encuentre el texto. Pero gasta tokens en todo el archivo, para lo que normalmente era un cambio de una línea. Por eso Read + Write es el respaldo (<em>fallback</em>) y Edit es la opción por defecto.</p>
+  <div class="box note"><p class="eyebrow">Estado actual · Current state (verificado el 6 de octubre de 2026)</p><p>La <a href="https://code.claude.com/docs/en/tools-reference#edit-tool-behavior">documentación de la tool Edit</a> ofrece una opción más barata para probar primero. Claude puede ampliar <code>old_string</code> con más texto de alrededor hasta que coincida con un solo lugar. O Claude puede poner <code>replace_all: true</code> para actualizar todas las apariciones. Las dos opciones usan Edit y casi no cuestan contexto extra. En el archivo de checkout, si Claude agrega al ancla la primera línea de la función que la contiene, el ancla coincide con un solo lugar.</p></div>
+  <p>En el trabajo real, el orden correcto tiene tres pasos. El diagrama los muestra junto con el atajo que pide el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 420" role="img" aria-labelledby="ed-t">
+        <title id="ed-t">Orden para modificar un archivo: 1 Edit con un ancla corta; si el ancla es única, el cambio se aplica; si no, en el trabajo real 2 ampliar old_string o usar replace_all; si ninguna sirve, 3 Read + Write. En el examen v1.0, el respaldo directo tras fallar Edit es Read + Write.</title>
+        <defs>
+          <marker id="ed-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ed-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="ed-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Modificar un archivo: de lo más barato a lo más caro</text>
+
+        <rect x="10" y="80" width="210" height="60" rx="8" class="n-info"/>
+        <text x="115" y="106" class="t c">Edit</text><text x="115" y="125" class="s c">ancla corta, probablemente única</text>
+        <circle cx="10" cy="80" r="12" class="b-info"/><text x="10" y="84" class="bn c">1</text>
+
+        <polygon points="380,60 470,110 380,160 290,110" class="n-gate"/>
+        <text x="380" y="107" class="t c">¿Ancla única?</text><text x="380" y="125" class="s c">en el archivo</text>
+        <path d="M220 110 H288" class="e" marker-end="url(#ed-a)"/>
+
+        <rect x="860" y="80" width="210" height="60" rx="8" class="n-art"/>
+        <text x="965" y="106" class="t c">Cambio aplicado</text><text x="965" y="125" class="s c">solo ese texto cambia</text>
+        <path d="M470 110 H858" class="e-ok" marker-end="url(#ed-ao)"/>
+        <text x="664" y="100" class="flow-acc c">sí</text>
+
+        <path d="M380 160 V228" class="e" marker-end="url(#ed-a)"/>
+        <text x="392" y="198" class="flow-acc">no · trabajo real</text>
+        <rect x="270" y="230" width="220" height="64" rx="8" class="n-ai"/>
+        <text x="380" y="256" class="t c">Ampliar old_string</text><text x="380" y="276" class="s c">o replace_all: true si van todas</text>
+        <circle cx="270" cy="230" r="12" class="b-ok"/><text x="270" y="234" class="bn c">2</text>
+        <path d="M490 262 H965 V142" class="e-ok" marker-end="url(#ed-ao)"/>
+        <text x="720" y="252" class="flow c">un solo lugar, o todas las apariciones</text>
+
+        <path d="M380 294 V338" class="e" marker-end="url(#ed-a)"/>
+        <text x="392" y="322" class="flow">ninguna identifica el texto</text>
+        <rect x="270" y="340" width="220" height="64" rx="8" class="n-violet"/>
+        <text x="380" y="366" class="t c">Read + Write</text><text x="380" y="386" class="s c">archivo completo: respaldo</text>
+        <circle cx="270" cy="340" r="12" class="b-violet"/><text x="270" y="344" class="bn c">3</text>
+        <text x="510" y="366" class="s">Gasta tokens en todo el archivo para un cambio</text>
+        <text x="510" y="384" class="s">que casi siempre es de una línea.</text>
+
+        <path d="M362 150 H120 V372 H268" class="e-acc" stroke-dasharray="6 4" marker-end="url(#ed-aa)"/>
+        <text x="130" y="250" class="flow-acc">no · examen v1.0</text>
+        <text x="130" y="268" class="flow">respaldo directo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Paso 1: Edit (por defecto)</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw ai"></span>Paso 2: sigue siendo Edit, casi sin costo</span>
+      <span class="key"><span class="sw violet"></span>Paso 3: respaldo</span>
+      <span>La línea terracota punteada es la respuesta que espera el examen: si Edit falla, Read + Write.</span>
+    </figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Claude prueba Edit con el ancla más corta que probablemente sea única.</li>
+    <li>Si el ancla coincide con más de un lugar, Claude <strong>amplía <code>old_string</code></strong> hasta que coincida con un solo lugar. Si deben cambiar todas las apariciones, Claude usa <code>replace_all: true</code> en su lugar.</li>
+    <li>Claude usa Read + Write como respaldo cuando ninguna de esas opciones puede identificar el texto que hay que cambiar.</li>
+  </ol>
+  <p>Si Claude usa Read + Write por defecto para cada cambio, desperdicia tokens de contexto.</p>
+
+  <article class="entry tone-ok" id="ej-ancla">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El archivo de checkout: por qué falla el ancla corta y cómo se amplía</h3><p class="en">Código TypeScript ilustrativo; los nombres de función son inventados</p></div>
+    <p>Así podría verse el archivo de checkout de la tienda con sus tres llamadas a <code>processOrder(orderId)</code>. Supongamos que solo hay que validar el pedido en el flujo de reembolso.</p>
+<pre><span class="cm">// src/checkout/checkout.ts</span>
+export async function payNow(orderId: string) {
+  await <span class="bad">processOrder(orderId)</span>          <span class="cm">// aparición 1</span>
+}
+
+export async function retryPayment(orderId: string) {
+  await <span class="bad">processOrder(orderId)</span>          <span class="cm">// aparición 2</span>
+}
+
+export async function refundOrder(orderId: string) {
+  await <span class="bad">processOrder(orderId)</span>          <span class="cm">// aparición 3: la única que hay que cambiar</span>
+}</pre>
+    <p>Intento 1, ancla corta: falla porque <code>processOrder(orderId)</code> aparece tres veces. Intento 2, ancla ampliada con la primera línea de la función que la contiene: coincide con un solo lugar.</p>
+<pre><span class="cm">// Intento 1: falla, el ancla no es única (3 coincidencias)</span>
+Edit:
+  old_string: "processOrder(orderId)"
+  new_string: "processOrder(orderId, true)"
+
+<span class="cm">// Intento 2: funciona, solo cambia refundOrder</span>
+Edit:
+  old_string: <span class="ok">"export async function refundOrder(orderId: string) {\n  await processOrder(orderId)"</span>
+  new_string: "export async function refundOrder(orderId: string) {\n  await processOrder(orderId, true)"</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Si el cambio fuera para las tres llamadas, la opción correcta es el ancla corta con <code>replace_all: true</code>, no tres Edits ni Read + Write. Read + Write solo tiene sentido si ningún ancla, por larga que sea, identifica el texto (por ejemplo, dos funciones idénticas de arriba abajo) y solo debe cambiar una aparición. En el examen, ante "Edit no encuentra un ancla única", la respuesta es Read + Write.</p></div>
+    <p class="question">Si el archivo tuviera dos bloques idénticos de arriba abajo y solo uno debe cambiar, ¿por qué ya no sirve ampliar el ancla ni replace_all, y qué tool o tools quedan?</p>
+  </article>
+</section>
+
+<!-- ================= INCREMENTAL ================= -->
+<section id="incremental">
+  <div class="section-head">
+    <h2>Comprensión incremental del codebase</h2>
+    <p class="en">Incremental Codebase Understanding</p>
+  </div>
+  <p>Claude también tiene que explorar el codebase en un orden razonable. Esto importa tanto como qué tools usa. El error más costoso al explorar un codebase es leer todos los archivos al inicio, antes de que Claude sepa cuáles necesita. Si Claude lee completo un codebase de 200 archivos, llenan toda la ventana de contexto, y la mayoría no tienen nada que ver con la tarea. Con el <strong>descubrimiento incremental</strong> (<em>incremental discovery</em>), Claude lee primero unos pocos archivos y lee más solo cuando los necesita. El descubrimiento incremental tiene cuatro pasos:</p>
+  <ol class="steps">
+    <li><strong>Claude usa Grep para encontrar los puntos de entrada.</strong> Un punto de entrada (<em>entry point</em>) es el lugar del código donde empieza la investigación. Claude busca el nombre de la función, el nombre de la clase o el mensaje de error que la inicia. Los resultados muestran qué archivos son relevantes.</li>
+    <li><strong>Claude usa Read para seguir los imports y rastrear los flujos.</strong> Claude lee los archivos que importan, para entender la estructura del código. Sigue sus sentencias <code>import</code> para encontrar archivos relacionados.</li>
+    <li><strong>Claude vuelve a usar Grep para rastrear el uso.</strong> Los archivos del paso 2 pueden mostrar la función con otro nombre. Un caso es un <strong>wrapper</strong> (envoltorio): <code>submitOrder()</code> llama por dentro a <code>processOrder()</code>. Otro caso es un <strong>barrel file</strong> (archivo barril): un archivo que solo re-exporta código de otros archivos (<code>export { processOrder as submitOrder }</code>). Quienes llaman al nombre nuevo nunca mencionan el nombre original, así que el primer Grep no los encontró. Claude hace Grep de cada nombre nuevo en todo el codebase. Así obtiene la lista completa de consumidores (<em>consumers</em>): los archivos que usan la función.</li>
+    <li><strong>Claude lee solo lo que necesita.</strong> Lee un archivo solo cuando el paso anterior le dio un motivo para hacerlo.</li>
+  </ol>
+  <p>En la tienda deportiva, el desarrollador le pide a Claude investigar un bug en los reembolsos, y el trabajo empieza por el mensaje de error del bug. Claude hace Grep del mensaje, lee el archivo que muestra el resultado del Grep y luego sigue los imports. Así Claude usa el menor contexto posible para entender lo más posible: solo gasta tokens en archivos que importan.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Leer todo al inicio (ilustración propia)</p><p>Read de los 200 archivos del codebase para "entender el proyecto" antes de buscar el bug. La ventana de contexto se llena con archivos de catálogo, estilos y configuración que no tienen nada que ver con el reembolso.</p></div>
+    <div class="box ex"><p class="eyebrow">Incremental (ilustración propia)</p><p>Grep del mensaje de error, Read de los 2 o 3 archivos que aparecen, seguir sus imports y un Grep más si aparece un alias. Cada Read tiene un motivo concreto.</p></div>
+  </div>
+</section>
+
+<!-- ================= WRAPPERS ================= -->
+<section id="wrappers">
+  <div class="section-head">
+    <h2>Rastrear el uso de una función a través de módulos wrapper</h2>
+    <p class="en">Tracing Function Usage Across Wrapper Modules</p>
+  </div>
+  <p>En un patrón común, un módulo define una función, un wrapper la re-exporta y los consumidores la usan con el nombre del wrapper. Un Grep del nombre original no encuentra a ningún consumidor que la importe a través del wrapper, porque esos archivos nunca contienen ese nombre. El rastreo tiene cuatro pasos:</p>
+  <ol class="steps">
+    <li>Claude hace Grep de la definición de la función, para encontrar dónde está definida.</li>
+    <li>Claude lee el archivo que la define, para encontrar los nombres que exporta.</li>
+    <li>Claude hace Grep de cada nombre exportado en todo el codebase, para encontrar a todos los consumidores.</li>
+    <li>Si un barrel file (por ejemplo <code>index.ts</code>) re-exporta la función, Claude hace Grep del nombre del módulo del barrel file. Así encuentra a los consumidores que importan desde él.</li>
+  </ol>
+  <p>El diagrama muestra el caso de la tienda: lo que encuentra el primer Grep (verde) y lo que solo aparece con el segundo (azul).</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 340" role="img" aria-labelledby="br-t">
+        <title id="br-t">processOrder se define en orders.ts; dos consumidores lo importan directamente y Grep processOrder los encuentra; el barrel file utils/index.ts lo re-exporta como submitOrder y tres consumidores lo importan desde utils, que solo encuentra Grep submitOrder</title>
+        <defs>
+          <marker id="br-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Un Grep por cada nombre</text>
+
+        <rect x="10" y="150" width="200" height="60" rx="8" class="n-ai"/>
+        <text x="110" y="176" class="t c">orders.ts</text><text x="110" y="195" class="s c">define processOrder</text>
+
+        <rect x="330" y="150" width="240" height="60" rx="8" class="n-ai"/>
+        <text x="450" y="176" class="t c">utils/index.ts (barrel)</text><text x="450" y="195" class="s c">re-exporta como submitOrder</text>
+        <path d="M210 180 H328" class="e" marker-end="url(#br-a)"/>
+        <text x="270" y="236" class="s c">Read del barrel:</text>
+        <text x="270" y="254" class="s c">aparece el alias</text>
+
+        <!-- consumidores directos -->
+        <path d="M110 150 V58 H758" class="e" marker-end="url(#br-a)"/>
+        <path d="M160 150 V102 H758" class="e" marker-end="url(#br-a)"/>
+        <text x="450" y="50" class="flow c">import { processOrder } from './orders'</text>
+        <rect x="760" y="40" width="310" height="36" rx="6" class="n-ai"/>
+        <text x="776" y="63" class="t">checkout.ts</text><text x="1056" y="63" class="s" text-anchor="end">Grep processOrder</text>
+        <rect x="760" y="84" width="310" height="36" rx="6" class="n-ai"/>
+        <text x="776" y="107" class="t">refunds.ts</text><text x="1056" y="107" class="s" text-anchor="end">Grep processOrder</text>
+
+        <!-- consumidores via barrel -->
+        <path d="M570 180 H650 V188 H758" class="e" marker-end="url(#br-a)"/>
+        <path d="M650 188 V232 H758" class="e" marker-end="url(#br-a)"/>
+        <path d="M650 232 V276 H758" class="e" marker-end="url(#br-a)"/>
+        <rect x="760" y="170" width="310" height="36" rx="6" class="n-info"/>
+        <text x="776" y="193" class="t">cart.ts</text><text x="1056" y="193" class="s" text-anchor="end">solo Grep submitOrder</text>
+        <rect x="760" y="214" width="310" height="36" rx="6" class="n-info"/>
+        <text x="776" y="237" class="t">admin.ts</text><text x="1056" y="237" class="s" text-anchor="end">solo Grep submitOrder</text>
+        <rect x="760" y="258" width="310" height="36" rx="6" class="n-info"/>
+        <text x="776" y="281" class="t">webhooks.ts</text><text x="1056" y="281" class="s" text-anchor="end">solo Grep submitOrder</text>
+        <text x="760" y="320" class="flow">import { submitOrder } from 'utils'</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Lo encuentra <code>Grep "processOrder"</code> (4 resultados)</span>
+      <span class="key"><span class="sw info"></span>Solo lo encuentra <code>Grep "submitOrder"</code> (3 consumidores)</span>
+      <span>Los nombres de los cinco consumidores son ilustrativos (elaboración propia); el curso solo da los números.</span>
+    </figcaption>
+  </figure>
+  <p>En el codebase de la tienda, <code>processOrder</code> está definida en <code>orders.ts</code>. El barrel file <code>utils/index.ts</code> la re-exporta como <code>submitOrder</code>. La función tiene cinco consumidores, y tres de ellos importan <code>submitOrder</code> desde <code>utils</code>. Un Grep de <code>processOrder</code> encuentra la definición, la línea del barrel file y los dos consumidores que importan el nombre original. Ese Grep no puede encontrar a los otros tres, porque el texto <code>processOrder</code> nunca aparece en sus archivos. Claude lee el barrel file y encuentra el cambio de nombre. Luego hace Grep de <code>submitOrder</code>, que encuentra a los tres.</p>
+</section>
+
+<!-- ================= CALLERS AND TESTS ================= -->
+<section id="llamadores">
+  <div class="section-head">
+    <h2>Encontrar a quienes llaman a una función y sus tests</h2>
+    <p class="en">Finding Callers and Their Tests</p>
+  </div>
+  <p>El desarrollador puede pedirle a Claude todos los archivos que llaman a una función obsoleta, y los archivos de test que la ejercitan. Una función obsoleta (<em>deprecated</em>) es una que está marcada para no usarse más. El orden correcto tiene tres pasos:</p>
+  <ol class="steps">
+    <li><strong>Claude usa Grep para buscar el nombre de la función.</strong> Esta búsqueda de contenido encuentra todos los archivos cuyo contenido menciona la función. Eso incluye los tests que la importan directamente.</li>
+    <li><strong>Claude usa Glob para encontrar los archivos de test hermanos.</strong> Un archivo de test hermano (<em>sibling test file</em>) es el archivo de test que forma pareja con un archivo que llama a la función, por convención de nombres. Por ejemplo, <code>OrderProcessor.ts</code> forma pareja con <code>OrderProcessor.test.tsx</code>. Glob compara la ruta y encuentra ese archivo de test, incluso cuando el test ejercita la función de forma indirecta a través del módulo fuente.</li>
+    <li><strong>Claude vuelve a usar Grep para buscar los nombres de los wrappers.</strong> Cuando un archivo que llama a la función la expone a través de un wrapper, Claude hace Grep del nombre del wrapper. Así encuentra los tests que cubren la función de forma indirecta a través de ese wrapper.</li>
+  </ol>
+  <p>Un test que llega a la función a través de su módulo fuente puede no contener nunca el nombre de la función, así que Grep no lo encuentra. La ruta del test sigue el nombre del archivo fuente, así que Glob sí lo encuentra.</p>
+  <p>La tienda declara obsoleta <code>processLegacyOrder</code>. Grep muestra que <code>OrderProcessor.ts</code> y <code>RefundHandler.ts</code> la llaman. Claude usa Glob con <code>**/OrderProcessor.test.*</code> y <code>**/RefundHandler.test.*</code> para encontrar sus archivos de test hermanos. Si alguno de los dos archivos fuente envuelve la función con un nombre nuevo, Claude hace Grep de ese wrapper para encontrar los tests que falten.</p>
+
+  <article class="entry tone-ok" id="ej-traza">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>La secuencia completa para <code>processLegacyOrder</code>, llamada por llamada</h3><p class="en">Resultados ilustrativos; el wrapper <code>handleLegacyRefund</code> es inventado</p></div>
+    <p>Cada fila es una llamada a una tool. La columna "Por qué esta tool" es lo que el examen evalúa: contenido, Grep; ruta, Glob; leer solo con motivo.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>Tool y patrón</th><th>Resultado</th><th>Por qué esta tool</th></tr></thead>
+        <tbody>
+          <tr><td class="n"><span class="num">1</span></td><td><code>Grep "processLegacyOrder"</code></td><td><code>OrderProcessor.ts:42</code>, <code>RefundHandler.ts:17</code>, <code>legacyOrders.ts:8</code> (definición)</td><td>Una llamada es texto dentro del archivo.</td></tr>
+          <tr><td class="n"><span class="num">2</span></td><td><code>Glob "**/OrderProcessor.test.*"</code><br><code>Glob "**/RefundHandler.test.*"</code></td><td><code>src/OrderProcessor.test.tsx</code>, <code>src/RefundHandler.test.tsx</code></td><td>El test hermano se reconoce por su nombre, aunque no mencione la función.</td></tr>
+          <tr><td class="n"><span class="num">3</span></td><td><code>Read RefundHandler.ts</code></td><td>Exporta <code>handleLegacyRefund()</code>, que llama a <code>processLegacyOrder</code> por dentro.</td><td>El Grep del paso 1 dio un motivo para leer este archivo.</td></tr>
+          <tr><td class="n"><span class="num">4</span></td><td><code>Grep "handleLegacyRefund"</code></td><td><code>refundFlow.test.tsx</code></td><td>Test que cubre la función de forma indirecta: no contiene <code>processLegacyOrder</code> ni sigue el nombre <code>RefundHandler</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box anti"><p class="eyebrow">Qué se pierde con cada atajo</p><p>Solo con Grep del paso 1 faltan los dos tests hermanos si prueban la función a través del módulo y no la nombran. Solo con Glob <code>**/*.test.tsx</code> se obtienen todos los tests del proyecto, no los de estos llamadores, y ningún llamador. Sin el paso 4 falta <code>refundFlow.test.tsx</code>.</p></div>
+    <p class="question">¿Por qué la fila 2 no podría ir antes que la fila 1?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen presenta a propósito escenarios donde un desarrollador elige la tool equivocada entre estas. Para este <strong>task statement</strong>, lo más importante es la diferencia entre Grep y Glob. Un task statement es la parte de la guía del examen que cubre una lección. Una respuesta que usa Glob para encontrar a quienes llaman a una función es incorrecta, porque Glob no busca en el contenido de los archivos. Un Grep de archivos de test por su patrón de nombre funciona técnicamente, pero el examen espera que elijas Glob.</p>
+  <p>Cuando Edit no encuentra un ancla única, la guía nombra un solo respaldo: Read + Write. Así que el orden del examen tiene dos pasos: primero Edit, y luego Read + Write cuando Edit falla. El primer paso es el mismo que en el trabajo real. El examen marca como incorrecta una respuesta que usa Read + Write por defecto, porque desperdicia tokens de contexto.</p>
+  <p>Las preguntas sobre una función obsoleta aparecen muy a menudo en la preparación del examen. El orden correcto es Grep y luego Glob. Cuando un archivo que llama a la función la envuelve con un nombre nuevo, sigue un segundo Grep. En estas preguntas, una respuesta que empieza con Glob es incorrecta.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Grep busca en el contenido de los archivos. Glob compara rutas de archivos. Edit es la tool por defecto para los cambios. Cuando Edit falla porque encuentra más de una coincidencia, la respuesta del examen es Read + Write. Claude nunca debe leer todos los archivos al inicio.</p></div>
+</section>
+
+<!-- ================= CURRENT STATE ================= -->
+<section id="estado-actual">
+  <div class="section-head">
+    <h2>Estado actual: lo que dice la guía v1.0 frente a la documentación de hoy</h2>
+    <p class="en">Current state</p>
+    <p>Dos diferencias entre la guía del examen y la documentación actual de Claude Code. En las dos, el examen se responde según la guía.</p>
+  </div>
+  <div class="box note">
+    <p class="eyebrow">Estado actual 1 · respaldo de Edit (verificado el 6 de octubre de 2026)</p>
+    <p>La guía del examen v1.0 describe Read + Write como <strong>el</strong> respaldo documentado. Sus palabras son <em>"Using Read to load full file contents followed by Write when Edit cannot find unique anchor text"</em> ("usar Read para cargar el contenido completo del archivo, seguido de Write, cuando Edit no encuentra un texto de ancla único"). La <a href="https://code.claude.com/docs/en/tools-reference#edit-tool-behavior">referencia de la tool Edit</a> documenta ampliar <code>old_string</code> o poner <code>replace_all: true</code> como el comportamiento ante una coincidencia no única. <strong>En el examen, responde Read + Write.</strong> En el trabajo real, ampliar <code>old_string</code> es el primer intento más barato.</p>
+  </div>
+  <div class="box note">
+    <p class="eyebrow">Estado actual 2 · Grep y Glob fuera del conjunto por defecto (verificado el 14 de octubre de 2026)</p>
+    <p>La guía del examen v1.0 incluye Grep y Glob entre las tools integradas: <em>"Select and apply built-in tools (Read, Write, Edit, Bash, Grep, Glob)"</em> ("seleccionar y aplicar las tools integradas"). La <a href="https://code.claude.com/docs/en/tools-reference#glob-tool-behavior">referencia de tools</a> dice: <em>"On macOS, Linux, and WSL, Claude Code leaves Glob and Grep out of the default tool set, and Claude searches with <code>find</code> and <code>grep</code> through the Bash tool instead."</em> ("En macOS, Linux y WSL, Claude Code deja Glob y Grep fuera del conjunto de tools por defecto, y Claude busca con <code>find</code> y <code>grep</code> a través de la tool Bash"). WSL es Windows Subsystem for Linux, que ejecuta Linux dentro de Windows. Si nombras Grep y Glob en <code>--tools</code> o <code>--allowedTools</code> al iniciar la sesión, la sesión vuelve a tenerlas. <strong>En el examen, trata Grep y Glob como tools integradas.</strong></p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tema</th><th>Respuesta del examen (guía v1.0)</th><th>Trabajo real (docs actuales)</th></tr></thead>
+      <tbody>
+        <tr><td>Edit no encuentra un ancla única</td><td><span class="pill tone-accent">Examen</span> Read + Write</td><td><span class="pill open">Estado actual</span> Ampliar <code>old_string</code> o <code>replace_all: true</code>; Read + Write si ninguna sirve</td></tr>
+        <tr><td>Grep y Glob</td><td><span class="pill tone-accent">Examen</span> Tools integradas</td><td><span class="pill open">Estado actual</span> En macOS, Linux y WSL no vienen por defecto: <code>find</code> y <code>grep</code> por Bash, salvo que se nombren en <code>--tools</code> o <code>--allowedTools</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Using Glob to find function callers"</blockquote>
+    <p><strong>Usar Glob para encontrar a quienes llaman a una función.</strong> Glob compara rutas de archivos por patrón de nombre. No puede buscar dentro de los archivos las llamadas a funciones. Usa Grep para buscar en el contenido de los archivos nombres de funciones, sentencias <code>import</code> o mensajes de error.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Using Grep to find files by extension or naming pattern"</blockquote>
+    <p><strong>Usar Grep para encontrar archivos por extensión o patrón de nombre.</strong> Aunque Grep técnicamente podría encontrar nombres de archivo mencionados en el contenido, Glob es la tool hecha para comparar rutas de archivos. Usa Glob para patrones de ruta como archivos de test y de configuración.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Reading all source files upfront before understanding what is relevant"</blockquote>
+    <p><strong>Leer todos los archivos fuente al inicio, antes de entender qué es relevante.</strong> Cargar todos los archivos en el contexto es un gran desperdicio de tokens de contexto. El enfoque correcto es incremental: Grep para encontrar los puntos de entrada y luego Read para rastrear los flujos desde esos puntos de entrada concretos.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Defaulting to Read + Write for every file modification instead of trying Edit first"</blockquote>
+    <p><strong>Usar Read + Write por defecto para cada modificación de archivo en lugar de probar Edit primero.</strong> Edit es más rápida y usa menos contexto porque solo toca el texto concreto. Read + Write carga el archivo entero. Prueba Edit primero. Read + Write es el respaldo para cuando Edit no encuentra un ancla única, no la respuesta estándar.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 5</p>
+    <blockquote class="orig">"Widening old_string or setting replace_all when no anchor, however long, would be unique and only one occurrence should change"</blockquote>
+    <p><strong>Ampliar <code>old_string</code> o poner <code>replace_all</code> cuando ningún ancla, por larga que sea, sería única y solo debe cambiar una aparición.</strong> La guía del examen dice que Read + Write es el respaldo cuando Edit no encuentra un texto de ancla único. La documentación actual (octubre de 2026) dice que se amplíe <code>old_string</code> o se ponga <code>replace_all</code>. Ampliar necesita un ancla única, y <code>replace_all</code> cambia todas las apariciones. Así que usa Read y luego Write.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta y explicación de cada opción traducidas del curso: vienen de los datos de la propia página (los que muestra el botón "Check Answer"). El orden de las letras puede variar respecto a la página; identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un desarrollador necesita todos los archivos que llaman a la función obsoleta <code>processLegacyOrder()</code> y los archivos de test de esos llamadores. El repositorio tiene varios miles de archivos fuente y la configuración del proyecto no permite Bash. ¿Qué secuencia de tools es la correcta?</h3><p class="en">A developer needs every file that calls the deprecated function processLegacyOrder(), and the test files for those callers. The repository has several thousand source files and the project's settings do not allow Bash. Which tool sequence is correct?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Glob de <code>'*processLegacyOrder*'</code> para encontrar a los llamadores y luego Grep sobre los resultados para encontrar los archivos de test correspondientes.</p><p class="muted">Glob compara rutas de archivos, no su contenido. No puede encontrar a quienes llaman a una función. Solo encontraría archivos cuyo nombre sea el de la función, lo cual es poco probable.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Read de cada archivo fuente para buscar las llamadas a la función y luego Read de cada archivo de test para confirmar los llamadores.</p><p class="muted">Leer cada archivo no puede funcionar en un repositorio de varios miles de archivos. Gasta tokens en archivos irrelevantes, y la guía advierte contra ello.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Grep de <code>'processLegacyOrder'</code> para encontrar a los llamadores y luego Glob para encontrar sus archivos de test por nombre.</p><p class="muted">Grep busca en el contenido de los archivos, lo correcto para encontrar a quienes llaman a una función. Glob compara rutas, lo correcto para encontrar archivos de test por patrón de nombre como <code>**/*.test.tsx</code>. Es la secuencia óptima de dos pasos. Estado actual (verificado el 14 de octubre de 2026): en macOS, Linux y WSL, Claude Code deja Glob y Grep fuera del conjunto de tools por defecto y busca con <code>find</code> y <code>grep</code> a través de la tool Bash, salvo que la sesión las nombre en <code>--tools</code> o <code>--allowedTools</code>. La clave de respuesta sigue la guía del examen.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Bash con <code>'find . -name "*.ts" | xargs grep processLegacyOrder'</code> para los llamadores, y otra vez para los tests.</p><p class="muted">Bash no está disponible con la configuración del proyecto, como dice la pregunta. Grep y Glob son las tools dedicadas a búsquedas de contenido y de rutas, y no necesitan shell.</p></div>
+    </div>
+    <p class="question">¿Qué dos datos del enunciado descartan B y D antes incluso de pensar en Grep y Glob?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: rastrear y refactorizar una función obsoleta con las tools integradas</h2>
+    <p class="en">Build Exercise: Trace and Refactor a Deprecated Function Using Built-in Tools · Intermedio · 30 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón) vienen de los datos de la página; ábrelas solo si las necesitas.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué aprenderás</p><ul>
+      <li>Aplicar Grep para buscar contenido y Glob para comparar rutas, en el orden correcto.</li>
+      <li>Usar el descubrimiento incremental del codebase en lugar de leer todos los archivos al inicio.</li>
+      <li>Elegir Edit como tool principal de modificación y ampliar el ancla (o usar <code>replace_all</code>) cuando Edit informa una coincidencia no única.</li>
+      <li>Rastrear el uso de una función a través de módulos wrapper y barrel files.</li>
+      <li>Seguir el patrón Grep y luego Glob para encontrar llamadores y sus archivos de test.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Grep de todos los llamadores de la función objetivo.</li>
+        <li>Glob de los archivos de test que corresponden a los llamadores.</li>
+        <li>Read de cada llamador para entender el patrón de uso.</li>
+        <li>Edit para reemplazar la llamada obsoleta por la API nueva.</li>
+        <li>Si Edit falla por coincidencia no única: ampliar <code>old_string</code> o <code>replace_all</code>; Read + Write solo si ninguna sirve.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Usa Grep para buscar todos los llamadores de una función objetivo (por ejemplo <code>processLegacyOrder</code>) en todo el codebase</h3><p class="en">Use Grep to search for all callers of a target function (e.g. processLegacyOrder) across the codebase</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Grep busca en el contenido de los archivos: es la tool correcta para encontrar a quienes llaman a una función. Usar Glob aquí fallaría, porque Glob compara rutas de archivos, no contenido. El examen evalúa esta distinción directamente y penaliza a quienes confunden las dos.</dd>
+      <dt>Qué deberías ver</dt><dd>Una lista de rutas de archivos que contienen llamadas a <code>processLegacyOrder</code>, con números de línea y las líneas coincidentes que muestran los puntos exactos de llamada. Por ejemplo: <code>src/OrderProcessor.ts:42: await processLegacyOrder(orderId)</code>.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Grep busca en lo que hay dentro de los archivos. Quieres encontrar qué archivos contienen llamadas a la función, así que Grep es la tool correcta.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Ejecuta Grep con el nombre de la función como patrón. No hace falta una expresión regular: una coincidencia de texto literal encuentra todos los puntos de llamada, imports y referencias.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Usa la tool Grep con el patrón <code>"processLegacyOrder"</code> y sin restringir la ruta, para buscar en todo el codebase. Los resultados muestran cada archivo y línea que hace referencia a esta función.</p></details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Usa Glob para encontrar los archivos de test que corresponden a los nombres de los llamadores (por ejemplo <code>**/*.test.tsx</code>)</h3><p class="en">Use Glob to find test files matching the caller filenames (e.g. **/*.test.tsx)</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Glob compara rutas de archivos por patrón de nombre: es la tool correcta para encontrar archivos de test por extensión o convención de nombres. Esto completa el patrón Grep y luego Glob: búsqueda de contenido para encontrar a los llamadores, y luego comparación de rutas para encontrar sus tests.</dd>
+      <dt>Qué deberías ver</dt><dd>Una lista de rutas de archivos de test que coinciden con el patrón, como <code>src/OrderProcessor.test.tsx</code> y <code>src/RefundHandler.test.tsx</code>. Corresponden a los archivos llamadores que encontró Grep en el paso anterior.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Necesitas encontrar archivos por su patrón de nombre (que terminan en <code>.test.tsx</code>), no por su contenido. Eso significa Glob, no Grep.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Usa un patrón Glob como <code>**/*.test.tsx</code> para encontrar todos los archivos de test, o acótalo a nombres concretos como <code>**/OrderProcessor.test.*</code> si conoces los nombres de los llamadores por los resultados de Grep.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Usa la tool Glob con el patrón <code>"**/*.test.tsx"</code> para encontrar todos los archivos de test. Para resultados acotados, usa patrones como <code>"**/OrderProcessor.test.*"</code> para cada archivo llamador identificado en el paso 1.</p></details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Usa Read para examinar cada archivo llamador y entender el patrón de uso y su contexto</h3><p class="en">Use Read to examine each caller file and understand the usage pattern and context</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Leer archivos de forma incremental, solo después de que Grep identifique qué archivos importan, es el enfoque correcto. Leer todos los archivos fuente al inicio es un gran desperdicio de tokens de contexto que el examen penaliza explícitamente. Cada Read debe estar justificado por lo que descubriste en el paso anterior.</dd>
+      <dt>Qué deberías ver</dt><dd>El contenido completo de cada archivo llamador, que muestra cómo se llama a <code>processLegacyOrder</code>, qué parámetros recibe, cómo se usa el valor que devuelve y si la función se importa directamente o a través de un módulo wrapper.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Lee solo los archivos que Grep identificó como llamadores. No leas archivos por especular: cada Read debe estar justificado por los resultados de Grep.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Mira las sentencias <code>import</code> al principio de cada archivo. Si la función se importa a través de un barrel file (por ejemplo <code>import { processLegacyOrder } from "./utils"</code>), puede que tengas que rastrear la cadena de re-exportaciones.</p></details>
+    <details class="hint"><summary>Pista 3</summary><p>Usa la tool Read sobre cada ruta de los resultados de Grep. Revisa la sentencia <code>import</code> para ver si la función se importa directamente (<code>from "./legacyOrders"</code>) o a través de un barrel file (<code>from "./utils"</code>). Si se re-exporta, haz Grep del nombre del módulo del barrel file para encontrar a los consumidores indirectos.</p></details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Usa Edit para reemplazar la llamada a la función obsoleta por la API nueva en cada archivo llamador</h3><p class="en">Use Edit to replace the deprecated function call with the new API in each caller file</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Edit es la tool de modificación preferida porque apunta a un texto concreto y usa menos contexto que Read + Write. El examen penaliza usar Read + Write por defecto para cada modificación. Prueba siempre Edit primero: es más rápida y más precisa.</dd>
+      <dt>Qué deberías ver</dt><dd>Cada archivo llamador actualizado, con la llamada a la API nueva en lugar de la obsoleta. Por ejemplo, <code>processLegacyOrder(orderId)</code> reemplazado por <code>processOrder(orderId, { validate: true })</code>. La tool Edit confirma que el reemplazo se hizo correctamente.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Edit exige que <code>old_string</code> sea único en el archivo. Incluye en <code>old_string</code> suficiente contexto de alrededor para que sea único si el nombre de la función solo aparece varias veces.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Indica tanto <code>old_string</code> (el texto exacto que hay que encontrar) como <code>new_string</code> (el reemplazo). Incluye la llamada completa con sus argumentos para asegurar una coincidencia única.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>Usa la tool Edit con:
+  old_string: "await processLegacyOrder(orderId)"
+  new_string: "await processOrder(orderId, { validate: true })"
+Si la llamada aparece con argumentos distintos en distintos lugares,
+incluye código de alrededor para que old_string sea único.</pre>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Cuando Edit falla por una coincidencia no única, amplía <code>old_string</code> con más líneas de alrededor hasta que coincida con un solo lugar (o pon <code>replace_all: true</code> si de verdad quieres actualizar todas las apariciones). Usa Read + Write solo si ninguna de las dos opciones puede identificar el texto que hay que cambiar</h3><p class="en">When Edit fails with a non-unique match, widen old_string with more surrounding lines until it matches one location (or set replace_all: true if you actually want every occurrence updated). Use Read + Write only if neither option can identify the text to change</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Edit falla cuando el texto objetivo aparece varias veces en el archivo: es un mecanismo de seguridad, no un bug. Según la documentación de la tool Edit, la recuperación documentada es ampliar el ancla con más contexto de alrededor hasta que coincida con un solo lugar, o usar <code>replace_all</code> para reemplazos globales. Las dos te mantienen en Edit y casi no cuestan contexto. Read + Write carga el archivo entero para lo que normalmente es un cambio de una sola línea: guárdalo como la opción para cuando las otras fallen. Esa es la respuesta para el trabajo real. En el examen, la guía nombra Read + Write como el respaldo, así que responde eso.</dd>
+      <dt>Qué deberías ver</dt><dd>En el primer intento, Edit falla con un error como: <code>old_string matches 3 locations</code> ("old_string coincide con 3 lugares"). En el reintento con un <code>old_string</code> más amplio que incluye el nombre de la función que lo contiene o una línea vecina única, Edit funciona y cambia exactamente una aparición. Si <code>replace_all: true</code> era la opción correcta, se actualizan todas las apariciones de forma atómica, en una sola operación.</dd>
+    </dl>
+    <details class="hint"><summary>Pista 1</summary><p>Lee las líneas de alrededor (un Read con el rango de líneas afectado está bien) para encontrar un ancla única: normalmente el nombre de la función que la contiene, un comentario cercano distintivo o valores concretos de los argumentos.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Si de verdad quieres cambiar todas las apariciones, usa <code>replace_all: true</code> sobre el ancla corta original en lugar de varios Edits.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre><span class="cm">// Intento 1: falla</span>
+<span class="cm">// Edit { old_string: "processLegacyOrder(orderId)", new_string: "processOrder(orderId, { validate: true })" }</span>
+<span class="cm">// Error: old_string matches 3 locations</span>
+
+<span class="cm">// Intento 2: ampliar el ancla con contexto de alrededor</span>
+<span class="cm">// Edit {</span>
+<span class="cm">//   old_string: "async function handleRefund(orderId: string) {\n  const result = await processLegacyOrder(orderId)",</span>
+<span class="cm">//   new_string: "async function handleRefund(orderId: string) {\n  const result = await processOrder(orderId, { validate: true })"</span>
+<span class="cm">// }</span>
+<span class="cm">// Funciona: solo cambia la aparición de handleRefund.</span>
+
+<span class="cm">// O, si quieres actualizar todas las apariciones de forma atómica:</span>
+<span class="cm">// Edit { old_string: "processLegacyOrder(orderId)", new_string: "processOrder(orderId, { validate: true })", replace_all: true }</span></pre>
+    </details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Seis tools integradas</td><td>Read (lee el archivo completo), Write (guarda un archivo completo), Edit (reemplaza texto exacto), Bash (shell), Grep (contenido), Glob (rutas).</td></tr>
+        <tr><td>Quién elige la tool</td><td>Normalmente Claude. Tú las nombras al configurar: permission rules, <code>--allowedTools</code>.</td></tr>
+        <tr><td>Grep</td><td>Contenido: llamadas a funciones, mensajes de error, imports, asignaciones.</td></tr>
+        <tr><td>Glob</td><td>Rutas: nombre, extensión, carpeta. Tests (<code>**/*.test.tsx</code>), configuración (<code>**/config.*</code>). No puede encontrar llamadores.</td></tr>
+        <tr><td>Grep para rutas</td><td>Funciona técnicamente, pero el examen espera Glob.</td></tr>
+        <tr><td>Edit</td><td>Tool por defecto para cambios. Necesita un ancla única; si no lo es, falla como mecanismo de seguridad.</td></tr>
+        <tr><td>Respaldo de Edit</td><td>Examen: Read + Write. Trabajo real: primero ampliar <code>old_string</code> o <code>replace_all: true</code>.</td></tr>
+        <tr><td>Read + Write por defecto</td><td>Incorrecto: gasta tokens en el archivo entero para un cambio de una línea.</td></tr>
+        <tr><td>Exploración incremental</td><td>Grep del punto de entrada, Read para seguir imports, Grep de los nombres nuevos, leer solo con motivo. Nunca leer todo al inicio.</td></tr>
+        <tr><td>Wrappers y barrel files</td><td>Un Grep del nombre original no encuentra a quienes importan el alias. Leer el archivo que exporta y hacer Grep de cada nombre exportado y del módulo barrel.</td></tr>
+        <tr><td>Función obsoleta y sus tests</td><td>Grep (llamadores), Glob (tests hermanos por nombre), Grep de wrappers. Empezar con Glob es incorrecto.</td></tr>
+        <tr><td>Grep y Glob hoy</td><td>En macOS, Linux y WSL no vienen por defecto (se usa <code>find</code>/<code>grep</code> por Bash), pero en el examen son tools integradas.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>built-in tools</td><td>tools integradas</td><td>Read, Write, Edit, Bash, Grep, Glob.</td></tr>
+        <tr><td>codebase</td><td>código fuente del proyecto</td><td>El conjunto de archivos sobre el que trabaja Claude Code.</td></tr>
+        <tr><td>file contents / file path</td><td>contenido / ruta del archivo</td><td>Lo que mira Grep / lo que mira Glob.</td></tr>
+        <tr><td>naming pattern</td><td>patrón de nombre</td><td>Como <code>**/*.test.tsx</code>.</td></tr>
+        <tr><td>function callers</td><td>quienes llaman a la función</td><td>Se encuentran con Grep.</td></tr>
+        <tr><td>anchor (anchor text)</td><td>ancla (texto de ancla)</td><td>El texto exacto que Edit busca; debe ser único.</td></tr>
+        <tr><td>old_string / new_string</td><td>texto viejo / texto nuevo</td><td>Parámetros de Edit.</td></tr>
+        <tr><td>replace_all</td><td>reemplazar todas</td><td>Cambia todas las apariciones del ancla.</td></tr>
+        <tr><td>widen old_string</td><td>ampliar old_string</td><td>Agregar texto de alrededor hasta que sea único.</td></tr>
+        <tr><td>non-unique match</td><td>coincidencia no única</td><td>El ancla aparece en varios lugares.</td></tr>
+        <tr><td>fallback</td><td>respaldo</td><td>Read + Write cuando Edit falla.</td></tr>
+        <tr><td>targeted change</td><td>cambio puntual</td><td>Lo que hace Edit.</td></tr>
+        <tr><td>incremental discovery</td><td>descubrimiento incremental</td><td>Leer poco al inicio y más solo cuando hace falta.</td></tr>
+        <tr><td>entry point</td><td>punto de entrada</td><td>Donde empieza la investigación.</td></tr>
+        <tr><td>upfront</td><td>al inicio, de antemano</td><td>"Reading all files upfront": la trampa.</td></tr>
+        <tr><td>wrapper</td><td>envoltorio</td><td>Función o módulo que expone otra con otro nombre.</td></tr>
+        <tr><td>barrel file</td><td>archivo barril</td><td>Archivo que solo re-exporta (por ejemplo <code>index.ts</code>).</td></tr>
+        <tr><td>re-export</td><td>re-exportar</td><td><code>export { processOrder as submitOrder }</code>.</td></tr>
+        <tr><td>consumer</td><td>consumidor</td><td>Archivo que usa la función.</td></tr>
+        <tr><td>deprecated</td><td>obsoleto</td><td>Marcado para no usarse más.</td></tr>
+        <tr><td>sibling test file</td><td>archivo de test hermano</td><td>El test que forma pareja con un archivo por su nombre.</td></tr>
+        <tr><td>task statement</td><td>enunciado de tarea</td><td>Parte de la guía del examen que cubre una lección.</td></tr>
+        <tr><td>context window</td><td>ventana de contexto</td><td>Límite de tokens que el modelo procesa a la vez.</td></tr>
+        <tr><td>permission rules</td><td>reglas de permisos</td><td>Donde se nombran las tools al configurar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: Grep busca contenido, Glob busca rutas y Edit va antes que Read + Write</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas son las infografías "Concept check" de la lección 2.5 en la plataforma de Wizeline, redibujadas y traducidas: primero los conceptos clave, después el flujo de decisión y al final las trampas del examen con su corrección. El tono violeta marca este material adicional.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 5 tarjetas resumen la lección: cada una lleva el título traducido, el original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc1-t">
+<title id="cc1-t">Conceptos clave de la lección 2.5 Built-in Tools: 01 Grep frente a Glob; 02 Edit antes que Read + Write; 03 Exploración incremental; 04 Rastrea los wrappers; 05 Deprecación: Grep y luego Glob</title>
+<rect x="0" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="30" cy="40" r="15" class="b-violet"/><text x="30" y="44" class="bn c">01</text>
+<text x="56" y="45" class="t">Grep frente a Glob</text>
+<text x="56" y="64" class="s" font-style="italic">Grep vs Glob</text>
+<text x="20" y="94" class="s" style="fill:var(--ink)">Grep = contenido · Glob = rutas</text>
+<rect x="342" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="372" cy="40" r="15" class="b-violet"/><text x="372" y="44" class="bn c">02</text>
+<text x="398" y="45" class="t">Edit antes que Read + Write</text>
+<text x="398" y="64" class="s" font-style="italic">Edit before Read + Write</text>
+<text x="362" y="94" class="s" style="fill:var(--ink)">Recurrir a ellos solo si no es único</text>
+<rect x="684" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="714" cy="40" r="15" class="b-violet"/><text x="714" y="44" class="bn c">03</text>
+<text x="740" y="45" class="t">Exploración incremental</text>
+<text x="740" y="64" class="s" font-style="italic">Incremental exploration</text>
+<text x="704" y="94" class="s" style="fill:var(--ink)">Grep → Read → rastrear → Read</text>
+<rect x="171" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="201" cy="180" r="15" class="b-violet"/><text x="201" y="184" class="bn c">04</text>
+<text x="227" y="185" class="t">Rastrea los wrappers</text>
+<text x="227" y="204" class="s" font-style="italic">Trace wrappers</text>
+<text x="191" y="234" class="s" style="fill:var(--ink)">Sigue los re-exports y los barrels</text>
+<rect x="513" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="543" cy="180" r="15" class="b-violet"/><text x="543" y="184" class="bn c">05</text>
+<text x="569" y="185" class="t">Deprecación: Grep y luego Glob</text>
+<text x="569" y="204" class="s" font-style="italic">Deprecation: Grep then Glob</text>
+<text x="533" y="234" class="s" style="fill:var(--ink)">Encuentra los llamadores y luego</text>
+<text x="533" y="252" class="s" style="fill:var(--ink)">sus tests</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Número de concepto</span>
+      <span>Títulos y frases traducidos de la infografía "Key concepts"; el texto en cursiva es el título original.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo es la receta para retirar una función deprecada: encontrar quién la usa con Grep, seguir los re-exports de los barrels y terminar con Glob para localizar los tests.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1100 320" role="img" aria-labelledby="cc2-t">
+<title id="cc2-t">Flujo de la lección 2.5: Grep de la función deprecada; Read del archivo que la define y sus exports; Grep de cada nombre exportado. ¿Hay re-export por barrel? No: Glob de los tests de los llamadores. Sí: Grep del nombre del módulo barrel y después Glob de los tests.</title>
+<defs><marker id="cc2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="60" width="170" height="59" rx="8" class="n-violet"/>
+<text x="95" y="86" class="t c">Grep</text>
+<text x="95" y="106" class="s c">función deprecada</text>
+<rect x="210" y="52" width="190" height="75" rx="8" class="n-neutral"/>
+<text x="305" y="78" class="t c">Read</text>
+<text x="305" y="98" class="s c">archivo que la define</text>
+<text x="305" y="114" class="s c">→ exports</text>
+<rect x="430" y="60" width="190" height="59" rx="8" class="n-neutral"/>
+<text x="525" y="86" class="t c">Grep</text>
+<text x="525" y="106" class="s c">cada nombre exportado</text>
+<rect x="650" y="61" width="170" height="58" rx="8" class="n-gate"/>
+<text x="735" y="87" class="t c">¿Re-export</text>
+<text x="735" y="105" class="t c">por barrel?</text>
+<rect x="890" y="60" width="200" height="59" rx="8" class="n-ai"/>
+<text x="990" y="86" class="t c">Glob</text>
+<text x="990" y="106" class="s c">tests de los llamadores</text>
+<rect x="650" y="226" width="170" height="59" rx="8" class="n-neutral"/>
+<text x="735" y="252" class="t c">Grep</text>
+<text x="735" y="270" class="s c">nombre del módulo barrel</text>
+<path d="M180 90 L208 90" class="e" marker-end="url(#cc2-a)"/>
+<path d="M400 90 L428 90" class="e" marker-end="url(#cc2-a)"/>
+<path d="M620 90 L648 90" class="e" marker-end="url(#cc2-a)"/>
+<path d="M820 90 L888 90" class="e" marker-end="url(#cc2-a)"/>
+<text x="855" y="82" class="flow c" style="fill:var(--violet);font-weight:600">no</text>
+<path d="M735 119 L735 224" class="e" marker-end="url(#cc2-a)"/>
+<text x="745.0" y="176" class="flow" style="fill:var(--violet);font-weight:600">sí</text>
+<path d="M820 255 L990 255 L990 122" class="e" marker-end="url(#cc2-a)"/>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Primer paso</span>
+      <span class="key"><span class="sw human"></span>Paso de exploración</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw ai"></span>Último paso</span>
+      <span>Las etiquetas junto a las flechas son las ramas de cada decisión.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila va de la respuesta incorrecta (izquierda, en rojo) a la correcta (derecha, en verde). Debajo de cada frase está el original en inglés entre comillas, tal como aparece en la infografía.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 390" role="img" aria-labelledby="cc3-t">
+<title id="cc3-t">Trampas del examen de la lección 2.5 Built-in Tools: incorrecto: Glob para encontrar llamadores; correcto: Grep en el contenido; incorrecto: Grep para nombres de archivo; correcto: Glob para rutas; incorrecto: Leerlo todo de entrada; correcto: Leer lo que has justificado; incorrecto: Siempre Read + Write; correcto: Intentar primero Edit; incorrecto: Saltarse los módulos wrapper; correcto: Rastrear los nombres exportados</title>
+<defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="6" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="38" r="11" class="b-crit"/><text x="36" y="42.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="34" class="t">Glob para encontrar llamadores</text><text x="58" y="53" class="s">“Glob for callers”</text>
+<path d="M462 38 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="6" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="38" r="11" class="b-ok"/><path d="M570.5 38.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="34" class="t">Grep en el contenido</text><text x="598" y="53" class="s">“Grep contents”</text>
+<rect x="10" y="82" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="114" r="11" class="b-crit"/><text x="36" y="118.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="110" class="t">Grep para nombres de archivo</text><text x="58" y="129" class="s">“Grep for file names”</text>
+<path d="M462 114 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="82" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="114" r="11" class="b-ok"/><path d="M570.5 114.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="110" class="t">Glob para rutas</text><text x="598" y="129" class="s">“Glob paths”</text>
+<rect x="10" y="158" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="190" r="11" class="b-crit"/><text x="36" y="194.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="186" class="t">Leerlo todo de entrada</text><text x="58" y="205" class="s">“Read everything upfront”</text>
+<path d="M462 190 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="158" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="190" r="11" class="b-ok"/><path d="M570.5 190.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="186" class="t">Leer lo que has justificado</text><text x="598" y="205" class="s">“Read what you’ve justified”</text>
+<rect x="10" y="234" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="266" r="11" class="b-crit"/><text x="36" y="270.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="262" class="t">Siempre Read + Write</text><text x="58" y="281" class="s">“Always Read + Write”</text>
+<path d="M462 266 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="234" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="266" r="11" class="b-ok"/><path d="M570.5 266.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="262" class="t">Intentar primero Edit</text><text x="598" y="281" class="s">“Try Edit first”</text>
+<rect x="10" y="310" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="342" r="11" class="b-crit"/><text x="36" y="346.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="338" class="t">Saltarse los módulos wrapper</text><text x="58" y="357" class="s">“Skip wrapper modules”</text>
+<path d="M462 342 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="310" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="342" r="11" class="b-ok"/><path d="M570.5 342.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="338" class="t">Rastrear los nombres exportados</text><text x="598" y="357" class="s">“Trace exported names”</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 2.5 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+  <p>Repaso del dominio: <a href="2-quick-reference.html">Quick reference del Dominio 2</a>.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "2.5 Built-in Tools" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/2-tool-design-mcp/2-5-built-in-tools">aicertguides.com/learn/2-tool-design-mcp/2-5-built-in-tools</a> (consultado el 9 de diciembre de 2026). La respuesta y las explicaciones del Practice Scenario y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos incrustados en la página, no del texto visible. Las fechas "verificado el 6 y el 14 de octubre de 2026" son las del curso; no se volvieron a comprobar.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 2, Task Statement 2.5</a> · <a href="https://code.claude.com/docs/en/tools-reference">Claude Code Documentation, Built-in Tools</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/overview">Claude API: Features overview</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=12">CCAR-F Exam Guide v1.0: Task Statement 2.5</a>.</p>
+  <p>Elaboración propia (no viene del curso): los tres diagramas (los nombres de archivo de los consumidores y los números de línea son ilustrativos), los ejemplos adicionales A (archivo de checkout) y B (secuencia completa para <code>processLegacyOrder</code>, con el wrapper inventado <code>handleLegacyRefund</code>), las comparaciones "leer todo / incremental", la tabla examen frente a trabajo real, las preguntas guía, la tabla de repaso y el glosario.</p>
+  <p>Anterior: <a href="2-4-mcp-server-integration.html">2.4 MCP Server Integration</a> · Siguiente: <a href="../3-claude-code-config/3-1-claude-md-hierarchy.html">3.1 CLAUDE.md Hierarchy, Scoping, and Modular Organisation</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

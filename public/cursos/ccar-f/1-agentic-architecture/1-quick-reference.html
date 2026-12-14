@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quick reference · Dominio 1 (Agentic Architecture &amp; Orchestration) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* ajustes locales de esta página (no cambian la hoja compartida) */
+  .tab-panel .box.note .eyebrow, .tab-panel .box .eyebrow { margin: 0; }
+  .tab-panel ol.fields { list-style: none; padding: 0; gap: 8px; }
+  .tab-panel ol.fields li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: baseline; }
+  .tab-panel ol.fields .num { background: var(--violet); }
+  .panel-nav a { color: var(--violet); font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">Quick reference · Dominio 1</a>
+  <a href="1-1-agentic-loops.html">1.1</a>
+  <a href="1-2-orchestration-patterns.html">1.2</a>
+  <a href="1-3-subagent-invocation-context.html">1.3</a>
+  <a href="1-4-workflow-enforcement-handoff.html">1.4</a>
+  <a href="1-5-agent-sdk-hooks.html">1.5</a>
+  <a href="1-6-task-decomposition.html">1.6</a>
+  <a href="1-7-session-state-resumption.html">1.7</a>
+  <a href="#pestanas">Pestañas</a>
+  <a href="#lecciones">Lecciones</a>
+  <a href="../2-tool-design-mcp/2-quick-reference.html">Siguiente: Quick reference 2</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 1 de 5 · 27% del examen · Quick reference · material adicional · 9 de diciembre de 2026</p>
+  <h1>Los loops paran con <code>stop_reason</code>, las garantías vienen de los hooks y los subagents no comparten nada que no les pases</h1>
+  <p class="en">Quick reference</p>
+  <p class="lede">Repaso de una página del Dominio 1, Agentic Architecture &amp; Orchestration (arquitectura y orquestación agéntica). Su idea central: un loop termina cuando <code>stop_reason</code> lo dice, una regla solo está garantizada si la impone un hook y un subagent solo sabe lo que el coordinador le pasa. <span class="muted">"Loops stop on stop_reason, guarantees come from hooks, and subagents share nothing unless you pass it."</span></p>
+  <div class="verdicts">
+    <div class="verdict accent"><b><code>stop_reason</code> controla el loop</b><span><code>"tool_use"</code> continúa, <code>"end_turn"</code> termina. Los iteration caps son solo una red de seguridad.</span></div>
+    <div class="verdict"><b>"Garantizado" significa hooks</b><span>Los prompts son probabilísticos; los hooks PreToolUse y PostToolUse son deterministas.</span></div>
+    <div class="verdict info"><b>Nada se comparte</b><span>Cada subagent corre en su propio contexto; todo se pasa explícitamente en el payload de la tarea.</span></div>
+  </div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>9 min</b></span><span>Para repasar el dominio: <b>18 min</b></span><span class="muted">Lectura de la página (palabras / 200) + 1 min por cada par de las reglas de decisión (9 pares).</span></div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El contenido está en siete pestañas, como en el original: cinco de temas, una de reglas de decisión para emparejar y una de trampas del examen. Haz clic en el nombre de una pestaña o en "Siguiente" al pie de cada panel. Todo es material adicional (violeta): traducción fiel del quick reference de la plataforma de Wizeline, basado en el de AI Cert Guides. Los términos técnicos se dejan en inglés y las frases que pueden aparecer en el examen conservan el original entre comillas.</p></div>
+</header>
+
+<section id="pestanas">
+  <div class="section-head">
+    <h2>Siete pestañas cubren todo el dominio</h2>
+    <p class="en">Quick reference</p>
+    <p>Las pestañas 1 a 5 resumen los temas; "Reglas de decisión" empareja palabras clave de la pregunta con su respuesta probable (pulsa "Mostrar respuestas" para comprobar), y "Trampas del examen" muestra cada opción incorrecta con su corrección.</p>
+  </div>
+  <div class="tabs">
+    <input type="radio" name="qr" id="qr-1" checked>
+    <input type="radio" name="qr" id="qr-2">
+    <input type="radio" name="qr" id="qr-3">
+    <input type="radio" name="qr" id="qr-4">
+    <input type="radio" name="qr" id="qr-5">
+    <input type="radio" name="qr" id="qr-6">
+    <input type="radio" name="qr" id="qr-7">
+    <nav class="tab-list" aria-label="Pestañas del quick reference">
+      <label for="qr-1"><span class="tn">1</span>Loop agéntico</label>
+      <label for="qr-2"><span class="tn">2</span>Orquestación</label>
+      <label for="qr-3"><span class="tn">3</span>Guardrails</label>
+      <label for="qr-4"><span class="tn">4</span>Agent SDK</label>
+      <label for="qr-5"><span class="tn">5</span>Human-in-the-loop</label>
+      <label for="qr-6"><span class="tn">R</span>Reglas de decisión</label>
+      <label for="qr-7"><span class="tn">!</span>Trampas del examen</label>
+    </nav>
+
+    <!-- ===== 1 · Agentic loop ===== -->
+    <div class="tab-panel">
+      <p class="step">1 de 7</p>
+      <div class="section-head"><h3>El loop agéntico</h3><p class="en">The agentic loop</p></div>
+      <figure>
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1000 205" role="img" aria-labelledby="q1-t">
+            <title id="q1-t">El loop agéntico: enviar request con messages y tools, revisar stop_reason sin analizar el texto; tool_use lleva a ejecutar tools y agregar tool_result al historial; end_turn lleva a terminar porque Claude terminó. Después de ejecutar tools se vuelve a enviar la siguiente request con los resultados agregados.</title>
+            <defs>
+              <marker id="q1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+              <marker id="q1-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+            </defs>
+            <rect x="10" y="50" width="240" height="60" rx="8" class="n-info"/>
+            <text x="130" y="76" class="t c">Enviar request</text><text x="130" y="95" class="s c">messages + tools</text>
+            <rect x="300" y="50" width="240" height="60" rx="8" class="n-gate"/>
+            <text x="420" y="76" class="t c">Revisar stop_reason</text><text x="420" y="95" class="s c">nunca analizar el texto</text>
+            <rect x="700" y="10" width="290" height="56" rx="8" class="n-violet"/>
+            <text x="845" y="34" class="t c">Ejecutar tools</text><text x="845" y="52" class="s c">agregar tool_result al historial</text>
+            <rect x="700" y="80" width="290" height="56" rx="8" class="n-ai"/>
+            <text x="845" y="104" class="t c">Terminar</text><text x="845" y="122" class="s c">Claude terminó</text>
+            <path d="M250 80H298" class="e" marker-end="url(#q1-a)"/>
+            <path d="M540 80H600V38H698" class="e" marker-end="url(#q1-a)"/>
+            <path d="M600 80V108H698" class="e-ok" marker-end="url(#q1-ao)"/>
+            <text x="612" y="30" class="m">tool_use</text>
+            <text x="612" y="100" class="m">end_turn</text>
+            <rect x="10" y="158" width="980" height="36" rx="8" class="z-sub" style="stroke:var(--warn)"/>
+            <text x="500" y="181" class="s c">Después de ejecutar las tools, vuelve al inicio y envía la siguiente request con los resultados agregados</text>
+          </svg>
+        </div>
+        <figcaption><span class="key"><span class="sw info"></span>Request</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw violet"></span>Continuar</span><span class="key"><span class="sw ai"></span>Terminar</span><span class="key"><span class="sw dash"></span>Ciclo</span></figcaption>
+      </figure>
+      <ul>
+        <li><code>stop_reason: "tool_use"</code>: Claude quiere llamar tools, así que el loop <strong>continúa</strong>.</li>
+        <li><code>stop_reason: "end_turn"</code>: Claude terminó, así que el loop <strong>termina</strong>.</li>
+        <li>Los tool results deben <strong>agregarse al historial de la conversación</strong> antes de la siguiente iteración; si no, Claude no puede razonar sobre ellos.</li>
+        <li><code>stop_reason</code> es la señal de terminación confiable: determinista y sin ambigüedad, a diferencia de analizar el texto.</li>
+      </ul>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Anti-patrón</th><th>Por qué falla</th></tr></thead>
+          <tbody>
+            <tr><td>Analizar el lenguaje natural ("I'm done", "ya terminé")<span class="why">Parsing natural language</span></td><td>Es ambiguo: "finished step 1" (terminé el paso 1) puede significar que todavía queda trabajo.</td></tr>
+            <tr><td>Iteration caps como control principal<span class="why">Iteration caps as primary control</span></td><td>O cortan trabajo útil o ejecutan iteraciones innecesarias.</td></tr>
+            <tr><td>Revisar <code>content[0].type == "text"</code><span class="why">Checking content[0].type == "text"</span></td><td>El texto puede llegar junto con bloques <code>tool_use</code> en la misma respuesta.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box tip"><p class="eyebrow">Iteration caps</p><p>Aceptables solo como red de seguridad contra agentes desbocados (<em>runaway agents</em>), nunca como mecanismo principal para detener el loop.</p></div>
+      <div class="box note"><p class="eyebrow">Estado actual (6 de octubre de 2026)</p><p>El examen evalúa <code>end_turn</code> y <code>tool_use</code>. La API real también devuelve <code>pause_turn</code>, <code>max_tokens</code>, <code>stop_sequence</code>, <code>refusal</code> y <code>model_context_window_exceeded</code>.</p></div>
+      <div class="panel-nav"><span></span><label for="qr-2">Siguiente: Orquestación</label></div>
+    </div>
+
+    <!-- ===== 2 · Orchestration ===== -->
+    <div class="tab-panel">
+      <p class="step">2 de 7</p>
+      <div class="section-head"><h3>Patrones de orquestación</h3><p class="en">Orchestration patterns</p></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Patrón</th><th>Cuándo usarlo</th><th>Característica clave</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Secuencial</strong><span class="why">Sequential</span></td><td>Los pasos dependen de la salida anterior</td><td>A → B → C; cada paso recibe el resultado previo</td></tr>
+            <tr><td><strong>Paralelo</strong><span class="why">Parallel</span></td><td>Subtareas independientes; la latencia importa</td><td>Fan-out, fan-in (repartir y juntar); las tareas no comparten estado</td></tr>
+            <tr><td><strong>Pipeline</strong><span class="why">Pipeline</span></td><td>Etapas con especializaciones distintas</td><td>Línea de ensamblaje; la salida de una es la entrada de la siguiente</td></tr>
+            <tr><td><strong>Dinámico adaptativo</strong><span class="why">Dynamic adaptive</span></td><td>La complejidad de la tarea no se conoce de antemano</td><td>El modelo decide la descomposición en tiempo de ejecución</td></tr>
+            <tr><td><strong>Hub-and-spoke</strong><span class="why">Hub-and-spoke</span></td><td>Coordinador + especialistas</td><td>Un agente central delega en subagents enfocados</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box note"><p class="eyebrow">Regla de decisión</p><p>Subtareas independientes → paralelo. Cada paso necesita el resultado anterior → secuencial. No puedes predecir la descomposición al diseñar → dinámico adaptativo.</p></div>
+      <div class="panel-nav"><label for="qr-1">Anterior: Loop agéntico</label><label for="qr-3">Siguiente: Guardrails</label></div>
+    </div>
+
+    <!-- ===== 3 · Guardrails ===== -->
+    <div class="tab-panel">
+      <p class="step">3 de 7</p>
+      <div class="section-head"><h3>Jerarquía de guardrails</h3><p class="en">Guardrails hierarchy</p></div>
+      <div class="box note"><p class="eyebrow">El concepto más evaluado de este dominio</p><p>Las instrucciones del prompt son <strong>probabilísticas</strong>. Los hooks son <strong>deterministas</strong>. Cuando la pregunta dice "must always" (siempre debe) o "guaranteed" (garantizado), la respuesta son los hooks.</p></div>
+      <div class="layers two">
+        <div class="layer muted">
+          <p class="eyebrow">Probabilístico</p>
+          <h4>Reglas en el system prompt</h4>
+          <ul>
+            <li>El modelo puede no cumplirlas</li>
+            <li>Úsalas para guía de estilo y preferencias suaves</li>
+          </ul>
+        </div>
+        <div class="layer tone-violet">
+          <p class="eyebrow">Determinista</p>
+          <h4>Hooks PreToolUse / PostToolUse</h4>
+          <ul>
+            <li>A nivel de código; no se pueden saltar con prompt injection</li>
+            <li>Pre: bloquear llamadas peligrosas, validar parámetros</li>
+            <li>Post: validar salidas, sanear, registro de auditoría</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-2">Anterior: Orquestación</label><label for="qr-4">Siguiente: Agent SDK</label></div>
+    </div>
+
+    <!-- ===== 4 · Agent SDK ===== -->
+    <div class="tab-panel">
+      <p class="step">4 de 7</p>
+      <div class="section-head"><h3>Claude Agent SDK y sistemas multiagente</h3><p class="en">Claude Agent SDK and multi-agent systems</p></div>
+      <figure>
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1000 200" role="img" aria-labelledby="q4-t">
+            <title id="q4-t">Coordinador que descompone, secuencia y agrega, con Task en allowedTools, y tres especialistas: agente de búsqueda, agente de análisis y agente de informes, cada uno con 4 a 5 tools.</title>
+            <rect x="290" y="10" width="420" height="60" rx="8" class="n-info"/>
+            <text x="500" y="36" class="t c">Coordinador</text><text x="500" y="55" class="s c">descomponer · secuenciar · agregar · allowedTools ⊇ Task</text>
+            <path d="M500 70V95M160 95H840M160 95V128M500 95V128M840 95V128" class="e"/>
+            <rect x="10" y="130" width="300" height="60" rx="8" class="n-ai"/>
+            <text x="160" y="156" class="t c">Agente de búsqueda</text><text x="160" y="175" class="s c">4–5 tools: search, fetch</text>
+            <rect x="350" y="130" width="300" height="60" rx="8" class="n-ai"/>
+            <text x="500" y="156" class="t c">Agente de análisis</text><text x="500" y="175" class="s c">4–5 tools: read, compute</text>
+            <rect x="690" y="130" width="300" height="60" rx="8" class="n-ai"/>
+            <text x="840" y="156" class="t c">Agente de informes</text><text x="840" y="175" class="s c">4–5 tools: write, format</text>
+          </svg>
+        </div>
+        <figcaption><span>Cada subagent corre en su propio contexto. No se comparte nada; el coordinador pasa todo lo que un subagent necesita en el payload de la tarea.</span></figcaption>
+      </figure>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Pieza</th><th>Qué recordar</th></tr></thead>
+          <tbody>
+            <tr><td><strong>AgentDefinition</strong></td><td>Declara la descripción, el system prompt y las <code>tools</code>, que delimitan lo que el subagent puede usar. Mantenla pequeña y enfocada en un rol (la guía compara 4–5 tools contra 18).</td></tr>
+            <tr><td><strong>Task tool</strong></td><td>Es como delega un coordinador. Su <code>allowedTools</code> debe incluir <code>"Task"</code> (o <code>"Agent"</code> en Claude Code ≥ v2.1.63); si no, no puede lanzar subagents.</td></tr>
+            <tr><td><strong>Coordinador</strong><span class="why">Coordinator</span></td><td>Descompone, secuencia y agrega los resultados.</td></tr>
+            <tr><td><strong>Especialistas</strong><span class="why">Specialists</span></td><td>Un dominio cada uno, un conjunto pequeño de tools, se prueban y escalan de forma independiente.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box note"><p class="eyebrow">Restricción clave</p><p>Los subagents <strong>no comparten memoria</strong>. Todo el contexto debe pasarse explícitamente mediante las definiciones de tarea o los payloads de handoff.</p></div>
+      <div class="panel-nav"><label for="qr-3">Anterior: Guardrails</label><label for="qr-5">Siguiente: Human-in-the-loop</label></div>
+    </div>
+
+    <!-- ===== 5 · Human-in-the-loop ===== -->
+    <div class="tab-panel">
+      <p class="step">5 de 7</p>
+      <div class="section-head"><h3>Human-in-the-loop y recuperación de errores</h3><p class="en">Human-in-the-loop and error recovery</p></div>
+      <ol class="fields">
+        <li><span class="num">1</span><span><strong>ID del cliente</strong> (<em>Customer ID</em>): a quién afecta</span></li>
+        <li><span class="num">2</span><span><strong>Resumen</strong> (<em>Summary</em>): qué pasó (factual, no interpretativo)</span></li>
+        <li><span class="num">3</span><span><strong>Causa raíz</strong> (<em>Root cause</em>): por qué pasó</span></li>
+        <li><span class="num">4</span><span><strong>Acción recomendada</strong> (<em>Recommended action</em>): qué sugiere el agente</span></li>
+      </ol>
+      <div class="box note"><p class="eyebrow">Escala cuando hay</p><p>Excepciones de política, operaciones destructivas, ambigüedad genuina. Un puntaje de un <strong>clasificador</strong> por debajo de un umbral por categoría es un disparador válido; la confianza <strong>autodeclarada</strong> del agente no lo es. Nunca falles en silencio; produce un handoff estructurado.</p></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Estrategia</th><th>Cuándo usarla</th></tr></thead>
+          <tbody>
+            <tr><td><code>fork_session</code></td><td>Exploración divergente sin contaminar el contexto principal</td></tr>
+            <tr><td>Fresh start + inyección de resumen<span class="why">Fresh start + summary injection</span></td><td>El contexto está obsoleto o contaminado; reinicia con los hechos extraídos</td></tr>
+            <tr><td>Reintento con feedback del error<span class="why">Retry with error feedback</span></td><td>Falla transitoria; envía el original + la salida fallida + el error específico</td></tr>
+            <tr><td>Degradación controlada<span class="why">Graceful degradation</span></td><td>Resultados parciales son mejores que ninguno; devuelve lo que tienes con metadatos</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-nav"><label for="qr-4">Anterior: Agent SDK</label><label for="qr-6">Siguiente: Reglas de decisión</label></div>
+    </div>
+
+    <!-- ===== 6 · Decision rules ===== -->
+    <div class="tab-panel">
+      <p class="step">6 de 7</p>
+      <div class="section-head"><h3>Reglas de decisión</h3><p class="en">Decision rules</p><p>Une cada pista de la pregunta con la respuesta a la que probablemente apunta. Elige una de cada lado; luego pulsa "Mostrar respuestas": el número de cada respuesta es el de su pista.</p></div>
+      <div class="match">
+        <input type="checkbox" id="qr1-ans">
+        <label class="match-toggle" for="qr1-ans"><span class="show">Mostrar respuestas</span><span class="hide">Ocultar respuestas</span></label>
+        <div class="match-cols">
+          <div class="cues"><h4>Si la pregunta dice…</h4><ol>
+            <li><span class="n">1</span><span>“guaranteed”, “must always”, “enforce” <span class="muted">(garantizado, siempre debe, imponer)</span></span></li>
+            <li><span class="n">2</span><span>“flexibility”, “adapt”, “unexpected” <span class="muted">(flexibilidad, adaptarse, inesperado)</span></span></li>
+            <li><span class="n">3</span><span>“independent subtasks” <span class="muted">(subtareas independientes)</span></span></li>
+            <li><span class="n">4</span><span>“each step needs previous output” <span class="muted">(cada paso necesita la salida anterior)</span></span></li>
+            <li><span class="n">5</span><span>“premature termination” <span class="muted">(terminación prematura)</span></span></li>
+            <li><span class="n">6</span><span>“runaway agent” <span class="muted">(agente desbocado)</span></span></li>
+            <li><span class="n">7</span><span>“share context between agents” <span class="muted">(compartir contexto entre agentes)</span></span></li>
+            <li><span class="n">8</span><span>“complex task, unknown structure” <span class="muted">(tarea compleja, estructura desconocida)</span></span></li>
+            <li><span class="n">9</span><span>“compliance”, “regulatory”, “audit” <span class="muted">(cumplimiento, regulatorio, auditoría)</span></span></li>
+          </ol></div>
+          <div class="answers"><h4>La respuesta probablemente es…</h4><ol>
+            <li><span class="n">7</span><span>Paso explícito (sin memoria compartida)</span></li>
+            <li><span class="n">6</span><span>Iteration cap como red de seguridad</span></li>
+            <li><span class="n">1</span><span>Hooks (deterministas), no prompts</span></li>
+            <li><span class="n">8</span><span>Orquestación dinámica adaptativa</span></li>
+            <li><span class="n">3</span><span>Orquestación en paralelo</span></li>
+            <li><span class="n">5</span><span>Revisar <code>stop_reason</code>, no los iteration caps</span></li>
+            <li><span class="n">9</span><span>Imposición programática (hooks)</span></li>
+            <li><span class="n">2</span><span>Toma de decisiones guiada por el modelo</span></li>
+            <li><span class="n">4</span><span>Orquestación secuencial</span></li>
+          </ol></div>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-5">Anterior: Human-in-the-loop</label><label for="qr-7">Siguiente: Trampas del examen</label></div>
+    </div>
+
+    <!-- ===== 7 · Exam traps ===== -->
+    <div class="tab-panel">
+      <p class="step">7 de 7</p>
+      <div class="section-head"><h3>Trampas del examen</h3><p class="en">Exam traps</p></div>
+      <div class="trap-grid">
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Aumentar el iteration cap para corregir la terminación prematura <span class="muted">"Increase the iteration cap to fix premature termination"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Corregir la revisión de <code>stop_reason</code> <span class="muted">"Fix the stop_reason check"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Los subagents pueden leer el contexto del coordinador <span class="muted">"Subagents can read the coordinator's context"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Todo el contexto debe pasarse explícitamente <span class="muted">"All context must be passed explicitly"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Las reglas del system prompt garantizan el cumplimiento <span class="muted">"System prompt rules guarantee compliance"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Los prompts son probabilísticos; los hooks garantizan <span class="muted">"Prompts are probabilistic; hooks guarantee"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Usar un solo agente con muchas tools por simplicidad <span class="muted">"Use one agent with many tools for simplicity"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Limitar cada agente a un conjunto pequeño de tools enfocado en su rol <span class="muted">"Scope each agent to a small, role-focused tool set"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Los iteration caps son el control principal del loop <span class="muted">"Iteration caps are the primary loop control"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span><code>stop_reason</code> es el control principal; los caps son redes de seguridad <span class="muted">"stop_reason is primary; caps are safety nets"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Si la respuesta trae texto, el agente terminó <span class="muted">"Text content in the response means the agent is done"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>El texto puede aparecer junto a bloques <code>tool_use</code> <span class="muted">"Text can appear alongside tool_use blocks"</span></span></div>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-6">Anterior: Reglas de decisión</label><a href="../2-tool-design-mcp/2-quick-reference.html">Siguiente: Quick reference del Dominio 2</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="lecciones">
+  <div class="section-head">
+    <h2>Siete lecciones forman el dominio</h2>
+    <p class="en">Lessons</p>
+    <p>Cada lección enlaza a su página completa; el tiempo indica cuánto lleva completarla (lectura, Concept check, Practice Scenario y Build Exercise).</p>
+  </div>
+  <div class="layer tone-violet">
+    <p class="eyebrow">Dominio 1 · Agentic Architecture &amp; Orchestration</p>
+    <ul class="lesson-list">
+      <li><a href="1-1-agentic-loops.html">1.1 Agentic Loops</a><span class="pill tone-violet">22 · 70 min</span></li>
+      <li><a href="1-2-orchestration-patterns.html">1.2 Multi-Agent Orchestration</a><span class="pill tone-violet">31 · 75 min</span></li>
+      <li><a href="1-3-subagent-invocation-context.html">1.3 Subagent Invocation and Context Passing</a><span class="pill tone-violet">35 · 80 min</span></li>
+      <li><a href="1-4-workflow-enforcement-handoff.html">1.4 Workflow Enforcement and Handoff</a><span class="pill tone-violet">34 · 80 min</span></li>
+      <li><a href="1-5-agent-sdk-hooks.html">1.5 Agent SDK Hooks</a><span class="pill tone-violet">33 · 80 min</span></li>
+      <li><a href="1-6-task-decomposition.html">1.6 Task Decomposition Strategies</a><span class="pill tone-violet">31 · 75 min</span></li>
+      <li><a href="1-7-session-state-resumption.html">1.7 Session State and Resumption</a><span class="pill tone-violet">33 · 80 min</span></li>
+    </ul>
+    <p class="foot">Tiempos: lectura · completar, en minutos.</p>
+  </div>
+</section>
+
+<footer>
+  <p>Fuente: quick reference del Dominio 1 en <a href="https://ccarf-wizeline.vercel.app/topics/1/quick-reference">ccarf-wizeline.vercel.app/topics/1/quick-reference</a> (consultado el 9 de diciembre de 2026), basado en <a href="https://aicertguides.com/quick-reference/domain-1">aicertguides.com/quick-reference/domain-1</a>. Traducción fiel y completa de las siete pestañas. Se omitieron los botones "Take the domain exam" y "Domain exam" (examen del dominio), que llevan a la plataforma original.</p>
+  <p>Elaboración propia (no viene del original): el diseño de la página, los dos diagramas redibujados, las traducciones entre paréntesis de las pistas de las reglas de decisión, los tiempos de estudio y la lista de lecciones. La nota "Estado actual" está verificada por el curso el 6 de octubre de 2026, no por esta traducción.</p>
+  <p>Siguiente: <a href="../2-tool-design-mcp/2-quick-reference.html">Quick reference del Dominio 2</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

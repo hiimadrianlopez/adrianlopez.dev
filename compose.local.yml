@@ -1,0 +1,23 @@
+# Muestra local con los MISMOS contenedores de producción.
+# docker compose -f compose.local.yml up --build -d   ->  http://localhost:8088
+name: adrianlopez-dev-local
+services:
+  web:
+    build: .
+    image: adrianlopez.dev:local
+    ports:
+      - "127.0.0.1:8088:8080"
+    volumes:
+      - ../adrianlopez.dev.private/arquitecturas:/srv/private:ro
+    depends_on:
+      auth: { condition: service_healthy }
+    mem_limit: 32m
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+
+  auth:
+    build: ./auth
+    image: adrianlopez.dev-auth:local
+    env_file: ../adrianlopez.dev.private/auth.local.env
+    mem_limit: 64m
+    read_only: true

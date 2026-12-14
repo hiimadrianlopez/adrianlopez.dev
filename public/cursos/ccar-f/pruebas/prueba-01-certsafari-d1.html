@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prueba 01 · CertSafari · Dominio 1 · 10 de 20 · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* ajustes locales de esta página (no cambian la hoja compartida) */
+  .entry .big.q { font-size: 1.05rem; letter-spacing: -.01em; }
+  .stem { margin: 0; padding: 10px 14px; border-left: 3px solid var(--c, var(--line)); background: var(--zone); border-radius: 0 6px 6px 0; display: grid; gap: 6px; }
+  .stem .eyebrow { color: var(--c, var(--muted)); }
+  .selfcheck { border: 1px dashed var(--c, var(--line)); border-radius: 6px; padding: 16px 18px; display: grid; gap: 10px; background: var(--surface); }
+  .selfcheck .eyebrow { color: var(--c, var(--muted)); }
+  details.self { border-top: 1px solid var(--line); padding-top: 10px; }
+  details.self summary { cursor: pointer; font-weight: 600; color: var(--c, var(--accent)); }
+  details.self[open] summary { margin-bottom: 8px; }
+  details.self > div { display: grid; gap: 8px; }
+  .area-tone-accent { --c: var(--tone-accent); --cbg: var(--tone-accent-bg); }
+  .area-tone-info { --c: var(--tone-info); --cbg: var(--tone-info-bg); }
+  .area-tone-violet { --c: var(--tone-violet); --cbg: var(--tone-violet-bg); }
+  .area-tone-ok { --c: var(--tone-ok); --cbg: var(--tone-ok-bg); }
+  .gaps .box.before .eyebrow { color: var(--ink); }
+  .review-link { font-size: .92rem; color: var(--muted); }
+  @media (max-width: 640px) { .entry .big.q { font-size: .95rem; } }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="index.html">Pruebas</a>
+  <a class="here" href="#">Prueba 01</a>
+  <a href="#resumen">Resumen</a>
+  <a href="#mapa">En el curso</a>
+  <a href="#plan">Plan</a>
+  <a href="#area-a">A</a>
+  <a href="#area-b">B</a>
+  <a href="#area-c">C</a>
+  <a href="#area-d">D</a>
+  <a href="#patrones">Patrones</a>
+  <a href="#modelo">Modelo</a>
+  <a href="#orden">Orden</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#glosario">Glosario</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Pruebas de práctica · Prueba 01 · CertSafari · Dominio 1 · 9 de diciembre de 2026</p>
+  <h1>10 de 20 correctas: los fallos se concentran en elegir el patrón de descomposición y en qué datos viajan de un paso al siguiente</h1>
+  <p class="en">Practice test 01 · CertSafari · Domain 1 review</p>
+  <p class="lede">Registro de la prueba de 20 preguntas de CertSafari del 9 de diciembre de 2026. Las diez preguntas falladas son del Dominio 1 (Agentic Architecture &amp; Orchestration). Esta página reúne cada pregunta con su respuesta correcta y su explicación, dice en qué lección del curso se estudia cada una y qué tan bien la cubre, y organiza el repaso en cuatro áreas por orden de impacto, con teoría en términos de examen, contrastes y preguntas de autoevaluación propias.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>La dependencia decide el patrón</b><span>¿Una subtarea usa la salida de otra? No: en paralelo. Sí y fijo: chaining. Se descubren sobre la marcha: orchestrator-workers con cola acotada.</span></div>
+    <div class="verdict"><b>El matcher decide la cobertura</b><span>Sin matcher, el hook ve todas las tools. Con un carácter de regex, el matcher busca una subcadena sin anclar: <code>mcp__billing__.*</code>.</span></div>
+    <div class="verdict warn"><b>Lo que no se registra no llega</b><span>Un pase posterior o un humano solo ve lo que la salida anterior guardó. Ninguna instrucción mejor recupera un dato ausente.</span></div>
+  </div>
+  <div class="progress" role="group" aria-label="Resultado">
+    <div class="progress-bar"><span style="width: 50%"></span></div>
+    <p><b>10 de 20 correctas (50 %)</b> · 10 falladas, todas del Dominio 1 · más una pregunta consultada (la del modelo)</p>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>Los colores tienen un significado fijo: <span class="pill tone-accent">Área A</span> selección del patrón de descomposición, <span class="pill tone-info">Área B</span> alcance del matcher de hooks, <span class="pill tone-violet">Área C</span> traspaso de información entre pases y a humanos, <span class="pill tone-ok">Área D</span> ejecución de tools del lado del cliente; gris para Q7 y la pregunta del modelo. La cobertura en el curso va como <span class="pill ok">Completa</span> <span class="pill warn">Parcial</span> <span class="pill crit">No cubierto</span>. Los enunciados y respuestas de CertSafari se conservan en inglés, como registro personal; lo que eligió el usuario va en cajas rojas con la frase del reporte en inglés entre comillas. Las preguntas de autoevaluación son de elaboración propia.</p></div>
+</header>
+
+<!-- ================= 1. RESUMEN ================= -->
+<section id="resumen">
+  <div class="section-head">
+    <h2>Diez fallos en seis lecciones, y cuatro de ellos en la 1.6</h2>
+    <p class="en">Summary</p>
+    <p>Una fila por lección del Dominio 1; cada bloque es una pregunta, coloreada por el área de repaso a la que pertenece. La lección 1.6 (Task Decomposition) concentra cuatro de los diez fallos.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 262" role="img" aria-labelledby="rs-t">
+        <title id="rs-t">Fallos por lección: 1.6 tiene cuatro (Q10, Q13, Q19 del área A y Q14 del área C); 1.5 tiene dos (Q8 y Q16, área B); 1.3 tiene Q7 y la pregunta del modelo; 1.1 tiene Q6 (área D); 1.2 tiene Q12 (área A); 1.4 tiene Q17 (área C).</title>
+        <text x="10" y="22" class="lane">Lección</text>
+        <text x="300" y="22" class="lane">Preguntas</text>
+
+        <text x="10" y="56" class="t">1.6 Task Decomposition</text>
+        <rect x="300" y="38" width="100" height="26" rx="4" class="b-acc"/><text x="350" y="56" class="on-bar c">Q10</text>
+        <rect x="404" y="38" width="100" height="26" rx="4" class="b-acc"/><text x="454" y="56" class="on-bar c">Q13</text>
+        <rect x="508" y="38" width="100" height="26" rx="4" class="b-acc"/><text x="558" y="56" class="on-bar c">Q19</text>
+        <rect x="612" y="38" width="100" height="26" rx="4" class="b-violet"/><text x="662" y="56" class="on-bar c">Q14</text>
+        <text x="726" y="56" class="flow">4 fallos</text>
+
+        <text x="10" y="94" class="t">1.5 Agent SDK Hooks</text>
+        <rect x="300" y="76" width="100" height="26" rx="4" class="b-info"/><text x="350" y="94" class="on-bar c">Q8</text>
+        <rect x="404" y="76" width="100" height="26" rx="4" class="b-info"/><text x="454" y="94" class="on-bar c">Q16</text>
+        <text x="518" y="94" class="flow">2 fallos</text>
+
+        <text x="10" y="132" class="t">1.3 Subagent Invocation</text>
+        <rect x="300" y="114" width="100" height="26" rx="4" class="bar-muted"/><text x="350" y="132" class="t c" style="font-size:12px">Q7</text>
+        <rect x="404" y="114" width="100" height="26" rx="4" class="n-neutral" style="stroke-dasharray:5 4"/><text x="454" y="132" class="s c" style="fill:var(--ink)">modelo</text>
+        <text x="518" y="132" class="flow">1 fallo + 1 consulta</text>
+
+        <text x="10" y="170" class="t">1.1 Agentic Loops</text>
+        <rect x="300" y="152" width="100" height="26" rx="4" class="b-ok"/><text x="350" y="170" class="on-bar c">Q6</text>
+        <text x="414" y="170" class="flow">1 fallo (base de todo lo demás)</text>
+
+        <text x="10" y="208" class="t">1.2 Orchestration</text>
+        <rect x="300" y="190" width="100" height="26" rx="4" class="b-acc"/><text x="350" y="208" class="on-bar c">Q12</text>
+        <text x="414" y="208" class="flow">1 fallo</text>
+
+        <text x="10" y="246" class="t">1.4 Workflow &amp; Handoff</text>
+        <rect x="300" y="228" width="100" height="26" rx="4" class="b-violet"/><text x="350" y="246" class="on-bar c">Q17</text>
+        <text x="414" y="246" class="flow">1 fallo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Área A · patrón de descomposición</span>
+      <span class="key"><span class="sw info"></span>Área B · matcher de hooks</span>
+      <span class="key"><span class="sw violet"></span>Área C · traspaso de información</span>
+      <span class="key"><span class="sw ai"></span>Área D · tools del lado del cliente</span>
+      <span class="key"><span class="sw dash"></span>Consultada, no fallada</span>
+      <span>Q7 (gris) es un patrón repetido, no un área.</span>
+    </figcaption>
+  </figure>
+  <p>De las 20 preguntas, el usuario falló diez: Q6, Q7, Q8, Q10, Q12, Q13, Q14, Q16, Q17 y Q19. Todas son del Dominio 1. Además pidió la explicación detallada de otra pregunta sobre el campo <code>model</code> de un AgentDefinition (la definición de un subagent); el reporte no le da número, así que aquí se llama "pregunta del modelo" y tiene su propia sección.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Subdominio</th><th>Fallos</th><th>Preguntas</th><th>Área de repaso</th></tr></thead>
+      <tbody>
+        <tr><td>1.6 Task Decomposition Strategies</td><td><span class="num">4</span></td><td>Q10, Q13, Q14, Q19</td><td><span class="pill tone-accent">A</span> Q10, Q13, Q19 · <span class="pill tone-violet">C</span> Q14</td></tr>
+        <tr><td>1.5 Agent SDK Hooks</td><td><span class="num info">2</span></td><td>Q8, Q16</td><td><span class="pill tone-info">B</span></td></tr>
+        <tr><td>1.3 Subagent Invocation and Context Passing</td><td><span class="num warn">1</span></td><td>Q7 y la pregunta del modelo (consultada)</td><td>Patrón repetido · <a href="#modelo">sección propia</a></td></tr>
+        <tr><td>1.1 Agentic Loops</td><td><span class="num ok">1</span></td><td>Q6</td><td><span class="pill tone-ok">D</span></td></tr>
+        <tr><td>1.2 Multi-Agent Orchestration</td><td><span class="num">1</span></td><td>Q12</td><td><span class="pill tone-accent">A</span></td></tr>
+        <tr><td>1.4 Workflow Enforcement and Handoff</td><td><span class="num violet">1</span></td><td>Q17</td><td><span class="pill tone-violet">C</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= 2. MAPA EN EL CURSO ================= -->
+<section id="mapa">
+  <div class="section-head">
+    <h2>Seis preguntas están completas en el curso; tres solo en parte y una no aparece</h2>
+    <p class="en">Where each question appears in the course</p>
+    <p>Cada fila lleva a la sección de la lección donde se estudia el tema. La cobertura dice si con esa lección basta para contestar la pregunta, o si hace falta la teoría de esta página.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Preg.</th><th>Tema</th><th>Lección y sección</th><th>Cobertura</th></tr></thead>
+      <tbody>
+        <tr><td><a href="#q6">Q6</a></td><td>Tu código ejecuta las tools; <code>tool_result</code> en la siguiente request</td><td>1.1 <a href="../1-agentic-architecture/1-1-agentic-loops.html#ciclo">El ciclo de vida del loop agéntico</a>, <a href="../1-agentic-architecture/1-1-agentic-loops.html#ej-codigo">Ejemplo adicional A</a> y <a href="../1-agentic-architecture/1-1-agentic-loops.html#ej-traza">B</a>, tabla de <code>stop_reason</code> en <a href="../1-agentic-architecture/1-1-agentic-loops.html#estado-actual">Estado actual</a></td><td><span class="pill ok">Completa</span></td></tr>
+        <tr><td><a href="#q7">Q7</a></td><td>Brief con objetivo y criterio de calidad, no pasos</td><td>1.3 <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#contexto">Paso de contexto</a> → <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#regla3">Regla 3 "Especifica objetivos, no procedimientos"</a></td><td><span class="pill ok">Completa</span></td></tr>
+        <tr><td><a href="#q8">Q8</a></td><td>Matcher <code>mcp__billing__.*</code> (regex sin anclar)</td><td>1.5 <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#ej-codigo">Ejemplo adicional B</a> (matcher <code>mcp__support__.*</code>) y Ejercicio <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#paso-4">pasos 4</a>-<a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#paso-5">5</a> (matcher exacto <code>mcp__payments__process_refund</code>)</td><td><span class="pill warn">Parcial</span><span class="why">El curso no explica la regla exacto frente a regex.</span></td></tr>
+        <tr><td><a href="#q10">Q10</a></td><td>Tres acciones independientes en paralelo</td><td>1.3 <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#paralelo">Lanzamiento en paralelo frente a secuencial</a>; 1.6 <a href="../1-agentic-architecture/1-6-task-decomposition.html#elegir">Cómo elegir un patrón</a> solo cubre pipeline fijo frente a dinámico</td><td><span class="pill warn">Parcial</span><span class="why">El patrón parallelization/sectioning de "Building effective agents" no está en la 1.6.</span></td></tr>
+        <tr><td><a href="#modelo">Modelo</a></td><td><code>model</code> en AgentDefinition solo afecta a ese subagent</td><td>1.3 <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#task-tool">El Task tool</a> (lista solo description, system prompt y tool restrictions); 1.2 <a href="../1-agentic-architecture/1-2-orchestration-patterns.html#fork">nota del fork</a> (hereda el modelo del coordinador)</td><td><span class="pill crit">No cubierto</span></td></tr>
+        <tr><td><a href="#q12">Q12</a></td><td>El coordinador elige subagents según la complejidad</td><td>1.2 <a href="../1-agentic-architecture/1-2-orchestration-patterns.html#coordinador">Las responsabilidades del coordinador</a> → <a href="../1-agentic-architecture/1-2-orchestration-patterns.html#r1">1. Selección dinámica de subagents</a></td><td><span class="pill ok">Completa</span></td></tr>
+        <tr><td><a href="#q13">Q13</a></td><td>Priorizar por impacto y acotar la cola</td><td>1.6 <a href="../1-agentic-architecture/1-6-task-decomposition.html#dinamica">Descomposición dinámica y adaptativa</a> (pasos 2-3: áreas de alto impacto, plan priorizado)</td><td><span class="pill warn">Parcial</span><span class="why">No habla de un límite para la cola de subtareas.</span></td></tr>
+        <tr><td><a href="#q14">Q14</a></td><td>El primer pase debe registrar firmas y llamadas</td><td>1.6 <a href="../1-agentic-architecture/1-6-task-decomposition.html#solucion">La solución: arquitectura de varios pases</a> + 1.3 <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#regla1">Reglas 1</a> y <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#regla2">2</a> y la <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#trampas">trampa "culpar al prompt de síntesis"</a></td><td><span class="pill ok">Completa por analogía</span></td></tr>
+        <tr><td><a href="#q16">Q16</a></td><td>Hook sin matcher que devuelve <code>{}</code> para auditar todo</td><td>1.5 <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#dos-tipos">Dos tipos de hooks</a>, Ejercicio <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#paso-4">paso 4</a> (<code>return {}</code> = sin opinión)</td><td><span class="pill warn">Parcial</span><span class="why">No dice que omitir el matcher cubre todas las tools.</span></td></tr>
+        <tr><td><a href="#q17">Q17</a></td><td>Handoff autocontenido (sin transcript)</td><td>1.4 <a href="../1-agentic-architecture/1-4-workflow-enforcement-handoff.html#handoff">Protocolos de traspaso estructurado</a> + <a href="../1-agentic-architecture/1-4-workflow-enforcement-handoff.html#ej-handoff">Ejemplo adicional B</a></td><td><span class="pill ok">Completa</span></td></tr>
+        <tr><td><a href="#q19">Q19</a></td><td>Pases por archivo + pase de integración</td><td>1.6 <a href="../1-agentic-architecture/1-6-task-decomposition.html#dilucion">El problema de la dilución de atención</a> y <a href="../1-agentic-architecture/1-6-task-decomposition.html#solucion">La solución: arquitectura de varios pases</a></td><td><span class="pill ok">Completa</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box note"><p class="eyebrow">Lo que esto significa para el repaso</p><p>Para Q6, Q7, Q12, Q17 y Q19 basta con releer la lección enlazada. Para Q8, Q10, Q13, Q16 y la pregunta del modelo, la lección no alcanza: la teoría que falta está en las áreas A y B y en la sección del modelo de esta página.</p></div>
+</section>
+
+<!-- ================= 3. PLAN POR ÁREAS ================= -->
+<section id="plan">
+  <div class="section-head">
+    <h2>El plan de estudio empieza por la descomposición, que explica cuatro fallos</h2>
+    <p class="en">Study plan by area</p>
+    <p>Las cuatro áreas son las del reporte de CertSafari, en su orden de impacto. En cada una: la teoría en términos de examen, el error observado frente al hueco inferido, un contraste en tabla, cada pregunta fallada con su explicación ampliada y una o dos preguntas de autoevaluación con la respuesta plegada.</p>
+  </div>
+  <div class="layers">
+    <a class="layer tone-accent" href="#area-a"><p class="eyebrow">Prioridad 1 · Área A</p><h3>Selección del patrón de descomposición</h3><ul><li>Q10, Q12, Q13, Q19</li><li>Lecciones 1.6, 1.2 y 1.3</li></ul></a>
+    <a class="layer tone-info" href="#area-b"><p class="eyebrow">Prioridad 2 · Área B</p><h3>Alcance del matcher de hooks</h3><ul><li>Q8, Q16</li><li>Lección 1.5</li></ul></a>
+    <a class="layer tone-violet" href="#area-c"><p class="eyebrow">Prioridad 3 · Área C</p><h3>Traspaso de información entre pases y a humanos</h3><ul><li>Q14, Q17</li><li>Lecciones 1.6, 1.4 y 1.3</li></ul></a>
+    <a class="layer tone-ok" href="#area-d"><p class="eyebrow">Fundamento · Área D</p><h3>Ejecución de tools del lado del cliente</h3><ul><li>Q6</li><li>Lección 1.1</li></ul></a>
+  </div>
+  <div class="box note"><p class="eyebrow">Error observado frente a hueco inferido</p><p>El <strong>error observado</strong> es lo que el usuario eligió, tal como lo describe el reporte de CertSafari. El <strong>hueco inferido</strong> es la idea que probablemente falta para no volver a elegirlo; es una interpretación (elaboración propia) y no un dato del reporte.</p></div>
+</section>
+
+<!-- ================= ÁREA A ================= -->
+<section id="area-a" class="area-tone-accent">
+  <div class="section-head">
+    <h2>Área A · El patrón de descomposición sale de las dependencias entre subtareas, no de lo sofisticado que suene</h2>
+    <p class="en">Task decomposition pattern selection · Q10, Q12, Q13, Q19</p>
+  </div>
+
+  <p>Anthropic describe en "Building effective agents" cinco patrones de flujo de trabajo (<em>workflow patterns</em>) para sistemas con LLM. La lección 1.6 solo trabaja dos de ellos (el pipeline fijo y la descomposición dinámica), pero las preguntas de CertSafari usan los cinco por su nombre. En términos de examen:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Patrón</th><th>Qué es</th><th>Cuándo aplica</th><th>Equivalente en el curso</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Prompt chaining</strong><span class="why">encadenamiento de prompts</span></td><td>Pasos fijos en orden; cada llamada al modelo procesa la salida de la anterior. Entre pasos puede haber comprobaciones en código.</td><td>La tarea se divide limpiamente en pasos conocidos y cada paso necesita el resultado del anterior.</td><td>1.6 pipeline secuencial fijo</td></tr>
+        <tr><td><strong>Routing</strong><span class="why">enrutamiento</span></td><td>Un paso clasifica la entrada y la manda a la ruta adecuada (prompt, subagent o modelo especializado).</td><td>Hay tipos de entrada distintos que se atienden mejor por separado, y la clasificación es fiable.</td><td>1.2 selección dinámica de subagents</td></tr>
+        <tr><td><strong>Parallelization · sectioning</strong><span class="why">paralelización por secciones</span></td><td>Subtareas independientes que se ejecutan a la vez y luego se juntan.</td><td>Ninguna subtarea necesita la salida de otra: se gana latencia sin perder precisión.</td><td>1.3 lanzamiento en paralelo</td></tr>
+        <tr><td><strong>Parallelization · voting</strong><span class="why">paralelización por votación</span></td><td>La misma tarea varias veces (con prompts iguales o distintos) para comparar o votar.</td><td>Se quiere más confianza en un resultado (por ejemplo, revisar una vulnerabilidad con varias miradas).</td><td>No aparece</td></tr>
+        <tr><td><strong>Orchestrator-workers</strong><span class="why">orquestador y trabajadores</span></td><td>Un orquestador decide en tiempo de ejecución qué subtareas hacen falta, las delega y sintetiza los resultados.</td><td>Las subtareas no se pueden saber de antemano: dependen de lo que se descubre.</td><td>1.6 descomposición dinámica y adaptativa; 1.2 hub-and-spoke</td></tr>
+        <tr><td><strong>Evaluator-optimizer</strong><span class="why">evaluador y optimizador</span></td><td>Una llamada genera, otra evalúa con criterios claros y devuelve feedback; se repite.</td><td>Hay criterios de evaluación claros y refinar en varias vueltas mejora el resultado.</td><td>1.2 loops de refinamiento iterativo (parecido)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>La regla de decisión cabe en tres preguntas. El diagrama se lee de izquierda a derecha: la primera pregunta separa el trabajo fijo del que depende de la entrada; las ramas de la derecha son los patrones, cada uno con la pregunta fallada que lo evalúa.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 430" role="img" aria-labelledby="pa-t">
+        <title id="pa-t">Árbol de decisión. Si las subtareas son siempre las mismas: si ninguna usa la salida de otra, parallelization sectioning (Q10); si sí, prompt chaining. Si no son siempre las mismas: si se elige entre rutas conocidas, routing o selección dinámica (Q12); si se descubren sobre la marcha, orchestrator-workers con priorización por impacto y cola acotada (Q13). Aparte, si un pase recibe demasiados ítems, pases por ítem más pase de integración (Q19).</title>
+        <defs>
+          <marker id="pa-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="170" width="150" height="60" rx="8" class="n-human"/>
+        <text x="85" y="196" class="t c">Tarea nueva</text><text x="85" y="215" class="s c">varias subtareas</text>
+
+        <polygon points="300,145 410,200 300,255 190,200" class="n-gate"/>
+        <text x="300" y="196" class="t c">¿Siempre las</text><text x="300" y="214" class="t c">mismas subtareas?</text>
+        <path d="M160 200 H188" class="e" marker-end="url(#pa-a)"/>
+
+        <polygon points="560,50 680,100 560,150 440,100" class="n-gate"/>
+        <text x="560" y="96" class="t c">¿Una usa la salida</text><text x="560" y="114" class="t c">de otra?</text>
+        <path d="M300 145 V100 H438" class="e" marker-end="url(#pa-a)"/>
+        <text x="308" y="128" class="flow-acc">sí</text>
+
+        <polygon points="560,270 680,320 560,370 440,320" class="n-gate"/>
+        <text x="560" y="316" class="t c">¿Se elige entre</text><text x="560" y="334" class="t c">rutas conocidas?</text>
+        <path d="M300 255 V320 H438" class="e" marker-end="url(#pa-a)"/>
+        <text x="308" y="290" class="flow-acc">no</text>
+
+        <rect x="740" y="20" width="330" height="60" rx="8" class="n-ai"/>
+        <text x="756" y="46" class="t">Parallelization · sectioning</text><text x="756" y="65" class="s">llamadas simultáneas · Q10</text>
+        <rect x="740" y="110" width="330" height="60" rx="8" class="n-info"/>
+        <text x="756" y="136" class="t">Prompt chaining</text><text x="756" y="155" class="s">pasos fijos, cada uno usa la salida anterior</text>
+        <path d="M680 100 H705 V50 H738" class="e" marker-end="url(#pa-a)"/>
+        <text x="712" y="43" class="flow-acc">no</text>
+        <path d="M705 100 V140 H738" class="e" marker-end="url(#pa-a)"/>
+        <text x="712" y="133" class="flow-acc">sí</text>
+
+        <rect x="740" y="220" width="330" height="60" rx="8" class="n-violet"/>
+        <text x="756" y="246" class="t">Routing / selección dinámica</text><text x="756" y="265" class="s">clasificar y llamar solo lo necesario · Q12</text>
+        <rect x="740" y="310" width="330" height="60" rx="8" class="n-art"/>
+        <text x="756" y="336" class="t">Orchestrator-workers / adaptativa</text><text x="756" y="355" class="s">priorizar por impacto + cola acotada · Q13</text>
+        <path d="M680 320 H705 V250 H738" class="e" marker-end="url(#pa-a)"/>
+        <text x="712" y="243" class="flow-acc">sí</text>
+        <path d="M705 320 V340 H738" class="e" marker-end="url(#pa-a)"/>
+        <text x="712" y="333" class="flow-acc">no</text>
+
+        <path d="M10 396 H1070" class="grid-line"/>
+        <text x="10" y="418" class="flow">Volumen, en cualquier rama: si un solo pase recibe demasiados ítems (40 archivos), hacen falta pases por ítem + un pase de integración (Q19).</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Pregunta de decisión</span>
+      <span class="key"><span class="sw ai"></span>Paralelo</span>
+      <span class="key"><span class="sw info"></span>Secuencial fijo</span>
+      <span class="key"><span class="sw violet"></span>Elección entre rutas</span>
+      <span class="key"><span class="sw art"></span>Subtareas que se descubren</span>
+      <span>Árbol de elaboración propia a partir de "Building effective agents" y de las lecciones 1.2, 1.3 y 1.6. Voting y evaluator-optimizer no responden a "cómo partir la tarea" y quedan fuera del árbol.</span>
+    </figcaption>
+  </figure>
+
+  <p>La descomposición adaptativa no significa "sin control". Cuando el alcance es abierto, el orquestador sigue necesitando dos frenos: <strong>priorizar por impacto esperado</strong> (<em>expected impact</em>: cuánto puede aportar cada subtarea al objetivo) y <strong>acotar la cola</strong> (<em>bounded queue</em>: un tamaño máximo de subtareas pendientes, descartando las de menor valor). Sin ellos, cada hallazgo genera subtareas nuevas y la cola crece sin llegar a lo importante. La lección 1.6 apunta a lo primero ("identificar las áreas de alto impacto", "plan priorizado") pero no menciona el límite.</p>
+  <p>Paralelizar y seleccionar resuelven problemas distintos. Ejecutar en paralelo baja la latencia de reloj (<em>wall-clock latency</em>) cuando todas las subtareas hacen falta; no ahorra tokens ni cómputo, y la respuesta tarda lo que tarde el subagent más lento. Si el problema es que se ejecutan subtareas que no hacen falta, la solución es no ejecutarlas: un paso de clasificación (routing).</p>
+
+  <div class="cols gaps">
+    <div class="box before"><p class="eyebrow">Error observado (reporte)</p><p>Q10: eligió delegación dinámica para tres acciones fijas e independientes. Q12: paralelizar los cinco subagents. Q13: parar en el primer hallazgo. Q19: un solo pase con ranking de riesgos. En palabras del reporte: <em>"chose dynamic delegation, parallel-all, early stop, or single-pass ranking over dependency- and impact-based decomposition"</em>.</p></div>
+    <div class="box note"><p class="eyebrow">Hueco inferido (elaboración propia)</p><p>No hacer primero la pregunta de dependencias ("¿alguna subtarea consume la salida de otra?"); tratar la latencia como el único coste; ver la descomposición adaptativa como algo que no se controla; y creer que reordenar dentro de un pase compensa la dilución de atención.</p></div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Señal en el enunciado</th><th>Patrón correcto</th><th>Opción trampa típica</th><th>Por qué la trampa falla</th></tr></thead>
+      <tbody>
+        <tr><td>"always the same actions", "never depend on each other"</td><td>Sectioning (en paralelo)</td><td>Orchestrator-workers / delegación dinámica</td><td>Agrega una llamada de planificación y variabilidad sin nada que decidir.</td></tr>
+        <tr><td>"every ticket goes through all subagents", "simple requests"</td><td>Routing: clasificar y llamar solo lo necesario</td><td>Ejecutar todos en paralelo</td><td>Baja la latencia, pero sigue gastando tokens y cómputo en pasos innecesarios.</td></tr>
+        <tr><td>"300 queued subtasks", "trivial leads", "keep the adaptive approach"</td><td>Puntuar por impacto, ejecutar lo mayor primero, limitar la cola</td><td>Parar en el primer hallazgo</td><td>El primer hallazgo puede ser menor; deja la investigación incompleta.</td></tr>
+        <tr><td>"40 files in one pass", "generic comments", "cross-file issues missed"</td><td>Pases por archivo + pase de integración</td><td>Mismo pase, pero ordenar por riesgo</td><td>La causa es estructural: el pase sigue teniendo los 40 archivos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <article class="entry tone-accent" id="q10">
+    <div class="head"><div class="big q">Q10</div><p class="eyebrow">CertSafari · lección 1.6 · Área A</p><h3>Tres acciones fijas e independientes por ticket: se ejecutan a la vez</h3><p class="en">Parallelization (sectioning)</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>A support-ticket triage system always performs the same three actions on every incoming ticket: classify category, extract customer sentiment, and generate a brief summary. None of these actions ever depend on the outcome of another action within the same ticket. Based on Anthropic's workflow patterns, which decomposition or execution pattern is most appropriate, and what is the key justification?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"Run classification, sentiment and summary as simultaneous model calls, because no action needs another action's output before it can start"</p><p class="muted">Ejecutar la clasificación, el sentimiento y el resumen como llamadas simultáneas al modelo, porque ninguna acción necesita la salida de otra para empezar.</p></div>
+    <p>El patrón de paralelización de Anthropic, en su variante sectioning, encaja con subtareas que no dependen unas de otras. Clasificar, extraer el sentimiento y resumir solo necesitan el texto del ticket, así que ejecutarlas como llamadas simultáneas reduce la latencia sin perder precisión. Ninguna tiene que esperar el resultado de otra.</p>
+    <p>Las dos palabras clave del enunciado son <em>always</em> (el conjunto de subtareas es fijo: no hay nada que un orquestador tenga que decidir) y <em>none ever depend</em> (no hay orden obligatorio: chaining agregaría espera sin beneficio). Orchestrator-workers está pensado para cuando no se sabe de antemano qué subtareas hacen falta; aquí se sabe siempre.</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"chose dynamic delegation (orchestrator-workers) though the same three independent actions run on every ticket; missed that no action consumes another's output"</em></p><p>Delegación dinámica: un orquestador que decide en cada ticket qué hacer. Es una llamada extra al modelo por ticket, más latencia y menos predecibilidad, para tomar una decisión cuyo resultado es siempre el mismo.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#paralelo">1.3 Lanzamiento en paralelo frente a secuencial</a> · <a href="../1-agentic-architecture/1-6-task-decomposition.html#elegir">1.6 Cómo elegir un patrón</a></p>
+  </article>
+
+  <article class="entry tone-accent" id="q12">
+    <div class="head"><div class="big q">Q12</div><p class="eyebrow">CertSafari · lección 1.2 · Área A</p><h3>Cinco subagents para cada ticket, aunque sea de una línea: clasificar antes y llamar solo los necesarios</h3><p class="en">Dynamic subagent selection (routing)</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>A support-ticket triage system always invokes a full pipeline of five subagents (classifier, sentiment analyzer, knowledge-base search, summarizer, and escalation checker) for every incoming ticket, including simple one-line requests that only need classification. Response times have become unacceptable. How should the coordinator be redesigned?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"Have the coordinator run a lightweight classification prompt that returns structured JSON with a complexity rating and required_subagents, then invoke only those"</p><p class="muted">Que el coordinador ejecute un prompt de clasificación ligero que devuelva JSON estructurado con una calificación de complejidad y <code>required_subagents</code>, y que después invoque solo esos.</p></div>
+    <p>Parte del trabajo del coordinador es decidir qué subagents invocar según la complejidad de la consulta. Un paso ligero de clasificación con salida estructurada (una calificación de complejidad más la lista de subagents necesarios) permite que el coordinador invoque solo lo que cada ticket necesita. Así, una petición de una línea que solo necesita clasificación se salta los otros cuatro subagents, y la latencia baja sin perder la estructura hub-and-spoke (un coordinador central con subagents alrededor).</p>
+    <p>La salida estructurada importa: con un campo <code>required_subagents</code> el código del coordinador puede decidir de forma fiable qué lanzar, en lugar de interpretar texto libre. Es el patrón routing aplicado a la selección de subagents.</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"chose parallelizing all five subagents; the issue is invoking unnecessary subagents; treated wall-clock latency as the only cost though parallel execution still spends compute and tokens"</em></p><p>Paralelizar los cinco baja el tiempo de reloj, pero cada ticket simple sigue pagando cuatro subagents que no necesita, y la respuesta sigue esperando al más lento. El problema no era el orden de ejecución sino el número de invocaciones.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-2-orchestration-patterns.html#r1">1.2 Selección dinámica de subagents</a></p>
+  </article>
+
+  <article class="entry tone-accent" id="q13">
+    <div class="head"><div class="big q">Q13</div><p class="eyebrow">CertSafari · lección 1.6 · Área A</p><h3>300 subtareas en cola y el cuello de botella sin tocar: puntuar por impacto y acotar la cola</h3><p class="en">Bounded adaptive decomposition</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>An investigation agent diagnoses slow page loads. It creates a new subtask for every dependency, service and configuration file it encounters. After six hours it has 300 queued subtasks, most chasing trivial leads, and the main latency contributor has not been reached. The team wants to keep the adaptive approach. Which change addresses the problem?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"Score queued subtasks by their likely share of the slowdown, run the highest first, hold the queue to a fixed size, and discard the weakest leads beyond it."</p><p class="muted">Puntuar las subtareas en cola según la parte probable de la lentitud que explican, ejecutar primero las de mayor puntuación, mantener la cola en un tamaño fijo y descartar las pistas más débiles que lo superen.</p></div>
+    <p>La descomposición adaptativa necesita priorizar por impacto esperado y poner un límite a la amplitud. Ejecutar primero las subtareas que explican la mayor parte de la lentitud llega antes al cuello de botella principal, y el límite de tamaño impide que las pistas menores se acumulen en el plan.</p>
+    <p>La frase <em>"The team wants to keep the adaptive approach"</em> descarta las opciones que vuelven a un pipeline fijo. Lo que queda es añadir los dos frenos: orden por impacto y cola acotada. Es lo mismo que la lección 1.6 hace con los tests del checkout (identificar las áreas de alto impacto, plan priorizado), más el límite que la lección no menciona.</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"chose stopping at first finding; adaptive decomposition needs impact-based scoring and a queue size limit; did not address unbounded subtask spawning"</em></p><p>Parar en el primer hallazgo no evita que la cola crezca hasta ese momento, y el primer hallazgo puede ser una causa menor. El problema era cómo se generan y ordenan las subtareas, no cuándo se detiene el agente.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-6-task-decomposition.html#dinamica">1.6 Descomposición dinámica y adaptativa</a></p>
+  </article>
+
+  <article class="entry tone-accent" id="q19">
+    <div class="head"><div class="big q">Q19</div><p class="eyebrow">CertSafari · lección 1.6 · Área A</p><h3>40 archivos en un solo pase diluyen la atención: un pase por archivo y un pase de interacción</h3><p class="en">Attention dilution · multi-pass review</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>A reviewer is designing an agentic code review for a pull request that touches 40 files across a monorepo. Reviewers have noticed that when a single pass tries to hold all 40 files in context at once, subtle cross-file issues are missed and comments become generic. What restructuring addresses this attention dilution problem?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"Review each file in its own pass for local issues, then run a second pass over those findings to check how the files interact"</p><p class="muted">Revisar cada archivo en su propio pase para los problemas locales y luego ejecutar un segundo pase sobre esos hallazgos para comprobar cómo interactúan los archivos.</p></div>
+    <p>Los pases enfocados por archivo mantienen cada revisión lo bastante pequeña para que siga siendo específica, y un segundo pase sobre los hallazgos detecta las interacciones entre archivos que una revisión por archivo no puede ver. Es el patrón recomendado para pull requests grandes.</p>
+    <p>La palabra <em>restructuring</em> del enunciado ya pide un cambio de estructura. Cualquier opción que deje los 40 archivos en el mismo pase (mejor prompt, ranking, ventana más grande) no ataca la causa.</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"kept a single pass with risk ranking; did not adopt per-file passes plus interaction pass"</em></p><p>Ordenar los archivos por riesgo dentro del mismo pase solo cambia cuáles reciben la atención buena y cuáles la diluida. Los problemas entre archivos siguen sin un pase dedicado.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-6-task-decomposition.html#dilucion">1.6 El problema de la dilución de atención</a> · <a href="../1-agentic-architecture/1-6-task-decomposition.html#solucion">La solución: arquitectura de varios pases</a></p>
+  </article>
+
+  <div class="selfcheck">
+    <p class="eyebrow">Autoevaluación A1 (elaboración propia)</p>
+    <p>Para cada reseña de producto, la tienda en línea hace siempre tres pasos: traducir la reseña al inglés, extraer del texto traducido los defectos que menciona y redactar una respuesta al cliente basada en esos defectos. ¿Qué patrón corresponde y por qué no es paralelización?</p>
+    <details class="self"><summary>Ver respuesta</summary><div>
+      <p><strong>Prompt chaining.</strong> Los pasos son siempre los mismos, pero cada uno consume la salida del anterior: no se pueden extraer defectos de una traducción que todavía no existe. Paralelizar exige que ninguna subtarea dependa de otra. Orchestrator-workers tampoco: no hay nada que decidir en tiempo de ejecución.</p>
+    </div></details>
+  </div>
+  <div class="selfcheck">
+    <p class="eyebrow">Autoevaluación A2 (elaboración propia)</p>
+    <p>Para decidir si una reseña es fraudulenta, la tienda lanza tres llamadas con el mismo texto y tres prompts distintos, y marca la reseña si al menos dos dicen "fraude". ¿Es sectioning o voting? ¿Qué cambia respecto a Q10?</p>
+    <details class="self"><summary>Ver respuesta</summary><div>
+      <p><strong>Voting.</strong> Las tres llamadas hacen la misma tarea para ganar confianza en un solo resultado. En Q10 (sectioning) cada llamada hace una tarea distinta (clasificar, sentimiento, resumen) y los resultados se juntan, no se votan. Las dos son paralelización porque ninguna llamada espera a otra.</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ================= ÁREA B ================= -->
+<section id="area-b" class="area-tone-info">
+  <div class="section-head">
+    <h2>Área B · El matcher decide qué llamadas ve un hook: exacto, regex sin anclar o todas</h2>
+    <p class="en">Hook matcher scope decisions · Q8, Q16</p>
+  </div>
+
+  <p>Un hook es código que el Agent SDK o Claude Code ejecuta en un punto fijo del ciclo del agente; PreToolUse se ejecuta antes de cada tool call y puede permitir, bloquear o modificar la llamada. El <strong>matcher</strong> es el filtro que dice para qué tools se ejecuta el hook. La documentación oficial (consultada el 9 de diciembre de 2026) fija cómo se interpreta el texto del matcher:</p>
+  <ul>
+    <li><strong>Omitido, vacío o <code>"*"</code>:</strong> coincide con todo. El hook se ejecuta en cada tool call.</li>
+    <li><strong>Solo letras, dígitos, <code>_</code>, <code>-</code>, espacios, comas y <code>|</code>:</strong> coincidencia exacta con el nombre, o lista de nombres exactos separada por <code>|</code> (<code>Edit|Write</code>).</li>
+    <li><strong>Cualquier otro carácter</strong> (<code>.</code>, <code>*</code>, <code>^</code>, <code>$</code>, <code>(</code>…): el matcher es una expresión regular de JavaScript <strong>sin anclar</strong>, es decir, coincide si encuentra el patrón en cualquier parte del nombre. <code>Edit.*</code> coincide también con <code>NotebookEdit</code>; para exigir el nombre completo hay que anclar: <code>^Edit$</code>.</li>
+    <li><strong>Tools MCP:</strong> se llaman <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>, con doble guion bajo. <code>mcp__billing</code> a secas es coincidencia exacta y no coincide con ninguna tool, porque ninguna se llama así. Para todas las tools de un servidor: <code>mcp__billing__.*</code>.</li>
+  </ul>
+  <p>El diagrama sigue el texto de un matcher de izquierda a derecha: primero se mira si está vacío, luego qué caracteres tiene.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 405" role="img" aria-labelledby="mt-t">
+        <title id="mt-t">Cómo se evalúa un matcher. Si está omitido, vacío o es un asterisco, coincide con todas las tools (Q16). Si solo tiene letras, dígitos, guion bajo, guion, espacio, coma y barra vertical, es coincidencia exacta o lista: Bash y Edit|Write solo esas; mcp__billing ninguna. Con cualquier otro carácter es una expresión regular de JavaScript sin anclar: mcp__billing__.* todas las tools de billing (Q8); Edit.* también NotebookEdit; ^Edit$ solo Edit.</title>
+        <defs>
+          <marker id="mt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="165" width="140" height="60" rx="8" class="n-human"/>
+        <text x="80" y="191" class="t c">Texto del matcher</text><text x="80" y="210" class="s c">de un hook</text>
+
+        <polygon points="300,140 410,195 300,250 190,195" class="n-gate"/>
+        <text x="300" y="191" class="t c">¿Omitido, vacío</text><text x="300" y="209" class="t c">o "*"?</text>
+        <path d="M150 195 H188" class="e" marker-end="url(#mt-a)"/>
+
+        <rect x="470" y="20" width="600" height="70" rx="8" class="n-ai"/>
+        <text x="486" y="48" class="t">Coincide con todas las tools</text>
+        <text x="486" y="70" class="s">auditoría completa: Q16, hook PreToolUse sin matcher que devuelve {}</text>
+        <path d="M300 140 V55 H468" class="e" marker-end="url(#mt-a)"/>
+        <text x="308" y="100" class="flow-acc">sí</text>
+
+        <polygon points="560,140 670,195 560,250 450,195" class="n-gate"/>
+        <text x="560" y="191" class="t c">¿Solo letras, dígitos,</text><text x="560" y="209" class="t c">_ - espacio , | ?</text>
+        <path d="M410 195 H448" class="e" marker-end="url(#mt-a)"/>
+        <text x="420" y="187" class="flow-acc">no</text>
+
+        <rect x="720" y="125" width="350" height="140" rx="8" class="n-info"/>
+        <text x="736" y="152" class="t">Coincidencia exacta o lista</text>
+        <text x="736" y="180" class="m" style="white-space:pre">Bash        → solo Bash</text>
+        <text x="736" y="202" class="m" style="white-space:pre">Edit|Write  → Edit y Write</text>
+        <text x="736" y="224" class="m" style="white-space:pre">mcp__billing → ninguna tool</text>
+        <text x="736" y="250" class="s">ninguna tool MCP se llama solo así</text>
+        <path d="M670 195 H718" class="e" marker-end="url(#mt-a)"/>
+        <text x="680" y="187" class="flow-acc">sí</text>
+
+        <rect x="330" y="295" width="740" height="100" rx="8" class="n-violet"/>
+        <text x="346" y="321" class="t">Expresión regular de JavaScript SIN anclar (basta con encontrarla dentro del nombre)</text>
+        <text x="346" y="344" class="m" style="white-space:pre">mcp__billing__.* → todas las tools de billing (Q8)</text>
+        <text x="346" y="364" class="m" style="white-space:pre">Edit.*           → Edit y también NotebookEdit</text>
+        <text x="346" y="384" class="m" style="white-space:pre">^Edit$           → solo Edit (anclada a mano)</text>
+        <path d="M560 250 V293" class="e" marker-end="url(#mt-a)"/>
+        <text x="568" y="276" class="flow-acc">no</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Entrada</span>
+      <span class="key"><span class="sw gate"></span>Regla de evaluación</span>
+      <span class="key"><span class="sw ai"></span>Todas</span>
+      <span class="key"><span class="sw info"></span>Exacto o lista</span>
+      <span class="key"><span class="sw violet"></span>Regex sin anclar</span>
+      <span>Reglas de code.claude.com/docs/en/hooks#matcher-patterns y code.claude.com/docs/en/agent-sdk/hooks (9 de diciembre de 2026); ejemplos de elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <p>Dos ideas más completan el área. Primero, en PreToolUse, devolver un objeto vacío <code>{}</code> significa "sin opinión": el hook no aprueba ni bloquea, la llamada sigue el flujo normal de permisos y sus argumentos no cambian. Es lo que necesita un hook que solo observa, como uno de auditoría. Segundo, un hook es <strong>determinista</strong> (es código y se ejecuta siempre que el matcher coincide), mientras que una instrucción en el prompt es <strong>probabilística</strong> (el modelo casi siempre la sigue, pero no siempre). Cuando el enunciado dice "every", "no call ever missing" o "100 %", la respuesta es un hook, y su matcher tiene que cubrir todo lo que pide el requisito.</p>
+
+  <div class="cols gaps">
+    <div class="box before"><p class="eyebrow">Error observado (reporte)</p><p>Q8: un patrón anclado de coincidencia exacta. Q16: un hook limitado a las tools que modifican archivos. En palabras del reporte: <em>"chose anchored exact pattern and tool-scoped matcher instead of prefix regex and no-matcher coverage"</em>.</p></div>
+    <div class="box note"><p class="eyebrow">Hueco inferido (elaboración propia)</p><p>No conocer la regla exacto frente a regex ni que omitir el matcher equivale a "todas"; y pensar el matcher como "filtrar lo relevante" cuando el requisito pide cobertura total.</p></div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Matcher</th><th>Se evalúa como</th><th>Coincide con</th><th>No coincide con</th></tr></thead>
+      <tbody>
+        <tr><td><em>(omitido)</em>, <code>""</code>, <code>"*"</code></td><td>Todo</td><td>Cualquier tool</td><td>Nada queda fuera</td></tr>
+        <tr><td><code>Edit|Write</code></td><td>Lista exacta</td><td><code>Edit</code>, <code>Write</code></td><td><code>NotebookEdit</code>, <code>Bash</code></td></tr>
+        <tr><td><code>mcp__billing</code></td><td>Exacto</td><td>Ninguna tool</td><td><code>mcp__billing__create_invoice</code> y todas las demás</td></tr>
+        <tr><td><code>mcp__billing__.*</code></td><td>Regex sin anclar</td><td><code>mcp__billing__create_invoice</code>, <code>mcp__billing__refund</code>…</td><td><code>mcp__inventory__…</code>, <code>Bash</code>, <code>Read</code> (ninguno contiene <code>mcp__billing__</code>)</td></tr>
+        <tr><td><code>Edit.*</code></td><td>Regex sin anclar</td><td><code>Edit</code>, <code>NotebookEdit</code></td><td><code>Write</code></td></tr>
+        <tr><td><code>^Edit$</code></td><td>Regex anclada</td><td>Solo <code>Edit</code></td><td><code>NotebookEdit</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <article class="entry tone-info" id="q8">
+    <div class="head"><div class="big q">Q8</div><p class="eyebrow">CertSafari · lección 1.5 · Área B</p><h3>Un hook para todas las tools del servidor billing y ninguna más: <code>mcp__billing__.*</code></h3><p class="en">Matcher scope for an MCP server</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>Assume MCP tools are exposed to hooks under names of the form mcp__&lt;server&gt;__&lt;tool&gt; (for example mcp__billing__create_invoice), and that a hook matcher made only of letters, digits, underscores, hyphens, spaces, commas and pipes is compared as an exact string, while a matcher containing any other character is treated as an unanchored regular expression. An agent connects to two MCP servers named "billing" and "inventory". An architect wants a single PreToolUse hook to run for every tool exposed by the "billing" server, without matching any tool from "inventory" or any built-in tool like Bash or Read. Which matcher achieves this?</p></div>
+    <div class="box note"><p class="eyebrow">Nota sobre la transcripción</p><p>En la copia original del usuario el patrón aparecía como <code>mcp_billing_.*</code>, con un solo guion bajo. La forma correcta lleva doble guion bajo a cada lado del nombre del servidor: <code>mcp__billing__.*</code>. Con un solo guion bajo el patrón no coincidiría con ninguna tool MCP.</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"mcp__billing__.*"</p></div>
+    <p>Las tools MCP se llaman <code>mcp__&lt;server&gt;__&lt;acción&gt;</code>. Como este patrón contiene metacaracteres de regex (<code>.*</code>), se evalúa como expresión regular sin anclar y coincide con todos los nombres que empiezan por <code>mcp__billing__</code>, así que cubre todas las tools de billing sin coincidir con las de inventory ni con las integradas (<em>built-in</em>).</p>
+    <p>Precisión (elaboración propia): "sin anclar" significa que basta con encontrar <code>mcp__billing__</code> en cualquier parte del nombre. En la práctica equivale a "empieza por", porque todo nombre MCP empieza por <code>mcp__&lt;server&gt;__</code>. Ni <code>mcp__inventory__check_stock</code> ni <code>Bash</code> ni <code>Read</code> contienen esa subcadena, y por eso quedan fuera. Si se quisiera ser estricto, <code>^mcp__billing__</code> ancla el inicio.</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"used an anchored pattern requiring exact match; MCP tool names continue past the server prefix, so an unanchored prefix regex is needed"</em></p><p>Un patrón exacto o anclado de principio a fin (como <code>mcp__billing</code> o <code>^mcp__billing$</code>) solo coincide con una tool que se llame exactamente así, y ninguna se llama así: el nombre siempre sigue con <code>__create_invoice</code> u otra acción. El hook no se ejecutaría nunca.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#ej-codigo">1.5 Ejemplo adicional B</a> (matcher <code>mcp__support__.*</code>) · <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#paso-4">Ejercicio, paso 4</a> (matcher exacto)</p>
+  </article>
+
+  <article class="entry tone-info" id="q16">
+    <div class="head"><div class="big q">Q16</div><p class="eyebrow">CertSafari · lección 1.5 · Área B</p><h3>Auditar todas las tool calls sin tocar argumentos ni resultados: hook sin matcher que devuelve <code>{}</code></h3><p class="en">Audit coverage with a matcherless hook</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>A compliance team requires that every tool call the agent makes be recorded with an external audit service, with no call ever missing from the record. The audit step must not alter any call's arguments or its outcome. Which approach fits this requirement?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"A PreToolUse hook registered without a matcher that forwards each call's arguments to the audit service and returns an empty object"</p><p class="muted">Un hook PreToolUse registrado sin matcher que reenvía los argumentos de cada llamada al servicio de auditoría y devuelve un objeto vacío.</p></div>
+    <p>Un hook sin matcher se ejecuta en cada evento de su tipo, así que cada tool call queda registrada por código y no por decisión del modelo. Devolver un objeto vacío deja pasar la operación sin cambios, de modo que los argumentos y el resultado de la llamada quedan como estaban.</p>
+    <p>El enunciado tiene dos requisitos y cada parte de la respuesta cubre uno: <em>"every tool call … no call ever missing"</em> pide cobertura total y determinista (hook, sin matcher); <em>"must not alter any call's arguments or its outcome"</em> pide un hook que solo observe (<code>{}</code>: sin opinión, sigue el flujo normal de permisos, no aprueba ni bloquea).</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"scoped the hook to file-changing tools; a compliance record covering every call requires a hook without a matcher; did not weigh that hooks enforce deterministically while prompt rules are probabilistic"</em></p><p>Un matcher como <code>Edit|Write</code> deja fuera <code>Read</code>, <code>Bash</code>, las tools MCP y cualquier otra: el registro tendría huecos, justo lo que el requisito prohíbe. Y una instrucción en el prompt ("registra cada llamada") tampoco basta, porque el modelo puede saltársela.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#dos-tipos">1.5 Dos tipos de hooks</a> · <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#pre">Hooks PreToolUse</a> · <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#paso-4">Ejercicio, paso 4</a> (<code>return {}</code>)</p>
+  </article>
+
+  <div class="selfcheck">
+    <p class="eyebrow">Autoevaluación B1 (elaboración propia)</p>
+    <p>Un hook de la tienda en línea usa el matcher <code>mcp__payments</code> para revisar todos los pagos, pero nunca se ejecuta. ¿Por qué, y qué matcher lo arregla?</p>
+    <details class="self"><summary>Ver respuesta</summary><div>
+      <p><code>mcp__payments</code> solo tiene letras y guiones bajos, así que se compara como texto exacto, y ninguna tool se llama exactamente así (las tools son <code>mcp__payments__process_refund</code>, etc.). El arreglo es <code>mcp__payments__.*</code>: el <code>.*</code> lo convierte en regex sin anclar y coincide con todas las tools del servidor payments.</p>
+    </div></details>
+  </div>
+  <div class="selfcheck">
+    <p class="eyebrow">Autoevaluación B2 (elaboración propia)</p>
+    <p>Se quiere que un hook PreToolUse vea solo la tool <code>Edit</code>. ¿Sirve <code>Edit.*</code>? ¿Sirve <code>Edit</code>? ¿Y qué debe devolver el hook cuando la edición es aceptable y no quiere intervenir?</p>
+    <details class="self"><summary>Ver respuesta</summary><div>
+      <p><code>Edit.*</code> no sirve: es regex sin anclar y también coincide con <code>NotebookEdit</code>. <code>Edit</code> sí sirve: solo tiene letras, así que es coincidencia exacta (también valdría <code>^Edit$</code>). Cuando no quiere intervenir, devuelve <code>{}</code>: sin opinión, la llamada sigue el flujo normal de permisos.</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ================= ÁREA C ================= -->
+<section id="area-c" class="area-tone-violet">
+  <div class="section-head">
+    <h2>Área C · Un pase posterior o un humano solo ve lo que la salida anterior registró</h2>
+    <p class="en">Inter-pass information handoff · Q14, Q17</p>
+  </div>
+  <p>El principio es uno solo: cada componente que recibe trabajo de otro (un segundo pase, un subagent de síntesis, un supervisor humano) trabaja únicamente con lo que el componente anterior escribió en su salida. Si un dato no quedó registrado, no existe para el siguiente paso, y ninguna mejora en la redacción de sus instrucciones lo hace aparecer. Es la misma idea que la lección 1.3 aplica a los subagents (Regla 1: pasa los hallazgos completos; Regla 2: separa contenido y metadatos) y que la lección 1.4 aplica al handoff (traspaso) a un humano.</p>
+  <p>El diagrama muestra los dos casos fallados, uno por carril: arriba el pipeline de revisión de Q14, abajo el traspaso a un supervisor de Q17. En los dos, lo que falta está en la salida del paso anterior.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="ps-t">
+        <title id="ps-t">Arriba: una PR de 60 archivos pasa por 60 pases por archivo; el reporte registra problemas locales pero le faltan firmas exportadas y call sites; el pase 2 de integración no ve el bug de la firma cambiada con 3 callers. Abajo: el agente de soporte investiga al cliente 88213 y escribe un resumen de handoff, que es lo único que llega al supervisor humano, que no ve el transcript.</title>
+        <defs>
+          <marker id="ps-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ps-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="22" class="lane">Q14 · revisión de una PR en dos pases</text>
+        <rect x="10" y="50" width="150" height="60" rx="8" class="n-human"/>
+        <text x="85" y="76" class="t c">PR de 60 archivos</text><text x="85" y="95" class="s c">pagos</text>
+        <rect x="200" y="50" width="180" height="60" rx="8" class="n-ai"/>
+        <text x="290" y="76" class="t c">Pase 1 × 60</text><text x="290" y="95" class="s c">un pase por archivo</text>
+        <rect x="420" y="40" width="300" height="110" rx="8" class="n-art"/>
+        <text x="436" y="64" class="t">Reporte por archivo</text>
+        <text x="436" y="88" class="s" style="fill:var(--ink)">registra: problemas locales</text>
+        <text x="436" y="110" class="flow-crit">falta: firmas exportadas</text>
+        <text x="436" y="130" class="flow-crit">falta: call sites (dónde se llama)</text>
+        <rect x="760" y="50" width="150" height="60" rx="8" class="n-ai"/>
+        <text x="835" y="76" class="t c">Pase 2</text><text x="835" y="95" class="s c">integración</text>
+        <rect x="940" y="50" width="130" height="60" rx="8" class="n-crit"/>
+        <text x="1005" y="76" class="t c">Bug no visto</text><text x="1005" y="95" class="s c">firma + 3 callers</text>
+        <path d="M160 80 H198" class="e" marker-end="url(#ps-a)"/>
+        <path d="M380 80 H418" class="e" marker-end="url(#ps-a)"/>
+        <path d="M720 80 H758" class="e" marker-end="url(#ps-a)"/>
+        <path d="M910 80 H938" class="e-crit" marker-end="url(#ps-ac)"/>
+
+        <path d="M10 182 H1070" class="grid-line"/>
+        <text x="10" y="210" class="lane">Q17 · traspaso a un supervisor humano</text>
+        <rect x="10" y="230" width="150" height="60" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="85" y="256" class="t c">Transcript</text><text x="85" y="275" class="s c">el supervisor no lo ve</text>
+        <rect x="200" y="230" width="180" height="60" rx="8" class="n-ai"/>
+        <text x="290" y="256" class="t c">Agente de soporte</text><text x="290" y="275" class="s c">investiga al cliente 88213</text>
+        <rect x="420" y="230" width="300" height="60" rx="8" class="n-art"/>
+        <text x="436" y="256" class="t">Resumen de handoff</text><text x="436" y="275" class="s">cliente · hallazgo · acción recomendada</text>
+        <rect x="760" y="230" width="310" height="60" rx="8" class="n-gate"/>
+        <text x="776" y="256" class="t">Supervisor humano</text><text x="776" y="275" class="s">aprueba o cambia la acción</text>
+        <path d="M380 260 H418" class="e" marker-end="url(#ps-a)"/>
+        <path d="M720 260 H758" class="e" marker-end="url(#ps-a)"/>
+        <text x="10" y="318" class="flow-crit">Remitir al transcript no sirve: el supervisor no puede abrirlo. El resumen es lo único que viaja.</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Entrada</span>
+      <span class="key"><span class="sw ai"></span>Paso automático</span>
+      <span class="key"><span class="sw art"></span>Lo que viaja al siguiente paso</span>
+      <span class="key"><span class="sw gate"></span>Persona</span>
+      <span class="key"><span class="sw crit"></span>Fallo</span>
+      <span class="key"><span class="sw dash"></span>Fuera del alcance del receptor</span>
+    </figcaption>
+  </figure>
+
+  <div class="cols gaps">
+    <div class="box before"><p class="eyebrow">Error observado (reporte)</p><p>Q14: culpó a la redacción del prompt del segundo pase. Q17: remitió al supervisor a un transcript que no puede ver, sin hallazgo ni siguiente paso. En palabras del reporte: <em>"blamed prompt wording or referenced inaccessible transcript instead of ensuring the handoff carries needed data"</em>.</p></div>
+    <div class="box note"><p class="eyebrow">Hueco inferido (elaboración propia)</p><p>Suponer que el componente siguiente "ve" lo mismo que vio el anterior. Cuando algo se pierde entre pasos, la primera pregunta debe ser "¿estaba el dato en la entrada de este paso?" antes que "¿estaban bien sus instrucciones?".</p></div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Síntoma</th><th>Arreglo de redacción (trampa)</th><th>Arreglo de datos (correcto)</th></tr></thead>
+      <tbody>
+        <tr><td>El pase de integración no detecta llamadas rotas entre archivos (Q14)</td><td>"Make the second-pass prompt more specific about cross-module mismatches"</td><td>Que cada reporte del pase 1 registre firmas exportadas y call sites</td></tr>
+        <tr><td>El supervisor no puede actuar sobre el caso (Q17)</td><td>"See the conversation transcript for details"</td><td>Resumen con cliente, hallazgo y acción recomendada</td></tr>
+        <tr><td>La síntesis no atribuye afirmaciones a fuentes (lección 1.3)</td><td>Pedir al agente de síntesis que "cite mejor"</td><td>Que los subagents devuelvan cada hallazgo con URL y página como metadatos</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <article class="entry tone-violet" id="q14">
+    <div class="head"><div class="big q">Q14</div><p class="eyebrow">CertSafari · lección 1.6 · Área C</p><h3>El segundo pase no ve la firma cambiada porque el primero nunca registró firmas ni llamadas</h3><p class="en">Missing data between passes</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>A team is reviewing a 60-file pull request for a payment processing service. They plan to run one agent pass per file to flag local issues, then feed all sixty per-file summaries into a second pass that looks specifically for mismatches between how modules call each other. During implementation, the second pass keeps missing a bug where one file's function signature changed but three callers in other files were not updated. What is the most likely root cause?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"The first-pass reports leave out the exported function signatures and call sites, so each report should also record those details for the second pass"</p><p class="muted">Los reportes del primer pase omiten las firmas de las funciones exportadas y los puntos de llamada (call sites), así que cada reporte debe registrar también esos datos para el segundo pase.</p></div>
+    <p>El primer pase solo marca problemas locales, así que su salida nunca registra cuál es la firma (<em>function signature</em>: nombre, parámetros y tipos) de cada función ni desde dónde se la llama (<em>call sites</em>). El segundo pase no tiene nada concreto que comparar, y una firma cambiada con tres llamadas desactualizadas pasa inadvertida. Añadir esos datos a cada reporte le da al segundo pase lo que necesita.</p>
+    <p>La arquitectura (pases por archivo + pase de integración) ya es la correcta de la lección 1.6; lo que falla es el contenido del traspaso entre pases. La pista del enunciado es <em>"feed all sixty per-file summaries"</em>: el segundo pase solo ve resúmenes, no el código.</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"blamed prompt generality; second pass lacks signatures and call sites because first-pass reports never recorded them"</em></p><p>Un prompt del segundo pase más específico ("busca firmas que no coincidan") no sirve si las firmas no están en su entrada. Es la misma trampa que la lección 1.3 llama culpar al prompt de síntesis.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-6-task-decomposition.html#solucion">1.6 La solución: arquitectura de varios pases</a> · <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#regla1">1.3 Regla 1</a> y <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#regla2">Regla 2</a> · <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#trampas">1.3 Trampas</a></p>
+  </article>
+
+  <article class="entry tone-violet" id="q17">
+    <div class="head"><div class="big q">Q17</div><p class="eyebrow">CertSafari · lección 1.4 · Área C</p><h3>El supervisor no ve la conversación: el handoff lleva cliente, hallazgo y acción recomendada</h3><p class="en">Self-contained handoff</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>Midway through investigating a billing dispute for customer 88213, an agent establishes that a retried gateway call left a duplicate authorization hold unreleased, and that voiding the hold requires a policy exception only a human supervisor can approve. The human agent who picks up the case will not have access to the conversation transcript. Which handoff summary is most useful to that human agent?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"Customer 88213; investigation found a retried gateway call left a duplicate authorization hold unreleased; recommended next step is to void the hold (needs supervisor policy exception)"</p><p class="muted">Cliente 88213; la investigación encontró que una llamada reintentada a la pasarela de pago dejó sin liberar una retención de autorización duplicada; el siguiente paso recomendado es anular la retención (requiere una excepción de política del supervisor).</p></div>
+    <p>El supervisor no puede ver la conversación, así que el texto del handoff es lo único que lleva la investigación adelante. Este resumen identifica la cuenta, informa el hallazgo (una retención duplicada que dejó una llamada reintentada a la pasarela) y propone una acción concreta que el supervisor puede aprobar o cambiar. Nada de lo que el supervisor necesita queda en un registro que no puede abrir.</p>
+    <p>Comparado con los cinco campos de la lección 1.4 (customer ID, resumen de la conversación, análisis de causa raíz, importe si aplica, acción recomendada), la respuesta cubre los esenciales: cliente, causa raíz y acción. La frase <em>"will not have access to the conversation transcript"</em> descarta cualquier opción que diga "ver la conversación".</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"pointed the supervisor to a transcript they cannot access; summary omitted finding and next step"</em></p><p>Un resumen que remite al transcript obliga al supervisor a reconstruir el caso desde cero o a volver a preguntar al cliente, que es justo lo que la lección 1.4 dice que evita un handoff autocontenido.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-4-workflow-enforcement-handoff.html#handoff">1.4 Protocolos de traspaso estructurado</a> · <a href="../1-agentic-architecture/1-4-workflow-enforcement-handoff.html#ej-handoff">Ejemplo adicional B</a></p>
+  </article>
+
+  <div class="selfcheck">
+    <p class="eyebrow">Autoevaluación C1 (elaboración propia)</p>
+    <p>La tienda en línea revisa 200 contratos de proveedores en dos pases. El pase 1 resume cada contrato en tres frases; el pase 2 debe encontrar contratos cuyas fechas de renovación coinciden en la misma semana. El pase 2 casi nunca encuentra coincidencias. ¿Qué se cambia primero?</p>
+    <details class="self"><summary>Ver respuesta</summary><div>
+      <p>El formato de salida del pase 1: cada resumen debe registrar la fecha de renovación como campo estructurado (por ejemplo, <code>renewal_date</code>). Un resumen de tres frases puede omitirla, y entonces el pase 2 no tiene con qué comparar. Mejorar el prompt del pase 2 no recupera una fecha que no está en su entrada.</p>
+    </div></details>
+  </div>
+  <div class="selfcheck">
+    <p class="eyebrow">Autoevaluación C2 (elaboración propia)</p>
+    <p>El agente de soporte de la tienda escala a una persona un pedido que llegó dañado y escribe: "Pedido con problema, revisar el chat del cliente." ¿Qué le falta según la lección 1.4?</p>
+    <details class="self"><summary>Ver respuesta</summary><div>
+      <p>Casi todo: el customer ID (y el número de pedido), un resumen de lo pedido y de lo intentado, la causa raíz (el producto llegó dañado), el importe si hay reembolso y la acción recomendada. "Revisar el chat" no vale porque la persona no tiene el transcript.</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ================= ÁREA D ================= -->
+<section id="area-d" class="area-tone-ok">
+  <div class="section-head">
+    <h2>Área D · Con la Messages API directa, tu aplicación ejecuta las tools y cada resultado viaja en una request nueva</h2>
+    <p class="en">Client-side tool execution responsibility · Q6 (fundamento)</p>
+  </div>
+  <p>La Messages API no guarda estado entre llamadas (<em>stateless</em>): cada request debe llevar el historial completo. Cuando Claude quiere usar una tool del lado del cliente (<em>client-side tool</em>: una tool que defines y ejecutas tú, como el sistema de tickets de Q6), la API no la ejecuta. Devuelve uno o más bloques <code>tool_use</code> con <code>stop_reason: "tool_use"</code> y la respuesta termina ahí. Tu aplicación ejecuta la tool y envía una <strong>request nueva</strong> con el historial anterior, el turno del assistant tal como llegó y un mensaje <code>user</code> con un bloque <code>tool_result</code> por cada <code>tool_use</code> (enlazado por su <code>tool_use_id</code>). El loop sigue hasta <code>stop_reason: "end_turn"</code>.</p>
+  <p>El diagrama de secuencia sigue el caso de Q6 de arriba abajo: tres actores y los mensajes entre ellos.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 440" role="img" aria-labelledby="sq-t">
+        <title id="sq-t">Secuencia: la aplicación envía la request 1 con mensajes y tools; la API devuelve stop_reason tool_use con un bloque tool_use; la aplicación ejecuta la tool en su código y obtiene el resultado; envía la request 2 con historial, turno del assistant y tool_result; la API vuelve a pedir otra tool; el ciclo se repite; la última respuesta trae stop_reason end_turn con el borrador.</title>
+        <defs>
+          <marker id="sq-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="sq-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="40" y="16" width="200" height="40" rx="8" class="n-human"/><text x="140" y="41" class="t c">Tu aplicación</text>
+        <rect x="420" y="16" width="220" height="40" rx="8" class="n-ai"/><text x="530" y="41" class="t c">Messages API (Claude)</text>
+        <rect x="780" y="16" width="200" height="40" rx="8" class="n-art"/><text x="880" y="41" class="t c">Tus tools (tickets, KB)</text>
+        <path d="M140 56 V425" class="e-dash"/>
+        <path d="M530 56 V425" class="e-dash"/>
+        <path d="M880 56 V425" class="e-dash"/>
+
+        <path d="M140 94 H528" class="e" marker-end="url(#sq-a)"/>
+        <text x="335" y="88" class="flow c">request 1: messages + definición de tools</text>
+        <path d="M530 134 H142" class="e-ok" marker-end="url(#sq-ao)"/>
+        <text x="335" y="128" class="flow c">stop_reason: "tool_use" · bloque tool_use (search_tickets)</text>
+        <path d="M140 174 H878" class="e" marker-end="url(#sq-a)"/>
+        <text x="705" y="168" class="flow-acc c">tu código ejecuta search_tickets</text>
+        <path d="M880 210 H142" class="e-ok" marker-end="url(#sq-ao)"/>
+        <text x="705" y="204" class="flow c">resultado</text>
+        <path d="M140 254 H528" class="e" marker-end="url(#sq-a)"/>
+        <text x="335" y="248" class="flow c">request 2: historial + turno assistant + tool_result</text>
+        <path d="M530 294 H142" class="e-ok" marker-end="url(#sq-ao)"/>
+        <text x="335" y="288" class="flow c">stop_reason: "tool_use" · tool_use (search_kb)</text>
+        <text x="510" y="324" class="flow c">… el mismo ciclo con la base de conocimiento …</text>
+        <path d="M140 356 H528" class="e" marker-end="url(#sq-a)"/>
+        <text x="335" y="350" class="flow c">request N: historial completo con todos los tool_result</text>
+        <path d="M530 400 H142" class="e-ok" marker-end="url(#sq-ao)"/>
+        <text x="335" y="394" class="flow c">stop_reason: "end_turn" · borrador de respuesta</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw dash"></span>Línea de vida</span>
+      <span>Flechas grises: lo que envía tu aplicación. Flechas verdes: respuestas. Cada flecha hacia la API es una request HTTP nueva; la API no recuerda la anterior.</span>
+    </figcaption>
+  </figure>
+
+  <div class="cols gaps">
+    <div class="box before"><p class="eyebrow">Error observado (reporte)</p><p><em>"assumed tool_choice=auto makes the API execute tools and loop; also assumed results can be streamed into an open turn, but each tool_result requires a new request because the API holds no state between calls"</em>.</p></div>
+    <div class="box note"><p class="eyebrow">Hueco inferido (elaboración propia)</p><p>Un modelo mental de API con estado, que ejecuta tools y mantiene abierta la conversación. <code>tool_choice</code> solo controla si el modelo puede o debe pedir tools (<code>auto</code>: el modelo decide), no quién las ejecuta.</p></div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Caso</th><th>Quién ejecuta la tool</th><th>Quién hace el loop</th><th>Ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>Client-side tool con la Messages API directa</td><td>Tu aplicación</td><td>Tu aplicación (una request por vuelta)</td><td>Tickets y base de conocimiento de Q6</td></tr>
+        <tr><td>Server tool (tool del servidor)</td><td>Anthropic, en sus servidores</td><td>La API dentro de la misma respuesta; un turno largo puede volver con <code>pause_turn</code> y se continúa reenviando</td><td>Web search, code execution</td></tr>
+        <tr><td>Agent SDK o un tool runner de un SDK</td><td>Tu proceso (el SDK llama a tus funciones)</td><td>El SDK, por ti</td><td>Claude Agent SDK</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <article class="entry tone-ok" id="q6">
+    <div class="head"><div class="big q">Q6</div><p class="eyebrow">CertSafari · lección 1.1 · Área D</p><h3>Con la Messages API directa, tu código ejecuta las tools y devuelve cada resultado en la siguiente request</h3><p class="en">Client-side tools and tool_result</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>A team is building an agent that queries a ticketing system, then a knowledge base, then drafts a reply, using the Messages API directly rather than a higher-level SDK. They debate whether their own code must execute the tools Claude requests. Which statement accurately describes the responsibility split in this direct integration?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"The application runs the requested tools and returns each output in a tool_result block on the next request; the API does not run client-side tools"</p><p class="muted">La aplicación ejecuta las tools solicitadas y devuelve cada salida en un bloque <code>tool_result</code> en la siguiente request; la API no ejecuta tools del lado del cliente.</p></div>
+    <p>Las tools del sistema de tickets y de la base de conocimiento son client-side tools. Claude solo devuelve una petición <code>tool_use</code>, así que la aplicación ejecuta la tool y envía el resultado como bloque <code>tool_result</code> en la siguiente request para continuar el loop.</p>
+    <p>Las pistas del enunciado son <em>"using the Messages API directly rather than a higher-level SDK"</em> (nadie hace el loop por ti) y <em>"queries a ticketing system"</em> (una tool tuya, no una server tool de Anthropic).</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"assumed tool_choice=auto makes the API execute tools and loop"</em> y <em>"assumed results can be streamed into an open turn"</em>.</p><p><code>tool_choice: auto</code> solo deja que el modelo decida si llama a una tool. Y no existe un turno abierto en el que inyectar resultados: la respuesta con <code>tool_use</code> ya terminó, y el resultado viaja en una request nueva con todo el historial.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-1-agentic-loops.html#ciclo">1.1 El ciclo de vida del loop agéntico</a> · <a href="../1-agentic-architecture/1-1-agentic-loops.html#ej-traza">Ejemplo adicional B (traza)</a> · <a href="../1-agentic-architecture/1-1-agentic-loops.html#estado-actual">Estado actual</a></p>
+  </article>
+
+  <div class="selfcheck">
+    <p class="eyebrow">Autoevaluación D1 (elaboración propia)</p>
+    <p>Tu aplicación de la tienda recibe una respuesta con <code>stop_reason: "tool_use"</code> y dos bloques <code>tool_use</code> (<code>get_order</code> y <code>get_shipping</code>). ¿Qué envía exactamente en la siguiente request?</p>
+    <details class="self"><summary>Ver respuesta</summary><div>
+      <p>Todo el historial anterior, más el turno del assistant tal como llegó (con los dos bloques <code>tool_use</code>), más un único mensaje <code>user</code> con dos bloques <code>tool_result</code>, cada uno con el <code>tool_use_id</code> del bloque al que responde. Las dos tools las ejecuta tu código antes de enviar.</p>
+    </div></details>
+  </div>
+  <div class="selfcheck">
+    <p class="eyebrow">Autoevaluación D2 (elaboración propia)</p>
+    <p>Si el agente usa la server tool de web search de Anthropic, ¿tu aplicación tiene que enviar un <code>tool_result</code> con los resultados de la búsqueda?</p>
+    <details class="self"><summary>Ver respuesta</summary><div>
+      <p>No. Las server tools las ejecuta Anthropic y los resultados ya vienen en la respuesta. Lo que sí debe manejar tu loop es <code>stop_reason: "pause_turn"</code>: reenviar la conversación con la respuesta del assistant para que Claude continúe (lección 1.1, Estado actual).</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ================= 4. PATRONES REPETIDOS ================= -->
+<section id="patrones">
+  <div class="section-head">
+    <h2>Dos patrones se repiten: la rigidez mal ajustada a la tarea y el arreglo de redacción para un dato que falta</h2>
+    <p class="en">Recurring patterns</p>
+    <p>El reporte de CertSafari detectó dos errores que cruzan las áreas. Reconocerlos en el enunciado es más rápido que razonar cada pregunta desde cero.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-accent">
+      <p class="eyebrow">Patrón 1 · Q7, Q10</p>
+      <h3>Procedimiento fijo frente a brief con objetivo y criterio de calidad</h3>
+      <p><em>"fixed procedure vs goal-and-quality-bar brief"</em></p>
+      <ul>
+        <li><strong>Cómo reconocerlo:</strong> el enunciado describe fallos que vienen de que el procedimiento no se adapta ("produces a table even when…", "six sources would answer better than five"), o al revés, describe trabajo siempre igual ("always the same three actions").</li>
+        <li><strong>Regla:</strong> si el subagent necesita criterio, dale un brief (objetivo + criterio de calidad) y deja que decida cómo; si el trabajo es fijo e independiente, usa una estructura fija (en Q10, paralelo) sin un orquestador que decida.</li>
+        <li><strong>Opción trampa:</strong> añadir un paso más al guion (sigue siendo un guion) o delegar dinámicamente algo que nunca cambia.</li>
+      </ul>
+    </article>
+    <article class="layer tone-violet">
+      <p class="eyebrow">Patrón 2 · Q14, Q17</p>
+      <h3>Arreglar la redacción del prompt frente a que falta el dato de entrada</h3>
+      <p><em>"prompt wording fix vs missing input data"</em></p>
+      <ul>
+        <li><strong>Cómo reconocerlo:</strong> un componente posterior "keeps missing" algo que el anterior nunca registró, o el receptor "will not have access to" la fuente original.</li>
+        <li><strong>Regla:</strong> antes de cambiar instrucciones, comprueba si el dato está en la entrada del paso que falla. Si no está, el arreglo está en la salida del paso anterior.</li>
+        <li><strong>Opción trampa:</strong> "make the prompt more specific", "instruct it to look harder" o "refer to the transcript / history".</li>
+      </ul>
+    </article>
+  </div>
+
+  <article class="entry" id="q7" style="--c: var(--muted); --cbg: var(--zone)">
+    <div class="head"><div class="big q">Q7</div><p class="eyebrow">CertSafari · lección 1.3 · Patrón 1</p><h3>Un guion de cuatro pasos no se adapta: cambiarlo por un brief con objetivo y criterio de calidad</h3><p class="en">Specify goals, not procedures</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>A coordinator prompt for a "research-assistant" subagent currently reads: "Step 1: search for the top 5 articles. Step 2: open each one. Step 3: extract the publish date. Step 4: return a table." Reviewers find the subagent produces a table even when the most useful sources have no clear publish date, or when six sources would answer the question better than five. What change to the coordinator prompt would improve outcomes here?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"Replace the numbered list with a brief stating the research goal and the quality bar for sources, and let the subagent decide how many to read and what to report"</p><p class="muted">Reemplazar la lista numerada por un brief que indique el objetivo de la investigación y el criterio de calidad de las fuentes, y dejar que el subagent decida cuántas leer y qué informar.</p></div>
+    <p>Los fallos vienen de un procedimiento fijo que no puede adaptarse. Un brief con el objetivo y el criterio de calidad permite que el subagent lea más o menos fuentes y maneje con sentido una fecha que falta. También le permite informar lo que pudo verificar en lugar de rellenar una tabla.</p>
+    <p>Es la Regla 3 de la lección 1.3 casi literal: el prompt del coordinador debe decir qué lograr y qué criterios cumplir, no dar pasos. Los dos síntomas del enunciado (fuentes sin fecha, seis mejor que cinco) son justo lo inesperado que un procedimiento no sabe manejar.</p>
+    <div class="box anti"><p class="eyebrow">Lo que elegiste (según el reporte)</p><p><em>"chose to add a verification step to a rigid script; the failure stems from a fixed procedure; kept prescribing steps rather than stating goal and quality bar"</em></p><p>Un paso 5 de verificación deja intactos los pasos 1 a 4: el subagent sigue limitado a cinco artículos y obligado a extraer una fecha que a veces no existe.</p></div>
+    <p class="review-link">Repasar: <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#regla3">1.3 Regla 3: Especifica objetivos, no procedimientos</a></p>
+  </article>
+</section>
+
+<!-- ================= 5. PREGUNTA DEL MODELO ================= -->
+<section id="modelo">
+  <div class="section-head">
+    <h2>El campo <code>model</code> de un AgentDefinition cambia el modelo de ese subagent y de nada más</h2>
+    <p class="en">The model question, explained in detail</p>
+    <p>El usuario pidió explícitamente el porqué de esta pregunta. El curso no la cubre: la lección 1.3 solo lista tres partes de un AgentDefinition y no menciona <code>model</code>.</p>
+  </div>
+
+  <article class="entry" id="q-modelo" style="--c: var(--muted); --cbg: var(--zone)">
+    <div class="head"><div class="big q">M</div><p class="eyebrow">CertSafari · lección 1.3 · pregunta consultada</p><h3>Una variante estricta del revisor de seguridad con un modelo más capaz, sin tocar el modelo del coordinador</h3><p class="en">AgentDefinition model field</p></div>
+    <div class="stem" lang="en"><p class="eyebrow">Enunciado</p><p>A coordinator dynamically builds a "security-reviewer" AgentDefinition and needs the strict variant of the review to use a noticeably more capable model than routine reviews, without changing the model used for the rest of the coordinator's own work. Which configuration achieves this?</p></div>
+    <div class="box tip"><p class="eyebrow">Respuesta correcta</p><p lang="en">"Set the model field in the strict reviewer's AgentDefinition to the more capable model, so strict reviews run on it when the coordinator dispatches the subagent"</p><p class="muted">Poner en el campo <code>model</code> del AgentDefinition del revisor estricto el modelo más capaz, para que las revisiones estrictas se ejecuten con él cuando el coordinador lance el subagent.</p></div>
+    <p><strong>Explicación de CertSafari, traducida:</strong> el campo <code>model</code> de un AgentDefinition sustituye el modelo solo para ese subagent. La definición estricta puede nombrar el modelo más capaz, mientras las definiciones de rutina y el modelo propio del coordinador se quedan como están.</p>
+  </article>
+
+  <p>Un AgentDefinition es la configuración de un subagent. Según la documentación oficial (consultada el 9 de diciembre de 2026), tiene estos campos:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Campo</th><th>Obligatorio</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>description</code></td><td><span class="pill ok">Sí</span></td><td>Qué hace el subagent; el coordinador la lee para decidir cuándo lanzarlo.</td></tr>
+        <tr><td><code>prompt</code></td><td><span class="pill ok">Sí</span></td><td>El system prompt del subagent.</td></tr>
+        <tr><td><code>tools</code></td><td><span class="pill open">No</span></td><td>Tools permitidas.</td></tr>
+        <tr><td><code>disallowedTools</code></td><td><span class="pill open">No</span></td><td>Tools excluidas.</td></tr>
+        <tr><td><code>model</code></td><td><span class="pill open">No</span></td><td>Alias <code>sonnet</code>, <code>opus</code>, <code>haiku</code>, <code>fable</code>, un ID completo de modelo o <code>inherit</code>. Si se omite, el subagent usa el modelo de la conversación que lo lanza.</td></tr>
+        <tr><td><code>skills</code>, <code>mcpServers</code>, <code>maxTurns</code>, <code>effort</code>, <code>permissionMode</code>…</td><td><span class="pill open">No</span></td><td>Otros ajustes por subagent (no entran en esta pregunta).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>El modelo de un subagent se resuelve por prioridad; el primer nivel definido gana. El modelo del coordinador se fija aparte, en la opción <code>model</code> de <code>query()</code> (<code>ClaudeAgentOptions</code> en Python). A la izquierda, el orden de prioridad; a la derecha, cómo queda el caso de la pregunta.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 300" role="img" aria-labelledby="md-t">
+        <title id="md-t">Prioridad para el modelo de un subagent: 1 parámetro model en la invocación concreta, 2 campo model del AgentDefinition, 3 variable de entorno CLAUDE_CODE_SUBAGENT_MODEL, 4 modelo de la conversación principal. Ejemplo: el coordinador usa sonnet por la opción model de query(); lanza security-reviewer-routine sin model, que hereda sonnet, y security-reviewer-strict con model opus, que solo afecta a ese subagent.</title>
+        <defs>
+          <marker id="md-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="22" class="lane">Qué modelo usa un subagent (gana el primero definido)</text>
+        <rect x="10" y="40" width="470" height="44" rx="8" class="n-neutral"/>
+        <circle cx="34" cy="62" r="12" class="b-info"/><text x="34" y="66" class="bn c">1</text>
+        <text x="56" y="67" class="t">model en la invocación concreta (por llamada)</text>
+        <rect x="10" y="94" width="470" height="44" rx="8" class="n-art"/>
+        <circle cx="34" cy="116" r="12" class="b-acc"/><text x="34" y="120" class="bn c">2</text>
+        <text x="56" y="121" class="t">Campo model del AgentDefinition</text>
+        <text x="470" y="121" class="flow-acc" style="text-anchor:end">la respuesta</text>
+        <rect x="10" y="148" width="470" height="44" rx="8" class="n-neutral"/>
+        <circle cx="34" cy="170" r="12" class="b-info"/><text x="34" y="174" class="bn c">3</text>
+        <text x="56" y="175" class="t">Variable CLAUDE_CODE_SUBAGENT_MODEL</text>
+        <rect x="10" y="202" width="470" height="44" rx="8" class="n-neutral"/>
+        <circle cx="34" cy="224" r="12" class="b-info"/><text x="34" y="228" class="bn c">4</text>
+        <text x="56" y="229" class="t">Modelo de la conversación principal (respaldo)</text>
+        <text x="10" y="276" class="flow">inherit, o no definir model, lleva al nivel 4.</text>
+
+        <text x="560" y="22" class="lane">El caso de la pregunta</text>
+        <rect x="640" y="40" width="360" height="60" rx="8" class="n-info"/>
+        <text x="820" y="66" class="t c">Coordinador</text><text x="820" y="85" class="s c">model de query(): "sonnet" · no cambia</text>
+        <path d="M820 100 V150" class="e"/>
+        <path d="M680 150 H950" class="e"/>
+        <path d="M680 150 V188" class="e" marker-end="url(#md-a)"/>
+        <path d="M950 150 V188" class="e" marker-end="url(#md-a)"/>
+        <text x="828" y="128" class="flow">lanza con el Agent / Task tool</text>
+        <rect x="560" y="190" width="240" height="70" rx="8" class="n-ai"/>
+        <text x="680" y="218" class="t c">security-reviewer-routine</text><text x="680" y="240" class="s c">sin model: hereda "sonnet"</text>
+        <rect x="830" y="190" width="240" height="70" rx="8" class="n-art"/>
+        <text x="950" y="218" class="t c">security-reviewer-strict</text><text x="950" y="240" class="s c">model: "opus" · solo este</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Lo que cambia la respuesta correcta</span>
+      <span class="key"><span class="sw info"></span>Coordinador</span>
+      <span class="key"><span class="sw ai"></span>Subagent que hereda</span>
+      <span>Prioridad según code.claude.com/docs/en/sub-agents#choose-a-model (9 de diciembre de 2026). Nombres de los subagents y modelos elegidos: ilustrativos.</span>
+    </figcaption>
+  </figure>
+
+  <p><strong>Por qué funciona la respuesta correcta.</strong> Hay dos definiciones distintas del revisor: la estricta lleva <code>model</code> con el modelo más capaz y la de rutina no lleva nada (o lleva <code>inherit</code>), así que sigue con el modelo del coordinador. El coordinador no se toca, porque su modelo se fija en otro sitio (la opción <code>model</code> de <code>query()</code>). Y como el enunciado dice que el coordinador "construye dinámicamente" la definición, puede poner el campo en el momento de construir la variante estricta.</p>
+  <div class="box note"><p class="eyebrow">Qué dice y qué no dice la documentación</p><p>La documentación no tiene una frase que diga literalmente "el campo <code>model</code> afecta solo a ese subagent". Se deduce de dos hechos que sí documenta: <code>model</code> es configuración de cada definición, y el modelo principal es solo el respaldo cuando una definición no lo fija.</p></div>
+
+  <p><strong>Por qué fallan las opciones incorrectas típicas</strong> (no se conserva el texto de las opciones de CertSafari; estas son las variantes habituales):</p>
+  <div class="option-grid">
+    <div class="box anti"><p class="eyebrow">Cambiar el model de query()</p><p>Cambia el modelo del coordinador y el de todo subagent que herede. Contradice <em>"without changing the model used for the rest of the coordinator's own work"</em>.</p></div>
+    <div class="box anti"><p class="eyebrow">"Use a more capable model" en el prompt</p><p>El modelo no elige su propio modelo. Un texto en el prompt no cambia la configuración con la que se ejecuta el subagent.</p></div>
+    <div class="box anti"><p class="eyebrow">Un solo subagent con "be stricter"</p><p>Unas instrucciones más exigentes no cambian la capacidad del modelo, que es lo que pide el enunciado ("noticeably more capable model").</p></div>
+    <div class="box anti"><p class="eyebrow">Variable de entorno global</p><p><code>CLAUDE_CODE_SUBAGENT_MODEL</code> se aplica a todos los subagents que no fijen su propio modelo, incluidos los de rutina. No distingue la variante estricta.</p></div>
+  </div>
+
+  <article class="entry tone-ok">
+    <div class="head"><div class="big">E</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Dos variantes del revisor de seguridad, cada una con su modelo</h3><p class="en">TypeScript · Claude Agent SDK · ilustrativo, no ejecutado</p></div>
+    <p>La tienda en línea revisa la PR de su módulo de pagos. El coordinador usa <code>sonnet</code>; la revisión de rutina hereda ese modelo y la estricta usa <code>opus</code>.</p>
+<pre><span class="kw">import</span> { query } <span class="kw">from</span> "@anthropic-ai/claude-agent-sdk";
+
+<span class="kw">for await</span> (const message of query({
+  prompt: "Revisa la PR #482 del módulo de pagos de la tienda.",
+  options: {
+    model: "sonnet",  <span class="cm">// modelo del COORDINADOR: no cambia</span>
+    allowedTools: ["Read", "Grep", "Glob", "Agent"],  <span class="cm">// "Agent" (o "Task") para lanzar subagents</span>
+    agents: {
+      "security-reviewer-routine": {
+        description: "Revisión de seguridad rutinaria para cambios pequeños.",
+        prompt: "Eres un revisor de seguridad. Señala riesgos evidentes.",
+        tools: ["Read", "Grep", "Glob"],
+        <span class="cm">// sin model: usa el del coordinador (sonnet)</span>
+      },
+      "security-reviewer-strict": {
+        description: "Revisión estricta para cambios en pagos o autenticación.",
+        prompt: "Eres un revisor de seguridad estricto. Revisa flujos de pago y permisos.",
+        tools: ["Read", "Grep", "Glob"],
+        <span class="ok">model: "opus",</span>  <span class="cm">// solo este subagent usa opus</span>
+      },
+    },
+  },
+})) {
+  <span class="kw">if</span> (message.type === "result") console.log(message.result);
+}</pre>
+    <p class="question"><span>Si el coordinador pasara a <code>model: "haiku"</code>, ¿qué modelo usaría cada revisor?</span></p>
+    <details class="self"><summary>Ver respuesta</summary><div><p>El de rutina, <code>haiku</code> (hereda del coordinador). El estricto sigue con <code>opus</code>, porque su definición fija el modelo.</p></div></details>
+  </article>
+</section>
+
+<!-- ================= 6. ORDEN DE ESTUDIO ================= -->
+<section id="orden">
+  <div class="section-head">
+    <h2>El orden de estudio va de quién ejecuta las tools a cómo se traspasa el trabajo</h2>
+    <p class="en">Suggested study order</p>
+    <p>Primero los fundamentos (1.1), después cómo se pasa contexto a un subagent (1.3) y cómo el coordinador elige (1.2), luego los patrones (1.6), y al final los mecanismos concretos (1.5 y 1.4). Cada caja lleva las preguntas que refuerza.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1090 110" role="img" aria-labelledby="or-t">
+        <title id="or-t">Orden de estudio: 1.1 Agentic Loops (Q6), 1.3 Subagents (Q7, Q10, modelo), 1.2 Orchestration (Q12), 1.6 Decomposition (Q10, Q13, Q14, Q19), 1.5 Hooks (Q8, Q16), 1.4 Handoff (Q17).</title>
+        <defs>
+          <marker id="or-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="15" width="160" height="80" rx="8" class="n-ai"/>
+        <text x="90" y="41" class="t c">1.1 Agentic Loops</text><text x="90" y="61" class="s c">quién ejecuta tools</text><text x="90" y="81" class="m c">Q6</text>
+        <rect x="192" y="15" width="160" height="80" rx="8" class="n-human"/>
+        <text x="272" y="41" class="t c">1.3 Subagents</text><text x="272" y="61" class="s c">brief, paralelo, model</text><text x="272" y="81" class="m c">Q7 · Q10 · modelo</text>
+        <rect x="374" y="15" width="160" height="80" rx="8" class="n-art"/>
+        <text x="454" y="41" class="t c">1.2 Orchestration</text><text x="454" y="61" class="s c">selección dinámica</text><text x="454" y="81" class="m c">Q12</text>
+        <rect x="556" y="15" width="160" height="80" rx="8" class="n-art"/>
+        <text x="636" y="41" class="t c">1.6 Decomposition</text><text x="636" y="61" class="s c">patrones y pases</text><text x="636" y="81" class="m c">Q10 · Q13 · Q14 · Q19</text>
+        <rect x="738" y="15" width="160" height="80" rx="8" class="n-info"/>
+        <text x="818" y="41" class="t c">1.5 Hooks</text><text x="818" y="61" class="s c">matchers y {}</text><text x="818" y="81" class="m c">Q8 · Q16</text>
+        <rect x="920" y="15" width="160" height="80" rx="8" class="n-violet"/>
+        <text x="1000" y="41" class="t c">1.4 Handoff</text><text x="1000" y="61" class="s c">traspaso autocontenido</text><text x="1000" y="81" class="m c">Q17</text>
+        <path d="M170 55 H190" class="e-acc" marker-end="url(#or-a)"/>
+        <path d="M352 55 H372" class="e-acc" marker-end="url(#or-a)"/>
+        <path d="M534 55 H554" class="e-acc" marker-end="url(#or-a)"/>
+        <path d="M716 55 H736" class="e-acc" marker-end="url(#or-a)"/>
+        <path d="M898 55 H918" class="e-acc" marker-end="url(#or-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Fundamento (Área D)</span>
+      <span class="key"><span class="sw human"></span>Contexto de subagents</span>
+      <span class="key"><span class="sw art"></span>Área A</span>
+      <span class="key"><span class="sw info"></span>Área B</span>
+      <span class="key"><span class="sw violet"></span>Área C</span>
+    </figcaption>
+  </figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Lección</th><th>Qué releer</th><th>Qué llevarse</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num ok">1</span></td><td>1.1 Agentic Loops</td><td><a href="../1-agentic-architecture/1-1-agentic-loops.html#ciclo">El ciclo de vida</a> · <a href="../1-agentic-architecture/1-1-agentic-loops.html#ej-codigo">Ejemplo A</a> · <a href="../1-agentic-architecture/1-1-agentic-loops.html#ej-traza">Ejemplo B</a> · <a href="../1-agentic-architecture/1-1-agentic-loops.html#estado-actual">Estado actual</a> · <a href="#area-d">Área D</a></td><td>Tu código ejecuta las client-side tools; cada <code>tool_result</code> va en una request nueva con el historial completo.</td></tr>
+        <tr><td class="n"><span class="num warn">2</span></td><td>1.3 Subagent Invocation</td><td><a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#task-tool">El Task tool</a> · <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#regla1">Reglas 1</a>, <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#regla2">2</a> y <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#regla3">3</a> · <a href="../1-agentic-architecture/1-3-subagent-invocation-context.html#paralelo">Paralelo frente a secuencial</a> · <a href="#modelo">Pregunta del modelo</a></td><td>Objetivos, no pasos; los datos viajan completos y estructurados; lo independiente se lanza en una sola respuesta; <code>model</code> por definición.</td></tr>
+        <tr><td class="n"><span class="num">3</span></td><td>1.2 Orchestration</td><td><a href="../1-agentic-architecture/1-2-orchestration-patterns.html#coordinador">Responsabilidades del coordinador</a> · <a href="../1-agentic-architecture/1-2-orchestration-patterns.html#r1">Selección dinámica</a> · <a href="../1-agentic-architecture/1-2-orchestration-patterns.html#fork">Nota del fork</a></td><td>El coordinador invoca solo los subagents que la consulta necesita; paralelizar no reemplaza a seleccionar.</td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td>1.6 Task Decomposition</td><td><a href="../1-agentic-architecture/1-6-task-decomposition.html#elegir">Cómo elegir un patrón</a> · <a href="../1-agentic-architecture/1-6-task-decomposition.html#dinamica">Descomposición dinámica</a> · <a href="../1-agentic-architecture/1-6-task-decomposition.html#dilucion">Dilución</a> · <a href="../1-agentic-architecture/1-6-task-decomposition.html#solucion">Varios pases</a> · <a href="#area-a">Área A</a></td><td>Los cinco patrones de Anthropic; adaptativa con prioridad por impacto y cola acotada; pases por ítem + integración.</td></tr>
+        <tr><td class="n"><span class="num info">5</span></td><td>1.5 Agent SDK Hooks</td><td><a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#dos-tipos">Dos tipos de hooks</a> · <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#pre">PreToolUse</a> · <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#ej-codigo">Ejemplo B</a> · <a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#paso-4">Ejercicio pasos 4</a>-<a href="../1-agentic-architecture/1-5-agent-sdk-hooks.html#paso-5">5</a> · <a href="#area-b">Área B</a></td><td>Exacto frente a regex sin anclar; sin matcher = todas; <code>{}</code> = sin opinión; hook determinista frente a prompt probabilístico.</td></tr>
+        <tr><td class="n"><span class="num violet">6</span></td><td>1.4 Workflow &amp; Handoff</td><td><a href="../1-agentic-architecture/1-4-workflow-enforcement-handoff.html#handoff">Traspaso estructurado</a> · <a href="../1-agentic-architecture/1-4-workflow-enforcement-handoff.html#ej-handoff">Ejemplo B</a> · <a href="#area-c">Área C</a></td><td>El handoff es lo único que ve el humano: cliente, causa raíz, importe y acción recomendada.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= 7. REPASO ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p class="en">Review table</p>
+    <p>Lo mínimo para el examen a partir de los fallos de esta prueba (elaboración propia).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Elegir patrón</td><td>Primero: ¿alguna subtarea consume la salida de otra? No: paralelo. Sí y fijo: chaining. Subtareas que dependen de la entrada: routing u orchestrator-workers.</td></tr>
+        <tr><td>Sectioning frente a voting</td><td>Sectioning: tareas distintas a la vez. Voting: la misma tarea varias veces para ganar confianza.</td></tr>
+        <tr><td>Orchestrator-workers</td><td>Solo cuando las subtareas no se conocen de antemano. Para trabajo fijo agrega coste sin beneficio (Q10).</td></tr>
+        <tr><td>Routing / selección dinámica</td><td>Clasificación ligera con salida estructurada (<code>complexity</code>, <code>required_subagents</code>) y solo los subagents necesarios (Q12).</td></tr>
+        <tr><td>Paralelo frente a seleccionar</td><td>Paralelo baja la latencia de reloj, no los tokens ni el cómputo.</td></tr>
+        <tr><td>Adaptativa acotada</td><td>Puntuar por impacto esperado, lo mayor primero, cola de tamaño fijo, descartar lo débil. No "parar en el primer hallazgo" (Q13).</td></tr>
+        <tr><td>Dilución de atención</td><td>Pases por ítem + pase de integración. Ordenar o rankear dentro del mismo pase no lo arregla (Q19).</td></tr>
+        <tr><td>Matcher</td><td>Solo letras, dígitos, <code>_ - , |</code> y espacios: exacto o lista. Otro carácter: regex JavaScript sin anclar. Omitido, vacío o <code>*</code>: todas.</td></tr>
+        <tr><td>Tools MCP</td><td><code>mcp__&lt;server&gt;__&lt;tool&gt;</code>, doble guion bajo. Todo un servidor: <code>mcp__billing__.*</code> (Q8).</td></tr>
+        <tr><td><code>{}</code> en PreToolUse</td><td>Sin opinión: no aprueba ni bloquea, sigue el flujo normal y no cambia argumentos (Q16).</td></tr>
+        <tr><td>Hook frente a prompt</td><td>"Every", "never", "100 %": hook (determinista). El prompt es probabilístico.</td></tr>
+        <tr><td>Traspaso entre pases</td><td>El pase siguiente solo ve lo que el anterior registró. Falta un dato: se arregla la salida anterior, no el prompt siguiente (Q14).</td></tr>
+        <tr><td>Handoff a humano</td><td>Autocontenido: cliente, hallazgo o causa raíz, importe si aplica y acción recomendada. Nunca "ver el transcript" (Q17).</td></tr>
+        <tr><td>Brief frente a procedimiento</td><td>Objetivo + criterio de calidad; el subagent decide cómo. Añadir pasos a un guion no lo vuelve adaptable (Q7).</td></tr>
+        <tr><td>Client-side tools</td><td>La API devuelve <code>tool_use</code>; tu app ejecuta y envía <code>tool_result</code> en una request nueva. <code>tool_choice: auto</code> no ejecuta nada (Q6).</td></tr>
+        <tr><td><code>model</code> en AgentDefinition</td><td>Cambia solo ese subagent. El coordinador se fija en <code>query()</code>. Sin <code>model</code> o con <code>inherit</code>: el de la conversación principal.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= 8. GLOSARIO ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p class="en">Glossary</p>
+    <p>Términos de esta prueba tal como aparecen en las preguntas.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>prompt chaining</td><td>encadenamiento de prompts</td><td>Pasos fijos; cada uno usa la salida del anterior.</td></tr>
+        <tr><td>routing</td><td>enrutamiento</td><td>Clasificar la entrada y mandarla a la ruta adecuada.</td></tr>
+        <tr><td>parallelization</td><td>paralelización</td><td>Llamadas simultáneas; variantes sectioning y voting.</td></tr>
+        <tr><td>sectioning</td><td>división en secciones</td><td>Subtareas independientes distintas, a la vez.</td></tr>
+        <tr><td>voting</td><td>votación</td><td>La misma tarea varias veces para comparar resultados.</td></tr>
+        <tr><td>orchestrator-workers</td><td>orquestador y trabajadores</td><td>El orquestador decide las subtareas en tiempo de ejecución.</td></tr>
+        <tr><td>evaluator-optimizer</td><td>evaluador y optimizador</td><td>Generar, evaluar con criterios, repetir.</td></tr>
+        <tr><td>expected impact</td><td>impacto esperado</td><td>Cuánto puede aportar una subtarea al objetivo.</td></tr>
+        <tr><td>bounded queue</td><td>cola acotada</td><td>Cola de subtareas con tamaño máximo.</td></tr>
+        <tr><td>lead</td><td>pista</td><td>Línea de investigación posible.</td></tr>
+        <tr><td>wall-clock latency</td><td>latencia de reloj</td><td>Tiempo real de espera; no es lo mismo que coste.</td></tr>
+        <tr><td>attention dilution</td><td>dilución de atención</td><td>Demasiados ítems en un pase: profundidad desigual.</td></tr>
+        <tr><td>pass / per-file pass / integration pass</td><td>pase / pase por archivo / pase de integración</td><td>Ejecuciones del modelo sobre una parte del trabajo.</td></tr>
+        <tr><td>function signature</td><td>firma de una función</td><td>Nombre, parámetros y tipos.</td></tr>
+        <tr><td>call site</td><td>punto de llamada</td><td>Lugar del código donde se llama a una función.</td></tr>
+        <tr><td>matcher</td><td>filtro de coincidencia</td><td>Decide para qué tools se ejecuta un hook.</td></tr>
+        <tr><td>anchored / unanchored regex</td><td>regex anclada / sin anclar</td><td>Anclada (<code>^…$</code>): el nombre entero. Sin anclar: basta una subcadena.</td></tr>
+        <tr><td>no opinion (<code>{}</code>)</td><td>sin opinión</td><td>El hook no aprueba ni bloquea.</td></tr>
+        <tr><td>client-side tool</td><td>tool del lado del cliente</td><td>La defines y la ejecuta tu aplicación.</td></tr>
+        <tr><td>server tool</td><td>tool del servidor</td><td>La ejecuta Anthropic (web search, code execution).</td></tr>
+        <tr><td>stateless</td><td>sin estado</td><td>La API no recuerda requests anteriores.</td></tr>
+        <tr><td>handoff</td><td>traspaso</td><td>Paso de un caso a otro agente o a una persona.</td></tr>
+        <tr><td>transcript</td><td>transcripción</td><td>Historial completo de la conversación.</td></tr>
+        <tr><td>self-contained</td><td>autocontenido</td><td>Se entiende sin consultar nada más.</td></tr>
+        <tr><td>brief</td><td>encargo, instrucciones breves</td><td>Objetivo + criterio de calidad, sin pasos.</td></tr>
+        <tr><td>quality bar</td><td>criterio de calidad</td><td>Lo mínimo que debe cumplir el resultado.</td></tr>
+        <tr><td>AgentDefinition</td><td>definición de agente</td><td>Configuración de un subagent.</td></tr>
+        <tr><td>inherit</td><td>heredar</td><td>Valor de <code>model</code>: usar el de la conversación principal.</td></tr>
+        <tr><td>authorization hold</td><td>retención de autorización</td><td>Importe bloqueado en la tarjeta antes del cobro.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <p>Fuente de las preguntas: CertSafari, prueba del 9 de diciembre de 2026 (20 preguntas, 10 correctas). Los enunciados, respuestas correctas y explicaciones se citan como registro personal de errores; son transcripciones del usuario (las respuestas de Q7 y Q17 tenían erratas de tecleo, corregidas sin cambiar el sentido, y el patrón de Q8 se transcribió con un solo guion bajo). Lo que eligió el usuario y las áreas de repaso salen del reporte de errores de CertSafari. Estas preguntas no se copian al banco de <code>practica/</code>.</p>
+  <p>Lecciones del curso enlazadas: 1.1, 1.2, 1.3, 1.4, 1.5 y 1.6 del Dominio 1 (<code>../1-agentic-architecture/</code>).</p>
+  <p>Documentación oficial, según la consulta del 9 de diciembre de 2026 indicada en el encargo (no se volvió a consultar al redactar esta página): <a href="https://code.claude.com/docs/en/hooks#matcher-patterns">code.claude.com/docs/en/hooks#matcher-patterns</a> · <a href="https://code.claude.com/docs/en/agent-sdk/hooks">code.claude.com/docs/en/agent-sdk/hooks</a> · <a href="https://code.claude.com/docs/en/agent-sdk/subagents">code.claude.com/docs/en/agent-sdk/subagents</a> · <a href="https://code.claude.com/docs/en/sub-agents#choose-a-model">code.claude.com/docs/en/sub-agents#choose-a-model</a>. Patrones de flujo de trabajo: "Building effective agents", Anthropic, <a href="https://www.anthropic.com/engineering/building-effective-agents">anthropic.com/engineering/building-effective-agents</a> (resumen de elaboración propia; no se volvió a leer el artículo en esta sesión).</p>
+  <p>Elaboración propia: los diagramas, la tabla de patrones, el árbol de decisión, los contrastes, los "huecos inferidos", las ampliaciones de las explicaciones, las preguntas de autoevaluación, las opciones incorrectas típicas de la pregunta del modelo y el ejemplo en TypeScript (ilustrativo, no ejecutado).</p>
+  <p>Índice de pruebas: <a href="index.html">pruebas/index.html</a>. Portada: <a href="../index.html">index.html</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

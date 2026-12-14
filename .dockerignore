@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+.git
+.github
+cv/*.aux
+cv/*.log
+*.md
+!README.md
+private

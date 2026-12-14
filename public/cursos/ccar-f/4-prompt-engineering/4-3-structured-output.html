@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4.3 Salida estructurada con tool use (Structured Output with Tool Use) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Estilos locales de esta página */
+  .kv { display: grid; gap: 6px; }
+  .kv p b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">4.3 Structured Output with Tool Use</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#tool-choice">tool_choice</a>
+  <a href="#no-previene">Lo que no previene</a>
+  <a href="#esquema">Diseño del esquema</a>
+  <a href="#ejemplos">Ejemplos</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="4-2-few-shot-prompting.html">Anterior: 4.2</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="4-4-validation-retry-loops.html">Siguiente: 4.4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 4 · Lección 4.3 · actualizado el 9 de diciembre de 2026</p>
+  <h1>El esquema garantiza la forma de la respuesta, no que su contenido sea correcto</h1>
+  <p class="en">Structured Output with Tool Use</p>
+  <p class="lede">Con <code>tool_use</code> y un JSON schema, Claude responde llamando a una tool y los argumentos de esa llamada llenan el esquema: se acaban los errores de sintaxis, pero no los de contenido. <code>tool_choice</code> decide si la llamada a la tool es opcional, obligatoria o a una tool concreta, y el diseño del esquema (campos nullable, <code>"unclear"</code>, <code>"other"</code> más detalle) evita que el modelo invente datos. Esta página es la traducción completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Sintaxis sí, semántica no</b><span><code>tool_use</code> elimina el JSON mal formado; las sumas que no cuadran, los campos cruzados y los valores inventados siguen pasando.</span></div>
+    <div class="verdict"><b>Nullable frena la invención</b><span>Un campo obligatorio empuja al modelo a inventar un valor; uno nullable le deja devolver <code>null</code>.</span></div>
+    <div class="verdict info"><b>Tipo de documento desconocido: <code>any</code></b><span>Garantiza una llamada a tool y deja que Claude elija el esquema. <code>auto</code> no garantiza nada.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés. El código del curso (TypeScript y JSON) se deja tal cual.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>26 min</b></span><span>Tiempo para completar la lección: <b>70 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>La <strong>salida estructurada</strong> (<em>structured output</em>) es una respuesta cuyos campos y tipos coinciden con una forma fija. Esa forma la define un <strong>JSON schema</strong> (esquema JSON): los campos, sus tipos y cuáles son obligatorios (<em>required</em>). Con <strong><code>tool_use</code></strong>, Claude responde llamando a una tool, y los argumentos de esa llamada llenan el esquema de la tool. Con el <strong>JSON basado en el prompt</strong> (<em>prompt-based JSON</em>), el prompt le pide a Claude que escriba JSON dentro de una respuesta de texto.</p>
+  <p>Ejemplo que se usa en toda la lección (inventado): un despacho contable cuyo software importa campos de las facturas, recibos y contratos de sus clientes. Una respuesta que el software no puede interpretar (<em>parse</em>) detiene la importación; un valor equivocado crea un registro contable equivocado.</p>
+  <p>Para obtener una salida que cumpla el esquema de forma garantizada hay una <strong>jerarquía de confiabilidad de dos niveles</strong> (<em>two-tier reliability hierarchy</em>): primero <code>tool_use</code> con JSON schemas, después el JSON basado en el prompt. Con <code>tool_use</code>, el JSON schema de la tool restringe la forma de lo que Claude devuelve, lo que elimina errores de sintaxis como corchetes faltantes, comas finales sobrantes (<em>trailing commas</em>) y claves sin comillas. El JSON basado en el prompt es texto plano sin garantía estructural: el modelo puede emitir JSON mal formado, y en producción lo hará de vez en cuando, y ese JSON mal formado rompe la importación del despacho. Un parámetro aparte, <code>tool_choice</code>, puede obligar al modelo a llamar a una tool.</p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 250" role="img" aria-labelledby="jr-t">
+        <title id="jr-t">Jerarquía de dos niveles: en el nivel 1, tool_use con JSON schema produce JSON con forma válida y la importación sigue; en el nivel 2, el JSON pedido en el prompt a veces sale mal formado y la importación se detiene</title>
+        <defs>
+          <marker id="jr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="jr-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="jr-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <rect x="10" y="110" width="170" height="60" rx="8" class="n-human"/>
+        <text x="95" y="136" class="t c">Documento</text><text x="95" y="155" class="s c">factura, recibo, contrato</text>
+
+        <text x="260" y="38" class="lane">Nivel 1 · más confiable</text>
+        <rect x="240" y="50" width="260" height="60" rx="8" class="n-info"/>
+        <text x="370" y="76" class="t c">tool_use + JSON schema</text><text x="370" y="95" class="s c">el esquema restringe la forma</text>
+        <circle cx="240" cy="50" r="12" class="b-info"/><text x="240" y="54" class="bn c">1</text>
+        <rect x="550" y="50" width="260" height="60" rx="8" class="n-ai"/>
+        <text x="680" y="76" class="t c">JSON con forma válida</text><text x="680" y="95" class="s c">sin errores de sintaxis</text>
+        <rect x="860" y="50" width="210" height="60" rx="8" class="n-art"/>
+        <text x="965" y="76" class="t c">La importación sigue</text><text x="965" y="95" class="s c">falta revisar el contenido</text>
+
+        <text x="260" y="158" class="lane">Nivel 2 · sin garantía</text>
+        <rect x="240" y="170" width="260" height="60" rx="8" class="n-neutral"/>
+        <text x="370" y="196" class="t c">JSON pedido en el prompt</text><text x="370" y="215" class="s c">texto libre dentro de la respuesta</text>
+        <circle cx="240" cy="170" r="12" class="b-warn"/><text x="240" y="174" class="bn c">2</text>
+        <rect x="550" y="170" width="260" height="60" rx="8" class="n-crit"/>
+        <text x="680" y="196" class="t c">JSON mal formado (a veces)</text><text x="680" y="215" class="s c">corchetes, comas finales, comillas</text>
+        <rect x="860" y="170" width="210" height="60" rx="8" class="n-crit"/>
+        <text x="965" y="196" class="t c">La importación se detiene</text><text x="965" y="215" class="s c">el software no puede leerlo</text>
+
+        <path d="M180 130 H208 V80 H226" class="e" marker-end="url(#jr-a)"/>
+        <path d="M180 150 H208 V200 H226" class="e" marker-end="url(#jr-a)"/>
+        <path d="M500 80 H548" class="e-ok" marker-end="url(#jr-ao)"/>
+        <path d="M810 80 H858" class="e-ok" marker-end="url(#jr-ao)"/>
+        <path d="M500 200 H548" class="e-crit" marker-end="url(#jr-ac)"/>
+        <path d="M810 200 H858" class="e-crit" marker-end="url(#jr-ac)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Nivel 1: <code>tool_use</code> con esquema</span>
+      <span class="key"><span class="sw ai"></span>Forma garantizada</span>
+      <span class="key"><span class="sw crit"></span>Fallo que rompe la importación</span>
+      <span>Diagrama de elaboración propia a partir del texto del curso. El nivel 1 garantiza la forma, no el contenido (ver <a href="#no-previene">Lo que tool_use no previene</a>).</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= TOOL_CHOICE ================= -->
+<section id="tool-choice">
+  <div class="section-head">
+    <h2><code>tool_choice</code>: los tres modos</h2>
+    <p class="en">tool_choice: The Three Modes</p>
+    <p>El diagrama va de la izquierda (más flexibilidad) a la derecha (más control). Verde es una llamada a tool garantizada; rojo, el caso en que no hay salida estructurada.</p>
+  </div>
+  <p><code>tool_choice</code> controla si el modelo llama a tools y cómo lo hace. Tiene tres modos.</p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 310" role="img" aria-labelledby="tc-t">
+        <title id="tc-t">Tres modos de tool_choice: auto, donde Claude puede llamar a una tool o responder en texto; any, donde debe llamar a una tool pero elige entre extract_invoice, extract_receipt y extract_contract; y tool con nombre, donde debe llamar a extract_metadata</title>
+        <defs>
+          <marker id="tc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="tc-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="tc-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="tc-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">"auto" (por defecto)</text>
+        <text x="370" y="24" class="lane">"any"</text>
+        <text x="730" y="24" class="lane">{type: "tool", name}</text>
+
+        <rect x="10" y="40" width="340" height="60" rx="8" class="n-violet"/>
+        <text x="180" y="66" class="t c">Claude decide</text><text x="180" y="85" class="s c">llamar a una tool o responder en texto</text>
+        <rect x="10" y="150" width="160" height="60" rx="8" class="n-ai"/>
+        <text x="90" y="176" class="t c">Llama a una tool</text><text x="90" y="195" class="s c">salida estructurada</text>
+        <rect x="190" y="150" width="160" height="60" rx="8" class="n-crit"/>
+        <text x="270" y="176" class="t c">Responde en texto</text><text x="270" y="195" class="s c">recibo descolorido</text>
+        <path d="M140 100 L92 148" class="e-ok" marker-end="url(#tc-ao)"/>
+        <path d="M220 100 L268 148" class="e-crit" marker-end="url(#tc-ac)"/>
+        <text x="180" y="236" class="flow-crit c">salida estructurada NO garantizada</text>
+
+        <rect x="370" y="40" width="340" height="60" rx="8" class="n-violet"/>
+        <text x="540" y="66" class="t c">Debe llamar a una tool</text><text x="540" y="85" class="s c">pero elige cuál</text>
+        <rect x="370" y="150" width="106" height="60" rx="8" class="n-ai"/>
+        <text x="423" y="176" class="t c">Factura</text><text x="423" y="195" class="s c">extract_invoice</text>
+        <rect x="487" y="150" width="106" height="60" rx="8" class="n-ai"/>
+        <text x="540" y="176" class="t c">Recibo</text><text x="540" y="195" class="s c">extract_receipt</text>
+        <rect x="604" y="150" width="106" height="60" rx="8" class="n-ai"/>
+        <text x="657" y="176" class="t c">Contrato</text><text x="657" y="195" class="s c">extract_contract</text>
+        <path d="M500 100 L428 148" class="e-ok" marker-end="url(#tc-ao)"/>
+        <path d="M540 100 V148" class="e-ok" marker-end="url(#tc-ao)"/>
+        <path d="M580 100 L652 148" class="e-ok" marker-end="url(#tc-ao)"/>
+        <text x="540" y="236" class="flow-acc c">estructura garantizada, tool flexible</text>
+
+        <rect x="730" y="40" width="340" height="60" rx="8" class="n-violet"/>
+        <text x="900" y="66" class="t c">Debe llamar a esa tool</text><text x="900" y="85" class="s c">sin elección posible</text>
+        <rect x="730" y="150" width="340" height="60" rx="8" class="n-ai"/>
+        <text x="900" y="176" class="t c">extract_metadata</text><text x="900" y="195" class="s c">primer paso obligatorio, antes del enriquecimiento</text>
+        <path d="M900 100 V148" class="e-ok" marker-end="url(#tc-ao)"/>
+        <text x="900" y="236" class="flow-acc c">máximo control, sin flexibilidad</text>
+
+        <text x="10" y="290" class="s">más flexibilidad</text>
+        <path d="M120 286 H958" class="e-acc" marker-end="url(#tc-aa)"/>
+        <text x="1070" y="290" class="s" text-anchor="end">más control</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Qué exige el modo</span>
+      <span class="key"><span class="sw ai"></span>Llamada a tool (salida estructurada)</span>
+      <span class="key"><span class="sw crit"></span>Respuesta en texto, sin estructura</span>
+      <span><code>tool_choice</code> se aplica por request. En los modelos más nuevos, <code>any</code> y la tool forzada devuelven error 400 (ver <a href="#estado-actual">Estado actual</a>).</span>
+    </figcaption>
+  </figure>
+
+  <div class="layers three">
+    <article class="layer tone-accent"><p class="eyebrow"><code>"auto"</code> (por defecto)</p>
+      <p>El modelo decide si llama a una tool o si responde en texto. Puede responder en texto en lugar de llamar a la tool de extracción, por ejemplo con el recibo descolorido del despacho. Úsalo cuando el modelo necesite, con razón, la opción de responder de forma conversacional.</p></article>
+    <article class="layer tone-accent"><p class="eyebrow"><code>"any"</code></p>
+      <p>El modelo debe llamar a una tool, pero elige cuál. Úsalo cuando hay varios esquemas de extracción (por ejemplo, <code>extract_invoice</code>, <code>extract_receipt</code>, <code>extract_contract</code>) y no se conoce el tipo de documento, como con el correo entrante sin clasificar del despacho. El modelo elige la tool adecuada: la salida estructurada está garantizada y la selección de la tool sigue siendo flexible.</p></article>
+    <article class="layer tone-accent"><p class="eyebrow"><code>{"type": "tool", "name": "extract_metadata"}</code></p>
+      <p>El modelo debe llamar a esa tool concreta, con ese nombre. Úsalo para forzar un primer paso obligatorio, como extraer los metadatos antes de los pasos de enriquecimiento (<em>enrichment</em>: los pasos posteriores que agregan datos al registro). Sin flexibilidad, con el máximo control.</p></article>
+  </div>
+
+  <p><code>extract_metadata</code> es una tool tuya; su nombre es arbitrario. <code>tool_choice</code> se aplica <strong>por request, no por conversación</strong>. Cuando la llamada forzada regresa, envía la siguiente request con <code>auto</code> o sin el parámetro; si no, el modelo tiene que volver a llamar a la misma tool y terminas en un loop.</p>
+
+<pre><span class="cm">// Force guaranteed structured output with unknown document type</span>
+const response = await client.messages.create({
+  model: "claude-sonnet-5",
+  max_tokens: 4096,
+  tool_choice: { type: "any" },
+  tools: [extractInvoiceTool, extractReceiptTool, extractContractTool],
+  messages: [{ role: "user", content: documentText }]
+});
+
+<span class="cm">// Force a specific extraction step</span>
+const response = await client.messages.create({
+  model: "claude-sonnet-5",
+  max_tokens: 4096,
+  tool_choice: { type: "tool", name: "extract_metadata" },
+  tools: [extractMetadataTool],
+  messages: [{ role: "user", content: documentText }]
+});</pre>
+  <p class="muted">Código del curso. Los comentarios dicen: "forzar salida estructurada garantizada con un tipo de documento desconocido" y "forzar un paso de extracción específico".</p>
+</section>
+
+<!-- ================= WHAT TOOL_USE DOES NOT PREVENT ================= -->
+<section id="no-previene">
+  <div class="section-head">
+    <h2>Lo que <code>tool_use</code> NO previene</h2>
+    <p class="en">What tool_use Does NOT Prevent</p>
+    <p>El diagrama muestra dónde se detiene cada tipo de error: los de sintaxis en el esquema; los de contenido solo en una validación aparte, o llegan al registro contable.</p>
+  </div>
+  <p><code>tool_use</code> con JSON schemas elimina los errores de sintaxis, pero no previene los <strong>errores semánticos</strong> (<em>semantic errors</em>): JSON válido con contenido equivocado.</p>
+  <ul>
+    <li><strong>Discrepancias en las sumas</strong> (<em>sum discrepancies</em>): partidas (<em>line items</em>) que no suman el total declarado.</li>
+    <li><strong>Errores de ubicación de campos</strong> (<em>field placement errors</em>): valores en el campo equivocado, por ejemplo una fecha en un campo de monto cuando ambos son strings.</li>
+    <li><strong>Invención</strong> (<em>fabrication</em>): el modelo inventa valores para los campos obligatorios cuando el documento fuente no tiene esa información.</li>
+  </ul>
+  <p>Los tres pasan el esquema y terminan en los registros contables del despacho, porque el esquema garantiza la estructura, no la corrección. La validación semántica necesita lógica adicional, que se ve en el Task Statement 4.4.</p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 260" role="img" aria-labelledby="np-t">
+        <title id="np-t">El esquema de tool_use detiene los errores de sintaxis; las sumas que no cuadran, los campos equivocados y los valores inventados pasan el esquema y solo los detecta una validación semántica aparte, o llegan al registro contable</title>
+        <defs>
+          <marker id="np-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="np-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="np-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="40" width="160" height="60" rx="8" class="n-human"/>
+        <text x="90" y="66" class="t c">Documento</text><text x="90" y="85" class="s c">recibo de un cliente</text>
+        <rect x="210" y="40" width="220" height="60" rx="8" class="n-info"/>
+        <text x="320" y="66" class="t c">tool_use + JSON schema</text><text x="320" y="85" class="s c">garantiza la estructura</text>
+        <rect x="480" y="40" width="250" height="60" rx="8" class="n-gate"/>
+        <text x="605" y="66" class="t c">Validación semántica</text><text x="605" y="85" class="s c">lógica adicional · lección 4.4</text>
+        <rect x="790" y="40" width="280" height="60" rx="8" class="n-art"/>
+        <text x="930" y="66" class="t c">Registro contable</text><text x="930" y="85" class="s c">debería recibir solo datos correctos</text>
+        <path d="M170 70 H208" class="e" marker-end="url(#np-a)"/>
+        <path d="M430 70 H478" class="e" marker-end="url(#np-a)"/>
+        <path d="M730 70 H788" class="e" marker-end="url(#np-a)"/>
+
+        <rect x="210" y="160" width="220" height="60" rx="8" class="n-ai"/>
+        <text x="320" y="186" class="t c">Errores de sintaxis</text><text x="320" y="205" class="s c">eliminados por el esquema</text>
+        <path d="M320 100 V158" class="e-dash"/>
+        <text x="330" y="134" class="flow">detiene</text>
+
+        <rect x="470" y="140" width="600" height="110" rx="10" class="z"/>
+        <text x="484" y="160" class="zone-label">Pasan el esquema: JSON válido, contenido equivocado</text>
+        <rect x="484" y="174" width="180" height="60" rx="8" class="n-crit"/>
+        <text x="574" y="200" class="t c">Sumas que no cuadran</text><text x="574" y="219" class="s c">partidas distintas al total</text>
+        <rect x="680" y="174" width="180" height="60" rx="8" class="n-crit"/>
+        <text x="770" y="200" class="t c">Campo equivocado</text><text x="770" y="219" class="s c">fecha en el campo de monto</text>
+        <rect x="876" y="174" width="180" height="60" rx="8" class="n-crit"/>
+        <text x="966" y="200" class="t c">Valor inventado</text><text x="966" y="219" class="s c">orden de compra inexistente</text>
+
+        <path d="M605 100 V138" class="e-acc" marker-end="url(#np-aa)"/>
+        <text x="615" y="124" class="flow-acc">debe detectarlos</text>
+        <path d="M1000 140 V102" class="e-crit" marker-end="url(#np-ac)"/>
+        <text x="990" y="124" class="flow-crit" text-anchor="end">sin validación, llegan al registro</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Esquema de la tool</span>
+      <span class="key"><span class="sw ai"></span>Error que el esquema elimina</span>
+      <span class="key"><span class="sw crit"></span>Error semántico que pasa el esquema</span>
+      <span class="key"><span class="sw gate"></span>Validación aparte (4.4)</span>
+      <span>Diagrama de elaboración propia; los tres errores y la conclusión son del curso.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= SCHEMA DESIGN ================= -->
+<section id="esquema">
+  <div class="section-head">
+    <h2>Diseño del esquema para producción</h2>
+    <p class="en">Schema Design for Production</p>
+    <p>Un buen diseño del esquema previene clases enteras de errores a nivel estructural. Son cuatro patrones.</p>
+  </div>
+
+  <article class="entry tone-accent" id="nullable">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Patrón 1</p><h3>Campos opcionales o nullable</h3><p class="en">Optional/nullable fields</p></div>
+    <p>Cuando a un documento fuente le puede faltar cierta información, haz opcionales (<em>optional</em>) o anulables (<em>nullable</em>, que aceptan <code>null</code>) los campos correspondientes. Es la <strong>defensa principal contra la invención</strong>. Un campo obligatorio empuja al modelo a producir un valor aunque la fuente no lo tenga; un campo nullable le permite devolver <code>null</code> con honestidad. Muchos recibos del despacho no tienen orden de compra (<em>purchase order</em>): hacer obligatorio ese campo incentiva al modelo a inventar una.</p>
+<pre>{
+  "type": "object",
+  "properties": {
+    "invoice_number": { "type": "string" },
+    "vendor_name": { "type": "string" },
+    <span class="ok">"payment_terms": { "type": ["string", "null"] },</span>
+    <span class="ok">"purchase_order": { "type": ["string", "null"] }</span>
+  },
+  "required": ["invoice_number", "vendor_name"]
+}</pre>
+    <p class="muted">Código del curso. Resaltado (elaboración propia): los dos campos nullable. Solo <code>invoice_number</code> y <code>vendor_name</code>, que siempre están, son obligatorios.</p>
+  </article>
+
+  <article class="entry tone-accent" id="unclear">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Patrón 2</p><h3>Valor <code>"unclear"</code> en el enum</h3><p class="en">"unclear" enum value</p></div>
+    <p>Un campo <strong>enum</strong> acepta solo valores de una lista fija. Agrega una opción explícita <code>"unclear"</code> (poco claro) a los campos enum para las fuentes que son ambiguas de verdad; si no, el modelo se ve obligado a clasificar de todos modos. Por ejemplo, un escaneo roto que podría ser tanto un recibo como una factura.</p>
+  </article>
+
+  <article class="entry tone-accent" id="other">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Patrón 3</p><h3><code>"other"</code> más un string de detalle</h3><p class="en">"other" + detail string</p></div>
+    <p>Cuando las categorías tienen que poder ampliarse, combina un valor <code>"other"</code> (otro) en el enum con un campo string de texto libre para el detalle. Así se capturan los casos límite que las categorías predefinidas no cubren, como el estado de cuenta bancario de un cliente.</p>
+<pre>{
+  "category": {
+    "type": "string",
+    "enum": ["invoice", "receipt", "contract", <span class="ok">"unclear", "other"</span>]
+  },
+  <span class="ok">"category_detail": {</span>
+    "type": ["string", "null"],
+    "description": "Freeform detail when category is 'other'"
+  }
+}</pre>
+    <p class="muted">Código del curso. La descripción dice: "detalle en texto libre cuando la categoría es 'other'". Resaltado de elaboración propia.</p>
+  </article>
+
+  <article class="entry tone-accent" id="formato">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Patrón 4</p><h3>Reglas de normalización de formato</h3><p class="en">Format normalisation rules</p></div>
+    <p>Pon las instrucciones de normalización de formato en el prompt, junto al esquema. El esquema impone la estructura; el prompt impone la consistencia del formato, por ejemplo <em>"All dates in ISO 8601 format"</em> ("todas las fechas en formato ISO 8601") o <em>"All currency amounts as decimal numbers without currency symbols"</em> ("todos los montos como números decimales, sin símbolos de moneda").</p>
+  </article>
+
+  <p>Resumen comparativo (elaboración propia): qué problema ataca cada patrón en el despacho contable.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Patrón</th><th>Problema que evita</th><th>Caso del despacho</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>Campo nullable<span class="why">Optional/nullable fields</span></td><td>Invención de valores ausentes.</td><td>Recibo sin orden de compra: <code>purchase_order: null</code>.</td></tr>
+        <tr><td class="n"><span class="num">2</span></td><td><code>"unclear"</code> en el enum<span class="why">"unclear" enum value</span></td><td>Clasificación forzada de lo ambiguo.</td><td>Escaneo roto: ¿recibo o factura?</td></tr>
+        <tr><td class="n"><span class="num">3</span></td><td><code>"other"</code> + detalle<span class="why">"other" + detail string</span></td><td>Casos que no caben en las categorías fijas.</td><td>Estado de cuenta bancario.</td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td>Normalización en el prompt<span class="why">Format normalisation rules</span></td><td>Formatos distintos para el mismo dato.</td><td>Fechas ISO 8601, montos sin símbolo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p><code>tool_use</code> con un JSON schema detiene los errores de sintaxis, no los semánticos. Los campos opcionales o nullable detienen la invención cuando a una fuente le puede faltar información. <code>tool_choice</code> <code>"any"</code> garantiza salida estructurada con tipos de documento desconocidos.</p></div>
+</section>
+
+<!-- ================= EXTRA EXAMPLES ================= -->
+<section id="ejemplos">
+  <div class="section-head">
+    <h2>Ejemplos adicionales</h2>
+    <p>Dos ejemplos de elaboración propia con el mismo despacho contable: qué cambia el campo nullable en la respuesta, y un flujo completo en Python con la revisión que el esquema no hace.</p>
+  </div>
+
+  <article class="entry tone-ok" id="ej-recibo">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El mismo recibo, dos esquemas: inventar o devolver <code>null</code></h3><p class="en">Datos ilustrativos</p></div>
+    <p>El recibo de una papelería, del 3 de noviembre de 2026 y por 1 250.00, no menciona ninguna orden de compra. Con el esquema de la izquierda, <code>purchase_order</code> es obligatorio y de tipo string: el JSON solo es válido si trae un texto, así que el modelo tiende a poner uno plausible. Con el de la derecha, el campo acepta <code>null</code>.</p>
+    <div class="cols">
+      <div class="box before"><p class="eyebrow">Obligatorio · "required": [..., "purchase_order"]</p>
+<pre>{
+  "vendor_name": "Papelería Central",
+  "date": "2026-11-03",
+  "total": 1250.00,
+  <span class="bad">"purchase_order": "PO-10482"</span>   <span class="cm">// inventado</span>
+}</pre>
+        <p>JSON válido, pasa el esquema y crea un registro contable que apunta a una orden de compra que no existe.</p></div>
+      <div class="box ex"><p class="eyebrow">Nullable · "type": ["string", "null"]</p>
+<pre>{
+  "vendor_name": "Papelería Central",
+  "date": "2026-11-03",
+  "total": 1250.00,
+  <span class="ok">"purchase_order": null</span>          <span class="cm">// honesto</span>
+}</pre>
+        <p>El campo vacío queda visible: el despacho sabe que falta el dato y puede pedirlo al cliente.</p></div>
+    </div>
+    <div class="box anti"><p class="eyebrow">Por qué "no inventes valores" en el prompt no basta</p><p>Si el esquema exige un string, la instrucción del prompt choca con la restricción de la tool, y la restricción gana: el modelo tiene que poner algo. Es justo el caso del <a href="#practica">escenario de práctica</a>. La solución está en el esquema, no en el prompt.</p></div>
+    <p class="question">Con el esquema de la derecha, ¿qué campos deberían seguir siendo obligatorios en un recibo y por qué?</p>
+  </article>
+
+  <article class="entry tone-ok" id="ej-python">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Extracción con <code>any</code> en Python, y la revisión que el esquema no hace</h3><p class="en">Basado en el SDK de Python de Anthropic; código ilustrativo, no probado contra la API</p></div>
+    <p>El correo entrante del despacho no viene clasificado, así que la request ofrece tres tools y usa <code>tool_choice</code> <code>any</code>. El esquema del recibo junta los patrones de la lección; el system prompt lleva las reglas de formato; y al final una revisión en código busca una discrepancia en las sumas, que el esquema deja pasar.</p>
+<pre>import anthropic
+from decimal import Decimal
+
+client = anthropic.Anthropic()
+
+extract_receipt = {
+    "name": "extract_receipt",
+    "description": "Extrae los campos de un recibo de un cliente.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "vendor_name":    {"type": "string"},
+            "total":          {"type": "number"},
+            "line_items":     {"type": "array", "items": {
+                "type": "object",
+                "properties": {"description": {"type": "string"},
+                               "amount": {"type": "number"}},
+                "required": ["description", "amount"]}},
+            <span class="ok">"date":           {"type": ["string", "null"]},</span>   <span class="cm"># puede estar ilegible</span>
+            <span class="ok">"purchase_order": {"type": ["string", "null"]},</span>   <span class="cm"># muchos recibos no la tienen</span>
+            <span class="ok">"category": {"type": "string",
+                         "enum": ["receipt", "unclear", "other"]},</span>
+            "category_detail": {"type": ["string", "null"]},
+        },
+        "required": ["vendor_name", "total", "line_items", "category"],
+    },
+}
+
+SYSTEM = ("Extrae los datos del documento con la tool adecuada. "
+          "Todas las fechas en formato ISO 8601. "               <span class="cm"># normalización: va en el prompt</span>
+          "Todos los montos como números decimales sin símbolo de moneda. "
+          "Si un dato no aparece en el documento, devuelve null.")
+
+response = client.messages.create(
+    model="claude-sonnet-5", max_tokens=1024, system=SYSTEM,
+    tools=[extract_invoice, extract_receipt, extract_contract],
+    <span class="ok">tool_choice={"type": "any"},</span>          <span class="cm"># siempre llama a una tool; Claude elige cuál</span>
+    messages=[{"role": "user", "content": document_text}],
+)
+call = next(b for b in response.content if b.type == "tool_use")
+data = call.input                           <span class="cm"># dict con la forma del esquema</span>
+
+<span class="cm"># El esquema no revisa esto: validación semántica (Task Statement 4.4)</span>
+if call.name == "extract_receipt":
+    suma = sum(Decimal(str(i["amount"])) for i in data["line_items"])
+    if suma != Decimal(str(data["total"])):
+        <span class="bad">enviar_a_revision(data, motivo="las partidas no suman el total")</span></pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Cuatro detalles: <code>any</code> evita la respuesta en texto que permitiría <code>auto</code>; solo son obligatorios los campos que todo recibo trae; las reglas de formato están en el prompt, no en el esquema; y la revisión de la suma es código aparte, porque un JSON válido puede traer partidas que no cuadran. En los modelos que rechazan <code>any</code> con error 400 (ver <a href="#estado-actual">Estado actual</a>), el método documentado es <code>auto</code> con <code>strict: true</code> en la definición de la tool.</p></div>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen se apoya en la jerarquía de dos niveles y en los tres modos de <code>tool_choice</code>. Responde con ellos aunque la API haya cambiado después (ver la nota de abajo). Si una pregunta pide salida estructurada garantizada para un tipo de documento desconocido, la respuesta es <code>any</code>. La trampa habitual es creer que <code>tool_use</code> previene todos los errores de extracción.</p>
+</section>
+
+<!-- ================= CURRENT STATE ================= -->
+<section id="estado-actual">
+  <div class="section-head">
+    <h2>Estado actual: controles que llegaron después de la guía</h2>
+    <p class="en">Current state</p>
+  </div>
+  <p>La guía del examen v1.0 plantea la jerarquía como los dos niveles de arriba. Estado actual (verificado el 6 de octubre de 2026): la API agrega dos controles posteriores a la guía. Uno es <code>strict: true</code> en la definición de una tool; el apéndice de la guía lo llama <em>"strict mode for syntax error elimination"</em> ("modo estricto para eliminar errores de sintaxis"). El otro es <code>output_config.format</code>, que restringe la propia respuesta en lugar de una llamada a tool. La documentación lista un cuarto modo de <code>tool_choice</code>, <code>{"type": "none"}</code>, que bloquea las llamadas a tools y es el valor por defecto cuando no se pasan tools. La guía nombra tres modos, así que responde con tres.</p>
+  <p>Al 14 de noviembre de 2026, la página <em>define-tools</em> (<a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use">platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use</a>) lista Claude Fable 5.2, Mythos 5.2, Opus 5.5, Sonnet 5.5, Fable 5.1 y Mythos 5.1, y dice que estos modelos rechazan <code>{"type": "any"}</code> y <code>{"type": "tool"}</code> forzados con un error 400. El <em>extended thinking</em> manual (razonamiento extendido configurado a mano) rechaza ambos en cualquier modelo. En esos casos el método documentado es <code>"auto"</code> con <code>strict: true</code>, o <code>output_config.format</code> cuando la propia respuesta necesita una forma JSON fija. El modelo <code>claude-sonnet-5</code> del código de arriba no está en esa lista.</p>
+
+  <p>Resumen (elaboración propia a partir del párrafo anterior): qué responder en el examen y qué hacer hoy en producción.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Control</th><th>Examen v1.0</th><th>Qué hace</th><th>Nota de estado actual</th></tr></thead>
+      <tbody>
+        <tr><td><code>tool_use</code> + JSON schema</td><td><span class="pill tone-accent">Evaluado</span></td><td>Nivel 1 de la jerarquía: restringe la forma de los argumentos de la tool.</td><td>Según la documentación, los inputs válidos según el esquema solo están garantizados con <code>strict: true</code>.</td></tr>
+        <tr><td>JSON basado en el prompt</td><td><span class="pill tone-accent">Evaluado</span></td><td>Nivel 2: texto plano, sin garantía estructural.</td><td>Sin cambios.</td></tr>
+        <tr><td><code>auto</code> / <code>any</code> / tool forzada</td><td><span class="pill tone-accent">Evaluado</span></td><td>Los tres modos de <code>tool_choice</code>.</td><td><code>any</code> y tool forzada: error 400 en los modelos listados y con extended thinking manual.</td></tr>
+        <tr><td><code>strict: true</code></td><td><span class="pill open">Estado actual</span></td><td>Modo estricto en la definición de la tool.</td><td>Junto con <code>auto</code>, es el método documentado donde <code>any</code> no está disponible.</td></tr>
+        <tr><td><code>output_config.format</code></td><td><span class="pill open">Estado actual</span></td><td>Restringe la propia respuesta, no una llamada a tool.</td><td>Para cuando la respuesta necesita una forma JSON fija.</td></tr>
+        <tr><td><code>{"type": "none"}</code></td><td><span class="pill open">Estado actual</span></td><td>Bloquea las llamadas a tools.</td><td>Valor por defecto cuando no se pasan tools. En el examen: tres modos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Believing tool_use with JSON schemas prevents all extraction errors"</blockquote>
+    <p><strong>Creer que <code>tool_use</code> con JSON schemas previene todos los errores de extracción.</strong> La guía del examen dice que los JSON schemas estrictos mediante tool use eliminan los errores de sintaxis, pero no los semánticos, como valores que no suman, datos fuera de lugar y valores inventados. La documentación actual (octubre de 2026) garantiza inputs de tool válidos según el esquema solo cuando se configura <code>strict: true</code>. Valida aparte.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Relying on tool_choice 'auto' to guarantee a tool call"</blockquote>
+    <p><strong>Confiar en <code>tool_choice</code> <code>'auto'</code> para garantizar una llamada a tool.</strong> <code>auto</code> puede saltarse la llamada a la tool. Para varios esquemas y tipos de documento desconocidos, la guía del examen dice que se use <code>any</code>. Documentación actual (noviembre de 2026): Fable 5.2, Mythos 5.2, Opus 5.5, Sonnet 5.5, Fable 5.1 y Mythos 5.1 rechazan <code>any</code>; en esos, usa <code>auto</code> con <code>strict: true</code>.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Making all schema fields required to ensure data completeness"</blockquote>
+    <p><strong>Hacer obligatorios todos los campos del esquema para asegurar que los datos estén completos.</strong> Los campos obligatorios empujan al modelo a inventar valores cuando la fuente no tiene la información. Haz nullable los campos que a un documento le pueden faltar, para que el modelo pueda devolver <code>null</code>, y deja obligatorios los campos que siempre están.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta y opciones traducidas del curso. La respuesta correcta y la explicación de cada opción se recuperaron de los datos de la página que muestra el botón "Check Answer" (en forma de parafraseo).</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un sistema de extracción usa <code>tool_use</code> con un JSON schema estricto en el que todos los campos son obligatorios. Cuando a un documento le falta una fecha o un monto, el modelo inventa uno plausible. Una instrucción de no inventar valores no lo ha detenido. ¿Cuál es la mejor solución?</h3><p class="en">An extraction system uses tool_use with a strict JSON schema in which every field is required. When a document lacks a date or an amount, the model invents a plausible one. An instruction not to invent values has not stopped it. What is the best fix?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Agregar un paso de validación que compare todos los valores con el documento fuente y registre cualquier discrepancia para revisión.</p><p class="muted">La validación detecta los valores inventados solo después de que el modelo los produjo, y solo donde se pueden comparar con la fuente. Los campos opcionales detienen la invención en el esquema.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Bajar la temperatura para que el modelo deje de adivinar.</p><p class="muted">La temperatura cambia qué tan variada es la salida, no si un campo obligatorio recibe un valor; con todos los campos obligatorios, el modelo tiene que poner algo en cada uno.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Cambiar de <code>tool_use</code> a extracción con JSON basado en el prompt.</p><p class="muted">El JSON basado en el prompt renuncia a la garantía del esquema e introduce errores de sintaxis, y no hace nada contra la invención.</p></div>
+      <div class="box tip"><p class="eyebrow">D · correcta</p><p>Hacer los campos opcionales o nullable cuando los documentos fuente pueden no contener la información.</p><p class="muted">Los campos opcionales o nullable permiten que el modelo devuelva <code>null</code> en lugar de inventar, lo que previene directamente la invención cuando falta información.</p></div>
+    </div>
+    <p class="question">¿Qué opción ataca la causa (el campo obligatorio) y no detecta el síntoma después?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye una tool de extracción estructurada con JSON schema</h2>
+    <p class="en">Build Exercise: Build a Structured Extraction Tool with JSON Schema · 45 minutos</p>
+    <p>Traducido del curso. El nivel de dificultad no se pudo leer en la página. Cada paso tiene en la página una pista "Stuck? Get a nudge" (¿atascado? un empujón) cuyo contenido está oculto y no se pudo recuperar. El ejemplo adicional B es una base posible.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Diseñar JSON schemas con campos opcionales o nullable para prevenir la invención de datos ausentes.</li>
+    <li>Los tres modos de <code>tool_choice</code> (auto, any, forzada) y cuándo usar cada uno.</li>
+    <li>Que <code>tool_use</code> elimina los errores de sintaxis, pero no los semánticos.</li>
+    <li>Patrones de diseño del esquema: valores enum <code>unclear</code>, <code>other</code> más string de detalle y normalización de formato.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Define una tool de extracción con un JSON schema: 3 campos obligatorios, 3 campos opcionales o nullable, un enum con las opciones <code>unclear</code> y <code>other</code>, y un campo string de detalle para la categoría <code>other</code></h3><p class="en">Define an extraction tool with a JSON schema: 3 required fields, 3 optional/nullable fields, an enum with unclear and other options, and a detail string field for the other category</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> el diseño del esquema previene directamente la invención: los campos obligatorios empujan al modelo a inventar valores cuando la información no está, mientras que los opcionales o nullable permiten <code>null</code> honestos. Es la solución de raíz para los datos de extracción alucinados.</p>
+      <p><b>Lo que deberías ver:</b> un JSON schema válido cuyo arreglo <code>required</code> contiene solo los 3 campos que siempre están, definiciones de tipo nullable para los campos opcionales y un arreglo enum que incluye <code>unclear</code> y <code>other</code> junto a las categorías normales.</p>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Prueba con <code>tool_choice</code> <code>auto</code> y observa los casos en que el modelo devuelve texto en lugar de llamar a la tool</h3><p class="en">Test with tool_choice auto and observe cases where the model returns text instead of calling the tool</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> el examen evalúa la diferencia entre auto, any y forzada. Auto deja que el modelo responda de forma conversacional en lugar de llamar a una tool, así que la salida estructurada no está garantizada; necesitas ver este modo de fallo en persona.</p>
+      <p><b>Lo que deberías ver:</b> al menos una respuesta en la que el modelo devuelve un mensaje de texto que describe el documento en lugar de llamar a la tool de extracción, lo que muestra por qué auto no sirve cuando la salida estructurada tiene que estar garantizada.</p>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Cambia a <code>tool_choice</code> <code>any</code> y verifica que el modelo siempre devuelve salida estructurada mediante una llamada a tool</h3><p class="en">Switch to tool_choice any and verify the model always returns structured output via a tool call</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> <code>any</code> garantiza una llamada a tool y deja que el modelo elija cuál: es la configuración correcta para salida estructurada garantizada con tipos de documento desconocidos, una diferencia clave con auto en el examen.</p>
+      <p><b>Lo que deberías ver:</b> todas las respuestas tienen <code>stop_reason</code> igual a <code>tool_use</code> y contienen una llamada a tool válida cuya salida estructurada cumple tu esquema. Ninguna respuesta es solo texto.</p>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Fuerza una tool concreta con <code>tool_choice {type: tool, name: extract_metadata}</code> y verifica que se ejecuta el paso de extracción obligatorio</h3><p class="en">Force a specific tool with tool_choice {type: tool, name: extract_metadata} and verify the mandatory extraction step runs</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> la selección forzada de tool garantiza que un primer paso obligatorio se ejecute sin importar lo que decida el modelo; el examen lo evalúa en escenarios como la extracción de metadatos que debe ejecutarse antes del enriquecimiento.</p>
+      <p><b>Lo que deberías ver:</b> la respuesta siempre llama exactamente a la tool que indicaste, aunque el contenido del documento sugiera que otra tool encajaría mejor. El modelo no tiene flexibilidad para elegir la tool.</p>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Procesa 5 documentos (3 con datos completos y 2 con campos faltantes) y verifica que los campos nullable devuelven <code>null</code> y no valores inventados</h3><p class="en">Process 5 documents (3 with complete data and 2 with missing fields) and verify the nullable fields return null rather than fabricated values</p></div>
+    <div class="kv">
+      <p><b>Por qué:</b> esto valida el principio más importante del diseño de esquemas: los campos opcionales o nullable previenen la invención. El examen evalúa específicamente el caso en que los campos obligatorios empujan al modelo a inventar datos de apariencia plausible para información ausente.</p>
+      <p><b>Lo que deberías ver:</b> en los 3 documentos completos, todos los campos llenos con valores correctos. En los 2 documentos a los que les falta información, los campos nullable devuelven <code>null</code> en lugar de valores inventados: sin fechas, montos ni identificadores inventados.</p>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Jerarquía de dos niveles</td><td>1.º <code>tool_use</code> con JSON schemas; 2.º JSON basado en el prompt. El segundo es texto plano y a veces sale mal formado.</td></tr>
+        <tr><td>Qué elimina <code>tool_use</code></td><td>Errores de sintaxis: corchetes faltantes, comas finales, claves sin comillas.</td></tr>
+        <tr><td>Qué NO elimina</td><td>Errores semánticos: sumas que no cuadran, valores en el campo equivocado, valores inventados. Validar aparte (4.4).</td></tr>
+        <tr><td><code>auto</code></td><td>Por defecto. Claude puede responder en texto: no garantiza salida estructurada.</td></tr>
+        <tr><td><code>any</code></td><td>Debe llamar a una tool, elige cuál. Respuesta para "salida estructurada garantizada con tipo de documento desconocido".</td></tr>
+        <tr><td><code>{"type": "tool", "name": ...}</code></td><td>Debe llamar a esa tool. Para un primer paso obligatorio (metadatos antes del enriquecimiento).</td></tr>
+        <tr><td>Alcance de <code>tool_choice</code></td><td>Por request. Tras la llamada forzada, volver a <code>auto</code> o quitar el parámetro, o habrá un loop.</td></tr>
+        <tr><td>Nullable / opcional</td><td>Defensa principal contra la invención. Obligatorios solo los campos que siempre están.</td></tr>
+        <tr><td><code>"unclear"</code> y <code>"other"</code> + detalle</td><td>Evitan la clasificación forzada de lo ambiguo y cubren los casos fuera de las categorías.</td></tr>
+        <tr><td>Normalización de formato</td><td>En el prompt, junto al esquema: el esquema da la estructura, el prompt la consistencia del formato.</td></tr>
+        <tr><td>Estado actual</td><td>En el examen, tres modos y dos niveles. Hoy: <code>strict: true</code>, <code>output_config.format</code>, <code>none</code>, y error 400 para <code>any</code> y tool forzada en los modelos listados.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>structured output</td><td>salida estructurada</td><td>Respuesta con campos y tipos de forma fija.</td></tr>
+        <tr><td>JSON schema</td><td>esquema JSON</td><td>Define campos, tipos y cuáles son obligatorios.</td></tr>
+        <tr><td>tool_use</td><td>uso de tool</td><td>Claude responde llamando a una tool; los argumentos llenan el esquema.</td></tr>
+        <tr><td>prompt-based JSON</td><td>JSON basado en el prompt</td><td>JSON pedido en el prompt y escrito como texto.</td></tr>
+        <tr><td>two-tier reliability hierarchy</td><td>jerarquía de confiabilidad de dos niveles</td><td><code>tool_use</code> primero, JSON por prompt después.</td></tr>
+        <tr><td>tool_choice</td><td>elección de tool</td><td>Parámetro: <code>auto</code>, <code>any</code> o una tool con nombre.</td></tr>
+        <tr><td>syntax error</td><td>error de sintaxis</td><td>JSON mal formado; lo elimina el esquema.</td></tr>
+        <tr><td>semantic error</td><td>error semántico</td><td>JSON válido con contenido equivocado.</td></tr>
+        <tr><td>malformed JSON</td><td>JSON mal formado</td><td>No se puede interpretar (parse).</td></tr>
+        <tr><td>trailing comma</td><td>coma final sobrante</td><td>Coma después del último elemento.</td></tr>
+        <tr><td>sum discrepancy</td><td>discrepancia en las sumas</td><td>Partidas que no suman el total.</td></tr>
+        <tr><td>line items</td><td>partidas</td><td>Renglones de una factura o recibo.</td></tr>
+        <tr><td>field placement error</td><td>error de ubicación de campo</td><td>Valor en el campo equivocado.</td></tr>
+        <tr><td>fabrication</td><td>invención</td><td>Valor inventado para un dato ausente.</td></tr>
+        <tr><td>required / optional / nullable</td><td>obligatorio / opcional / anulable</td><td>Nullable: acepta <code>null</code>.</td></tr>
+        <tr><td>enum</td><td>enumeración</td><td>Campo que acepta solo valores de una lista fija.</td></tr>
+        <tr><td>unclear / other</td><td>poco claro / otro</td><td>Valores de escape en un enum.</td></tr>
+        <tr><td>format normalisation</td><td>normalización de formato</td><td>Reglas como ISO 8601; van en el prompt.</td></tr>
+        <tr><td>enrichment</td><td>enriquecimiento</td><td>Pasos posteriores que agregan datos al registro.</td></tr>
+        <tr><td>purchase order</td><td>orden de compra</td><td>Campo que muchos recibos no tienen.</td></tr>
+        <tr><td>strict mode</td><td>modo estricto</td><td><code>strict: true</code> en la definición de la tool.</td></tr>
+        <tr><td>extended thinking</td><td>razonamiento extendido</td><td>En modo manual rechaza <code>any</code> y la tool forzada.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: el esquema elimina la sintaxis rota, no los errores semánticos</h2>
+    <p class="en">Concept check</p>
+    <p>Estos 2 diagramas redibujan y traducen las infografías "Concept check" de la lección 4.3 en la plataforma de Wizeline. Las tarjetas resumen las ideas clave y la tabla final empareja cada trampa del examen con su respuesta correcta; el texto en cursiva o entre comillas es el original en inglés.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 5 ideas de la lección en tarjetas numeradas: el título y el resumen en español y, debajo, el original en inglés.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 245" role="img" aria-labelledby="cc43k-t">
+        <title id="cc43k-t">Conceptos clave de la lección 4.3: 1. tool_use + schema: Sin errores de sintaxis JSON; 2. tool_choice: auto · any · forzado; 3. Los errores semánticos persisten: Sumas · campos equivocados · invención; 4. Campos nullable: Evitan la invención forzada; 5. “unclear” / “other”: Válvulas de escape en el enum</title>
+        <defs><marker id="cc43k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="36" cy="44" r="13" class="b-violet"/><text x="36" y="48" class="bn c">01</text>
+        <text x="62" y="49" class="t">tool_use + schema</text>
+        <text x="62" y="69" class="s" style="fill:var(--ink)">Sin errores de sintaxis JSON</text>
+        <text x="62" y="88" class="s" style="font-style:italic">“tool_use + schema”: No JSON syntax errors</text>
+        <rect x="370" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="396" cy="44" r="13" class="b-violet"/><text x="396" y="48" class="bn c">02</text>
+        <text x="422" y="49" class="t">tool_choice</text>
+        <text x="422" y="69" class="s" style="fill:var(--ink)">auto · any · forzado</text>
+        <text x="422" y="88" class="s" style="font-style:italic">“tool_choice”: auto · any · forced</text>
+        <rect x="730" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="756" cy="44" r="13" class="b-violet"/><text x="756" y="48" class="bn c">03</text>
+        <text x="782" y="49" class="t">Los errores semánticos persisten</text>
+        <text x="782" y="69" class="s" style="fill:var(--ink)">Sumas · campos equivocados · invención</text>
+        <text x="782" y="88" class="s" style="font-style:italic">“Semantic errors remain”: Sums · wrong fields ·</text>
+        <text x="782" y="105" class="s" style="font-style:italic">fabrication</text>
+        <rect x="190" y="139" width="340" height="92" rx="10" class="n-human"/>
+        <circle cx="216" cy="169" r="13" class="b-violet"/><text x="216" y="173" class="bn c">04</text>
+        <text x="242" y="174" class="t">Campos nullable</text>
+        <text x="242" y="194" class="s" style="fill:var(--ink)">Evitan la invención forzada</text>
+        <text x="242" y="213" class="s" style="font-style:italic">“Nullable fields”: Stop forced fabrication</text>
+        <rect x="550" y="139" width="340" height="92" rx="10" class="n-human"/>
+        <circle cx="576" cy="169" r="13" class="b-violet"/><text x="576" y="173" class="bn c">05</text>
+        <text x="602" y="174" class="t">“unclear” / “other”</text>
+        <text x="602" y="194" class="s" style="fill:var(--ink)">Válvulas de escape en el enum</text>
+        <text x="602" y="213" class="s" style="font-style:italic">“unclear” / “other”: Enum escape hatches</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Material adicional (Wizeline)</span>
+      <span>Cada tarjeta: título traducido, resumen y, en cursiva, el texto original de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila empareja la respuesta incorrecta que aparece como distractor con la que corresponde. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 418" role="img" aria-labelledby="cc43t-t">
+        <title id="cc43t-t">Trampas del examen de la lección 4.3: incorrecto: El esquema evita todos los errores; correcto: Validar la semántica; incorrecto: Todos los campos obligatorios; correcto: Campos nullable; incorrecto: “auto” para garantizar la salida; correcto: “any” o forzado; incorrecto: Sin “unclear”/“other”; correcto: Añadir opciones al enum; incorrecto: JSON pedido en el prompt; correcto: tool_use + schema</title>
+        <defs><marker id="cc43t-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto (trampa)</text>
+        <text x="570" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="64" class="t">El esquema evita todos los errores</text>
+        <text x="26" y="84" class="s">“Schema stops all errors”</text>
+        <circle cx="456" cy="68.0" r="11" class="b-crit"/><path d="M452 64.0l8 8M460 64.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="36" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="64" class="t">Validar la semántica</text>
+        <text x="586" y="84" class="s">“Validate semantics”</text>
+        <circle cx="1046" cy="68.0" r="11" class="b-ok"/><path d="M1041 68.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 68.0 H558" class="e" marker-end="url(#cc43t-a)"/>
+        <rect x="10" y="112" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="140" class="t">Todos los campos obligatorios</text>
+        <text x="26" y="160" class="s">“All fields required”</text>
+        <circle cx="456" cy="144.0" r="11" class="b-crit"/><path d="M452 140.0l8 8M460 140.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="112" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="140" class="t">Campos nullable</text>
+        <text x="586" y="160" class="s">“Nullable fields”</text>
+        <circle cx="1046" cy="144.0" r="11" class="b-ok"/><path d="M1041 144.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 144.0 H558" class="e" marker-end="url(#cc43t-a)"/>
+        <rect x="10" y="188" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="216" class="t">“auto” para garantizar la salida</text>
+        <text x="26" y="236" class="s">“auto” for guaranteed output</text>
+        <circle cx="456" cy="220.0" r="11" class="b-crit"/><path d="M452 216.0l8 8M460 216.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="188" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="216" class="t">“any” o forzado</text>
+        <text x="586" y="236" class="s">“any” or forced</text>
+        <circle cx="1046" cy="220.0" r="11" class="b-ok"/><path d="M1041 220.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 220.0 H558" class="e" marker-end="url(#cc43t-a)"/>
+        <rect x="10" y="264" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="292" class="t">Sin “unclear”/“other”</text>
+        <text x="26" y="312" class="s">No “unclear”/“other”</text>
+        <circle cx="456" cy="296.0" r="11" class="b-crit"/><path d="M452 292.0l8 8M460 292.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="264" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="292" class="t">Añadir opciones al enum</text>
+        <text x="586" y="312" class="s">“Add enum options”</text>
+        <circle cx="1046" cy="296.0" r="11" class="b-ok"/><path d="M1041 296.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 296.0 H558" class="e" marker-end="url(#cc43t-a)"/>
+        <rect x="10" y="340" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="368" class="t">JSON pedido en el prompt</text>
+        <text x="26" y="388" class="s">“Prompt-based JSON”</text>
+        <circle cx="456" cy="372.0" r="11" class="b-crit"/><path d="M452 368.0l8 8M460 368.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="340" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="368" class="t">tool_use + schema</text>
+        <text x="586" y="388" class="s">“tool_use + schema”</text>
+        <circle cx="1046" cy="372.0" r="11" class="b-ok"/><path d="M1041 372.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 372.0 H558" class="e" marker-end="url(#cc43t-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 4.3 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "4.3 Structured Output with Tool Use" del curso (consultada el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/4-prompt-engineering/4-3-structured-output">aicertguides.com/learn/4-prompt-engineering/4-3-structured-output</a>. Traducción a partir de un parafraseo detallado de la lección de aicertguides.com, no del texto literal. El código, las opciones del Practice Scenario, los títulos de las trampas, los nombres de modelos y las fechas sí se reprodujeron tal como aparecen en la página. La respuesta correcta y la explicación de cada opción se recuperaron de los datos de la página. Las pistas "Stuck? Get a nudge" del Build Exercise y el widget interactivo no se pudieron leer.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 4.3</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/tool-use">Tool Use (Function Calling)</a> · <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use">Define tools: Forcing tool use</a> · <a href="https://academy.claude.com/courses/tool-use-with-the-messages-api/strict-tool-use">Tool Use with the Messages API: Strict tool use (Claude Academy)</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=17">CCAR-F Exam Guide v1.0, Task Statement 4.3</a>.</p>
+  <p>Elaboración propia (no viene del curso): los tres diagramas, los ejemplos adicionales A y B, el resumen de los cuatro patrones, la tabla de estado actual, los resaltados del código, la tabla de repaso, el glosario y las preguntas guía. El código de Python no se ejecutó contra la API; revísalo con la documentación del SDK.</p>
+  <p>Anterior: <a href="4-2-few-shot-prompting.html">4.2 Few-Shot Prompting</a> · Siguiente: <a href="4-4-validation-retry-loops.html">4.4 Validation, Retry, and Feedback Loops</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

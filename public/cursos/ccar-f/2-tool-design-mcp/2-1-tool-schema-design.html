@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2.1 Diseño de la interfaz de las tools (Tool Interface Design) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas desplegables del Build Exercise ("Stuck? Get a nudge") */
+  .hints { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; margin: 0; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--muted); font-size: .92em; }
+  details.hint[open] summary { margin-bottom: 8px; }
+  details.hint pre { margin: 8px 0 4px; overflow-x: auto; max-width: 100%; }
+  .step-meta { margin: 6px 0; }
+  .step-meta b { color: var(--muted); font-weight: 600; }
+  pre.desc { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">2.1 Tool Interface Design</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#buena-descripcion">Cinco elementos</a>
+  <a href="#enrutamiento">Misrouting</a>
+  <a href="#division">Splitting</a>
+  <a href="#system-prompt">System prompt</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="../1-agentic-architecture/1-7-session-state-resumption.html">Anterior: 1.7</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="2-2-structured-error-responses.html">Siguiente: 2.2</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 2 · Lección 2.1 · actualizado el 9 de diciembre de 2026</p>
+  <h1>El modelo elige la tool leyendo su descripción: si la descripción es mínima, la elección falla</h1>
+  <p class="en">Tool Interface Design</p>
+  <p class="lede">Una tool es una función que un agente puede llamar, con un nombre y una descripción en lenguaje natural. Esa descripción es el mecanismo principal con el que el modelo decide qué tool usar. Cuando dos tools tienen descripciones mínimas que se parecen, el agente llama a la equivocada; la primera solución es ampliar las descripciones, no agregar ejemplos ni clasificadores. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con sus explicaciones y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>La descripción no es metadato</b><span>Es lo que el modelo lee para elegir entre tools. "Retrieves customer information" no le permite distinguir nada.</span></div>
+    <div class="verdict"><b>Cinco elementos</b><span>Qué hace, qué entradas espera, consultas de ejemplo, casos límite y fronteras explícitas frente a tools parecidas.</span></div>
+    <div class="verdict warn"><b>Primero las descripciones</b><span>Antes que few-shot, clasificadores o consolidar tools. Salvo que el problema sea un toolkit demasiado grande, y revisando siempre el system prompt.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés. Las descripciones de tools y el código se dejan en inglés, como en el curso; los comentarios del código van traducidos.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>30 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Una <strong>tool</strong> (herramienta) es una función que un agente puede llamar. Tiene un nombre y una descripción en lenguaje natural (<em>plain-language description</em>). Las descripciones de las tools son el <strong>mecanismo principal que usan los LLM para seleccionar tools</strong> (<em>tool selection</em>). Dado un conjunto de tools, el modelo lee sus descripciones para decidir a cuál llamar. Las descripciones de las tools no son metadatos complementarios (<em>supplementary metadata</em>). Las descripciones mínimas, como <em>"Retrieves customer information"</em> ("obtiene información del cliente"), no le dan al modelo ninguna forma de distinguir tools que se solapan (<em>overlapping tools</em>).</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una tienda en línea cuyo agente de soporte tiene dos tools, <code>get_customer</code> y <code>lookup_order</code>. Sus descripciones son <em>"Retrieves customer information"</em> y <em>"Retrieves order details"</em> ("obtiene los detalles del pedido"). Cuando un cliente pregunta <em>"where is my package?"</em> ("¿dónde está mi paquete?"), el agente a veces llama a <code>get_customer</code>, porque ambas descripciones encajan.</p>
+</section>
+
+<!-- ================= GOOD DESCRIPTION ================= -->
+<section id="buena-descripcion">
+  <div class="section-head">
+    <h2>Qué hace buena a la descripción de una tool</h2>
+    <p class="en">What Makes a Good Tool Description</p>
+    <p>Una descripción de nivel producción (<em>production-grade</em>) incluye cinco elementos.</p>
+  </div>
+  <ol class="steps">
+    <li><strong>Qué hace la tool</strong> (<em>what the tool does</em>): su propósito principal, expresado sin ambigüedad.</li>
+    <li><strong>Qué entradas espera</strong> (<em>what inputs it expects</em>): tipos de datos, formatos, restricciones y campos obligatorios frente a opcionales (<em>required versus optional</em>).</li>
+    <li><strong>Consultas de ejemplo que maneja bien</strong> (<em>example queries it handles well</em>): casos de uso concretos que le muestran al modelo para qué sirve la tool.</li>
+    <li><strong>Casos límite y limitaciones</strong> (<em>edge cases and limitations</em>): lo que la tool no hace y qué pasa cuando las entradas están fuera de los rangos esperados.</li>
+    <li><strong>Fronteras explícitas</strong> (<em>explicit boundaries</em>): cuándo usar esta tool frente a tools similares del mismo toolkit (el conjunto de tools del agente).</li>
+  </ol>
+  <p>Estas son las dos tools de la tienda, primero con descripciones mínimas y después con descripciones de nivel producción.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Mínimas (causan misrouting) · Minimal (causes misrouting)</p>
+<pre class="desc">get_customer: "Retrieves customer information"
+lookup_order: "Retrieves order details"</pre>
+      <p>Las dos dicen "retrieves" y no dicen qué identificador aceptan ni cuándo no usarlas.</p>
+    </div>
+    <div class="box ex"><p class="eyebrow">Nivel producción (selección fiable) · Production-grade (reliable selection)</p>
+<pre class="desc">get_customer: "Looks up a customer account by
+email address, phone number, or customer ID.
+Returns customer profile (name, contact details,
+account status, loyalty tier). Use this when you
+need to verify who the customer is. Do NOT use
+for order-specific queries — use lookup_order
+for those."
+
+lookup_order: "Retrieves order details by order
+number (format: #NNNNN) or tracking ID. Returns
+order status, items, shipping details, and refund
+eligibility. Use this when a customer asks about
+a specific order. Do NOT use for customer identity
+verification — use get_customer for that."</pre>
+    </div>
+  </div>
+  <p>Traducción de las descripciones de nivel producción. <code>get_customer</code>: "Busca la cuenta de un cliente por dirección de email, número de teléfono o ID de cliente. Devuelve el perfil del cliente (nombre, datos de contacto, estado de la cuenta, nivel de fidelidad). Úsala cuando necesites verificar quién es el cliente. NO la uses para consultas sobre un pedido concreto: usa <code>lookup_order</code> para eso". <code>lookup_order</code>: "Obtiene los detalles de un pedido por número de pedido (formato: #NNNNN) o ID de seguimiento (<em>tracking ID</em>). Devuelve el estado del pedido, los artículos, los datos de envío y si se puede reembolsar. Úsala cuando un cliente pregunte por un pedido concreto. NO la uses para verificar la identidad del cliente: usa <code>get_customer</code> para eso".</p>
+  <p>La segunda versión dice de forma explícita en qué se diferencian las tools: qué identificadores acepta cada una, qué devuelve cada una y cuándo no usar cada una.</p>
+
+  <p>Desglose de la descripción de <code>lookup_order</code> según los cinco elementos (elaboración propia):</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Elemento</th><th>Frase de la descripción de <code>lookup_order</code></th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>Qué hace<span class="why">What the tool does</span></td><td>"Retrieves order details"</td></tr>
+        <tr><td class="n"><span class="num">2</span></td><td>Entradas<span class="why">Inputs expected</span></td><td>"by order number (format: #NNNNN) or tracking ID"</td></tr>
+        <tr><td class="n"><span class="num">3</span></td><td>Consultas de ejemplo<span class="why">Example queries</span></td><td>"when a customer asks about a specific order" (más ejemplos concretos en el <a href="#ej-definicion">ejemplo A</a>)</td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td>Casos límite y limitaciones<span class="why">Edge cases and limitations</span></td><td>Implícito en lo que devuelve: "order status, items, shipping details, and refund eligibility" (no devuelve datos del cliente)</td></tr>
+        <tr><td class="n"><span class="num">5</span></td><td>Fronteras explícitas<span class="why">Explicit boundaries</span></td><td>"Do NOT use for customer identity verification — use get_customer for that."</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MISROUTING ================= -->
+<section id="enrutamiento">
+  <div class="section-head">
+    <h2>El problema del enrutamiento equivocado</h2>
+    <p class="en">The Misrouting Problem</p>
+    <p>El diagrama compara la misma pregunta del cliente con las dos versiones de las descripciones: a la izquierda ambas tools encajan y el modelo duda; a la derecha las fronteras explícitas dejan una sola opción.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 360" role="img" aria-labelledby="mr-t">
+        <title id="mr-t">Con descripciones mínimas, la pregunta "where is my package?" encaja con get_customer y con lookup_order y el agente a veces elige mal; con descripciones de nivel producción, get_customer queda descartada y el agente llama a lookup_order</title>
+        <defs>
+          <marker id="mr-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="mr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+
+        <!-- Izquierda: mínimas -->
+        <rect x="10" y="10" width="520" height="340" rx="12" class="z"/>
+        <text x="28" y="38" class="lane">Antes · descripciones mínimas</text>
+        <rect x="140" y="56" width="260" height="56" rx="8" class="n-human"/>
+        <text x="270" y="80" class="t c">"Where is my package?"</text>
+        <text x="270" y="99" class="s c">pregunta del cliente</text>
+
+        <rect x="30" y="200" width="220" height="70" rx="8" class="n-info"/>
+        <text x="140" y="228" class="t c">get_customer</text>
+        <text x="140" y="249" class="s c">"Retrieves customer information"</text>
+        <rect x="290" y="200" width="220" height="70" rx="8" class="n-info"/>
+        <text x="400" y="228" class="t c">lookup_order</text>
+        <text x="400" y="249" class="s c">"Retrieves order details"</text>
+
+        <path d="M230 112 L142 197" class="e-dash" marker-end="url(#mr-a)"/>
+        <path d="M310 112 L398 197" class="e-dash" marker-end="url(#mr-a)"/>
+        <text x="140" y="152" class="flow c">encaja</text>
+        <text x="400" y="152" class="flow c">encaja</text>
+
+        <text x="270" y="308" class="flow-crit c">Las dos encajan: a veces llama a get_customer</text>
+        <text x="270" y="328" class="s c">nada en las descripciones distingue una de otra</text>
+
+        <!-- Derecha: production-grade -->
+        <rect x="550" y="10" width="520" height="340" rx="12" class="z"/>
+        <text x="568" y="38" class="lane">Después · production-grade</text>
+        <rect x="680" y="56" width="260" height="56" rx="8" class="n-human"/>
+        <text x="810" y="80" class="t c">"Where is my package?"</text>
+        <text x="810" y="99" class="s c">pregunta del cliente</text>
+
+        <rect x="570" y="200" width="220" height="90" rx="8" class="n-neutral"/>
+        <text x="680" y="226" class="t c">get_customer</text>
+        <text x="680" y="246" class="s c">email, teléfono o ID de cliente</text>
+        <text x="680" y="266" class="flow-crit c">no para consultas de pedidos</text>
+        <rect x="830" y="200" width="220" height="90" rx="8" class="n-ai"/>
+        <text x="940" y="226" class="t c">lookup_order</text>
+        <text x="940" y="246" class="s c">#NNNNN o tracking ID</text>
+        <text x="940" y="266" class="s c">pregunta por un pedido concreto</text>
+
+        <path d="M770 112 L682 197" class="e-dash"/>
+        <path d="M850 112 L938 197" class="e-ok" marker-end="url(#mr-ao)"/>
+        <text x="680" y="152" class="flow-crit c">descartada</text>
+        <text x="945" y="152" class="flow-acc c">la elige</text>
+
+        <text x="810" y="318" class="flow-acc c">Fronteras explícitas: llama a lookup_order</text>
+        <text x="810" y="338" class="s c">identificadores, retorno y cuándo no usarla</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Pregunta del cliente</span>
+      <span class="key"><span class="sw info"></span>Tool con descripción mínima</span>
+      <span class="key"><span class="sw ai"></span>Tool elegida</span>
+      <span class="key"><span class="sw dash"></span>Encaja o se descarta</span>
+      <span>Los textos de las cajas de la derecha resumen las descripciones de nivel producción de la sección anterior.</span>
+    </figcaption>
+  </figure>
+  <p>Dos tools con descripciones solapadas o casi idénticas confunden al modelo cuando selecciona una tool. Ambas descripciones encajan con una petición como la pregunta del paquete, así que nada en las descripciones le indica al modelo cuál es la correcta. Amplía las dos descripciones con los cinco elementos.</p>
+</section>
+
+<!-- ================= TOOL SPLITTING ================= -->
+<section id="division">
+  <div class="section-head">
+    <h2>División de tools</h2>
+    <p class="en">Tool Splitting</p>
+  </div>
+  <p>Las tools genéricas con responsabilidades amplias crean ambigüedad, porque una descripción amplia encaja con muchas peticiones. Divídelas en tools con un propósito específico (<em>purpose-specific tools</em>) y con contratos de entrada y salida definidos (<em>defined input and output contracts</em>). Un contrato indica qué acepta la tool y qué devuelve. Supón que el agente de la tienda también tuviera una tool genérica para pedidos.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Antes de dividir · Before splitting</p>
+<pre class="desc">manage_order: "Handles order requests"</pre>
+      <p>"Gestiona las peticiones sobre pedidos": encaja con cancelar, devolver, cambiar la dirección o consultar el estado.</p>
+    </div>
+    <div class="box ex"><p class="eyebrow">Después de dividir · After splitting</p>
+<pre class="desc">cancel_order: "Cancels an order that has not yet
+shipped, by order number (format: #NNNNN)"
+
+start_return: "Opens a return for a delivered order and
+returns the return label and refund eligibility"
+
+change_delivery_address: "Updates the delivery address
+on an order that has not yet shipped"</pre>
+    </div>
+  </div>
+  <p>Traducción: <code>cancel_order</code> "cancela un pedido que todavía no se ha enviado, por número de pedido (formato: #NNNNN)"; <code>start_return</code> "abre una devolución para un pedido entregado y devuelve la etiqueta de devolución y si se puede reembolsar"; <code>change_delivery_address</code> "actualiza la dirección de entrega de un pedido que todavía no se ha enviado".</p>
+  <p>Cada tool resultante hace un único trabajo, acotado y descrito con claridad, que el modelo puede emparejar con la necesidad del usuario.</p>
+</section>
+
+<!-- ================= RENAMING ================= -->
+<section id="renombrar">
+  <div class="section-head">
+    <h2>Renombrar tools para dar claridad</h2>
+    <p class="en">Tool Renaming for Clarity</p>
+  </div>
+  <p>Cuando dos tools tienen nombres que se confunden, renombrarlas (<em>renaming</em>) corrige el solapamiento a nivel de interfaz (<em>at the interface level</em>). Si las dos tools de la tienda se hubieran llamado al principio <code>get_info</code> y <code>get_details</code>, renómbralas <code>get_customer</code> y <code>lookup_order</code> y dale a cada una la descripción de nivel producción de arriba. Los nombres y las descripciones nuevos eliminan el solapamiento sin tocar la implementación.</p>
+  <div class="layers two">
+    <article class="layer tone-accent"><p class="eyebrow">Splitting · dividir</p><ul>
+      <li>Problema: una tool hace demasiadas cosas.</li>
+      <li>Solución: varias tools, cada una con un contrato de entrada y salida.</li>
+      <li>Ejemplo: <code>manage_order</code> pasa a <code>cancel_order</code>, <code>start_return</code> y <code>change_delivery_address</code>.</li>
+    </ul></article>
+    <article class="layer tone-accent"><p class="eyebrow">Renaming · renombrar</p><ul>
+      <li>Problema: dos tools con nombres casi iguales.</li>
+      <li>Solución: nombres y descripciones que digan qué hace cada una.</li>
+      <li>Ejemplo: <code>get_info</code> / <code>get_details</code> pasan a <code>get_customer</code> / <code>lookup_order</code>. La implementación no cambia.</li>
+    </ul></article>
+  </div>
+</section>
+
+<!-- ================= SYSTEM PROMPT ================= -->
+<section id="system-prompt">
+  <div class="section-head">
+    <h2>Interacciones con el system prompt</h2>
+    <p class="en">System Prompt Interactions</p>
+  </div>
+  <p>Las instrucciones sensibles a palabras clave (<em>keyword-sensitive instructions</em>) del system prompt (las instrucciones de sistema que acompañan cada request) pueden crear asociaciones no deseadas con tools (<em>unintended tool associations</em>) que se imponen sobre descripciones bien escritas. Cuando el system prompt dice <em>"always check customer details before proceeding"</em> ("revisa siempre los datos del cliente antes de continuar"), el modelo puede enviar cualquier consulta relacionada con clientes a <code>get_customer</code>, digan lo que digan las descripciones. Después de actualizar las descripciones, vuelve a leer tu system prompt en busca de conflictos. Estos conflictos son un modo de fallo sutil (<em>subtle failure mode</em>).</p>
+
+  <article class="entry tone-ok" id="ej-prompt">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Reescribir la frase del system prompt que choca con las descripciones</h3><p class="en">Caso ilustrativo con la tienda; no se probó contra la API</p></div>
+    <p>La palabra "customer" junto a "always check" empuja al modelo hacia <code>get_customer</code> aunque la descripción de <code>get_customer</code> diga "Do NOT use for order-specific queries". La solución es decir cuándo usar cada tool en lugar de dar una orden general con la misma palabra que el nombre de una tool.</p>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Antes: choca con las descripciones</p>
+<pre class="desc">Always check customer details before proceeding
+with any request.</pre>
+        <p>"What is the status of order #12345?" puede acabar en <code>get_customer</code>.</p>
+      </div>
+      <div class="box ex"><p class="eyebrow">Después: no compite con las fronteras</p>
+<pre class="desc">For questions about a specific order,
+use lookup_order. Call get_customer only
+when you need to verify who the customer
+is, for example before changing account
+details.</pre>
+        <p>La misma pregunta va a <code>lookup_order</code>.</p>
+      </div>
+    </div>
+    <p class="question">¿Qué palabras de tu system prompt coinciden con el nombre o el propósito de una tool, y qué tool llamaría el modelo si las leyera como una orden?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>En la pregunta de ejemplo 2 de la guía del examen (<em>sample Question 2</em>), <code>get_customer</code> y <code>lookup_order</code> tienen descripciones mínimas, y el agente envía <em>"check my order #12345"</em> ("revisa mi pedido #12345") a la tool equivocada. Hay que elegir la solución correcta entre cuatro opciones plausibles.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Opción</th><th>Veredicto</th><th>Por qué</th></tr></thead>
+      <tbody>
+        <tr><td>Ampliar las descripciones<span class="why">Expand descriptions</span></td><td><span class="pill ok">Correcta</span></td><td>Requiere poco esfuerzo, tiene un efecto grande y ataca directamente la causa raíz (<em>root cause</em>).</td></tr>
+        <tr><td>Ejemplos few-shot<span class="why">Few-shot examples</span></td><td><span class="pill crit">Incorrecta</span></td><td>Los ejemplos few-shot son pares de entrada y salida incluidos en el prompt. Añaden coste de tokens (<em>token overhead</em>) sin corregir el motivo por el que el modelo se confunde. Atacan los efectos y dejan la causa en su sitio.</td></tr>
+        <tr><td>Clasificador de enrutamiento<span class="why">Routing classifier</span></td><td><span class="pill crit">Incorrecta</span></td><td>Un clasificador de enrutamiento es código que analiza la entrada del usuario antes de cada turno y selecciona la tool a partir de palabras clave detectadas. Es excesivo (<em>over-engineered</em>) como primer paso. Se salta la comprensión del lenguaje natural del LLM y añade complejidad de infraestructura.</td></tr>
+        <tr><td>Consolidar tools<span class="why">Tool consolidation</span></td><td><span class="pill warn">Incorrecta como primer paso</span></td><td>Es una opción de arquitectura válida a largo plazo, pero cuesta mucho más esfuerzo que ampliar las descripciones.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El examen favorece de forma constante las soluciones de poco esfuerzo y gran efecto: mejores descripciones antes que clasificadores de enrutamiento, acceso acotado (<em>scoped access</em>) antes que acceso completo, servidores de la comunidad (<em>community servers</em>, servidores construidos por otras personas) antes que servidores que construyes tú. El examen también evalúa los conflictos con el system prompt.</p>
+  <p>El ejemplo de división de la guía convierte una tool genérica <code>analyze_document</code> en <code>extract_data_points</code>, <code>summarize_content</code> y <code>verify_claim_against_source</code>. Su ejemplo de renombrado cambia <code>analyze_content</code> por <code>extract_web_results</code>, con una descripción específica para la web.</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p>
+    <p>Cuando unas descripciones débiles causan misrouting (enrutamiento equivocado: el agente llama a la tool que no es), mejorarlas es la primera solución.</p>
+    <p>El examen evalúa cuándo se aplica esa regla y cuándo no. Las descripciones son la solución cuando el agente tiene un número manejable de tools y no puede distinguir dos de ellas. No son la solución cuando el problema es el propio toolkit. Con un conjunto grande de tools, la selección se degrada porque cada tool adicional hace la decisión más compleja. El ejemplo de la guía es 18 tools frente a 4-5. Reescribir 18 descripciones no cambia esa complejidad. Primero, diagnostica qué caso tienes delante. El Task Statement 2.3 cubre cómo afecta el número de tools a la selección y qué hacer en su lugar.</p>
+  </div>
+
+  <p>El diagrama ordena ese diagnóstico (elaboración propia a partir del Key Concept y de la sección del system prompt): primero se descarta que el problema sea el tamaño del toolkit, después se amplían las descripciones y, por último, se revisa el system prompt.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 320" role="img" aria-labelledby="dg-t">
+        <title id="dg-t">Diagnóstico del misrouting: si el toolkit es grande (18 tools frente a 4-5) se reduce o distribuye (Task Statement 2.3); si no, se amplían las descripciones, se revisa el system prompt y se mide la selección antes y después</title>
+        <defs>
+          <marker id="dg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="dg-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="dg-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Diagnosticar antes de corregir</text>
+
+        <rect x="10" y="100" width="170" height="64" rx="8" class="n-crit"/>
+        <text x="95" y="127" class="t c">Elige mal la tool</text>
+        <text x="95" y="147" class="s c">misrouting en los logs</text>
+
+        <polygon points="320,72 430,132 320,192 210,132" class="n-gate"/>
+        <text x="320" y="128" class="t c">¿Toolkit grande?</text>
+        <text x="320" y="147" class="s c">18 frente a 4-5</text>
+        <circle cx="320" cy="56" r="12" class="b-warn"/><text x="320" y="60" class="bn c">1</text>
+
+        <rect x="225" y="240" width="190" height="64" rx="8" class="n-info"/>
+        <text x="320" y="267" class="t c">Menos tools por agente</text>
+        <text x="320" y="287" class="s c">Task Statement 2.3</text>
+
+        <rect x="480" y="100" width="200" height="64" rx="8" class="n-art"/>
+        <text x="580" y="127" class="t c">Ampliar descripciones</text>
+        <text x="580" y="147" class="s c">cinco elementos · primer paso</text>
+        <circle cx="480" cy="100" r="12" class="b-acc"/><text x="480" y="104" class="bn c">2</text>
+
+        <rect x="720" y="100" width="180" height="64" rx="8" class="n-gate"/>
+        <text x="810" y="127" class="t c">Revisar system prompt</text>
+        <text x="810" y="147" class="s c">palabras que chocan</text>
+        <circle cx="720" cy="100" r="12" class="b-warn"/><text x="720" y="104" class="bn c">3</text>
+
+        <rect x="940" y="100" width="130" height="64" rx="8" class="n-ai"/>
+        <text x="1005" y="127" class="t c">Medir</text>
+        <text x="1005" y="147" class="s c">antes y después</text>
+
+        <path d="M180 132 H208" class="e" marker-end="url(#dg-a)"/>
+        <path d="M430 132 H478" class="e-acc" marker-end="url(#dg-aa)"/>
+        <text x="454" y="122" class="flow-acc c">no</text>
+        <path d="M320 192 V238" class="e" marker-end="url(#dg-a)"/>
+        <text x="332" y="220" class="flow-acc">sí</text>
+        <path d="M680 132 H718" class="e" marker-end="url(#dg-a)"/>
+        <path d="M900 132 H938" class="e-ok" marker-end="url(#dg-ao)"/>
+
+        <text x="700" y="232" class="flow c">Si aún falla después: dividir o renombrar tools.</text>
+        <text x="700" y="252" class="flow c">Few-shot, clasificador y consolidación no son el primer paso.</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Síntoma</span>
+      <span class="key"><span class="sw gate"></span>Diagnóstico y revisión</span>
+      <span class="key"><span class="sw art"></span>Primera solución del examen</span>
+      <span class="key"><span class="sw info"></span>Otro caso (lección 2.3)</span>
+      <span class="key"><span class="sw ai"></span>Verificación</span>
+    </figcaption>
+  </figure>
+
+  <div class="box tip"><p class="eyebrow">Estado actual · Current state (verificado el 6 de octubre de 2026)</p><p>La <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">documentación de tool search</a> de Anthropic dice que la selección se degrada cuando un agente tiene más de 30 a 50 tools. En el examen, usa el ejemplo de la guía de 18 frente a 4-5.</p></div>
+
+  <article class="entry tone-ok" id="ej-definicion">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>La definición completa de <code>lookup_order</code> con los cinco elementos</h3><p class="en">Formato de tool de la Messages API en Python; código ilustrativo, no probado contra la API</p></div>
+    <p>En la Messages API cada tool se define con <code>name</code>, <code>description</code> e <code>input_schema</code> (un JSON Schema de sus parámetros). Los cinco elementos van en <code>description</code>; la descripción de cada parámetro dentro de <code>input_schema</code> repite el formato aceptado. Los comentarios numeran cada elemento. La respuesta <code>not_found</code> y las consultas de ejemplo son inventadas para el caso de la tienda.</p>
+<pre>TOOLS = [
+    {
+        "name": "lookup_order",
+        "description": (
+            <span class="cm"># 1. Qué hace</span>
+            "Retrieves order details by order number or tracking ID. "
+            <span class="cm"># 2. Entradas: formato y obligatoriedad</span>
+            "Requires one identifier: an order number in the format #NNNNN "
+            "(e.g. #12345) or a carrier tracking ID. "
+            <span class="cm"># 3. Consultas de ejemplo</span>
+            "Use for questions like 'Where is my package?', "
+            "'Is order #67890 eligible for a refund?' or 'When will #99999 arrive?'. "
+            <span class="cm"># 4. Casos límite y limitaciones</span>
+            "Returns order status, items, shipping details and refund eligibility. "
+            "It does not cancel or modify orders. If no order matches, it returns not_found. "
+            <span class="cm"># 5. Fronteras explícitas frente a la tool parecida</span>
+            "Do NOT use for customer identity verification; use get_customer for that."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "identifier": {
+                    "type": "string",
+                    "description": "Order number (#NNNNN) or tracking ID",
+                }
+            },
+            "required": ["identifier"],
+        },
+    },
+]</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>El elemento 4 evita otro error de selección: si el cliente quiere cancelar, el modelo sabe que <code>lookup_order</code> no lo hace y busca otra tool (por ejemplo, <code>cancel_order</code> de la sección de splitting). El elemento 5 es el que resuelve la pregunta del paquete.</p></div>
+    <p class="question">Si quitas la última frase ("Do NOT use..."), ¿qué tool podría elegir el modelo para "Verify the customer account status"?</p>
+  </article>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Choosing few-shot examples (input-output pairs included in the prompt) to fix tool misrouting caused by minimal descriptions"</blockquote>
+    <p><strong>Elegir ejemplos few-shot (pares de entrada y salida incluidos en el prompt) para corregir un misrouting causado por descripciones mínimas.</strong> Los ejemplos few-shot añaden coste de tokens sin atacar la causa raíz. El modelo se confunde porque las descripciones no diferencian las tools, así que corrige primero las descripciones.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Implementing a routing classifier as the first step to fix tool selection"</blockquote>
+    <p><strong>Implementar un clasificador de enrutamiento como primer paso para corregir la selección de tools.</strong> Un clasificador de enrutamiento es excesivo como primera respuesta. Se salta la comprensión del lenguaje natural del LLM y añade infraestructura. Ampliar las descripciones de las tools ataca directamente la causa raíz.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Consolidating similar tools into one as the first step"</blockquote>
+    <p><strong>Consolidar tools parecidas en una sola como primer paso.</strong> La consolidación de tools es una opción de arquitectura válida a largo plazo, pero requiere más esfuerzo que ampliar las descripciones. El examen favorece primeros pasos de poco esfuerzo y gran efecto.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Ignoring system prompt wording after updating tool descriptions"</blockquote>
+    <p><strong>Ignorar la redacción del system prompt después de actualizar las descripciones de las tools.</strong> Las instrucciones sensibles a palabras clave del system prompt pueden imponerse en silencio sobre descripciones bien escritas y crear asociaciones no deseadas con tools. Después de cualquier cambio de descripción, revisa el system prompt y reformula la redacción que coincida con una tool.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas del curso. La respuesta y las explicaciones se recuperaron de los datos de la página (las muestra el botón "Check Answer"); las letras siguen el archivo fuente y el orden en la página puede variar, así que identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Los logs de producción muestran que un agente llama con frecuencia a <code>get_customer</code> cuando los usuarios preguntan por pedidos (por ejemplo, "check my order #12345"), en lugar de llamar a <code>lookup_order</code>. Ambas tools tienen descripciones mínimas ("Retrieves customer information" / "Retrieves order details") y aceptan formatos de identificador parecidos. ¿Cuál es el primer paso más eficaz para mejorar la fiabilidad de la selección de tools?</h3><p class="en">Production logs show an agent frequently calls get_customer when users ask about orders (e.g. 'check my order #12345'), instead of calling lookup_order. Both tools have minimal descriptions ('Retrieves customer information' / 'Retrieves order details') and accept similar identifier formats. What is the most effective first step to improve tool selection reliability?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Añadir de 5 a 8 ejemplos few-shot al system prompt que muestren patrones correctos de selección de tools para consultas sobre pedidos.</p><p class="muted">Los ejemplos few-shot añaden coste de tokens sin corregir el problema de fondo. La causa raíz es que las descripciones no diferencian las tools.</p></div>
+      <div class="box tip"><p class="eyebrow">B · correcta</p><p>Ampliar la descripción de cada tool para incluir formatos de entrada, consultas de ejemplo, casos límite y fronteras que expliquen cuándo usarla frente a tools parecidas.</p><p class="muted">Las descripciones de las tools son el mecanismo principal que usan los LLM para seleccionar tools. Ampliarlas es la solución de menor esfuerzo y mayor impacto, y ataca directamente la causa raíz.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Implementar una capa de enrutamiento que analice la entrada del usuario antes de cada turno y preseleccione la tool adecuada a partir de palabras clave detectadas.</p><p class="muted">Una capa de enrutamiento es excesiva como primer paso. Se salta la comprensión del lenguaje natural del LLM y añade complejidad de infraestructura.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Consolidar ambas tools en una sola tool <code>lookup_entity</code> que acepte cualquier identificador y decida internamente a qué backend consultar, la base de datos de clientes o el sistema de pedidos.</p><p class="muted">La consolidación es una opción de arquitectura válida, pero requiere bastante más esfuerzo que ampliar las descripciones. El examen favorece primeros pasos proporcionados.</p></div>
+    </div>
+    <p class="question">¿Qué opción ataca la causa (las descripciones no diferencian las tools) con el menor esfuerzo?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: diseña descripciones de tools que eliminen el misrouting</h2>
+    <p class="en">Build Exercise: Design Tool Descriptions That Eliminate Misrouting · Principiante · 30 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" ("¿Atascado? Pide un empujón") se recuperaron de los datos de la página; ábrelas solo si las necesitas.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Entender que las descripciones de las tools son el mecanismo principal que usan los LLM para seleccionar tools.</li>
+    <li>Escribir descripciones de nivel producción con propósito, entradas, ejemplos, casos límite y fronteras.</li>
+    <li>Diagnosticar el misrouting causado por descripciones ambiguas o solapadas.</li>
+    <li>Identificar conflictos en el system prompt que se imponen sobre descripciones bien escritas.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea dos tools MCP con descripciones ambiguas a propósito (por ejemplo, <code>get_customer</code>: Retrieves customer information y <code>lookup_order</code>: Retrieves order details)</h3><p class="en">Create two MCP tools with intentionally ambiguous descriptions</p></div>
+    <p class="step-meta"><b>Por qué:</b> reproducir tú mismo un escenario de misrouting te ayuda a entender por qué fallan las descripciones mínimas. El examen evalúa tu capacidad de identificar las descripciones ambiguas como la causa raíz de los errores de selección de tools.</p>
+    <p class="step-meta"><b>Deberías ver:</b> dos definiciones de tools registradas en tu servidor MCP (Model Context Protocol, el protocolo para exponer tools a un agente), cada una con una descripción de una sola frase que no menciona formatos de entrada, consultas de ejemplo ni fronteras.</p>
+    <div class="hints">
+    <details class="hint"><summary>Pista 1</summary><p>Piensa en qué información falta: ¿qué entradas acepta cada tool? ¿Cuándo debería usarse una en lugar de la otra?</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Define cada tool con el <code>inputSchema</code> del SDK de MCP, con un parámetro de tipo string para el identificador. Limita cada descripción a una frase genérica.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+const server = new McpServer({ name: "customer-tools", version: "1.0.0" });
+server.tool("get_customer", "Retrieves customer information", { identifier: z.string() }, async ({ identifier }) =&gt; {
+  return { content: [{ type: "text", text: `Customer data for ${identifier}` }] };
+});
+server.tool("lookup_order", "Retrieves order details", { identifier: z.string() }, async ({ identifier }) =&gt; {
+  return { content: [{ type: "text", text: `Order data for ${identifier}` }] };
+});</pre>
+    </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Prueba con 10 consultas que cubran distintas intenciones del usuario y registra qué tool elige el modelo en cada una</h3><p class="en">Test with 10 queries covering different user intents and log which tool the model selects for each</p></div>
+    <p class="step-meta"><b>Por qué:</b> medir la precisión de la selección antes y después de cambiar las descripciones te da evidencia concreta del impacto. El examen espera que sepas que la calidad de la descripción afecta directamente a la fiabilidad de la selección.</p>
+    <p class="step-meta"><b>Deberías ver:</b> un log que muestre al menos 2-3 consultas mal enrutadas, en las que el modelo eligió <code>get_customer</code> para consultas sobre pedidos o al revés, lo que demuestra el problema de ambigüedad.</p>
+    <div class="hints">
+    <details class="hint"><summary>Pista 1</summary><p>Incluye consultas que mencionen números de pedido, emails de clientes, IDs de seguimiento y frases ambiguas como "check my account" ("revisa mi cuenta") para cubrir casos límite.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Crea un arnés de pruebas (<em>test harness</em>), un programa pequeño que envíe cada consulta a la API de Claude con las dos tools disponibles y <code>tool_choice</code> en <code>auto</code>, y que registre qué tool se llamó.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>const queries = [
+  "What is the status of order #12345?",
+  "Look up customer john@example.com",
+  "Check my order tracking",
+  "Find the account for phone 555-0123",
+  "Where is my package?",
+  "Is order #67890 eligible for a refund?",
+  "What loyalty tier is this customer?",
+  "I need details on order #11111",
+  "Verify the customer account status",
+  "When will order #99999 arrive?"
+];
+for (const query of queries) {
+  const response = await client.messages.create({
+    model: "claude-sonnet-5-5",
+    max_tokens: 1024,
+    tools: toolDefinitions,
+    messages: [{ role: "user", content: query }]
+  });
+  const toolUse = response.content.find(b =&gt; b.type === "tool_use");
+  console.log(`Query: ${query} =&gt; Tool: ${toolUse?.name}`);
+}</pre>
+    </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Reescribe ambas descripciones para incluir: propósito, entradas esperadas con formatos, consultas de ejemplo, casos límite y fronteras explícitas frente a la otra tool</h3><p class="en">Rewrite both descriptions to include: purpose, expected inputs with formats, example queries, edge cases, and explicit boundaries against the other tool</p></div>
+    <p class="step-meta"><b>Por qué:</b> esta es la habilidad central del examen: la solución de menor esfuerzo para el misrouting, con el mayor efecto. Las descripciones de nivel producción incluyen los cinco elementos: propósito, entradas, ejemplos, casos límite y fronteras.</p>
+    <p class="step-meta"><b>Deberías ver:</b> cada descripción tiene de 3 a 5 frases, dice de forma explícita los formatos de identificador aceptados, da consultas de ejemplo e incluye una frase de frontera como <em>"Do NOT use for order-specific queries — use lookup_order for those."</em></p>
+    <div class="hints">
+    <details class="hint"><summary>Pista 1</summary><p>Para cada tool, responde cinco preguntas: ¿qué hace? ¿Qué entradas acepta? ¿Qué consultas le convienen? ¿Qué NO maneja? ¿Cuándo debería usarse la otra tool en su lugar?</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Incluye ejemplos concretos de formato (por ejemplo, direcciones de email, números de teléfono, números de pedido como #NNNNN) y di de forma explícita la estructura de los datos que devuelve cada tool.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre class="desc">server.tool("get_customer", "Looks up a customer account by email address, phone number, or customer ID. Returns customer profile (name, contact details, account status, loyalty tier). Use this when you need to verify who the customer is or check account details. Do NOT use for order-specific queries — use lookup_order for those.", { identifier: z.string().describe("Customer email, phone, or ID") }, async ({ identifier }) =&gt; {
+  return { content: [{ type: "text", text: `Customer profile for ${identifier}` }] };
+});</pre>
+    </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Vuelve a ejecutar las mismas 10 consultas y compara la precisión de la selección antes y después</h3><p class="en">Re-run the same 10 queries and compare selection accuracy before and after</p></div>
+    <p class="step-meta"><b>Por qué:</b> medir la mejora valida que la calidad de la descripción es la causa raíz. El examen espera que entiendas que mejores descripciones producen una selección mediblemente mejor sin ningún cambio de arquitectura.</p>
+    <p class="step-meta"><b>Deberías ver:</b> la precisión de la selección sube a 9/10 o 10/10, y las consultas antes mal enrutadas ahora van a la tool correcta. Una comparación clara de antes y después que muestre la mejora.</p>
+    <div class="hints">
+    <details class="hint"><summary>Pista 1</summary><p>Ejecuta exactamente las mismas 10 consultas y compara los resultados lado a lado. Presta especial atención a las consultas que antes se enrutaron mal.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Crea una tabla de comparación sencilla que registre la consulta, la tool esperada, la tool elegida antes y la tool elegida después. Calcula el porcentaje de precisión de ambas ejecuciones.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>let correct = 0;
+const expected = ["lookup_order", "get_customer", "lookup_order", "get_customer", "lookup_order", "lookup_order", "get_customer", "lookup_order", "get_customer", "lookup_order"];
+for (let i = 0; i &lt; queries.length; i++) {
+  const response = await client.messages.create({ model: "claude-sonnet-5-5", max_tokens: 1024, tools: updatedToolDefinitions, messages: [{ role: "user", content: queries[i] }] });
+  const toolUse = response.content.find(b =&gt; b.type === "tool_use");
+  const match = toolUse?.name === expected[i];
+  if (match) correct++;
+  console.log(`${match ? "CORRECT" : "WRONG"} | ${queries[i]} =&gt; ${toolUse?.name} (expected: ${expected[i]})`);
+}
+console.log(`Accuracy: ${correct}/${queries.length}`);</pre>
+    </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Revisa tu system prompt en busca de instrucciones sensibles a palabras clave que puedan imponerse sobre las descripciones mejoradas</h3><p class="en">Review your system prompt for keyword-sensitive instructions that could override the improved descriptions</p></div>
+    <p class="step-meta"><b>Por qué:</b> los conflictos con el system prompt son un modo de fallo sutil que el examen evalúa. Palabras clave como "always check customer details" pueden crear asociaciones no deseadas con tools que se imponen incluso sobre descripciones bien escritas.</p>
+    <p class="step-meta"><b>Deberías ver:</b> una lista de las frases sensibles a palabras clave de tu system prompt que podrían provocar asociaciones incorrectas con tools, junto con versiones reescritas que eviten el conflicto.</p>
+    <div class="hints">
+    <details class="hint"><summary>Pista 1</summary><p>Busca palabras como "customer", "order", "check", "verify" o "look up" en tu system prompt: pueden provocar asociaciones no deseadas con tools concretas.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Compara los resultados de la selección de tools con y sin el system prompt. Si la precisión baja con el prompt, identifica qué frases causan la interferencia.</p></details>
+    <details class="hint"><summary>Pista 3 (código)</summary>
+<pre><span class="cm">// Prueba con un system prompt que contiene una instrucción en conflicto</span>
+const conflictingPrompt = "Always check customer details before proceeding with any request.";
+const response = await client.messages.create({
+  model: "claude-sonnet-5-5",
+  max_tokens: 1024,
+  system: conflictingPrompt,
+  tools: updatedToolDefinitions,
+  messages: [{ role: "user", content: "What is the status of order #12345?" }]
+});
+<span class="cm">// Si se elige get_customer en lugar de lookup_order, el system prompt está interfiriendo</span></pre>
+    </details>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Descripción de la tool</td><td>Mecanismo principal de selección de tools. No es metadato complementario.</td></tr>
+        <tr><td>Cinco elementos</td><td>Qué hace, entradas (tipos, formatos, obligatorios u opcionales), consultas de ejemplo, casos límite y limitaciones, fronteras explícitas frente a tools parecidas.</td></tr>
+        <tr><td>Misrouting</td><td>Descripciones solapadas o casi idénticas: ambas encajan y nada le dice al modelo cuál es la correcta. Ampliar las dos.</td></tr>
+        <tr><td>Splitting</td><td>Una tool genérica (<code>manage_order</code>, <code>analyze_document</code>) se divide en tools de propósito específico con contrato de entrada y salida.</td></tr>
+        <tr><td>Renaming</td><td>Nombres confusos (<code>get_info</code> / <code>get_details</code>, <code>analyze_content</code>) se renombran; corrige a nivel de interfaz sin tocar la implementación.</td></tr>
+        <tr><td>System prompt</td><td>Instrucciones con palabras clave ("always check customer details") pueden imponerse sobre buenas descripciones. Revisarlo tras cada cambio.</td></tr>
+        <tr><td>Primer paso correcto</td><td>Ampliar descripciones: poco esfuerzo, gran efecto, ataca la causa raíz.</td></tr>
+        <tr><td>Respuestas incorrectas</td><td>Few-shot (tokens, ataca efectos), clasificador de enrutamiento (excesivo, salta el NLU del LLM), consolidar (válido a largo plazo, demasiado esfuerzo como primer paso).</td></tr>
+        <tr><td>Preferencias del examen</td><td>Mejores descripciones antes que clasificadores; acceso acotado antes que completo; servidores de la comunidad antes que propios.</td></tr>
+        <tr><td>Cuándo no son las descripciones</td><td>Toolkit demasiado grande (18 frente a 4-5): la selección se degrada por el número de tools. Diagnosticar primero; ver Task Statement 2.3.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>tool description</td><td>descripción de la tool</td><td>Texto que el modelo lee para elegir la tool.</td></tr>
+        <tr><td>tool selection</td><td>selección de tools</td><td>Decisión del modelo sobre a qué tool llamar.</td></tr>
+        <tr><td>misrouting</td><td>enrutamiento equivocado</td><td>El agente llama a la tool que no corresponde.</td></tr>
+        <tr><td>production-grade</td><td>de nivel producción</td><td>Descripción con los cinco elementos.</td></tr>
+        <tr><td>overlapping tools</td><td>tools solapadas</td><td>Tools cuyas descripciones encajan con la misma petición.</td></tr>
+        <tr><td>edge case</td><td>caso límite</td><td>Entrada fuera de lo esperado o situación poco común.</td></tr>
+        <tr><td>explicit boundaries</td><td>fronteras explícitas</td><td>Cuándo usar esta tool y no otra parecida.</td></tr>
+        <tr><td>toolkit</td><td>conjunto de tools</td><td>Todas las tools disponibles para un agente.</td></tr>
+        <tr><td>tool splitting</td><td>división de tools</td><td>Separar una tool genérica en varias específicas.</td></tr>
+        <tr><td>input / output contract</td><td>contrato de entrada / salida</td><td>Qué acepta la tool y qué devuelve.</td></tr>
+        <tr><td>tool renaming</td><td>renombrar tools</td><td>Cambiar nombres confusos sin tocar la implementación.</td></tr>
+        <tr><td>tool consolidation</td><td>consolidación de tools</td><td>Fusionar varias tools en una; válido a largo plazo.</td></tr>
+        <tr><td>keyword-sensitive instruction</td><td>instrucción sensible a palabras clave</td><td>Frase del system prompt que asocia una palabra con una tool.</td></tr>
+        <tr><td>few-shot examples</td><td>ejemplos few-shot</td><td>Pares de entrada y salida incluidos en el prompt.</td></tr>
+        <tr><td>routing classifier / layer</td><td>clasificador / capa de enrutamiento</td><td>Código que elige la tool por palabras clave antes de cada turno.</td></tr>
+        <tr><td>root cause</td><td>causa raíz</td><td>Aquí: descripciones que no diferencian las tools.</td></tr>
+        <tr><td>token overhead</td><td>coste adicional de tokens</td><td>Tokens extra en cada request.</td></tr>
+        <tr><td>over-engineered</td><td>excesivo, sobrediseñado</td><td>Más infraestructura de la que el problema necesita.</td></tr>
+        <tr><td>scoped access</td><td>acceso acotado</td><td>Solo los permisos necesarios.</td></tr>
+        <tr><td>community server</td><td>servidor de la comunidad</td><td>Servidor MCP construido por otras personas.</td></tr>
+        <tr><td>tracking ID</td><td>ID de seguimiento</td><td>Identificador del envío.</td></tr>
+        <tr><td>loyalty tier</td><td>nivel de fidelidad</td><td>Dato del perfil del cliente.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: la descripción decide la tool, pero primero se cuentan las tools</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas son las infografías "Concept check" de la lección 2.1 en la plataforma de Wizeline, redibujadas y traducidas: primero los conceptos clave, después el flujo de decisión y al final las trampas del examen con su corrección. El tono violeta marca este material adicional.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 6 tarjetas resumen la lección: cada una lleva el título traducido, el original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc1-t">
+<title id="cc1-t">Conceptos clave de la lección 2.1 Tool Interface Design: 01 La descripción guía la selección; 02 Misrouting (enrutamiento erróneo); 03 Primero cuenta las tools; 04 Divide las tools genéricas; 05 Renombra para dar claridad; 06 Conflictos con el system prompt</title>
+<rect x="0" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="30" cy="40" r="15" class="b-violet"/><text x="30" y="44" class="bn c">01</text>
+<text x="56" y="45" class="t">La descripción guía la selección</text>
+<text x="56" y="64" class="s" font-style="italic">Descriptions drive selection</text>
+<text x="20" y="94" class="s" style="fill:var(--ink)">Propósito · entradas · ejemplos · casos</text>
+<text x="20" y="112" class="s" style="fill:var(--ink)">límite · fronteras</text>
+<rect x="342" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="372" cy="40" r="15" class="b-violet"/><text x="372" y="44" class="bn c">02</text>
+<text x="398" y="45" class="t">Misrouting (enrutamiento erróneo)</text>
+<text x="398" y="64" class="s" font-style="italic">Misrouting</text>
+<text x="362" y="94" class="s" style="fill:var(--ink)">Las descripciones que se solapan</text>
+<text x="362" y="112" class="s" style="fill:var(--ink)">confunden al agente</text>
+<rect x="684" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="714" cy="40" r="15" class="b-violet"/><text x="714" y="44" class="bn c">03</text>
+<text x="740" y="45" class="t">Primero cuenta las tools</text>
+<text x="740" y="64" class="s" font-style="italic">Count tools first</text>
+<text x="704" y="94" class="s" style="fill:var(--ink)">Más de 4–5 tools: dividir o consolidar</text>
+<rect x="0" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="30" cy="180" r="15" class="b-violet"/><text x="30" y="184" class="bn c">04</text>
+<text x="56" y="185" class="t">Divide las tools genéricas</text>
+<text x="56" y="204" class="s" font-style="italic">Split generic tools</text>
+<text x="20" y="234" class="s" style="fill:var(--ink)">Contratos estrechos y con un propósito</text>
+<text x="20" y="252" class="s" style="fill:var(--ink)">concreto</text>
+<rect x="342" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="372" cy="180" r="15" class="b-violet"/><text x="372" y="184" class="bn c">05</text>
+<text x="398" y="185" class="t">Renombra para dar claridad</text>
+<text x="398" y="204" class="s" font-style="italic">Rename for clarity</text>
+<text x="362" y="234" class="s" style="fill:var(--ink)">Elimina el solapamiento en la interfaz</text>
+<rect x="684" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="714" cy="180" r="15" class="b-violet"/><text x="714" y="184" class="bn c">06</text>
+<text x="740" y="185" class="t">Conflictos con el system prompt</text>
+<text x="740" y="204" class="s" font-style="italic">System prompt conflicts</text>
+<text x="704" y="234" class="s" style="fill:var(--ink)">Las palabras clave pueden imponerse</text>
+<text x="704" y="252" class="s" style="fill:var(--ink)">a las descripciones</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Número de concepto</span>
+      <span>Títulos y frases traducidos de la infografía "Key concepts"; el texto en cursiva es el título original.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo empieza cuando el agente elige la tool equivocada: primero se cuentan las tools; con más de 4–5 el arreglo es estructural (lección 2.3) y, si no, se corrigen las descripciones, los solapamientos y el system prompt, en ese orden.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1100 380" role="img" aria-labelledby="cc2-t">
+<title id="cc2-t">Flujo de la lección 2.1: si se eligió la tool equivocada, ¿hay más de 4–5 tools? Sí: dividir o consolidar (ver 2.3). No: reescribir las descripciones, dividir o renombrar los solapamientos y revisar el system prompt.</title>
+<defs><marker id="cc2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="161" width="180" height="58" rx="8" class="n-violet"/>
+<text x="100" y="187" class="t c">Se eligió la</text>
+<text x="100" y="205" class="t c">tool equivocada</text>
+<rect x="230" y="166" width="180" height="48" rx="8" class="n-gate"/>
+<text x="320" y="196" class="t c">¿Más de 4–5 tools?</text>
+<rect x="470" y="40" width="210" height="59" rx="8" class="n-ai"/>
+<text x="575" y="66" class="t c">Dividir o consolidar</text>
+<text x="575" y="86" class="s c">ver 2.3</text>
+<rect x="470" y="264" width="210" height="93" rx="8" class="n-neutral"/>
+<text x="575" y="290" class="t c">Reescribir</text>
+<text x="575" y="308" class="t c">descripciones</text>
+<text x="575" y="326" class="s c">propósito · entradas ·</text>
+<text x="575" y="342" class="s c">casos límite</text>
+<rect x="710" y="281" width="170" height="58" rx="8" class="n-neutral"/>
+<text x="795" y="307" class="t c">Dividir / renombrar</text>
+<text x="795" y="325" class="t c">solapamientos</text>
+<rect x="910" y="264" width="180" height="93" rx="8" class="n-ai"/>
+<text x="1000" y="290" class="t c">Revisar el</text>
+<text x="1000" y="308" class="t c">system prompt</text>
+<text x="1000" y="326" class="s c">conflictos de</text>
+<text x="1000" y="342" class="s c">palabras clave</text>
+<path d="M190 190 L228 190" class="e" marker-end="url(#cc2-a)"/>
+<path d="M410 190 L440 190 L440 70 L468 70" class="e" marker-end="url(#cc2-a)"/>
+<path d="M410 190 L440 190 L440 310 L468 310" class="e" marker-end="url(#cc2-a)"/>
+<text x="432" y="134" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">sí</text>
+<text x="432" y="254" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">no</text>
+<path d="M680 310 L708 310" class="e" marker-end="url(#cc2-a)"/>
+<path d="M880 310 L908 310" class="e" marker-end="url(#cc2-a)"/>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Síntoma de partida</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw human"></span>Paso de corrección</span>
+      <span class="key"><span class="sw ai"></span>Arreglo final de cada rama</span>
+      <span>Las etiquetas junto a las flechas son las ramas de cada decisión.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila va de la respuesta incorrecta (izquierda, en rojo) a la correcta (derecha, en verde). Debajo de cada frase está el original en inglés entre comillas, tal como aparece en la infografía.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 390" role="img" aria-labelledby="cc3-t">
+<title id="cc3-t">Trampas del examen de la lección 2.1 Tool Interface Design: incorrecto: Descripciones mínimas; correcto: Descripciones ricas de 5 partes; incorrecto: Few-shot para corregir el misrouting; correcto: Mejores descripciones; incorrecto: Primero un clasificador de enrutamiento; correcto: Primero las descripciones; incorrecto: Primero consolidar; correcto: Diagnosticar el número de tools; incorrecto: Ignorar el system prompt; correcto: Buscar conflictos de palabras clave</title>
+<defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="6" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="38" r="11" class="b-crit"/><text x="36" y="42.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="34" class="t">Descripciones mínimas</text><text x="58" y="53" class="s">“Minimal descriptions”</text>
+<path d="M462 38 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="6" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="38" r="11" class="b-ok"/><path d="M570.5 38.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="34" class="t">Descripciones ricas de 5 partes</text><text x="598" y="53" class="s">“Rich 5-part descriptions”</text>
+<rect x="10" y="82" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="114" r="11" class="b-crit"/><text x="36" y="118.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="110" class="t">Few-shot para corregir el misrouting</text><text x="58" y="129" class="s">“Few-shot to fix misrouting”</text>
+<path d="M462 114 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="82" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="114" r="11" class="b-ok"/><path d="M570.5 114.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="110" class="t">Mejores descripciones</text><text x="598" y="129" class="s">“Better descriptions”</text>
+<rect x="10" y="158" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="190" r="11" class="b-crit"/><text x="36" y="194.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="186" class="t">Primero un clasificador de enrutamiento</text><text x="58" y="205" class="s">“Routing classifier first”</text>
+<path d="M462 190 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="158" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="190" r="11" class="b-ok"/><path d="M570.5 190.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="186" class="t">Primero las descripciones</text><text x="598" y="205" class="s">“Descriptions first”</text>
+<rect x="10" y="234" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="266" r="11" class="b-crit"/><text x="36" y="270.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="262" class="t">Primero consolidar</text><text x="58" y="281" class="s">“Consolidate first”</text>
+<path d="M462 266 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="234" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="266" r="11" class="b-ok"/><path d="M570.5 266.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="262" class="t">Diagnosticar el número de tools</text><text x="598" y="281" class="s">“Diagnose the tool count”</text>
+<rect x="10" y="310" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="342" r="11" class="b-crit"/><text x="36" y="346.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="338" class="t">Ignorar el system prompt</text><text x="58" y="357" class="s">“Ignore system prompt”</text>
+<path d="M462 342 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="310" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="342" r="11" class="b-ok"/><path d="M570.5 342.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="338" class="t">Buscar conflictos de palabras clave</text><text x="598" y="357" class="s">“Check for keyword conflicts”</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 2.1 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "2.1 Tool Interface Design" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/2-tool-design-mcp/2-1-tool-schema-design">aicertguides.com/learn/2-tool-design-mcp/2-1-tool-schema-design</a> (consultado el 9 de diciembre de 2026). La respuesta del Practice Scenario, sus explicaciones por opción y las pistas del Build Exercise se recuperaron de los datos incrustados en la página, no del texto visible. No se pudieron leer los widgets interactivos (Concept Check, Build Coach) ni las páginas enlazadas (Drill This Domain, Quick Reference, Glossary).</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 2, Task Statement 2.1</a> · <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview">Tool use, Anthropic API Documentation</a> · <a href="https://academy.claude.com/courses/tool-use-with-the-messages-api/creating-tools-that-claude-picks">Tool Use with the Messages API: Creating tools that Claude picks (Claude Academy)</a> · <a href="https://modelcontextprotocol.io/docs/concepts/tools">Model Context Protocol Specification, Tools</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=28">CCAR-F Exam Guide v1.0: Sample Question 2</a> · Estado actual: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">Tool search tool</a>.</p>
+  <p>Elaboración propia (no viene del curso): ejemplos adicionales A (definición de <code>lookup_order</code>) y B (reescritura del system prompt), desglose de los cinco elementos, tarjetas de splitting y renaming, los dos diagramas, la tabla de opciones del examen como formato, la pregunta guía, la tabla de repaso y el glosario. Las traducciones de las descripciones de tools son propias; el texto original en inglés se conserva. El código de los ejemplos no se ejecutó contra la API.</p>
+  <p>Anterior: <a href="../1-agentic-architecture/1-7-session-state-resumption.html">1.7 Session State and Resumption</a> · Siguiente: <a href="2-2-structured-error-responses.html">2.2 Structured Error Responses</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5.5 Revisión humana y calibración de la confianza (Human Review &amp; Confidence Calibration) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas "Stuck? Get a nudge" del Build Exercise (solo esta página) */
+  details.hint { border: 1px solid var(--line); border-left: 3px solid var(--info); border-radius: 6px; background: var(--surface); padding: 10px 14px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--info); }
+  details.hint[open] summary { margin-bottom: 8px; }
+  details.hint > * + * { margin-top: 8px; }
+  .hints { display: grid; gap: 10px; }
+  .step-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 640px) { .step-meta { grid-template-columns: 1fr; } }
+  .eyebrow code, th code { text-transform: none; letter-spacing: 0; }
+  th .why { display: block; color: var(--muted); font-size: .82rem; font-weight: 400; font-style: italic; text-transform: none; letter-spacing: 0; margin-top: 2px; }
+  td.r { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.total td { font-weight: 600; border-top: 2px solid var(--line); }
+  @media print { details.hint { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="5-4-codebase-exploration.html">Anterior: 5.4</a>
+  <a class="here" href="#">5.5 Human Review &amp; Calibration</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#agregado">Métrica agregada</a>
+  <a href="#calibracion">Calibración</a>
+  <a href="#muestreo">Muestreo</a>
+  <a href="#capacidad">Capacidad</a>
+  <a href="#validacion">Validar antes</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="5-6-information-provenance.html">Siguiente: 5.6</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 5 · Lección 5.5 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Un 97&nbsp;% de precisión global no basta para automatizar: valida por segmento y calibra la confianza antes</h1>
+  <p class="en">Human Review &amp; Confidence Calibration</p>
+  <p class="lede">Claude se equivoca en algunos campos que extrae, y tus revisores humanos no tienen tiempo para revisarlos todos. Para decidir qué campos revisa una persona, Claude da un score de confianza por campo y tú lo calibras contra un set de validación donde ya conoces la respuesta correcta. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica con la explicación de cada opción y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>El 97&nbsp;% global esconde un 55&nbsp;% de error</b><span>Las facturas estándar son el 94&nbsp;% del volumen y dominan la media. Mide por tipo de documento y por campo.</span></div>
+    <div class="verdict"><b>Un score crudo no es una tasa de acierto</b><span>Un 0.90 en fechas acierta el 94&nbsp;%; un 0.90 en importes, solo el 82&nbsp;%. Calibra con datos etiquetados.</span></div>
+    <div class="verdict warn"><b>Muestrea también lo de alta confianza</b><span>Lo automatizado nadie lo ve: solo el muestreo estratificado detecta un error nuevo ahí. Y los revisores, primero a lo más incierto.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>35 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>En un sistema de extracción (<em>extraction system</em>), Claude lee documentos y toma datos de ellos, como la fecha, el importe y el nombre del proveedor de una factura. Cada uno de estos datos es un <strong>campo</strong> (<em>field</em>). Claude se equivoca en algunos campos. La <strong>revisión humana</strong> (<em>human review</em>) es un control de seguridad para los sistemas que extraen o clasifican documentos de forma automática: una persona revisa la salida de Claude antes de que alguien dependa de ella. Tus revisores tienen tiempo limitado, así que no pueden revisar todos los campos. Quieres la mayor precisión al menor costo con los revisores que tienes. Dos cosas te ayudan a decidir qué campos revisa una persona:</p>
+  <ul>
+    <li><strong>Score de confianza</strong> (<em>confidence score</em>): le pides a Claude que dé un score con cada campo que extrae. El score es la propia estimación de Claude de que el campo es correcto.</li>
+    <li><strong>Calibración</strong> (<em>calibration</em>): comparas esos scores con campos cuya respuesta correcta ya conoces. Así sabes con qué frecuencia acierta realmente cada score.</li>
+  </ul>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin. La oficina de finanzas de una universidad usa Claude para leer cuatro tipos de documentos:</p>
+  <ul>
+    <li>facturas estándar de proveedores</li>
+    <li>recibos escritos a mano del personal que viaja por trabajo</li>
+    <li>registros de compras antiguos, escaneados a PDF</li>
+    <li>facturas de proveedores nuevos del extranjero</li>
+  </ul>
+  <p>Unas pocas personas del personal de finanzas pueden revisar las extracciones de Claude, pero no tienen tiempo para revisarlas todas.</p>
+</section>
+
+<!-- ================= AGGREGATE METRICS TRAP ================= -->
+<section id="agregado">
+  <div class="section-head">
+    <h2>La trampa de la métrica agregada</h2>
+    <p class="en">The Aggregate Metrics Trap</p>
+  </div>
+  <p>Una cifra agregada (<em>aggregate figure</em>) es un solo número para todos los documentos juntos, como "97&nbsp;% de precisión global" (<em>"97% accurate overall"</em>). No confíes en una cifra agregada por sí sola. Si confías solo en ella, cometes el error más peligroso que existe con los sistemas de extracción en producción. Una cifra del 97&nbsp;% global puede ocultar tasas de error muy altas en algunos tipos de documento o de campo.</p>
+  <p>En la universidad, el sistema reporta una precisión agregada del 97&nbsp;% para las fechas. El director de finanzas ve esa cifra y aprueba la automatización completa de todas las extracciones de alta confianza. A partir de ahora, nadie revisará esas extracciones. Pero la precisión de las fechas por tipo de documento es muy distinta:</p>
+  <ul>
+    <li><strong>Facturas estándar</strong> (<em>standard invoices</em>): 99.5&nbsp;%</li>
+    <li><strong>Recibos escritos a mano</strong> (<em>handwritten receipts</em>): 60&nbsp;%</li>
+    <li><strong>PDF escaneados con OCR deficiente</strong> (<em>scanned PDFs with poor OCR</em>): 72&nbsp;%</li>
+    <li><strong>Documentos internacionales con formato no estándar</strong> (<em>international documents with non-standard formatting</em>): 45&nbsp;%</li>
+  </ul>
+  <p>El <strong>OCR</strong> (<em>optical character recognition</em>, reconocimiento óptico de caracteres) es el software que convierte una imagen escaneada en texto. La tabla muestra la misma división para importes y nombres.</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tipo de documento<span class="why">Document Type</span></th><th>Parte de los documentos<span class="why">Share of Documents</span></th><th>Precisión de fechas<span class="why">Date Accuracy</span></th><th>Precisión de importes<span class="why">Amount Accuracy</span></th><th>Precisión de nombres<span class="why">Name Accuracy</span></th></tr></thead>
+      <tbody>
+        <tr><td>Facturas estándar<span class="why">Standard invoices</span></td><td class="r">94&nbsp;%</td><td class="r">99.5&nbsp;%</td><td class="r">98.2&nbsp;%</td><td class="r">97.8&nbsp;%</td></tr>
+        <tr><td>Recibos escritos a mano<span class="why">Handwritten receipts</span></td><td class="r">2.5&nbsp;%</td><td class="r"><span class="pill crit">60.1&nbsp;%</span></td><td class="r"><span class="pill crit">55.3&nbsp;%</span></td><td class="r"><span class="pill crit">71.2&nbsp;%</span></td></tr>
+        <tr><td>PDF escaneados<span class="why">Scanned PDFs</span></td><td class="r">1.5&nbsp;%</td><td class="r"><span class="pill crit">72.4&nbsp;%</span></td><td class="r"><span class="pill crit">69.8&nbsp;%</span></td><td class="r"><span class="pill crit">80.1&nbsp;%</span></td></tr>
+        <tr><td>Formatos internacionales<span class="why">International formats</span></td><td class="r">2&nbsp;%</td><td class="r"><span class="pill crit">45.2&nbsp;%</span></td><td class="r"><span class="pill crit">52.1&nbsp;%</span></td><td class="r"><span class="pill crit">63.4&nbsp;%</span></td></tr>
+        <tr class="total"><td>Agregado<span class="why">Aggregate</span></td><td class="r">100&nbsp;%</td><td class="r">97.0&nbsp;%</td><td class="r">95.8&nbsp;%</td><td class="r">96.2&nbsp;%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Las facturas estándar son el 94&nbsp;% de los documentos. El agregado es un promedio ponderado por volumen (<em>weighted by volume</em>), así que cada tipo de documento pesa tanto como su parte de los documentos. Eso mantiene el agregado cerca de la cifra de las facturas estándar. El agregado oculta tres tipos de documento con una precisión que la universidad no puede aceptar. Los errores en estos tres tipos suelen ser los que más le cuestan a la universidad:</p>
+  <ul>
+    <li>recibos escritos a mano del personal que viaja por trabajo</li>
+    <li>facturas internacionales de proveedores nuevos</li>
+    <li>documentos antiguos escaneados que la universidad necesita para auditorías de cumplimiento (<em>compliance audits</em>)</li>
+  </ul>
+  <p><strong>Valida siempre la precisión por tipo de documento y por segmento de campo antes de automatizar.</strong> Un <strong>segmento</strong> (<em>segment</em>) es un grupo de extracciones que mides por separado. Ejemplos: todos los recibos escritos a mano, o el campo de fecha en los recibos escritos a mano. No decidas qué automatizar solo a partir de la cifra agregada.</p>
+
+  <p>El gráfico (elaboración propia, con las cifras de la tabla) muestra la precisión de las fechas: la barra del agregado queda casi igual que la de las facturas estándar, porque estas son el 94&nbsp;% del volumen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 350" role="img" aria-labelledby="ag-t">
+        <title id="ag-t">Precisión de fechas por tipo de documento: facturas estándar 99.5 por ciento, recibos a mano 60.1, PDF escaneados 72.4, internacionales 45.2; el agregado es 97.0 por ciento y se parece a las facturas estándar</title>
+        <text x="10" y="24" class="lane">Precisión de fechas por tipo de documento</text>
+        <!-- eje: x0 = 270, 7 px por punto porcentual -->
+        <line x1="270" y1="56" x2="270" y2="336" class="grid-line"/>
+        <line x1="445" y1="56" x2="445" y2="336" class="grid-line"/>
+        <line x1="620" y1="56" x2="620" y2="336" class="grid-line"/>
+        <line x1="795" y1="56" x2="795" y2="336" class="grid-line"/>
+        <line x1="970" y1="56" x2="970" y2="336" class="grid-line"/>
+        <text x="270" y="48" class="s c">0&nbsp;%</text>
+        <text x="445" y="48" class="s c">25&nbsp;%</text>
+        <text x="620" y="48" class="s c">50&nbsp;%</text>
+        <text x="795" y="48" class="s c">75&nbsp;%</text>
+        <text x="970" y="48" class="s c">100&nbsp;%</text>
+
+        <text x="10" y="76" class="t">Facturas estándar</text><text x="10" y="94" class="s">94&nbsp;% de los documentos</text>
+        <rect x="270" y="66" width="696.5" height="28" rx="4" class="b-ok"/>
+        <text x="976" y="85" class="t">99.5&nbsp;%</text>
+
+        <text x="10" y="132" class="t">Recibos a mano</text><text x="10" y="150" class="s">2.5&nbsp;% de los documentos</text>
+        <rect x="270" y="122" width="420.7" height="28" rx="4" class="b-crit"/>
+        <text x="700" y="141" class="t">60.1&nbsp;%</text>
+
+        <text x="10" y="188" class="t">PDF escaneados</text><text x="10" y="206" class="s">1.5&nbsp;% de los documentos</text>
+        <rect x="270" y="178" width="506.8" height="28" rx="4" class="b-crit"/>
+        <text x="786" y="197" class="t">72.4&nbsp;%</text>
+
+        <text x="10" y="244" class="t">Internacionales</text><text x="10" y="262" class="s">2&nbsp;% de los documentos</text>
+        <rect x="270" y="234" width="316.4" height="28" rx="4" class="b-crit"/>
+        <text x="596" y="253" class="t">45.2&nbsp;%</text>
+
+        <line x1="10" y1="282" x2="1070" y2="282" class="grid-line"/>
+        <text x="10" y="310" class="t">Agregado</text><text x="10" y="328" class="s">lo que vio el director</text>
+        <rect x="270" y="300" width="679" height="28" rx="4" class="b-acc"/>
+        <text x="959" y="319" class="t">97.0&nbsp;%</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Segmento con precisión aceptable</span>
+      <span class="key"><span class="sw crit"></span>Segmento con precisión inaceptable</span>
+      <span class="key"><span class="sw art"></span>Cifra agregada (promedio ponderado por volumen)</span>
+      <span>Cifras de la tabla de la lección. El ejemplo adicional A hace la cuenta.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-ok" id="ej-agregado">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>La cuenta del 97&nbsp;%: de dónde sale y dónde están los errores</h3><p class="en">Cálculo con las cifras de la tabla; el volumen de 10 000 documentos es ilustrativo</p></div>
+    <p>El agregado es la suma de "parte de los documentos × precisión" de cada tipo. Con las fechas da exactamente el 97.0&nbsp;% de la lección. La columna de errores muestra lo que el agregado esconde: si la universidad procesa 10 000 documentos, unos 300 tienen la fecha mal, y casi 250 de ellos salen del 6&nbsp;% de documentos que no son facturas estándar.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tipo</th><th>Parte</th><th>Precisión de fechas</th><th>Aporte al agregado</th><th>Tasa de error</th><th>Fechas mal de cada 10 000 documentos</th></tr></thead>
+        <tbody>
+          <tr><td>Facturas estándar</td><td class="r">94&nbsp;%</td><td class="r">99.5&nbsp;%</td><td class="r">93.53</td><td class="r">0.5&nbsp;%</td><td class="r">47 de 9 400</td></tr>
+          <tr><td>Recibos a mano</td><td class="r">2.5&nbsp;%</td><td class="r">60.1&nbsp;%</td><td class="r">1.50</td><td class="r"><span class="pill crit">39.9&nbsp;%</span></td><td class="r">100 de 250</td></tr>
+          <tr><td>PDF escaneados</td><td class="r">1.5&nbsp;%</td><td class="r">72.4&nbsp;%</td><td class="r">1.09</td><td class="r"><span class="pill crit">27.6&nbsp;%</span></td><td class="r">41 de 150</td></tr>
+          <tr><td>Internacionales</td><td class="r">2&nbsp;%</td><td class="r">45.2&nbsp;%</td><td class="r">0.90</td><td class="r"><span class="pill crit">54.8&nbsp;%</span></td><td class="r">110 de 200</td></tr>
+          <tr class="total"><td>Agregado</td><td class="r">100&nbsp;%</td><td class="r">97.0&nbsp;%</td><td class="r">97.02</td><td class="r">3.0&nbsp;%</td><td class="r">298 de 10 000</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Resultado: 251 de los 298 errores de fecha (el 84&nbsp;%) están en el 6&nbsp;% de los documentos. Las mismas cuentas con importes (95.8&nbsp;%) y nombres (96.2&nbsp;%) también reproducen los agregados de la tabla. Esto es lo que quiere decir el Key Concept con "un 97&nbsp;% agregado puede ocultar tasas de error del 40&nbsp;%": los recibos a mano fallan la fecha 4 de cada 10 veces y los internacionales más de la mitad.</p>
+    <p class="question">Si el director automatiza todo lo de alta confianza, ¿quién se entera de que 110 de cada 200 facturas internacionales tienen la fecha mal?</p>
+  </article>
+</section>
+
+<!-- ================= FIELD-LEVEL CALIBRATION ================= -->
+<section id="calibracion">
+  <div class="section-head">
+    <h2>Calibración de la confianza a nivel de campo</h2>
+    <p class="en">Field-Level Confidence Calibration</p>
+  </div>
+  <p>Puedes pedirle a Claude que dé un score de confianza para cada campo que extrae. Para una factura, la salida podría verse así:</p>
+<pre>{
+  "vendorName": {"value": "Acme Corp", "confidence": 0.98},
+  "invoiceDate": {"value": "2024-03-15", "confidence": 0.95},
+  "totalAmount": {"value": "$1,247.83", "confidence": 0.72},
+  "lineItems": {"value": [...], "confidence": 0.61}
+}</pre>
+  <p class="muted">Campos: <code>vendorName</code> (nombre del proveedor), <code>invoiceDate</code> (fecha de la factura), <code>totalAmount</code> (importe total), <code>lineItems</code> (líneas de detalle).</p>
+  <p>Un <strong>score crudo</strong> (<em>raw score</em>) es el score exactamente como lo da Claude. Los scores crudos no están calibrados. Un 0.95 crudo podría acertar el 88&nbsp;% de las veces en algunos tipos de campo y el 99&nbsp;% en otros. El score es la estimación de Claude. No es una tasa de precisión medida. Así que el mismo score en dos campos distintos no promete la misma precisión.</p>
+  <p><strong>Para calibrar, necesitas un set de validación etiquetado (datos de verdad de referencia).</strong> En inglés: <em>labelled validation set (ground truth data)</em>. Es un conjunto de documentos en el que ya conoces el valor correcto de cada campo. Para la universidad, son facturas y recibos pasados con los valores correctos registrados. Calibra en tres pasos:</p>
+  <ol class="steps">
+    <li>Ejecuta Claude sobre los documentos del set de validación.</li>
+    <li>Compara cada score de confianza con si el campo era realmente correcto.</li>
+    <li>Construye una <strong>curva de calibración</strong> (<em>calibration curve</em>). La curva muestra con qué frecuencia acertó Claude con cada score de confianza.</li>
+  </ol>
+  <p>La curva de la universidad podría mostrar que una fecha con un score de 0.90 es correcta el 94&nbsp;% de las veces. También podría mostrar que un importe con un score de 0.90 es correcto solo el 82&nbsp;% de las veces.</p>
+  <p>A partir de la curva, eliges un <strong>umbral calibrado</strong> (<em>calibrated threshold</em>) para cada tipo de campo. Es un score de corte, y la curva te dice qué tan precisos son realmente los campos que quedan por encima. Un documento fuente es <strong>ambiguo</strong> cuando puedes leerlo de más de una manera. Los campos se enrutan así:</p>
+  <ul>
+    <li><strong>Por encima del umbral</strong>: el campo se automatiza, así que nadie lo revisa antes de usarlo. Con el muestreo aleatorio estratificado, una persona igual revisa una muestra de estos campos (ver la sección siguiente).</li>
+    <li><strong>Por debajo del umbral</strong>: una persona revisa el campo.</li>
+    <li><strong>De un documento fuente ambiguo o contradictorio</strong>: una persona revisa el campo, sea cual sea su score. Va cerca del frente de la cola de revisión.</li>
+  </ul>
+
+  <p>El primer diagrama (elaboración propia) dibuja la curva de calibración: el eje horizontal es el score crudo y el vertical, cuánto acierta de verdad. Solo los dos puntos en 0.90 vienen de la lección; el resto de cada curva es ilustrativo.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 390" role="img" aria-labelledby="cc-t">
+        <title id="cc-t">Curva de calibración ilustrativa: con score 0.90 las fechas aciertan el 94 por ciento y los importes el 82 por ciento; con una precisión exigida del 90 por ciento, el umbral calibrado es cerca de 0.83 para fechas y 0.98 para importes</title>
+        <defs>
+          <marker id="cc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Precisión real</text>
+        <!-- rejilla: Y(v) = 40 + (100 - v) * 5 ; X(c) = 120 + (c - 0.5) * 1000 -->
+        <line x1="120" y1="40" x2="620" y2="40" class="grid-line"/>
+        <line x1="120" y1="140" x2="620" y2="140" class="grid-line"/>
+        <line x1="120" y1="190" x2="620" y2="190" class="grid-line"/>
+        <line x1="120" y1="240" x2="620" y2="240" class="grid-line"/>
+        <line x1="120" y1="290" x2="620" y2="290" class="grid-line"/>
+        <line x1="120" y1="40" x2="120" y2="340" class="e"/>
+        <line x1="120" y1="340" x2="620" y2="340" class="e"/>
+        <text x="112" y="44" class="s" text-anchor="end">100&nbsp;%</text>
+        <text x="112" y="94" class="s" text-anchor="end">90&nbsp;%</text>
+        <text x="112" y="144" class="s" text-anchor="end">80&nbsp;%</text>
+        <text x="112" y="194" class="s" text-anchor="end">70&nbsp;%</text>
+        <text x="112" y="244" class="s" text-anchor="end">60&nbsp;%</text>
+        <text x="112" y="294" class="s" text-anchor="end">50&nbsp;%</text>
+        <text x="112" y="344" class="s" text-anchor="end">40&nbsp;%</text>
+        <text x="120" y="360" class="s c">0.5</text>
+        <text x="220" y="360" class="s c">0.6</text>
+        <text x="320" y="360" class="s c">0.7</text>
+        <text x="420" y="360" class="s c">0.8</text>
+        <text x="520" y="360" class="s c">0.9</text>
+        <text x="620" y="360" class="s c">1.0</text>
+        <text x="370" y="382" class="flow c">score de confianza crudo que da Claude</text>
+
+        <!-- calibración perfecta -->
+        <path d="M120 290 L620 40" class="e-dash"/>
+        <!-- precisión exigida 90&nbsp;% -->
+        <path d="M120 90 H620" class="e-dash"/>
+        <text x="128" y="83" class="flow">precisión exigida: 90&nbsp;% (ejemplo)</text>
+        <!-- score 0.90 -->
+        <path d="M520 340 V58" class="e-dash"/>
+
+        <!-- curva fechas -->
+        <path d="M120 250 L220 190 L320 140 L420 100 L520 70 L620 45" class="e-ok"/>
+        <!-- curva importes -->
+        <path d="M120 315 L220 280 L320 230 L420 180 L520 130 L620 80" class="e-crit"/>
+        <text x="630" y="50" class="t" style="fill:var(--ok)">Fechas</text>
+        <text x="630" y="85" class="t" style="fill:var(--crit)">Importes</text>
+
+        <circle cx="520" cy="70" r="5" class="b-ok"/>
+        <circle cx="520" cy="130" r="5" class="b-crit"/>
+        <text x="510" y="62" class="t" text-anchor="end">94&nbsp;%</text>
+        <text x="530" y="150" class="t">82&nbsp;%</text>
+
+        <circle cx="453" cy="90" r="10" class="b-ok"/><text x="453" y="94" class="bn c">1</text>
+        <circle cx="600" cy="90" r="10" class="b-crit"/><text x="600" y="94" class="bn c">2</text>
+
+        <!-- panel derecho -->
+        <rect x="720" y="40" width="350" height="60" rx="8" class="n-ai"/>
+        <text x="736" y="66" class="t">Fecha con score 0.90</text><text x="736" y="85" class="s">acierta el 94&nbsp;% de las veces (lección)</text>
+        <rect x="720" y="114" width="350" height="60" rx="8" class="n-crit"/>
+        <text x="736" y="140" class="t">Importe con score 0.90</text><text x="736" y="159" class="s">acierta solo el 82&nbsp;% de las veces (lección)</text>
+        <rect x="720" y="196" width="350" height="78" rx="8" class="n-gate"/>
+        <text x="736" y="222" class="t">Umbral calibrado por tipo de campo</text>
+        <text x="736" y="242" class="s">1 fechas: desde 0.83 ya se cumple el 90&nbsp;%</text>
+        <text x="736" y="261" class="s">2 importes: hace falta 0.98 (ilustrativo)</text>
+        <rect x="720" y="288" width="350" height="56" rx="8" class="n-human"/>
+        <text x="736" y="312" class="t">Diagonal punteada</text><text x="736" y="331" class="s">calibración perfecta: score = precisión real</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Curva de fechas</span>
+      <span class="key"><span class="sw crit"></span>Curva de importes</span>
+      <span class="key"><span class="sw gate"></span>Umbral calibrado</span>
+      <span class="key"><span class="sw dash"></span>Referencias: diagonal perfecta, 90&nbsp;% exigido y score 0.90</span>
+      <span>Los puntos 94&nbsp;% y 82&nbsp;% son de la lección; las curvas, el 90&nbsp;% exigido y los umbrales son ilustrativos.</span>
+    </figcaption>
+  </figure>
+
+  <p>El segundo diagrama sigue la ruta de un campo según las tres reglas de enrutamiento de arriba.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 370" role="img" aria-labelledby="rt-t">
+        <title id="rt-t">Ruta de un campo extraído: se calibra su score; si el documento fuente es ambiguo o contradictorio va a revisión humana cerca del frente de la cola; si no, y el score calibrado supera el umbral, se automatiza y entra al muestreo estratificado; si no lo supera, va a la cola de revisión ordenada por incertidumbre</title>
+        <defs>
+          <marker id="rt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="rt-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="rt-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Ruta de cada campo extraído</text>
+
+        <rect x="10" y="100" width="170" height="60" rx="8" class="n-human"/>
+        <text x="95" y="126" class="t c">Campo extraído</text><text x="95" y="145" class="s c">valor + score crudo</text>
+
+        <rect x="210" y="100" width="180" height="60" rx="8" class="n-violet"/>
+        <text x="300" y="126" class="t c">Calibrar el score</text><text x="300" y="145" class="s c">curva por tipo y campo</text>
+
+        <polygon points="510,75 615,130 510,185 405,130" class="n-gate"/>
+        <text x="510" y="126" class="t c">¿Fuente ambigua o</text><text x="510" y="145" class="t c">contradictoria?</text>
+
+        <polygon points="760,75 865,130 760,185 655,130" class="n-gate"/>
+        <text x="760" y="126" class="t c">¿Score calibrado</text><text x="760" y="145" class="t c">≥ umbral?</text>
+
+        <rect x="900" y="100" width="170" height="60" rx="8" class="n-ai"/>
+        <text x="985" y="126" class="t c">Automatizado</text><text x="985" y="145" class="s c">nadie lo revisa antes</text>
+
+        <rect x="900" y="240" width="170" height="60" rx="8" class="n-info"/>
+        <text x="985" y="266" class="t c">Muestra estratificada</text><text x="985" y="285" class="s c">detecta errores nuevos</text>
+
+        <rect x="405" y="290" width="460" height="64" rx="8" class="n-crit"/>
+        <text x="635" y="317" class="t c">Cola de revisión humana ordenada por incertidumbre</text>
+        <text x="635" y="337" class="s c">el revisor toma siempre el ítem más incierto que queda</text>
+
+        <path d="M180 130 H208" class="e" marker-end="url(#rt-a)"/>
+        <path d="M390 130 H403" class="e" marker-end="url(#rt-a)"/>
+        <path d="M615 130 H653" class="e" marker-end="url(#rt-a)"/>
+        <text x="634" y="120" class="flow c">no</text>
+        <path d="M865 130 H898" class="e-ok" marker-end="url(#rt-ao)"/>
+        <text x="882" y="120" class="flow-acc c">sí</text>
+        <path d="M510 185 V288" class="e-crit" marker-end="url(#rt-ac)"/>
+        <text x="520" y="232" class="flow-crit">sí: cerca del frente</text>
+        <text x="520" y="248" class="flow">sea cual sea el score</text>
+        <path d="M760 185 V288" class="e-crit" marker-end="url(#rt-ac)"/>
+        <text x="770" y="240" class="flow-crit">no</text>
+        <path d="M985 160 V238" class="e-dash" marker-end="url(#rt-a)"/>
+        <text x="995" y="204" class="flow">una parte</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Calibración con el set de validación</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw ai"></span>Automatizado</span>
+      <span class="key"><span class="sw info"></span>Verificación continua por muestreo</span>
+      <span class="key"><span class="sw crit"></span>Revisión humana</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= STRATIFIED SAMPLING ================= -->
+<section id="muestreo">
+  <div class="section-head">
+    <h2>Muestreo aleatorio estratificado</h2>
+    <p class="en">Stratified Random Sampling</p>
+  </div>
+  <p>Validas por segmento una vez, antes de automatizar. Después de esa comprobación única, todavía tienes que revisar la precisión a intervalos regulares.</p>
+  <p>Un <strong>estrato</strong> (<em>stratum</em>, plural <em>strata</em>) es un grupo de extracciones similares. Puede ser un tipo de documento, un tipo de campo o una banda de confianza. Una <strong>banda de confianza</strong> (<em>confidence band</em>) es un rango de scores de confianza. En el <strong>muestreo aleatorio estratificado</strong> (<em>stratified random sampling</em>), tomas una muestra representativa de cada estrato, y una persona la revisa.</p>
+  <p>Toma muestras de las extracciones de alta confianza además de las de baja confianza. Las de baja confianza ya van a una persona para revisión. Las de alta confianza están automatizadas, así que nadie las ve. Puede aparecer un tipo de error nuevo que no estaba en tu set de validación. Es un <strong>patrón de error nuevo</strong> (<em>novel error pattern</em>). Si afecta a las extracciones de alta confianza, solo el muestreo estratificado lo detectará. Por ejemplo, un proveedor nuevo podría enviar facturas con un diseño que no estaba en el set de validación. Claude podría entonces darle a la universidad totales incorrectos para ese proveedor, con alta confianza.</p>
+  <p>Muestreas por dos motivos:</p>
+  <ul>
+    <li><strong>Para medir la precisión a intervalos regulares.</strong> Confirmas que cada segmento mantiene la precisión que validaste.</li>
+    <li><strong>Para detectar patrones de error nuevos.</strong> Son tipos de falla que no estaban en el set de validación original.</li>
+  </ul>
+  <p>Si no muestreas, un error sistemático en un formato de documento nuevo pasa inadvertido hasta que falla un proceso de negocio que usa los datos. Un <strong>error sistemático</strong> (<em>systematic error</em>) es un error que se repite en los documentos de ese formato.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Solo baja confianza (ilustración propia)</p><p>La universidad revisa únicamente lo que queda bajo el umbral. El proveedor nuevo manda su factura con el total en otra posición; Claude lee el subtotal como total con score 0.97 y se automatiza. Nadie lo ve hasta que contabilidad no cuadra a fin de mes.</p></div>
+    <div class="box ex"><p class="eyebrow">Estratificado, incluida alta confianza (ilustración propia)</p><p>Cada semana se revisa un 5&nbsp;% de cada estrato, también de "facturas estándar · alta confianza". En la primera muestra aparecen totales mal de ese proveedor: se detecta el patrón y se manda ese formato a revisión mientras se corrige.</p></div>
+  </div>
+</section>
+
+<!-- ================= REVIEWER CAPACITY ================= -->
+<section id="capacidad">
+  <div class="section-head">
+    <h2>Priorización de la capacidad de los revisores</h2>
+    <p class="en">Reviewer Capacity Prioritisation</p>
+  </div>
+  <p>Los revisores humanos son caros y su tiempo es limitado. El tiempo que tienen para revisar es tu <strong>capacidad de revisión</strong> (<em>reviewer capacity</em>). <strong>Envía primero a los revisores los ítems de mayor incertidumbre</strong> (<em>"Route the highest-uncertainty items to reviewers first"</em>). Estos incluyen:</p>
+  <ul>
+    <li>campos con scores de confianza bajos</li>
+    <li>extracciones de documentos fuente ambiguos o contradictorios</li>
+    <li>tipos de documento con mala precisión en el pasado</li>
+    <li>campos en los que Claude dice que no está seguro, por ejemplo porque puede leer el campo de más de una manera</li>
+  </ul>
+  <p>No repartas la capacidad de revisión de forma pareja. Un reparto parejo desperdicia tiempo en ítems de alta confianza que Claude maneja bien. También deja muy poco tiempo para los ítems inciertos que necesitan el juicio de una persona. En la universidad, los recibos escritos a mano borrosos esperan mientras el personal de finanzas revisa facturas limpias.</p>
+  <p>Ordena la cola de revisión por incertidumbre y mantenla ordenada a medida que llegan documentos nuevos. Cuando un revisor termina un ítem, dale el ítem más incierto que queda. No le des el siguiente ítem en el orden en que llegaron.</p>
+
+  <article class="entry tone-ok" id="ej-router">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Un router mínimo en Python: score calibrado, umbral por campo y cola por incertidumbre</h3><p class="en">Tabla de calibración y umbrales ilustrativos; código no probado en producción</p></div>
+    <p>El concepto más difícil de la lección es que el mismo score crudo vale distinto según el tipo de documento y el campo. Este router traduce el score crudo a la precisión medida en el set de validación para ese segmento y decide con ese número, no con el crudo.</p>
+<pre><span class="cm"># (tipo de documento, campo, banda) -&gt; precisión real medida en el set de validación</span>
+CALIBRACION = {
+    ("factura_estandar", "fecha",   0.7): 0.91,
+    ("factura_estandar", "fecha",   0.9): 0.99,
+    ("internacional",    "importe", 0.8): 0.58,
+    ("internacional",    "importe", 0.9): 0.71,
+}
+UMBRAL = {"fecha": 0.95, "importe": 0.97}   <span class="cm"># precisión exigida por tipo de campo</span>
+
+def calibrar(tipo, campo, score_crudo):
+    banda = int(score_crudo * 10) / 10       <span class="cm"># 0.86 -&gt; 0.8</span>
+    return CALIBRACION.get((tipo, campo, banda))   <span class="cm"># None = segmento sin validar</span>
+
+def enrutar(tipo, campo, score_crudo, fuente_ambigua=False):
+    <span class="ok">if fuente_ambigua:</span>
+        return ("revision", 0.0)             <span class="cm"># al frente de la cola, sea cual sea el score</span>
+    calibrado = calibrar(tipo, campo, score_crudo)
+    if calibrado is None:
+        return ("revision", score_crudo)     <span class="cm"># sin validación no se automatiza</span>
+    <span class="ok">if calibrado &gt;= UMBRAL[campo]:</span>
+        return ("automatico", calibrado)     <span class="cm"># y entra al muestreo estratificado</span>
+    return ("revision", calibrado)           <span class="cm"># prioridad: menor = más incierto, se revisa antes</span>
+
+<span class="bad"># Anti-patrón: if score_crudo &gt;= 0.95: automatizar   (mismo corte para todo)</span></pre>
+    <p>Cuatro campos que llegan en este orden y lo que hace el router:</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Llegada</th><th>Campo</th><th>Score crudo</th><th>Calibrado</th><th>Ruta</th><th>Turno en la cola</th></tr></thead>
+        <tbody>
+          <tr><td class="n"><span class="num">1</span></td><td>Factura estándar · fecha</td><td class="r">0.93</td><td class="r">0.99</td><td><span class="pill ok">automático</span></td><td>No entra (puede salir en la muestra)</td></tr>
+          <tr><td class="n"><span class="num">2</span></td><td>Factura estándar · fecha</td><td class="r">0.74</td><td class="r">0.91</td><td><span class="pill crit">revisión</span></td><td>3.º</td></tr>
+          <tr><td class="n"><span class="num">3</span></td><td>Factura internacional · importe</td><td class="r">0.86</td><td class="r">0.58</td><td><span class="pill crit">revisión</span></td><td>2.º</td></tr>
+          <tr><td class="n"><span class="num">4</span></td><td>Recibo a mano · fecha ilegible (ambigua)</td><td class="r">0.97</td><td class="r">no aplica</td><td><span class="pill crit">revisión</span></td><td>1.º, aunque llegó último</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>El importe internacional tiene un score crudo más alto (0.86) que la fecha estándar (0.74), pero se revisa antes porque su precisión real es mucho menor (0.58 frente a 0.91). Es lo mismo que dice la pista 2 del paso 5 del ejercicio. Y el recibo con la fecha ilegible pasa delante de todos, aunque Claude le dio 0.97 y llegó último.</p></div>
+    <p class="question">Si el director pusiera un solo corte de 0.95 sobre el score crudo para todo, ¿cuál de los cuatro campos se automatizaría sin que nadie lo viera?</p>
+  </article>
+</section>
+
+<!-- ================= VALIDATION BEFORE AUTOMATION ================= -->
+<section id="validacion">
+  <div class="section-head">
+    <h2>Validación antes de la automatización</h2>
+    <p class="en">Validation Before Automation</p>
+  </div>
+  <p>Sigue los pasos en este orden:</p>
+  <ol class="steps">
+    <li><strong>Mide la precisión por tipo de documento y por segmento de campo.</strong> No dependas solo de la cifra agregada.</li>
+    <li><strong>Calibra los scores de confianza</strong> con un set de validación etiquetado.</li>
+    <li><strong>Fija umbrales calibrados</strong> que decidan qué campos se automatizan y cuáles van a una persona.</li>
+    <li><strong>Usa el muestreo aleatorio estratificado</strong> para seguir revisando las extracciones automatizadas.</li>
+    <li><strong>Solo entonces reduce la revisión humana</strong> en los segmentos que muestren una precisión consistente y validada.</li>
+  </ol>
+  <p>El director de finanzas fue directo al paso 5 porque la cifra agregada era del 97&nbsp;%. Esa es la trampa de la métrica agregada. Cada paso previene un tipo de falla. El resultado podría ser que la universidad automatice las facturas estándar, mientras el personal de finanzas revisa los recibos escritos a mano.</p>
+  <p>El diagrama muestra el orden correcto y el atajo del director (en rojo).</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 260" role="img" aria-labelledby="vb-t">
+        <title id="vb-t">Cinco pasos en orden: medir por segmento, calibrar scores, fijar umbrales calibrados, muestreo estratificado y reducir la revisión; el director salta desde la cifra agregada del 97 por ciento directamente al paso 5</title>
+        <defs>
+          <marker id="vb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="vb-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Orden correcto</text>
+
+        <rect x="10" y="60" width="190" height="64" rx="8" class="n-info"/>
+        <text x="105" y="88" class="t c">Medir por segmento</text><text x="105" y="108" class="s c">tipo de documento y campo</text>
+        <circle cx="10" cy="60" r="12" class="b-info"/><text x="10" y="64" class="bn c">1</text>
+
+        <rect x="222" y="60" width="190" height="64" rx="8" class="n-violet"/>
+        <text x="317" y="88" class="t c">Calibrar scores</text><text x="317" y="108" class="s c">set de validación etiquetado</text>
+        <circle cx="222" cy="60" r="12" class="b-violet"/><text x="222" y="64" class="bn c">2</text>
+
+        <rect x="434" y="60" width="190" height="64" rx="8" class="n-gate"/>
+        <text x="529" y="88" class="t c">Fijar umbrales</text><text x="529" y="108" class="s c">calibrados, por tipo de campo</text>
+        <circle cx="434" cy="60" r="12" class="b-warn"/><text x="434" y="64" class="bn c">3</text>
+
+        <rect x="646" y="60" width="190" height="64" rx="8" class="n-info"/>
+        <text x="741" y="88" class="t c">Muestreo estratificado</text><text x="741" y="108" class="s c">vigilar lo automatizado</text>
+        <circle cx="646" cy="60" r="12" class="b-info"/><text x="646" y="64" class="bn c">4</text>
+
+        <rect x="858" y="60" width="212" height="64" rx="8" class="n-ai"/>
+        <text x="964" y="88" class="t c">Reducir la revisión</text><text x="964" y="108" class="s c">solo en segmentos validados</text>
+        <circle cx="858" cy="60" r="12" class="b-ok"/><text x="858" y="64" class="bn c">5</text>
+
+        <path d="M200 92 H220" class="e" marker-end="url(#vb-a)"/>
+        <path d="M412 92 H432" class="e" marker-end="url(#vb-a)"/>
+        <path d="M624 92 H644" class="e" marker-end="url(#vb-a)"/>
+        <path d="M836 92 H856" class="e" marker-end="url(#vb-a)"/>
+
+        <rect x="10" y="188" width="230" height="56" rx="8" class="n-crit"/>
+        <text x="125" y="212" class="t c">Atajo del director</text><text x="125" y="231" class="s c">"97&nbsp;% global, automaticemos"</text>
+        <path d="M240 216 H964 V126" class="e-crit" marker-end="url(#vb-ac)"/>
+        <text x="600" y="206" class="flow-crit c">salta los pasos 1 a 4: la trampa de la métrica agregada</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Medir y vigilar</span>
+      <span class="key"><span class="sw violet"></span>Calibrar</span>
+      <span class="key"><span class="sw gate"></span>Decidir el corte</span>
+      <span class="key"><span class="sw ai"></span>Automatizar con respaldo</span>
+      <span class="key"><span class="sw crit"></span>Atajo incorrecto</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa cuándo y cómo usar bien a los revisores humanos, y cómo repartir su tiempo limitado. Las respuestas incorrectas hacen una de estas cosas:</p>
+  <ul>
+    <li>confían en la precisión agregada (<em>trust the aggregate accuracy</em>)</li>
+    <li>muestrean solo los ítems de baja confianza (<em>sample only the low-confidence items</em>)</li>
+    <li>usan scores de confianza crudos (<em>use raw confidence scores</em>)</li>
+    <li>reparten a los revisores de forma pareja (<em>spread reviewers evenly</em>)</li>
+  </ul>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Una precisión agregada del 97&nbsp;% puede ocultar tasas de error del 40&nbsp;% en algunos tipos de documento. Valida por tipo de documento y por segmento de campo. Calibra contra un set de validación etiquetado. Muestrea también las extracciones de alta confianza. Envía primero a los revisores los ítems de mayor incertidumbre.</p><blockquote class="orig">"An aggregate accuracy of 97% can hide error rates of 40% on some document types. Validate by document type and field segment. Calibrate against a labelled validation set. Sample the high-confidence extractions too. Send the highest-uncertainty items to reviewers first."</blockquote></div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Using aggregate accuracy (e.g., 97%) to justify automating all high-confidence extractions"</blockquote>
+    <p><strong>Usar la precisión agregada (por ejemplo, 97&nbsp;%) para justificar la automatización de todas las extracciones de alta confianza.</strong> Las métricas agregadas ocultan el rendimiento por tipo. Un 97&nbsp;% global puede significar tasas de error del 40&nbsp;% en tipos de documento concretos. Valida por tipo de documento y por segmento de campo antes de automatizar.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Only sampling low-confidence extractions for human review"</blockquote>
+    <p><strong>Muestrear solo las extracciones de baja confianza para revisión humana.</strong> Las extracciones de alta confianza están automatizadas. Si un patrón de error nuevo las afecta, solo el muestreo aleatorio estratificado de los ítems de alta confianza lo detectará.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Using raw model confidence scores without calibration"</blockquote>
+    <p><strong>Usar los scores de confianza crudos del modelo sin calibración.</strong> Los scores crudos no están calibrados. Una confianza de 0.90 en fechas puede significar un 94&nbsp;% de precisión real, mientras que 0.90 en importes puede significar solo un 82&nbsp;%. Calibra con sets de validación etiquetados.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Spreading reviewer capacity evenly across all extractions"</blockquote>
+    <p><strong>Repartir la capacidad de revisión de forma pareja entre todas las extracciones.</strong> El reparto parejo desperdicia tiempo en ítems de alta confianza. Prioriza la capacidad limitada de los revisores en los ítems de mayor incertidumbre, donde el juicio humano aporta más valor.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas del curso. La respuesta y las explicaciones vienen de los datos de la página (las muestra el botón "Check Answer"); el orden de las letras en la página puede variar, así que reconoce cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un sistema de extracción de datos estructurados logra un 97&nbsp;% de precisión global en todos los tipos de documento. El equipo propone automatizar todas las extracciones en las que la confianza del modelo supere el 95&nbsp;% para reducir los costos de revisión humana. ¿Cuál es el riesgo crítico de este enfoque?</h3><p class="en">A structured data extraction system achieves 97% overall accuracy across all document types. The team proposes automating all extractions where model confidence exceeds 95% to reduce human review costs. What is the critical risk in this approach?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Las extracciones automatizadas siempre deberían tener revisión humana, sin importar la confianza, así que la propuesta tiene un defecto de fondo.</p><p class="muted">La automatización es válida cuando está bien validada. El problema es hacerla a partir de métricas agregadas sin calibrar, no la idea de automatizar en sí.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>El umbral de confianza del 95&nbsp;% es demasiado bajo y debería subirse al 99&nbsp;% para automatizar.</p><p class="muted">El valor del umbral no es el problema de fondo. El problema es que las métricas agregadas ocultan las diferencias de rendimiento entre tipos.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>El modelo se volverá demasiado confiado con el tiempo a medida que procese más documentos, y habrá que reentrenarlo con regularidad.</p><p class="muted">Los LLM no se entrenan durante la inferencia. El problema son las brechas de calibración que ya existen, no una deriva (<em>drift</em>).</p></div>
+      <div class="box tip"><p class="eyebrow">D · correcta</p><p>La precisión agregada puede ocultar un mal rendimiento por tipo, y los scores de confianza necesitan calibración antes de usarse.</p><p class="muted">Un 97&nbsp;% global puede ocultar tasas de error del 40&nbsp;% en tipos de documento concretos. Sin validación estratificada y sin calibración de la confianza, la automatización fallará en silencio con ciertas entradas.</p></div>
+    </div>
+    <p class="question">¿Qué opción ataca las dos causas (cifra agregada y score sin calibrar) y cuáles solo cambian un número o rechazan la automatización entera?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un router de revisión con confianza calibrada</h2>
+    <p class="en">Build Exercise: Build a Confidence-Calibrated Review Router · Advanced · 50 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" ("¿Atascado? Pide un empujón") vienen de los datos de la página; ábrelas solo si las necesitas. El código de las pistas es JavaScript y se deja como en el original, con los comentarios traducidos.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender</p><ul>
+      <li>Reconocer la trampa de la métrica agregada: un 97&nbsp;% de precisión global puede ocultar tasas de error del 40&nbsp;% en tipos de documento concretos.</li>
+      <li>Implementar un seguimiento de precisión desglosado por tipo de documento Y por segmento de campo.</li>
+      <li>Calibrar los scores de confianza crudos con sets de validación etiquetados para obtener umbrales de enrutamiento confiables.</li>
+      <li>Diseñar un muestreo aleatorio estratificado que incluya las extracciones de alta confianza para la verificación continua.</li>
+      <li>Priorizar la capacidad limitada de los revisores en los ítems de mayor incertidumbre con un orden dinámico de la cola.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Sistema de extracción simulado con scores por campo.</li>
+        <li>Seguimiento de precisión por tipo de documento y campo.</li>
+        <li>Módulo de calibración con set de validación.</li>
+        <li>Muestreo aleatorio estratificado, también de alta confianza.</li>
+        <li>Router de revisión con cola por incertidumbre.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un sistema de extracción simulado que devuelva scores de confianza por campo para distintos tipos de documento (facturas, recibos, PDF escaneados, documentos internacionales)</h3><p class="en">Create a mock extraction system that outputs field-level confidence scores for different document types (invoices, receipts, scanned PDFs, international documents)</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Los scores de confianza por campo son la base de un enrutamiento inteligente de la revisión. El examen evalúa que la confianza cruda del modelo no está calibrada y que hay que validarla contra datos de verdad de referencia (<em>ground truth</em>) antes de usarla. Construir el sistema simulado te da datos contra los que calibrar.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una función de extracción que devuelve cada campo con su valor y un score de confianza entre 0.0 y 1.0. El sistema debe procesar al menos 4 tipos de documento con distribuciones de confianza claramente distintas por tipo.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Genera distribuciones de confianza realistas: confianza alta en facturas estándar, más baja en recibos escritos a mano y PDF escaneados, y la más baja en documentos internacionales.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Incluye al menos 3 campos por extracción (nombre del proveedor, fecha, importe), con scores de confianza independientes para cada campo.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function mockExtraction(document) {
+  const confidenceByType = {
+    invoice: { vendorName: 0.98, date: 0.95, amount: 0.97 },
+    receipt: { vendorName: 0.71, date: 0.60, amount: 0.55 },
+    scannedPdf: { vendorName: 0.80, date: 0.72, amount: 0.69 },
+    international: { vendorName: 0.63, date: 0.45, amount: 0.52 }
+  };
+
+  const base = confidenceByType[document.type];
+  return {
+    vendorName: { value: document.vendor, confidence: base.vendorName + (Math.random() * 0.1 - 0.05) },
+    date: { value: document.date, confidence: base.date + (Math.random() * 0.1 - 0.05) },
+    amount: { value: document.amount, confidence: base.amount + (Math.random() * 0.1 - 0.05) }
+  };
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa un seguimiento de precisión desglosado por tipo de documento y por segmento de campo, no solo métricas agregadas</h3><p class="en">Implement accuracy tracking broken down by document type and field segment — not just aggregate metrics</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Confiar en las métricas agregadas es la idea equivocada más peligrosa en los sistemas de extracción en producción. Un 97&nbsp;% de precisión global puede ocultar tasas de falla catastróficas en tipos de documento concretos, porque las facturas estándar dominan el volumen. El examen evalúa que debes validar por tipo de documento Y por segmento de campo antes de automatizar.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una tabla de precisión que muestra por separado cada combinación de tipo de documento y campo. Las facturas estándar deberían mostrar un 95&nbsp;% o más de precisión, mientras que los recibos escritos a mano y los documentos internacionales muestran entre un 40&nbsp;% y un 70&nbsp;%. El agregado debería verse excelente (90&nbsp;% o más) a pesar de las malas cifras por tipo.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Calcula la precisión por tipo de documento y por campo, no solo la global. La comparación reveladora es entre el agregado y el segmento con peor rendimiento.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Muestra los resultados como una tabla con los tipos de documento en las filas y los campos en las columnas. Agrega una fila de agregado al final para mostrar cómo oculta los problemas.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function trackAccuracy(extractions, groundTruth) {
+  const stats = {};
+  for (const ext of extractions) {
+    const key = ext.documentType;
+    if (!stats[key]) stats[key] = { vendorName: { correct: 0, total: 0 }, date: { correct: 0, total: 0 }, amount: { correct: 0, total: 0 } };
+    for (const field of ["vendorName", "date", "amount"]) {
+      stats[key][field].total++;
+      if (ext[field].value === groundTruth[ext.id][field]) stats[key][field].correct++;
+    }
+  }
+  <span class="cm">// Calcular la precisión por tipo</span>
+  for (const [type, fields] of Object.entries(stats)) {
+    for (const [field, counts] of Object.entries(fields)) {
+      counts.accuracy = (counts.correct / counts.total * 100).toFixed(1) + "%";
+    }
+  }
+  return stats;
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Construye un módulo de calibración que tome un set de validación etiquetado (ground truth) y produzca umbrales de confianza calibrados por tipo de campo y por tipo de documento</h3><p class="en">Build a calibration module that takes a labelled validation set (ground truth) and produces calibrated confidence thresholds per field type per document type</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Los scores de confianza crudos del modelo no están calibrados. Un modelo que reporta 0.90 de confianza puede acertar en realidad el 94&nbsp;% de las veces en campos de fecha, pero solo el 82&nbsp;% en campos de importe. La calibración con sets de validación etiquetados es necesaria antes de que los scores de confianza puedan decidir el enrutamiento automático.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una curva de calibración para cada tipo de campo y tipo de documento, que relacione los rangos de confianza reportados con porcentajes de precisión real. La curva debería revelar que el mismo score de confianza significa cosas distintas para distintas combinaciones de campo y documento.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Agrupa las extracciones en bandas de confianza (0.5-0.6, 0.6-0.7, etc.) y calcula la precisión real dentro de cada banda para cada combinación de campo y documento.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>La salida de la calibración debería ser una tabla de búsqueda (<em>lookup table</em>): dados el tipo de documento, el tipo de campo y la confianza reportada, ¿cuál es la precisión real esperada?</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function buildCalibrationCurve(extractions, groundTruth) {
+  const bands = {};
+  for (const ext of extractions) {
+    for (const field of ["vendorName", "date", "amount"]) {
+      const key = `${ext.documentType}-${field}`;
+      const band = Math.floor(ext[field].confidence * 10) / 10; <span class="cm">// 0.0, 0.1, ..., 0.9</span>
+      if (!bands[key]) bands[key] = {};
+      if (!bands[key][band]) bands[key][band] = { correct: 0, total: 0 };
+      bands[key][band].total++;
+      if (ext[field].value === groundTruth[ext.id][field]) bands[key][band].correct++;
+    }
+  }
+  <span class="cm">// Convertir en umbrales calibrados</span>
+  const thresholds = {};
+  for (const [key, bandData] of Object.entries(bands)) {
+    thresholds[key] = Object.fromEntries(
+      Object.entries(bandData).map(([band, counts]) =&gt; [band, counts.correct / counts.total])
+    );
+  }
+  return thresholds;
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Implementa un muestreo aleatorio estratificado que seleccione extracciones de alta confianza para la verificación continua, con muestras proporcionales en todos los tipos de documento</h3><p class="en">Implement stratified random sampling that selects high-confidence extractions for ongoing verification, sampling proportionally across all document types</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Las extracciones de alta confianza están automatizadas y no se revisan. Si el modelo desarrolla un patrón de error nuevo que afecta a los ítems de alta confianza, solo el muestreo estratificado lo detectará. Muestrear solo los ítems de baja confianza significa que nadie ve los errores sistemáticos de las extracciones automatizadas.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una función de muestreo que selecciona un subconjunto representativo de cada estrato (tipo de documento y banda de confianza), incluidas muestras de las extracciones automatizadas de alta confianza. La muestra debería ser proporcional al volumen de cada estrato.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>La idea clave es muestrear los ítems de alta confianza, no solo los de baja. Los ítems de baja confianza ya van a revisión humana. Los de alta confianza son el punto ciego.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Muestrea de forma proporcional en todos los tipos de documento. Si el 80&nbsp;% del volumen son facturas estándar, el 80&nbsp;% de tu muestra deberían ser facturas estándar, pero asegúrate de que cada tipo de documento tenga una representación mínima.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function stratifiedSample(extractions, sampleRate = 0.05) {
+  <span class="cm">// Agrupar por tipo de documento y banda de confianza</span>
+  const strata = {};
+  for (const ext of extractions) {
+    const key = `${ext.documentType}-${ext.overallConfidence &gt;= 0.80 ? "high" : "low"}`;
+    if (!strata[key]) strata[key] = [];
+    strata[key].push(ext);
+  }
+
+  <span class="cm">// Muestrear de CADA estrato, incluido el de alta confianza</span>
+  const sample = [];
+  for (const [stratum, items] of Object.entries(strata)) {
+    const n = Math.max(1, Math.ceil(items.length * sampleRate));
+    const selected = shuffleAndTake(items, n);
+    sample.push(...selected.map(s =&gt; ({ ...s, stratum })));
+  }
+  return sample;
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Construye un router de revisión que priorice la capacidad limitada de los revisores en los ítems de mayor incertidumbre y reordene la cola de revisión de forma dinámica a medida que llegan extracciones nuevas</h3><p class="en">Build a review router that prioritises limited reviewer capacity on the highest-uncertainty items, dynamically reordering the review queue as new extractions arrive</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Los revisores humanos son caros y limitados. Repartir la capacidad de forma pareja entre todas las extracciones desperdicia tiempo en ítems de alta confianza y deja capacidad insuficiente para los ítems inciertos que necesitan juicio humano. El orden dinámico por prioridad asegura que los ítems más inciertos siempre se revisen primero.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Una cola de prioridad (<em>priority queue</em>) que ordena los ítems por incertidumbre (la confianza más baja primero), se reordena de forma dinámica cuando llegan extracciones nuevas y entrega a cada revisor disponible el siguiente ítem de mayor incertidumbre. La cola nunca debería entregar los ítems en orden cronológico.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Usa una cola de prioridad o una inserción ordenada para mantener el orden por incertidumbre. Cuando un revisor termina un ítem, el siguiente debería ser el ítem de mayor incertidumbre que queda, no el siguiente por orden de llegada.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Considera usar la confianza calibrada (del paso 3) en lugar de la confianza cruda para priorizar. Un 0.80 crudo en documentos internacionales es en realidad menos confiable que un 0.70 crudo en facturas estándar.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>class ReviewQueue {
+  constructor(calibrationData) {
+    this.queue = [];
+    this.calibration = calibrationData;
+  }
+
+  add(extraction) {
+    const calibratedConfidence = this.getCalibratedConfidence(extraction);
+    this.queue.push({ ...extraction, calibratedConfidence });
+    this.queue.sort((a, b) =&gt; a.calibratedConfidence - b.calibratedConfidence);
+  }
+
+  getNext() {
+    return this.queue.shift(); <span class="cm">// Mayor incertidumbre primero</span>
+  }
+
+  getCalibratedConfidence(ext) {
+    const key = `${ext.documentType}-${ext.fieldType}`;
+    const band = Math.floor(ext.rawConfidence * 10) / 10;
+    return this.calibration[key]?.[band] || ext.rawConfidence;
+  }
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <div class="box note"><p class="eyebrow">Notas sobre el código de las pistas (elaboración propia)</p><p><code>shuffleAndTake</code> (paso 4) no está definida en la pista: es una función auxiliar que tienes que escribir (mezclar y tomar <code>n</code> elementos). En el paso 5, <code>|| ext.rawConfidence</code> vuelve al score crudo si la precisión calibrada de una banda es 0 (todo mal en esa banda); con <code>??</code> conservarías ese 0 y el ítem iría al frente de la cola, que es lo que quieres. Además, en el paso 5 las pistas no incluyen la regla de "fuente ambigua o contradictoria al frente de la cola"; el ejemplo adicional B la agrega.</p></div>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Revisión humana</td><td>Control de seguridad antes de depender de lo que Claude extrae o clasifica. Capacidad limitada: no se revisa todo.</td></tr>
+        <tr><td>Aggregate metrics trap</td><td>97&nbsp;% global puede ocultar un 40&nbsp;% de error en tipos concretos: es un promedio ponderado por volumen dominado por el 94&nbsp;% de facturas estándar. Nunca justificar automatización solo con el agregado.</td></tr>
+        <tr><td>Segmento</td><td>Tipo de documento y campo (por ejemplo, fecha en recibos a mano). Validar por segmento antes de automatizar.</td></tr>
+        <tr><td>Raw confidence score</td><td>Estimación de Claude, no tasa de acierto medida. El mismo 0.90 no promete lo mismo en campos distintos.</td></tr>
+        <tr><td>Calibración</td><td>Set de validación etiquetado (ground truth) → ejecutar Claude → comparar score con acierto → curva de calibración. Ejemplo: 0.90 en fechas = 94&nbsp;%, 0.90 en importes = 82&nbsp;%.</td></tr>
+        <tr><td>Umbral calibrado</td><td>Uno por tipo de campo. Encima: automatizado (con muestreo). Debajo: revisión. Fuente ambigua o contradictoria: revisión siempre, cerca del frente.</td></tr>
+        <tr><td>Stratified random sampling</td><td>Muestra de cada estrato (tipo de documento, campo, banda de confianza), incluida la alta confianza. Dos fines: medir la precisión a intervalos y detectar patrones de error nuevos.</td></tr>
+        <tr><td>Muestrear solo baja confianza</td><td>Trampa: la baja confianza ya se revisa; el punto ciego es lo automatizado de alta confianza.</td></tr>
+        <tr><td>Capacidad de revisión</td><td>Primero lo más incierto (score bajo, fuente ambigua, tipo con mala historia, Claude dice que duda). Cola ordenada por incertidumbre, nunca por orden de llegada ni reparto parejo.</td></tr>
+        <tr><td>Orden de los pasos</td><td>Medir por segmento → calibrar → umbrales → muestreo estratificado → solo entonces reducir la revisión en segmentos validados.</td></tr>
+        <tr><td>Practice Scenario</td><td>La respuesta correcta nombra las dos causas: agregado que oculta el rendimiento por tipo y scores sin calibrar. Subir el umbral, prohibir la automatización o hablar de reentrenamiento son distractores.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>human review</td><td>revisión humana</td><td>Una persona revisa la salida antes de que alguien dependa de ella.</td></tr>
+        <tr><td>extraction / field</td><td>extracción / campo</td><td>Cada dato tomado del documento (fecha, importe, proveedor).</td></tr>
+        <tr><td>confidence score</td><td>score de confianza</td><td>Estimación de Claude de que el campo es correcto.</td></tr>
+        <tr><td>raw score</td><td>score crudo</td><td>Tal como lo da Claude, sin calibrar.</td></tr>
+        <tr><td>calibration / calibration curve</td><td>calibración / curva de calibración</td><td>Relación entre score y acierto real medido.</td></tr>
+        <tr><td>labelled validation set / ground truth</td><td>set de validación etiquetado / verdad de referencia</td><td>Documentos con el valor correcto de cada campo ya conocido.</td></tr>
+        <tr><td>calibrated threshold</td><td>umbral calibrado</td><td>Score de corte por tipo de campo, elegido con la curva.</td></tr>
+        <tr><td>aggregate figure / metric</td><td>cifra / métrica agregada</td><td>Un solo número para todos los documentos.</td></tr>
+        <tr><td>weighted by volume</td><td>ponderado por volumen</td><td>Cada tipo pesa según su parte de los documentos.</td></tr>
+        <tr><td>segment</td><td>segmento</td><td>Grupo de extracciones medido por separado.</td></tr>
+        <tr><td>stratum / strata</td><td>estrato / estratos</td><td>Grupo de extracciones similares para muestrear.</td></tr>
+        <tr><td>confidence band</td><td>banda de confianza</td><td>Rango de scores, por ejemplo 0.8 a 0.9.</td></tr>
+        <tr><td>stratified random sampling</td><td>muestreo aleatorio estratificado</td><td>Muestra representativa de cada estrato, revisada por una persona.</td></tr>
+        <tr><td>novel error pattern</td><td>patrón de error nuevo</td><td>Falla que no estaba en el set de validación.</td></tr>
+        <tr><td>systematic error</td><td>error sistemático</td><td>Error que se repite en los documentos de un formato.</td></tr>
+        <tr><td>reviewer capacity</td><td>capacidad de revisión</td><td>Tiempo que los revisores tienen para revisar.</td></tr>
+        <tr><td>highest-uncertainty items</td><td>ítems de mayor incertidumbre</td><td>Los que van primero a los revisores.</td></tr>
+        <tr><td>priority queue</td><td>cola de prioridad</td><td>Entrega siempre el ítem más incierto, no el más antiguo.</td></tr>
+        <tr><td>OCR (optical character recognition)</td><td>reconocimiento óptico de caracteres</td><td>Software que convierte una imagen escaneada en texto.</td></tr>
+        <tr><td>compliance audit</td><td>auditoría de cumplimiento</td><td>Revisión regulatoria que necesita los documentos antiguos.</td></tr>
+        <tr><td>drift</td><td>deriva</td><td>Cambio gradual del comportamiento; no es la causa en el Practice Scenario.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -22px; } section.extra > h3 { margin-top: 8px; }</style>
+  <div class="section-head">
+    <h2>Concept check: una precisión global alta puede esconder una categoría débil</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas redibujan y traducen las infografías "Concept check" de la plataforma de Wizeline para la lección 5.5: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen, cada una con su corrección.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las seis ideas de la lección: por qué el agregado engaña, cómo muestrear y calibrar, y a quién revisar primero.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc55k-t">
+        <title id="cc55k-t">Conceptos clave de la lección 5.5: 01 Trampa del agregado, 97 % global puede ocultar un 45 %; 02 Muestreo estratificado, Incluir elementos de alta confianza; 03 Calibración por campo, 0.90 ≠ 90 % en todas partes; 04 Conjuntos de validación etiquetados, Verdad de referencia (ground truth) para los umbrales; 05 Precisión tipo × campo, Desglosarla antes de automatizar; 06 Priorizar a los revisores, Primero la mayor incertidumbre</title>
+        
+        <rect x="10" y="10" width="316" height="122" rx="10" class="n-violet"/>
+        <circle cx="38" cy="38" r="14" class="b-violet"/><text x="38" y="42" class="bn c">01</text>
+        <text x="64" y="43" class="t">Trampa del agregado</text>
+        <text x="64" y="60" class="s" font-style="italic">(Aggregate trap)</text>
+        <text x="64" y="85" class="s" style="fill:var(--ink)">97 % global puede ocultar un 45 %</text>
+        <rect x="342" y="10" width="316" height="122" rx="10" class="n-violet"/>
+        <circle cx="370" cy="38" r="14" class="b-violet"/><text x="370" y="42" class="bn c">02</text>
+        <text x="396" y="43" class="t">Muestreo estratificado</text>
+        <text x="396" y="60" class="s" font-style="italic">(Stratified sampling)</text>
+        <text x="396" y="85" class="s" style="fill:var(--ink)">Incluir elementos de alta confianza</text>
+        <rect x="674" y="10" width="316" height="122" rx="10" class="n-violet"/>
+        <circle cx="702" cy="38" r="14" class="b-violet"/><text x="702" y="42" class="bn c">03</text>
+        <text x="728" y="43" class="t">Calibración por campo</text>
+        <text x="728" y="60" class="s" font-style="italic">(Field-level calibration)</text>
+        <text x="728" y="85" class="s" style="fill:var(--ink)">0.90 ≠ 90 % en todas partes</text>
+        <rect x="10" y="148" width="316" height="122" rx="10" class="n-violet"/>
+        <circle cx="38" cy="176" r="14" class="b-violet"/><text x="38" y="180" class="bn c">04</text>
+        <text x="64" y="181" class="t">Conjuntos de validación</text>
+        <text x="64" y="199" class="t">etiquetados</text>
+        <text x="64" y="216" class="s" font-style="italic">(Labelled validation sets)</text>
+        <text x="64" y="241" class="s" style="fill:var(--ink)">Verdad de referencia (ground truth) para</text>
+        <text x="64" y="257" class="s" style="fill:var(--ink)">los umbrales</text>
+        <rect x="342" y="148" width="316" height="122" rx="10" class="n-violet"/>
+        <circle cx="370" cy="176" r="14" class="b-violet"/><text x="370" y="180" class="bn c">05</text>
+        <text x="396" y="181" class="t">Precisión tipo × campo</text>
+        <text x="396" y="198" class="s" font-style="italic">(Type × field accuracy)</text>
+        <text x="396" y="223" class="s" style="fill:var(--ink)">Desglosarla antes de automatizar</text>
+        <rect x="674" y="148" width="316" height="122" rx="10" class="n-violet"/>
+        <circle cx="702" cy="176" r="14" class="b-violet"/><text x="702" y="180" class="bn c">06</text>
+        <text x="728" y="181" class="t">Priorizar a los revisores</text>
+        <text x="728" y="198" class="s" font-style="italic">(Prioritise reviewers)</text>
+        <text x="728" y="223" class="s" style="fill:var(--ink)">Primero la mayor incertidumbre</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Título en español, original en inglés entre paréntesis y la frase de la infografía traducida.</span></figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El ciclo de revisión de una extracción: la confianza calibrada decide si se automatiza o va a la cola humana; las dos rutas alimentan la medición de precisión por tipo y campo, que vuelve para recalibrar.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 384" role="img" aria-labelledby="cc55w-t">
+        <title id="cc55w-t">Flujo de la lección 5.5: la extracción pasa por una confianza calibrada por campo y tipo. Alta: automatizar, con muestra estratificada que incluye alta confianza. Baja: cola humana con la mayor incertidumbre primero. Ambas alimentan la precisión por tipo y campo con datos etiquetados, que sirve para recalibrar.</title>
+        <defs>
+        <marker id="cc55w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="185" width="150" height="60" rx="10" class="n-human"/>
+        <text x="85" y="219" class="t c">Extracción</text>
+        <rect x="205" y="175" width="175" height="80" rx="10" class="n-gate"/>
+        <text x="292" y="202" class="t c">¿Confianza</text>
+        <text x="292" y="220" class="t c">calibrada?</text>
+        <text x="292" y="238" class="s c">por campo × tipo</text>
+        <rect x="440" y="90" width="160" height="50" rx="10" class="n-ai"/>
+        <text x="520" y="119" class="t c">Automatizar</text>
+        <rect x="645" y="82" width="170" height="66" rx="10" class="n-violet"/>
+        <text x="730" y="102" class="t c">Muestra</text>
+        <text x="730" y="120" class="t c">estratificada</text>
+        <text x="730" y="138" class="s c">incl. alta confianza</text>
+        <rect x="840" y="175" width="150" height="80" rx="10" class="n-violet"/>
+        <text x="915" y="202" class="t c">Precisión por</text>
+        <text x="915" y="220" class="t c">tipo × campo</text>
+        <text x="915" y="238" class="s c">datos etiquetados</text>
+        <rect x="440" y="300" width="160" height="70" rx="10" class="n-violet"/>
+        <text x="520" y="324" class="t c">Cola humana</text>
+        <text x="520" y="342" class="s c">mayor incertidumbre</text>
+        <text x="520" y="357" class="s c">primero</text>
+        <path d="M160 215 H201" class="e" marker-end="url(#cc55w-a)"/>
+        <path d="M380 205 H410 V115 H436" class="e" marker-end="url(#cc55w-a)"/>
+        <text x="418" y="166" class="flow">alta</text>
+        <path d="M380 225 H410 V335 H436" class="e" marker-end="url(#cc55w-a)"/>
+        <text x="418" y="276" class="flow">baja</text>
+        <path d="M600 115 H641" class="e" marker-end="url(#cc55w-a)"/>
+        <path d="M730 148 V215 H836" class="e" marker-end="url(#cc55w-a)"/>
+        <path d="M600 335 H915 V259" class="e" marker-end="url(#cc55w-a)"/>
+        <path d="M915 175 V34 H292 V171" class="e" marker-end="url(#cc55w-a)"/>
+        <text x="600" y="26" class="flow c">recalibrar</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw violet"></span>Paso</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw ai"></span>Resultado correcto</span><span>Textos originales: Extraction · Calibrated confidence? / per field × type · high · low · Automate · Stratified sample / incl. high confidence · Human queue / highest uncertainty first · Accuracy by type × field / labelled data · recalibrate.</span></figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro respuestas tentadoras y su corrección. Las cuatro tienen la misma raíz: confiar en un número global en vez de desglosarlo.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 336" role="img" aria-labelledby="cc55x-t">
+        <title id="cc55x-t">Trampas del examen de la lección 5.5: incorrecto: 97 % = todos los tipos; correcto: Desglose por tipo; incorrecto: Muestrear solo la baja confianza; correcto: Estratificado, incluida la alta; incorrecto: 0.90 es universal; correcto: Calibrar por campo; incorrecto: Revisar en orden cronológico; correcto: Primero la incertidumbre</title>
+        <defs>
+        <marker id="cc55x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="20" class="lane">Incorrecto</text>
+        <text x="550" y="20" class="lane">Correcto</text>
+        <rect x="10" y="32" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="64" r="12" class="b-crit"/>
+        <text x="36" y="69" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="59" class="t">97 % = todos los tipos</text>
+        <text x="60" y="78" class="s">"97% = every type"</text>
+        <rect x="550" y="32" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="64" r="12" class="b-ok"/>
+        <path d="M570.5 64.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="59" class="t">Desglose por tipo</text>
+        <text x="600" y="78" class="s">"Per-type breakdown"</text>
+        <path d="M458 64 H540" class="e" marker-end="url(#cc55x-a)"/>
+        <rect x="10" y="108" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="140" r="12" class="b-crit"/>
+        <text x="36" y="145" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="135" class="t">Muestrear solo la baja confianza</text>
+        <text x="60" y="154" class="s">"Sample low confidence only"</text>
+        <rect x="550" y="108" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="140" r="12" class="b-ok"/>
+        <path d="M570.5 140.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="135" class="t">Estratificado, incluida la alta</text>
+        <text x="600" y="154" class="s">"Stratified incl. high"</text>
+        <path d="M458 140 H540" class="e" marker-end="url(#cc55x-a)"/>
+        <rect x="10" y="184" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="216" r="12" class="b-crit"/>
+        <text x="36" y="221" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="211" class="t">0.90 es universal</text>
+        <text x="60" y="230" class="s">"0.90 is universal"</text>
+        <rect x="550" y="184" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="216" r="12" class="b-ok"/>
+        <path d="M570.5 216.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="211" class="t">Calibrar por campo</text>
+        <text x="600" y="230" class="s">"Calibrate per field"</text>
+        <path d="M458 216 H540" class="e" marker-end="url(#cc55x-a)"/>
+        <rect x="10" y="260" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="292" r="12" class="b-crit"/>
+        <text x="36" y="297" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="287" class="t">Revisar en orden cronológico</text>
+        <text x="60" y="306" class="s">"Review in time order"</text>
+        <rect x="550" y="260" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="292" r="12" class="b-ok"/>
+        <path d="M570.5 292.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="287" class="t">Primero la incertidumbre</text>
+        <text x="600" y="306" class="s">"Uncertainty first"</text>
+        <path d="M458 292 H540" class="e" marker-end="url(#cc55x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Respuesta incorrecta</span><span class="key"><span class="sw ai"></span>Respuesta correcta</span><span>Debajo de cada frase, el original en inglés entre comillas.</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 5.5 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "5.5 Human Review &amp; Confidence Calibration" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/5-context-management/5-5-human-review-calibration">aicertguides.com/learn/5-context-management/5-5-human-review-calibration</a> (consultado el 9 de diciembre de 2026). La respuesta del Practice Scenario, las explicaciones por opción y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos de la página, no del texto visible. No se incluyen las partes interactivas (Concept Check, Build Coach, Mark Complete).</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 5, Task Statement 5.5</a> · <a href="https://code.claude.com/docs/en/agent-sdk/structured-outputs">Anthropic Structured Data Extraction Guide</a> · <a href="https://code.claude.com/docs/en/agent-sdk/user-input">Anthropic Human-in-the-Loop Patterns</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=22">CCAR-F Exam Guide v1.0, Task Statement 5.5</a>.</p>
+  <p>Elaboración propia (no viene del curso): los cuatro diagramas (el gráfico de barras usa las cifras de la lección; en la curva de calibración solo los puntos 94&nbsp;% y 82&nbsp;% son de la lección), los ejemplos adicionales A (cálculo del agregado; el volumen de 10 000 documentos es ilustrativo) y B (router en Python con calibración y umbrales ilustrativos, no probado en producción), la comparación "solo baja confianza / estratificado", las notas sobre el código de las pistas, las preguntas guía, la tabla de repaso y el glosario.</p>
+  <p>Anterior: <a href="5-4-codebase-exploration.html">5.4 Codebase Exploration &amp; Context Degradation</a>. Siguiente: <a href="5-6-information-provenance.html">5.6 Information Provenance &amp; Multi-Source Synthesis</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

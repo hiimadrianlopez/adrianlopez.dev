@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adrian Lopez</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="alternate" hreflang="es" href="https://adrianlopez.dev/es/">
+<link rel="alternate" hreflang="en" href="https://adrianlopez.dev/en/">
+<meta http-equiv="refresh" content="0; url=/es/">
+<script>
+  // nginx ya redirige según Accept-Language; esto es solo el respaldo.
+  var l = (navigator.language || "es").slice(0, 2).toLowerCase();
+  location.replace(l === "es" ? "/es/" : "/en/");
+</script>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body><main class="wrap"><p class="links"><a href="/es/" hreflang="es">Español</a><a href="/en/" hreflang="en">English</a></p></main></body>
+</html>

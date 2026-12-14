@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toma de decisiones en AWS AI-DLC</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/ai-dlc.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">AI-DLC</a>
+  <a class="here" href="#">02 · Toma de decisiones</a>
+  <a href="../principles/fases/fases.html">Fases</a>
+  <a href="#ai-dlc">Por qué importa</a>
+  <a href="#mapa">Mapa</a>
+  <a href="#p1">1</a>
+  <a href="#p2">2</a>
+  <a href="#p3">3</a>
+  <a href="#p4">4</a>
+  <a href="#puertas">5</a>
+  <a href="#puntos">6</a>
+  <a href="#ejemplo">7</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#fuentes">Fuentes</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Módulo 2 de 8 · AI-DLC Foundations · Workflow and Collaboration · notas de estudio actualizadas el 7 de diciembre de 2026</p>
+  <h1>Toma de decisiones en AWS AI-DLC</h1>
+  <p class="subtitle">High Velocity Decision Making, One-Way y Two-Way Door Decisions y los cinco puntos críticos de decisión del flujo de trabajo</p>
+  <p class="lede">En AI-DLC la IA propone en horas: lo que marca el ritmo es cuánto tarda el equipo en decidir. <em>High Velocity Decision Making</em> significa tomar buenas decisiones con rapidez, y esta nota lo estudia en tres capas: cuatro principios para decidir rápido, la clasificación de cada decisión según su reversibilidad (puertas de un sentido y de dos sentidos) y los cinco momentos del flujo en los que el equipo tiene que juzgar. Todo se explica con un mismo ejemplo: la cancelación de reservas.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Cuatro principios para decidir rápido</b><span>Divide el problema, discrepa y comprométete, reparte la decisión y actúa con el 70 % si puedes corregir.</span></div>
+    <div class="verdict"><b>La reversibilidad fija la profundidad</b><span>Lo que se deshace fácil se prueba y se mide; lo que no tiene vuelta atrás se analiza antes.</span></div>
+    <div class="verdict warn"><b>Cinco puntos críticos fijan el momento</b><span>Aclarar, aprobar el plan, intervenir, evaluar artefactos e iterar o completar.</span></div>
+  </div>
+  <div class="box note scope">
+    <p class="eyebrow">Alcance de esta nota</p>
+    <p>No se encontró una transcripción pública con la lista exacta de los cuatro principios ni con las cinco categorías de decisión indicadas en los apuntes. Se conservan esos títulos para organizar el estudio y se explican con respaldo de documentación oficial. Los ejemplos, preguntas de revisión y criterios de aplicación son elaboraciones didácticas propias; este documento no es una transcripción del curso.</p>
+    <p>Los recuadros con borde punteado y la etiqueta <b>Contexto adicional</b> son material complementario agregado para entender mejor el tema, con su fuente indicada.</p>
+  </div>
+</header>
+
+<!-- ============ CURSO Y DOCUMENTACIÓN ============ -->
+<section id="curso">
+  <div class="section-head">
+    <h2>El tema pertenece al curso de flujo de trabajo y colaboración</h2>
+    <p>Dónde encontrar el material oficial y qué confirma AWS sobre su contenido.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-accent">
+      <p class="eyebrow">Curso oficial</p>
+      <h3><a href="https://skillbuilder.aws/learn/CERSDWA6UR/ai-driven-development-lifecycle-foundations-workflow-and-collaboration/GX61UVRJU8">AI-DLC Foundations: Workflow and Collaboration</a></h3>
+      <p>AWS confirma que aborda cómo tomar decisiones rápidas y de calidad, la colaboración entre roles y las decisiones reversibles e irreversibles. Puede verificarse en la <a href="https://aws.amazon.com/jp/blogs/news/aidlc-aws-skill-builder/">descripción oficial del programa, módulo 4</a>.</p>
+    </article>
+    <article class="layer tone-info">
+      <p class="eyebrow">Material de AWS Summit</p>
+      <h3><a href="https://d1.awsstatic.com/events/Summits/aws-summits/High_velocity_decision_making_EXC104.pdf">High-Velocity Decision-Making</a></h3>
+      <p>Presentación específica de AWS sobre el tema, mostrada en AWS Summit (sesión EXC104).</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ POR QUÉ IMPORTA EN AI-DLC ============ -->
+<section id="ai-dlc">
+  <div class="section-head">
+    <h2>Las decisiones humanas ocurren en las tres fases y son el paso más lento</h2>
+    <p>El diagrama se lee de izquierda a derecha: en cada fase la IA propone y pregunta (verde) y las personas validan y deciden (ámbar). La flecha punteada es el ciclo de ajuste que se repite hasta aprobar.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="fa-t">
+        <title id="fa-t">Fases de AI-DLC: en Inception, Construction y Operations la IA propone y el equipo decide; cada ciclo dura horas o días</title>
+        <defs>
+          <marker id="fa-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="fa-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="121" class="lane">IA</text>
+        <text x="10" y="223" class="lane">Personas</text>
+
+        <rect x="130" y="20" width="300" height="270" rx="10" class="z"/>
+        <rect x="450" y="20" width="300" height="270" rx="10" class="z"/>
+        <rect x="770" y="20" width="300" height="270" rx="10" class="z"/>
+        <text x="280" y="50" class="t-lg c">Inception</text><text x="280" y="70" class="s c">¿qué y por qué?</text>
+        <text x="600" y="50" class="t-lg c">Construction</text><text x="600" y="70" class="s c">¿cómo?</text>
+        <text x="920" y="50" class="t-lg c">Operations</text><text x="920" y="70" class="s c">desplegar y operar</text>
+
+        <rect x="160" y="88" width="240" height="56" rx="8" class="n-ai"/>
+        <text x="280" y="114" class="t c">IA propone y pregunta</text><text x="280" y="133" class="s c">requisitos, historias, unidades</text>
+        <rect x="480" y="88" width="240" height="56" rx="8" class="n-ai"/>
+        <text x="600" y="114" class="t c">IA propone y pregunta</text><text x="600" y="133" class="s c">arquitectura, dominio, código</text>
+        <rect x="800" y="88" width="240" height="56" rx="8" class="n-ai"/>
+        <text x="920" y="114" class="t c">IA despliega y opera</text><text x="920" y="133" class="s c">con el contexto acumulado</text>
+
+        <rect x="160" y="190" width="240" height="56" rx="8" class="n-gate"/>
+        <text x="280" y="216" class="t c">Mob Elaboration</text><text x="280" y="235" class="s c">el equipo valida y decide</text>
+        <rect x="480" y="190" width="240" height="56" rx="8" class="n-gate"/>
+        <text x="600" y="216" class="t c">Mob Construction</text><text x="600" y="235" class="s c">aclara decisiones técnicas</text>
+        <rect x="800" y="190" width="240" height="56" rx="8" class="n-gate"/>
+        <text x="920" y="216" class="t c">El equipo supervisa</text><text x="920" y="235" class="s c">aprueba, corrige o revierte</text>
+
+        <path d="M240 144 V188" class="e" marker-end="url(#fa-a)"/>
+        <path d="M320 190 V146" class="e-dash" marker-end="url(#fa-a)"/>
+        <text x="246" y="171" class="flow">propuesta</text><text x="326" y="171" class="flow">aclara</text>
+        <path d="M560 144 V188" class="e" marker-end="url(#fa-a)"/>
+        <path d="M640 190 V146" class="e-dash" marker-end="url(#fa-a)"/>
+        <text x="566" y="171" class="flow">propuesta</text><text x="646" y="171" class="flow">aclara</text>
+        <path d="M880 144 V188" class="e" marker-end="url(#fa-a)"/>
+        <path d="M960 190 V146" class="e-dash" marker-end="url(#fa-a)"/>
+        <text x="886" y="171" class="flow">estado</text><text x="966" y="171" class="flow">decide</text>
+
+        <path d="M400 116 H478" class="e-acc" marker-end="url(#fa-aa)"/>
+        <path d="M720 116 H798" class="e-acc" marker-end="url(#fa-aa)"/>
+
+        <text x="600" y="316" class="flow-acc c">Cada ciclo (bolt) dura horas o días: una decisión que tarda días se convierte en el cuello de botella</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>IA: propone, pregunta, ejecuta</span>
+      <span class="key"><span class="sw gate"></span>Personas: validan y deciden</span>
+      <span class="key"><span class="sw dash"></span>Ciclo de ajuste</span>
+      <span>Contexto adicional basado en el blog de AWS sobre AI-DLC; la fila de Operations es una simplificación propia.</span>
+    </figcaption>
+  </figure>
+  <div class="box extra">
+    <p class="eyebrow">Contexto adicional · qué es AI-DLC</p>
+    <p><b>AI-Driven Development Life Cycle</b> es una metodología de AWS en la que la IA es colaboradora central del ciclo de desarrollo, no un asistente aislado. El patrón básico se repite en cada actividad: la IA crea un plan, hace preguntas aclaratorias para obtener contexto y solo implementa después de que una persona valida.</p>
+    <ul>
+      <li><b>Inception:</b> la IA convierte la intención de negocio en requisitos, historias y unidades de trabajo. En <b>Mob Elaboration</b> todo el equipo valida en una sesión conjunta las preguntas y propuestas de la IA.</li>
+      <li><b>Construction:</b> la IA propone arquitectura lógica, modelo de dominio, código y pruebas; el equipo aclara las decisiones técnicas en <b>Mob Construction</b>.</li>
+      <li><b>Operations:</b> despliegue y operación con el contexto acumulado.</li>
+    </ul>
+    <p>El trabajo avanza en ciclos cortos llamados <b>bolts</b> (horas o días) en lugar de sprints de semanas. La consecuencia para este tema: si los ciclos duran horas, una decisión que tarda días es el cuello de botella. La velocidad de decisión humana es el factor limitante. Fuente: <a href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/">AWS DevOps Blog, AI-Driven Development Life Cycle</a>. Más detalle en las notas de <a href="../principles/fases/fases.html">fases</a> y <a href="../principles/conceptos/conceptos-clave.html">conceptos clave</a>.</p>
+  </div>
+  <p class="scope">Contexto oficial del tema: <a href="https://aws.amazon.com/jp/blogs/news/aidlc-aws-skill-builder/">descripción del programa AI-DLC en AWS Skill Builder</a>.</p>
+</section>
+
+<!-- ============ MAPA ============ -->
+<section id="mapa">
+  <div class="section-head">
+    <h2>Cuatro principios sostienen la decisión rápida</h2>
+    <p>El mapa resume la nota: la idea central en el medio y los cuatro principios alrededor, cada uno con su color. Ese color se mantiene en todas las secciones.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 340" role="img" aria-labelledby="mp-t">
+        <title id="mp-t">Mapa: High Velocity Decision Making al centro con cuatro principios: dividir el problema, discrepar y comprometerse, compartir la responsabilidad y decidir con el 70 % de la información</title>
+        <path d="M320 70 L380 148" class="e"/>
+        <path d="M760 70 L700 148" class="e"/>
+        <path d="M320 270 L380 192" class="e"/>
+        <path d="M760 270 L700 192" class="e"/>
+
+        <rect x="370" y="135" width="340" height="70" rx="10" class="n-gate"/>
+        <text x="540" y="166" class="t-lg c">High Velocity Decision Making</text>
+        <text x="540" y="189" class="s c">tomar buenas decisiones con rapidez</text>
+
+        <rect x="20" y="20" width="300" height="84" rx="8" class="n-art"/>
+        <circle cx="44" cy="48" r="12" class="b-acc"/><text x="44" y="52" class="bn c">1</text>
+        <text x="66" y="53" class="t">Break apart a problem</text>
+        <text x="66" y="74" class="s">Divide el problema en decisiones</text>
+        <text x="66" y="90" class="s">pequeñas y concretas</text>
+
+        <rect x="760" y="20" width="300" height="84" rx="8" class="n-ai"/>
+        <circle cx="784" cy="48" r="12" class="b-ok"/><text x="784" y="52" class="bn c">2</text>
+        <text x="806" y="53" class="t">Have Backbone; Disagree and Commit</text>
+        <text x="806" y="74" class="s">Discrepa antes de decidir;</text>
+        <text x="806" y="90" class="s">comprométete por completo después</text>
+
+        <rect x="20" y="236" width="300" height="84" rx="8" class="n-violet"/>
+        <circle cx="44" cy="264" r="12" class="b-violet"/><text x="44" y="268" class="bn c">3</text>
+        <text x="66" y="269" class="t">Share the responsibility</text>
+        <text x="66" y="290" class="s">Quien tiene el conocimiento decide</text>
+        <text x="66" y="306" class="s">en su ámbito, con responsable claro</text>
+
+        <rect x="760" y="236" width="300" height="84" rx="8" class="n-info"/>
+        <circle cx="784" cy="264" r="12" class="b-info"/><text x="784" y="268" class="bn c">4</text>
+        <text x="806" y="269" class="t">Make decisions with 70% data</text>
+        <text x="806" y="290" class="s">No esperes certeza total si puedes</text>
+        <text x="806" y="306" class="s">detectar y corregir el error rápido</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>1 · Dividir</span>
+      <span class="key"><span class="sw ai"></span>2 · Discrepar y comprometerse</span>
+      <span class="key"><span class="sw violet"></span>3 · Compartir la responsabilidad</span>
+      <span class="key"><span class="sw info"></span>4 · Decidir con el 70 %</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ============ 1. BREAK APART ============ -->
+<section>
+<article class="entry tone-accent" id="p1">
+  <div class="head"><div class="big">1</div><p class="eyebrow">Principio 1 · Estructurar</p><h3>Divide el problema en partes manejables</h3><p class="en">Break apart a problem</p></div>
+  <p>Consiste en transformar un problema amplio en decisiones pequeñas y concretas. Así puedes entender qué información necesita cada decisión, identificar dependencias y avanzar sin resolver todo a la vez.</p>
+  <p>En AI-DLC esto se relaciona con convertir la intención de negocio en requisitos, historias y <b>unidades de trabajo</b> (bloques de trabajo que se pueden construir y entregar de forma independiente), propuestas por la IA y validadas por el equipo (<a href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/">documentación de AI-DLC</a>).</p>
+  <p>El diagrama baja de arriba hacia abajo: del problema amplio a cuatro partes, y de la parte de cancelaciones a la primera pregunta que hay que resolver.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 325" role="img" aria-labelledby="dc-t">
+        <title id="dc-t">Descomposición del sistema de reservas en consultar disponibilidad, crear, cancelar y notificar; cancelar lleva a la pregunta de cuánto tiempo antes se puede cancelar</title>
+        <defs>
+          <marker id="dc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="dc-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="20" y="50" class="lane">Problema amplio</text>
+        <rect x="380" y="20" width="320" height="50" rx="8" class="n-human"/>
+        <text x="540" y="50" class="t c">Construir un sistema de reservas</text>
+
+        <path d="M540 70 V95" class="e"/>
+        <path d="M135 95 H945" class="e"/>
+        <path d="M135 95 V118" class="e" marker-end="url(#dc-a)"/>
+        <path d="M405 95 V118" class="e" marker-end="url(#dc-a)"/>
+        <path d="M675 95 V118" class="e-acc" marker-end="url(#dc-aa)"/>
+        <path d="M945 95 V118" class="e" marker-end="url(#dc-a)"/>
+        <text x="20" y="112" class="lane">Partes</text>
+
+        <rect x="20" y="120" width="230" height="56" rx="8" class="n-neutral"/>
+        <text x="135" y="146" class="t c">Consultar disponibilidad</text><text x="135" y="165" class="s c">parte independiente</text>
+        <rect x="290" y="120" width="230" height="56" rx="8" class="n-neutral"/>
+        <text x="405" y="146" class="t c">Crear reservas</text><text x="405" y="165" class="s c">parte independiente</text>
+        <rect x="560" y="120" width="230" height="56" rx="8" class="n-art"/>
+        <text x="675" y="146" class="t c">Cancelar reservas</text><text x="675" y="165" class="s c">la parte en la que trabajamos</text>
+        <rect x="830" y="120" width="230" height="56" rx="8" class="n-neutral"/>
+        <text x="945" y="146" class="t c">Enviar notificaciones</text><text x="945" y="165" class="s c">parte independiente</text>
+
+        <path d="M675 176 V228" class="e-acc" marker-end="url(#dc-aa)"/>
+        <rect x="495" y="230" width="360" height="62" rx="8" class="n-gate"/>
+        <text x="675" y="256" class="t c">¿Hasta cuánto tiempo antes puede cancelar?</text>
+        <text x="675" y="276" class="s c">primera decisión concreta y acotada</text>
+        <text x="1060" y="300" class="lane" text-anchor="end">Decisión concreta</text>
+
+        <rect x="20" y="200" width="430" height="110" rx="8" class="z-sub"/>
+        <text x="36" y="226" class="t">Para cada parte define</text>
+        <text x="36" y="250" class="s">Resultado esperado: qué se entrega y cómo se comprueba</text>
+        <text x="36" y="270" class="s">Dependencias: qué otras partes necesita</text>
+        <text x="36" y="290" class="s">Aprobación: quién puede decidir sobre ella</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Parte elegida</span>
+      <span class="key"><span class="sw gate"></span>Decisión concreta</span>
+      <span>Ejemplo del material original; las descripciones bajo cada parte son ilustrativas.</span>
+    </figcaption>
+  </figure>
+  <div class="cols">
+    <div class="box ex"><p class="eyebrow">Ejemplo</p><p>"Construir un sistema de reservas" contiene muchas decisiones. Se divide en consultar disponibilidad, crear reservas, cancelar reservas y enviar notificaciones. Para trabajar en cancelaciones, primero se resuelve una pregunta concreta: "¿Hasta cuánto tiempo antes puede cancelar el cliente?".</p></div>
+    <div class="box tip"><p class="eyebrow">Cómo aplicarlo</p><p>Define para cada parte el resultado esperado, sus dependencias y quién puede aprobarla. La división debe facilitar decisiones y entregas comprobables.</p></div>
+  </div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón · elaboración propia</p><p>Discutir "el sistema de reservas" completo en una sola reunión: nadie sabe qué se está decidiendo, cada persona opina sobre una parte distinta y la decisión se posterga. Es la parálisis ante problemas grandes que este principio evita.</p></div>
+  <p class="question">¿Cuál es la pregunta más pequeña que, una vez respondida, nos deja avanzar?</p>
+</article>
+</section>
+
+<!-- ============ 2. DISAGREE AND COMMIT ============ -->
+<section>
+<article class="entry tone-ok" id="p2">
+  <div class="head"><div class="big">2</div><p class="eyebrow">Principio 2 · Actitud</p><h3>Ten firmeza para discrepar y comprométete con la decisión</h3><p class="en">Have Backbone; Disagree and Commit</p></div>
+  <p>Tiene dos momentos. <b>Antes de decidir</b>, expresas tus objeciones con respeto y argumentos, aunque resulte incómodo. <b>Después de decidir</b>, participas plenamente en la ejecución. Es un principio oficial de liderazgo de Amazon (<a href="https://atoz.amazon/en-us/discover/leadership-principles">principios de liderazgo</a>).</p>
+  <p>El compromiso permite avanzar sin exigir unanimidad. Si después aparece evidencia que cambia el problema, puedes plantear una revisión. Además, el principio también aplica al jefe cuando apoya una propuesta del equipo con la que inicialmente discrepaba (<a href="https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders">carta de Amazon de 2016</a>).</p>
+  <p>La línea de tiempo se lee de izquierda a derecha: dos propuestas, una decisión, el compromiso de todo el equipo y, solo si aparece evidencia nueva, una revisión que vuelve a la decisión.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 285" role="img" aria-labelledby="dg-t">
+        <title id="dg-t">Línea de tiempo de Disagree and Commit: antes de decidir se discrepa con argumentos; se decide 24 horas; después todos implementan y miden; si aparece nueva evidencia se plantea una revisión</title>
+        <defs>
+          <marker id="dg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="dg-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="20" y="60" width="300" height="210" rx="10" class="z-sub"/>
+        <rect x="500" y="60" width="560" height="210" rx="10" class="z-sub"/>
+        <text x="304" y="258" class="zone-label" text-anchor="end">Antes: discrepar con argumentos</text>
+        <text x="1044" y="258" class="zone-label" text-anchor="end">Después: compromiso total</text>
+
+        <rect x="40" y="100" width="260" height="56" rx="8" class="n-human"/>
+        <text x="56" y="126" class="t">Tú: 12 horas antes</text><text x="56" y="145" class="s">expones tus razones</text>
+        <rect x="40" y="180" width="260" height="56" rx="8" class="n-human"/>
+        <text x="56" y="206" class="t">Otra persona: 24 horas</text><text x="56" y="225" class="s">razón: necesidades operativas</text>
+
+        <path d="M300 128 L332 157" class="e" marker-end="url(#dg-a)"/>
+        <path d="M300 208 L332 173" class="e" marker-end="url(#dg-a)"/>
+        <polygon points="400,125 470,165 400,205 330,165" class="n-gate"/>
+        <text x="400" y="162" class="t c">Decide</text><text x="400" y="179" class="s c">24 horas</text>
+
+        <path d="M470 165 C492 165 496 128 518 128" class="e-ok" marker-end="url(#dg-ao)"/>
+        <rect x="520" y="100" width="240" height="56" rx="8" class="n-ai"/>
+        <text x="536" y="126" class="t">Todos implementan 24 h</text><text x="536" y="145" class="s">incluido quien prefería 12 h</text>
+        <path d="M640 156 V178" class="e-ok" marker-end="url(#dg-ao)"/>
+        <rect x="520" y="180" width="240" height="56" rx="8" class="n-ai"/>
+        <text x="536" y="206" class="t">Miden el resultado</text><text x="536" y="225" class="s">con lo acordado antes de empezar</text>
+
+        <path d="M760 208 H798" class="e" marker-end="url(#dg-a)"/>
+        <rect x="800" y="180" width="240" height="56" rx="8" class="n-human" style="stroke-dasharray:5 4"/>
+        <text x="816" y="206" class="t">Aparece nueva evidencia</text><text x="816" y="225" class="s">que cambia el problema</text>
+        <path d="M920 180 V158" class="e" marker-end="url(#dg-a)"/>
+        <rect x="800" y="100" width="240" height="56" rx="8" class="n-gate"/>
+        <text x="816" y="126" class="t">Se plantea una revisión</text><text x="816" y="145" class="s">con datos, no por desgaste</text>
+
+        <path d="M920 100 C920 20 400 20 400 123" class="e-dash" marker-end="url(#dg-a)"/>
+        <text x="660" y="22" class="flow c">solo si la evidencia cambia el problema, la decisión se reabre</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Propuestas y evidencia</span>
+      <span class="key"><span class="sw gate"></span>Decisión o revisión</span>
+      <span class="key"><span class="sw ai"></span>Ejecución comprometida</span>
+      <span class="key"><span class="sw dash"></span>Opcional, solo con evidencia nueva</span>
+      <span>Ejemplo del material original; la etapa de revisión está detallada como elaboración propia.</span>
+    </figcaption>
+  </figure>
+  <div class="box ex"><p class="eyebrow">Ejemplo</p><p>Tú propones permitir cancelaciones hasta 12 horas antes; otra persona propone 24 horas por necesidades operativas. Explican sus razones y la persona responsable decide comenzar con 24 horas. Aunque preferías la otra opción, ayudas a implementarla y a medir su resultado.</p></div>
+  <div class="box extra">
+    <p class="eyebrow">Contexto adicional · el principio de liderazgo, parafraseado</p>
+    <p>Los líderes tienen la obligación de cuestionar respetuosamente las decisiones con las que no están de acuerdo, aun cuando sea incómodo o agotador. Tienen convicción y tenacidad, y no ceden solo por mantener la cohesión social. Una vez tomada la decisión, se comprometen por completo. El matiz: no es "estar de acuerdo en silencio" ni "comprometerse a medias"; el desacuerdo debe ser visible antes y el compromiso total después. Fuente: <a href="https://atoz.amazon/en-us/discover/leadership-principles">principios de liderazgo de Amazon</a>.</p>
+  </div>
+  <div class="box extra">
+    <p class="eyebrow">Contexto adicional · lo que añade la carta de 2016</p>
+    <ul>
+      <li>Jeff Bezos cuenta que aprobó una producción de Amazon Studios en la que él no creía: expresó su desacuerdo y se comprometió igualmente con el equipo que sí creía en ella.</li>
+      <li>Cuando el desacuerdo es real y de fondo (equipos con objetivos distintos), hay que reconocerlo pronto y escalarlo de inmediato. Decidir porque una de las partes terminó agotada ("you've worn each other down") no es una buena forma de decidir.</li>
+    </ul>
+    <p>Fuente: <a href="https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders">carta a los accionistas de 2016</a> (parafraseado, no es cita textual).</p>
+  </div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón · elaboración propia</p><p>Dos extremos: el consenso infinito (no se decide hasta que todos estén de acuerdo) y el sabotaje pasivo (se acepta en la reunión y luego se ejecuta a medias para demostrar que la otra opción era mejor).</p></div>
+  <p class="question">¿Dije mi desacuerdo con argumentos antes de decidir, y estoy ejecutando como si la decisión fuera mía?</p>
+</article>
+</section>
+
+<!-- ============ 3. SHARE THE RESPONSIBILITY ============ -->
+<section>
+<article class="entry tone-violet" id="p3">
+  <div class="head"><div class="big">3</div><p class="eyebrow">Principio 3 · Organización</p><h3>Comparte la responsabilidad y distribuye la capacidad de decidir</h3><p class="en">Share the responsibility</p></div>
+  <p>En este contexto significa involucrar a quienes tienen el conocimiento necesario y darles capacidad de resolver los asuntos de su ámbito. AWS relaciona la velocidad con equipos pequeños, autónomos y responsables del resultado de su producto (<a href="https://aws.amazon.com/executive-insights/content/how-amazon-defines-and-operationalizes-a-day-1-culture/">cultura Day 1 de AWS</a>).</p>
+  <p>En el sistema de reservas, cada decisión tiene un responsable identificado y el equipo comparte el objetivo de que la funcionalidad opere correctamente.</p>
+  <div class="layers three">
+    <article class="layer tone-violet"><p class="eyebrow">Producto</p><h3>Define la política de cancelación</h3><ul><li>Decide el plazo: 12 o 24 horas.</li></ul></article>
+    <article class="layer tone-violet"><p class="eyebrow">Desarrollo</p><h3>Resuelve su implementación</h3><ul><li>Decide cómo se construye y se despliega.</li></ul></article>
+    <article class="layer tone-violet"><p class="eyebrow">Pruebas</p><h3>Valida casos y errores</h3><ul><li>Decide si los casos esperados y los errores están cubiertos.</li></ul></article>
+  </div>
+  <p>En AI-DLC la colaboración ocurre durante la elaboración de requisitos y la construcción: los participantes aportan contexto y aclaran decisiones en tiempo real. La IA ayuda a proponer y ejecutar; las personas mantienen la supervisión y las decisiones críticas (<a href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/">funcionamiento de AI-DLC</a>).</p>
+  <div class="box extra">
+    <p class="eyebrow">Contexto adicional · equipos pequeños y responsables únicos</p>
+    <ul>
+      <li><b>Two-pizza teams:</b> equipos lo bastante pequeños para alimentarse con dos pizzas, con propiedad de extremo a extremo de su servicio.</li>
+      <li><b>Single-threaded leader:</b> una persona responsable dedicada a una sola iniciativa, lo que deja claro quién decide.</li>
+      <li><b>Relación con AI-DLC:</b> en Mob Elaboration y Mob Construction estos roles están en la misma sesión, así que las decisiones se aclaran en tiempo real en lugar de pasar por cadenas de aprobación.</li>
+    </ul>
+    <p>Fuente: <a href="https://aws.amazon.com/executive-insights/content/how-amazon-defines-and-operationalizes-a-day-1-culture/">cultura Day 1 de AWS</a>.</p>
+  </div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón · elaboración propia</p><p>Un solo aprobador para todo: el texto de la pantalla, el plazo de cancelación y el esquema de datos esperan a la misma persona. Mientras la IA genera propuestas en horas, la cola de aprobaciones crece durante días.</p></div>
+  <p class="question">¿Quién tiene el conocimiento para decidir esto, y sabe que la decisión es suya?</p>
+</article>
+</section>
+
+<!-- ============ 4. 70 % ============ -->
+<section>
+<article class="entry tone-info" id="p4">
+  <div class="head"><div class="big">4</div><p class="eyebrow">Principio 4 · Información</p><h3>Decide con aproximadamente el 70 % de la información que desearías tener</h3><p class="en">Make decisions with 70% data</p></div>
+  <p>Amazon plantea que esperar a reunir casi toda la información puede retrasar demasiado una decisión. La condición que acompaña esta idea es <b>detectar los errores y corregirlos rápidamente</b> (<a href="https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders">fuente original de la regla</a>).</p>
+  <div class="box note"><p class="eyebrow">El 70 % es una orientación, no una fórmula estadística</p><p>Se refiere a la información disponible. No significa aceptar un producto con 70 % de calidad ni aprobarlo con pruebas incompletas.</p></div>
+  <p>Para aplicarlo, distingue entre decisiones reversibles y decisiones difíciles de revertir. AWS relaciona esta distinción con la profundidad del análisis y la rapidez con la que conviene actuar. El <a href="#puertas">apartado 5</a> desarrolla ambos tipos (<a href="https://aws.amazon.com/executive-insights/content/how-amazon-defines-and-operationalizes-a-day-1-culture/">cultura Day 1 de AWS</a>).</p>
+
+  <div class="box extra">
+    <p class="eyebrow">Contexto adicional · de dónde sale el 70 % (carta de 2016, parafraseado)</p>
+    <ul>
+      <li>La mayoría de las decisiones deberían tomarse con alrededor del 70 % de la información que desearías; si esperas al 90 %, en la mayoría de los casos probablemente vas lento.</li>
+      <li>Hay que ser bueno reconociendo y corrigiendo rápido las malas decisiones: si corriges rápido, equivocarte puede costar menos de lo que crees, mientras que ser lento casi siempre es caro.</li>
+      <li>No conviene usar un único proceso pesado para todas las decisiones.</li>
+    </ul>
+    <p>Fuente: <a href="https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders">carta a los accionistas de 2016</a>.</p>
+  </div>
+
+  <p>El ciclo del experimento se lee de izquierda a derecha: plan, prueba con pocos usuarios, medición y decisión. Si no mejora, se revierte y se prueba otra explicación.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 30 1080 220" role="img" aria-labelledby="ex-t">
+        <title id="ex-t">Ciclo del experimento de la pantalla de cancelación: definir plan y métrica, probar con un grupo pequeño, medir cuántos completan, decidir si mejora; si sí se ajusta y amplía, si no se revierte y se prueba otra explicación</title>
+        <defs>
+          <marker id="ex-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ex-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="ex-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <rect x="20" y="60" width="180" height="62" rx="8" class="n-human"/>
+        <text x="110" y="86" class="t c">Define el plan</text><text x="110" y="106" class="s c">métrica, fecha, reversión</text>
+        <circle cx="200" cy="60" r="12" class="b-info"/><text x="200" y="64" class="bn c">1</text>
+        <path d="M200 91 H238" class="e" marker-end="url(#ex-a)"/>
+        <rect x="240" y="60" width="180" height="62" rx="8" class="n-info"/>
+        <text x="330" y="86" class="t c">Grupo pequeño</text><text x="330" y="106" class="s c">ve el texto nuevo</text>
+        <circle cx="420" cy="60" r="12" class="b-info"/><text x="420" y="64" class="bn c">2</text>
+        <path d="M420 91 H458" class="e" marker-end="url(#ex-a)"/>
+        <rect x="460" y="60" width="180" height="62" rx="8" class="n-info"/>
+        <text x="550" y="86" class="t c">Mide</text><text x="550" y="106" class="s c">cuántos completan el proceso</text>
+        <circle cx="640" cy="60" r="12" class="b-info"/><text x="640" y="64" class="bn c">3</text>
+        <path d="M640 91 H668" class="e" marker-end="url(#ex-a)"/>
+        <polygon points="740,51 810,91 740,131 670,91" class="n-gate"/>
+        <text x="740" y="96" class="t c">¿Mejora?</text>
+        <circle cx="790" cy="54" r="12" class="b-info"/><text x="790" y="58" class="bn c">4</text>
+
+        <path d="M810 91 H858" class="e-ok" marker-end="url(#ex-ao)"/>
+        <text x="834" y="83" class="flow c">sí</text>
+        <rect x="860" y="60" width="200" height="62" rx="8" class="n-ai"/>
+        <text x="960" y="86" class="t c">Ajusta y amplía</text><text x="960" y="106" class="s c">más usuarios ven la versión</text>
+
+        <path d="M740 131 V178" class="e-crit" marker-end="url(#ex-ac)"/>
+        <text x="748" y="160" class="flow-crit">no</text>
+        <rect x="640" y="180" width="200" height="56" rx="8" class="n-crit"/>
+        <text x="740" y="206" class="t c">Revierte</text><text x="740" y="225" class="s c">vuelve a la versión anterior</text>
+        <path d="M640 208 H110 V124" class="e-dash" marker-end="url(#ex-a)"/>
+        <text x="380" y="230" class="flow c">aprende y prueba otra explicación</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Preparación</span>
+      <span class="key"><span class="sw info"></span>Experimento</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw crit"></span>Reversión</span>
+      <span>Ejemplo del material original organizado como ciclo; no se indican cifras porque son específicas de cada producto.</span>
+    </figcaption>
+  </figure>
+  <div class="cols">
+    <div class="box ex"><p class="eyebrow">Ejemplo</p><p>Ya tienes una pantalla de cancelación validada técnicamente, pero todavía desconoces qué explicación entenderán mejor los usuarios. Puedes probar una versión con un grupo pequeño, medir cuántos completan el proceso y ajustar el texto.</p></div>
+    <div class="box tip"><p class="eyebrow">Antes de empezar</p><p>Define qué observarás, cuándo revisarás los resultados y cómo volverás a la versión anterior. Eso es lo que convierte el 70 % en una apuesta segura.</p></div>
+  </div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón · elaboración propia</p><p>Esperar certeza total en una decisión reversible, como el texto de la pantalla, o lo contrario: usar el 70 % como excusa para borrar datos o cambiar una API pública sin análisis.</p></div>
+  <p class="question">¿Es una puerta de dos sentidos, y sabemos cómo detectaremos y corregiremos el error si nos equivocamos?</p>
+</article>
+</section>
+
+<!-- ============ PUERTAS ============ -->
+<section id="puertas">
+  <div class="section-head">
+    <p class="eyebrow">5 · One-Way y Two-Way Door Decisions</p>
+    <h2>5. Puertas de un sentido y de dos sentidos: antes de decidir cuánto analizar, pregunta si hay vuelta atrás</h2>
+    <p>Esta clasificación responde a una pregunta: <b>si la decisión resulta equivocada, ¿qué implica volver atrás?</b></p>
+  </div>
+  <div class="box extra">
+    <p class="eyebrow">Contexto adicional · origen de la metáfora</p>
+    <p>La distinción viene de la <a href="https://www.aboutamazon.com/news/company-news/2015-letter-to-shareholders">carta a los accionistas de 2015</a>, donde se llaman decisiones <b>Tipo 1</b> (un sentido, one-way) y <b>Tipo 2</b> (dos sentidos, two-way). Las ideas de la carta están parafraseadas; la metáfora, la lista de ejemplos, el árbol y la tabla de técnicas son elaboración propia.</p>
+  </div>
+
+  <p class="scope"><b>La metáfora.</b> Imagina que cruzas una puerta. Si es de <b>dos sentidos</b>, puedes regresar si lo que hay del otro lado no te gusta: equivocarte cuesta poco y es temporal. Si es de <b>un sentido</b>, una vez que la cruzas no puedes volver, o volver es carísimo: equivocarte cuesta mucho y es permanente. El diagrama compara las dos puertas: a la izquierda el regreso existe; a la derecha está bloqueado.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 205" role="img" aria-labelledby="pm-t">
+        <title id="pm-t">Metáfora de las puertas: en la de dos sentidos se cruza y se puede volver; en la de un sentido se cruza y no hay regreso</title>
+        <defs>
+          <marker id="pm-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="pm-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <rect x="20" y="20" width="510" height="170" rx="10" class="z"/>
+        <rect x="550" y="20" width="510" height="170" rx="10" class="z"/>
+        <text x="36" y="44" class="zone-label">Dos sentidos (Tipo 2)</text>
+        <text x="566" y="44" class="zone-label">Un sentido (Tipo 1)</text>
+
+        <rect x="40" y="80" width="140" height="56" rx="8" class="n-human"/>
+        <text x="110" y="106" class="t c">Antes</text><text x="110" y="125" class="s c">situación actual</text>
+        <rect x="261" y="70" width="8" height="76" rx="2" class="n-neutral"/>
+        <text x="265" y="62" class="s c">puerta</text>
+        <rect x="350" y="80" width="140" height="56" rx="8" class="n-ai"/>
+        <text x="420" y="106" class="t c">Después</text><text x="420" y="125" class="s c">opción elegida</text>
+        <path d="M180 98 H348" class="e-ok" marker-end="url(#pm-ao)"/>
+        <path d="M350 118 H182" class="e-ok" marker-end="url(#pm-ao)"/>
+        <text x="222" y="91" class="flow c">cruzas</text>
+        <text x="222" y="136" class="flow c">vuelves</text>
+        <text x="275" y="172" class="s c">Equivocarse cuesta poco y es temporal</text>
+
+        <rect x="570" y="80" width="140" height="56" rx="8" class="n-human"/>
+        <text x="640" y="106" class="t c">Antes</text><text x="640" y="125" class="s c">situación actual</text>
+        <rect x="791" y="70" width="8" height="76" rx="2" class="n-neutral"/>
+        <text x="795" y="62" class="s c">puerta</text>
+        <rect x="880" y="80" width="140" height="56" rx="8" class="n-crit"/>
+        <text x="950" y="106" class="t c">Después</text><text x="950" y="125" class="s c">opción elegida</text>
+        <path d="M710 98 H878" class="e-crit" marker-end="url(#pm-ac)"/>
+        <path d="M880 118 H712" class="e-dash"/>
+        <path d="M744 110 L760 126 M760 110 L744 126" class="e-crit"/>
+        <text x="752" y="91" class="flow c">cruzas</text>
+        <text x="752" y="141" class="flow-crit c">sin regreso</text>
+        <text x="805" y="172" class="s c">Equivocarse cuesta mucho y es permanente</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Se puede volver</span>
+      <span class="key"><span class="sw crit"></span>No se puede volver, o es carísimo</span>
+      <span>Elaboración propia a partir de la carta de 2015.</span>
+    </figcaption>
+  </figure>
+
+  <div class="box note scope">
+    <p class="eyebrow">La idea clave</p>
+    <p>La pregunta que importa no es "¿qué tan importante es esta decisión?", sino <b>"¿qué tan caro y lento es deshacerla si me equivoco?"</b>. La mayoría de las decisiones del día a día son de dos sentidos, aunque parezcan importantes.</p>
+  </div>
+
+  <div class="layers two">
+    <article class="layer tone-crit">
+      <p class="eyebrow">One-Way Door · una sola dirección · Tipo 1</p>
+      <h3>Irreversibles o de reversión difícil y costosa</h3>
+      <p>Exigen un análisis cuidadoso de consecuencias y alternativas antes de comprometerse. AWS utiliza como ejemplo inversiones importantes en instalaciones, cuya ejecución no se puede deshacer con facilidad (<a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-aws-data/alignment.html">AWS Prescriptive Guidance</a>).</p>
+      <div class="box ex" style="--c: var(--crit); --cbg: var(--crit-bg)"><p class="eyebrow">Ejemplo propio en software</p><p>Eliminar definitivamente el historial de reservas sin una copia recuperable. Revertir el código después no recuperaría los datos perdidos. Alternativa reversible (elaboración propia): marcar la reserva como cancelada, es decir, borrado lógico.</p></div>
+      <div class="box"><p class="eyebrow">Cómo abordarla en AI-DLC</p><p>Pide que la propuesta haga explícitos el impacto, las dependencias y las opciones de recuperación. Involucra a los responsables del sistema y de los datos antes de autorizar esa acción. Si falta una información que podría cambiar sustancialmente la decisión, resuélvela antes de ejecutarla.</p></div>
+    </article>
+    <article class="layer tone-ok">
+      <p class="eyebrow">Two-Way Door · ida y vuelta · Tipo 2</p>
+      <h3>Se puede volver atrás con consecuencias limitadas</h3>
+      <p>Favorecen la experimentación, la medición y la corrección rápida. AWS señala que la posibilidad de observar resultados y revertir una acción permite aprender durante la ejecución (<a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-aws-data/alignment.html">AWS Prescriptive Guidance</a>).</p>
+      <div class="box ex" style="--c: var(--ok); --cbg: var(--ok-bg)"><p class="eyebrow">Ejemplo propio en software</p><p>Probar dos versiones del texto de confirmación de una cancelación, conservando el mismo comportamiento del sistema y la posibilidad de restaurar el texto anterior.</p></div>
+      <div class="box"><p class="eyebrow">Cómo abordarla en AI-DLC</p><p>Define una prueba acotada, la señal que observarás y la condición para mantener o revertir el cambio. Con evidencia suficiente sobre el beneficio esperado, puedes decidir sin esperar a conocer todos los escenarios futuros.</p></div>
+    </article>
+  </div>
+
+  <div class="section-head"><h3>Comparación práctica</h3><p>Guía de aplicación del marco. Las filas de costo y velocidad, y los complementos marcados con "también", son elaboración propia.</p></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Aspecto</th><th>One-way door (un sentido)</th><th>Two-way door (dos sentidos)</th></tr></thead>
+      <tbody>
+        <tr><td>Pregunta central</td><td>¿Qué consecuencias serían difíciles de deshacer?</td><td>¿Cómo volvemos al estado anterior si la prueba falla?</td></tr>
+        <tr><td>Reversión</td><td><span class="pill crit">Difícil</span><span class="why">Imposible, costosa o dependiente de terceros.</span></td><td><span class="pill ok">Viable</span><span class="why">Conocida y de costo limitado.</span></td></tr>
+        <tr><td>Costo de equivocarse</td><td>Alto y permanente.</td><td>Bajo y temporal.</td></tr>
+        <tr><td>Velocidad recomendada</td><td>Pausada, sin prisa artificial.</td><td>Rápida.</td></tr>
+        <tr><td>Preparación</td><td>Más análisis previo y revisión de alternativas. También: proceso metódico, cuidadoso y deliberado.</td><td>Análisis suficiente para una prueba acotada. También: proceso ligero de probar, medir y ajustar.</td></tr>
+        <tr><td>Responsabilidad</td><td>Deciden las personas con autoridad sobre las consecuencias, con más revisión.</td><td>Puede decidir el equipo dentro de límites acordados: una persona o un grupo pequeño con buen juicio.</td></tr>
+        <tr><td>Uso del 70 %</td><td>No sustituye información crítica que falte: se necesita bastante más.</td><td>Orienta a actuar con incertidumbre controlada y aprender.</td></tr>
+        <tr><td>Ejemplo propio</td><td>Borrar historial sin recuperación.</td><td>Cambiar un texto de interfaz y poder restaurarlo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box note scope">
+    <p class="eyebrow">La clasificación depende del contexto</p>
+    <p>AWS explica que una decisión inicialmente fácil de revertir puede volverse difícil cuando acumula dependencias. Por eso conviene evaluar el costo real de volver atrás cada vez que cambia el alcance (<a href="https://aws.github.io/aws-networking-best-practices/decision-framework/">marco de decisiones de AWS Networking</a>).</p>
+    <p>En el ejemplo de reservas, desactivar una función puede restaurar el comportamiento futuro, pero no deshace cancelaciones ni correos ya enviados. Al valorar una reversión, considera tanto el código como los efectos que ya produjo.</p>
+  </div>
+
+  <div class="layers two">
+    <article class="layer tone-crit"><p class="eyebrow">Más ejemplos · un sentido · elaboración propia</p><h3>Merecen más análisis</h3>
+      <ul>
+        <li>Borrar datos de clientes sin respaldo.</li>
+        <li>Elegir el modelo de datos principal o el motor de base de datos cuando migrar costaría meses.</li>
+        <li>Publicar un contrato de API pública que ya consumen terceros.</li>
+        <li>Firmar un compromiso legal o de precio con clientes.</li>
+        <li>Exponer datos sensibles: una filtración no se deshace.</li>
+      </ul>
+    </article>
+    <article class="layer tone-ok"><p class="eyebrow">Más ejemplos · dos sentidos · elaboración propia</p><h3>Se prueban y se ajustan</h3>
+      <ul>
+        <li>El texto o el color de un botón.</li>
+        <li>La política inicial de cancelación detrás de un feature flag (un interruptor que activa o desactiva una función sin volver a desplegar).</li>
+        <li>El orden de los campos en un formulario.</li>
+        <li>Un parámetro de configuración: timeouts, límites.</li>
+        <li>Probar una librería en un módulo aislado.</li>
+        <li>El prompt que usa un agente de IA.</li>
+      </ul>
+    </article>
+  </div>
+
+  <p class="scope">El árbol resume cómo clasificar cualquier decisión. Se lee de izquierda a derecha y de arriba abajo: la primera pregunta es si el error se deshace rápido y barato; si no, la segunda es si puedes volver reversible la decisión antes de tomarla.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 408" role="img" aria-labelledby="pt-t">
+        <title id="pt-t">Árbol de decisión: si el error se puede deshacer rápido y barato es puerta de dos sentidos y se decide con cerca del 70 %, se mide y se corrige; si no, pero se puede hacer reversible, se convierte; si no, es puerta de un sentido y requiere más análisis</title>
+        <defs>
+          <marker id="pt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="pt-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="pt-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <rect x="20" y="52" width="150" height="56" rx="8" class="n-human"/>
+        <text x="95" y="78" class="t c">Decisión acotada</text><text x="95" y="97" class="s c">ver principio 1</text>
+        <path d="M170 80 H188" class="e" marker-end="url(#pt-a)"/>
+
+        <polygon points="340,20 490,80 340,140 190,80" class="n-gate"/>
+        <text x="340" y="68" class="t c">Si me equivoco, ¿puedo</text>
+        <text x="340" y="86" class="t c">deshacerlo rápido</text>
+        <text x="340" y="104" class="t c">y a bajo costo?</text>
+
+        <path d="M490 80 H528" class="e-ok" marker-end="url(#pt-ao)"/>
+        <text x="509" y="72" class="flow c">sí</text>
+        <rect x="530" y="52" width="200" height="56" rx="8" class="n-ai"/>
+        <text x="630" y="78" class="t c">Puerta de dos sentidos</text><text x="630" y="97" class="s c">Tipo 2</text>
+        <path d="M730 80 H758" class="e-ok" marker-end="url(#pt-ao)"/>
+        <rect x="760" y="52" width="150" height="56" rx="8" class="n-info"/>
+        <text x="835" y="78" class="t c">Decide con ~70 %</text><text x="835" y="97" class="s c">rápido, equipo pequeño</text>
+        <path d="M910 80 H938" class="e-ok" marker-end="url(#pt-ao)"/>
+        <rect x="940" y="52" width="125" height="56" rx="8" class="n-info"/>
+        <text x="1002" y="78" class="t c">Mide y corrige</text><text x="1002" y="97" class="s c">o revierte</text>
+
+        <path d="M340 140 V176" class="e" marker-end="url(#pt-a)"/>
+        <text x="348" y="162" class="flow">no</text>
+        <polygon points="340,178 490,238 340,298 190,238" class="n-gate"/>
+        <text x="340" y="228" class="t c">¿Puedo hacerla</text>
+        <text x="340" y="245" class="t c">reversible?</text>
+        <text x="340" y="262" class="s c">flag, canary, versión</text>
+
+        <path d="M490 238 H528" class="e-ok" marker-end="url(#pt-ao)"/>
+        <text x="509" y="230" class="flow c">sí</text>
+        <rect x="530" y="210" width="220" height="56" rx="8" class="n-ai" style="stroke-dasharray:5 4"/>
+        <text x="640" y="236" class="t c">Conviértela</text><text x="640" y="255" class="s c">flag, canary, versión, respaldo</text>
+        <path d="M630 210 V110" class="e-dash" marker-end="url(#pt-a)"/>
+        <text x="638" y="165" class="flow">y trátala como dos sentidos</text>
+
+        <path d="M340 298 V334" class="e-crit" marker-end="url(#pt-ac)"/>
+        <text x="348" y="320" class="flow-crit">no</text>
+        <rect x="230" y="336" width="220" height="56" rx="8" class="n-crit"/>
+        <text x="340" y="362" class="t c">Puerta de un sentido</text><text x="340" y="381" class="s c">Tipo 1 · difícil de revertir</text>
+        <path d="M450 364 H498" class="e-crit" marker-end="url(#pt-ac)"/>
+        <rect x="500" y="336" width="300" height="56" rx="8" class="n-gate"/>
+        <text x="650" y="362" class="t c">Más análisis antes de decidir</text><text x="650" y="381" class="s c">más personas, más información</text>
+
+        <rect x="830" y="200" width="235" height="192" rx="8" class="z-sub"/>
+        <text x="846" y="226" class="t">Riesgo más común</text>
+        <text x="846" y="250" class="s">Al crecer, la organización usa</text>
+        <text x="846" y="268" class="s">el proceso pesado del Tipo 1</text>
+        <text x="846" y="286" class="s">también para decisiones Tipo 2:</text>
+        <text x="846" y="304" class="s">lentitud, aversión al riesgo,</text>
+        <text x="846" y="322" class="s">poca experimentación.</text>
+        <text x="846" y="346" class="s">El riesgo opuesto (Tipo 1</text>
+        <text x="846" y="364" class="s">tratado como Tipo 2) es menos</text>
+        <text x="846" y="382" class="s">común, pero grave.</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Pregunta o análisis</span>
+      <span class="key"><span class="sw ai"></span>Reversible</span>
+      <span class="key"><span class="sw info"></span>Acción del principio 4</span>
+      <span class="key"><span class="sw crit"></span>Irreversible</span>
+      <span>Contexto adicional basado en la carta de 2015; la redacción de las preguntas es elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Error común · Tipo 2 tratado como Tipo 1</p><p>Comités y semanas de análisis para cambiar un texto. Produce lentitud, aversión al riesgo y falta de experimentación. Según la carta de 2015, es el error más frecuente cuando una organización crece.</p></div>
+    <div class="box anti"><p class="eyebrow">Error menos común, pero grave · Tipo 1 tratado como Tipo 2</p><p>Borrar datos "rápido, porque luego vemos". Lo que se perdió no vuelve, por mucho que después se corrija el proceso.</p></div>
+  </div>
+
+  <div class="section-head">
+    <h3>La técnica clave: convertir puertas de un sentido en puertas de dos sentidos</h3>
+    <p>Si logras que una decisión sea reversible, puedes tomarla con el 70 % de la información y con rapidez. Estos mecanismos son los más habituales en software.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Mecanismo</th><th>Qué lo vuelve reversible</th></tr></thead>
+      <tbody>
+        <tr><td>Feature flags</td><td>Apagar una función sin volver a desplegar.</td></tr>
+        <tr><td>Despliegues canary o por porcentaje</td><td>La versión nueva llega primero a pocos usuarios; si falla, se retira antes de afectar a todos.</td></tr>
+        <tr><td>Versionado de API</td><td>La v1 y la v2 conviven; los clientes migran a su ritmo y la v1 sigue disponible.</td></tr>
+        <tr><td>Migraciones reversibles (expand-and-contract)</td><td>Primero se agrega lo nuevo sin quitar lo viejo (expandir), se migra, y solo al final se elimina lo viejo (contraer). Hasta ese último paso se puede volver atrás.</td></tr>
+        <tr><td>Borrado lógico</td><td>Marcar un registro como eliminado en lugar de borrarlo físicamente.</td></tr>
+        <tr><td>Respaldos antes de cambios</td><td>Si el cambio sale mal, se restaura el estado anterior.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box extra">
+    <p class="eyebrow">Relación con AI-DLC · elaboración propia</p>
+    <p>La IA propone muchas opciones en poco tiempo, así que el equipo necesita clasificar cada decisión. Las de dos sentidos se aprueban rápido dentro del bolt y se corrigen después. Las de un sentido (arquitectura, modelo de datos, seguridad, datos de clientes) son las que justifican pausar y revisar con más cuidado en Mob Elaboration o Mob Construction.</p>
+  </div>
+
+  <div class="box tip">
+    <p class="eyebrow">Para recordar</p>
+    <p>Antes de discutir cuánto tiempo dedicar a una decisión, pregunta primero si es una puerta de un sentido o de dos sentidos.</p>
+  </div>
+</section>
+
+<!-- ============ 6. PUNTOS CRÍTICOS ============ -->
+<section id="puntos">
+  <div class="section-head">
+    <p class="eyebrow">6 · Critical Decision Points in the Workflow</p>
+    <h2>6. Cinco puntos críticos de decisión: qué juzga el equipo y cuándo</h2>
+    <p>Traducción: puntos críticos de decisión en el flujo de trabajo.</p>
+  </div>
+  <p class="scope">Las cinco categorías de los apuntes ayudan a identificar <b>qué debe juzgar el equipo y cuándo</b>. Pueden repetirse durante el trabajo. Las fases del modelo fundacional de AI-DLC son Inception, Construction y Operations; estas categorías describen decisiones dentro del flujo (<a href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/">modelo de AI-DLC</a>).</p>
+  <p class="scope">AWS documenta un ciclo en el que la IA propone un plan y solicita aclaraciones, las personas revisan y aprueban, la IA ejecuta y las personas verifican el resultado. Las cinco categorías permiten estudiar ese ciclo con más detalle (<a href="https://aws.amazon.com/blogs/devops/open-sourcing-adaptive-workflows-for-ai-driven-development-life-cycle-ai-dlc/">flujos adaptativos de AI-DLC</a>).</p>
+
+  <div class="section-head">
+    <h3>El ciclo continuo: Task, Plan, Clarify, Refine, Approve, Execute, Verify</h3>
+    <p>Frase original de los apuntes: <em>"AI-DLC workflow follows a continuous cycle: Task → Plan → Clarify → Refine → Approve → Execute → Verify"</em>. En español: el flujo de trabajo de AI-DLC sigue un ciclo continuo de siete pasos que se repite con cada tarea.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Paso</th><th>Quién</th><th>Qué ocurre</th><th>Punto crítico</th></tr></thead>
+      <tbody>
+        <tr><td><b>Task</b> · tarea</td><td>Equipo</td><td>La intención o tarea de entrada: qué hay que lograr.</td><td class="muted">—</td></tr>
+        <tr><td><b>Plan</b> · planificar</td><td>IA</td><td>La IA propone un plan para resolver la tarea.</td><td class="muted">—</td></tr>
+        <tr><td><b>Clarify</b> · aclarar</td><td>IA y equipo</td><td>La IA hace preguntas y el equipo responde.</td><td><span class="num warn">1</span> Clarification questions</td></tr>
+        <tr><td><b>Refine</b> · refinar</td><td>IA</td><td>El plan se ajusta con esas respuestas.</td><td class="muted">—</td></tr>
+        <tr><td><b>Approve</b> · aprobar</td><td>Persona</td><td>Una persona aprueba el plan, o pide cambios.</td><td><span class="num warn">2</span> Plan approval</td></tr>
+        <tr><td><b>Execute</b> · ejecutar</td><td>IA</td><td>La IA ejecuta el plan aprobado; el equipo puede intervenir.</td><td><span class="num warn">3</span> Execution intervention</td></tr>
+        <tr><td><b>Verify</b> · verificar</td><td>Personas</td><td>Las personas verifican el resultado y deciden si iterar o cerrar.</td><td><span class="num warn">4</span> Artifact quality<br><span class="num warn">5</span> Iteration vs completion</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="scope">El diagrama se lee de izquierda a derecha. Debajo de cada paso aparece el punto crítico de decisión que le corresponde; la flecha punteada de arriba es el regreso desde Verify: una nueva iteración vuelve al plan, o empieza la siguiente tarea.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1060 222" role="img" aria-labelledby="cp-t">
+        <title id="cp-t">Ciclo continuo de AI-DLC: Task, Plan, Clarify, Refine, Approve, Execute y Verify, con los cinco puntos críticos bajo Clarify, Approve, Execute y Verify, y regreso de Verify a Plan o a la siguiente tarea</title>
+        <defs>
+          <marker id="cp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="cp-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <path d="M978 56 C978 14 228 14 228 54" class="e-dash" marker-end="url(#cp-a)"/>
+        <text x="603" y="14" class="flow c">nueva iteración (vuelve al plan) o siguiente tarea</text>
+        <rect x="10" y="56" width="136" height="62" rx="8" class="n-human"/>
+        <text x="78" y="82" class="t c">Task</text><text x="78" y="101" class="s c">intención de entrada</text>
+        <path d="M146 87 H158" class="e-acc" marker-end="url(#cp-aa)"/>
+        <rect x="160" y="56" width="136" height="62" rx="8" class="n-ai"/>
+        <text x="228" y="82" class="t c">Plan</text><text x="228" y="101" class="s c">la IA propone</text>
+        <path d="M296 87 H308" class="e-acc" marker-end="url(#cp-aa)"/>
+        <rect x="310" y="56" width="136" height="62" rx="8" class="n-gate"/>
+        <text x="378" y="82" class="t c">Clarify</text><text x="378" y="101" class="s c">IA pregunta; aclaras</text>
+        <path d="M446 87 H458" class="e-acc" marker-end="url(#cp-aa)"/>
+        <rect x="460" y="56" width="136" height="62" rx="8" class="n-ai"/>
+        <text x="528" y="82" class="t c">Refine</text><text x="528" y="101" class="s c">plan ajustado</text>
+        <path d="M596 87 H608" class="e-acc" marker-end="url(#cp-aa)"/>
+        <rect x="610" y="56" width="136" height="62" rx="8" class="n-gate"/>
+        <text x="678" y="82" class="t c">Approve</text><text x="678" y="101" class="s c">una persona aprueba</text>
+        <path d="M746 87 H758" class="e-acc" marker-end="url(#cp-aa)"/>
+        <rect x="760" y="56" width="136" height="62" rx="8" class="n-ai"/>
+        <text x="828" y="82" class="t c">Execute</text><text x="828" y="101" class="s c">la IA ejecuta</text>
+        <path d="M896 87 H908" class="e-acc" marker-end="url(#cp-aa)"/>
+        <rect x="910" y="56" width="136" height="62" rx="8" class="n-gate"/>
+        <text x="978" y="82" class="t c">Verify</text><text x="978" y="101" class="s c">personas verifican</text>
+        <path d="M378 118 V132" class="e"/><circle cx="378" cy="132" r="3" class="b-warn"/>
+        <text x="378" y="152" class="m c">Clarification questions</text>
+        <path d="M678 118 V132" class="e"/><circle cx="678" cy="132" r="3" class="b-warn"/>
+        <text x="678" y="152" class="m c">Plan approval</text>
+        <path d="M828 118 V132" class="e"/><circle cx="828" cy="132" r="3" class="b-warn"/>
+        <text x="828" y="152" class="m c">Execution intervention</text>
+        <path d="M978 118 V132" class="e"/><circle cx="978" cy="132" r="3" class="b-warn"/>
+        <text x="978" y="152" class="m c">Artifact quality</text>
+        <text x="978" y="170" class="m c">Iteration vs completion</text>
+        <text x="530" y="208" class="flow-acc c">El ciclo se repite dentro de cada fase: Inception · Construction · Operations</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Entrada</span>
+      <span class="key"><span class="sw ai"></span>IA: propone, ajusta, ejecuta</span>
+      <span class="key"><span class="sw gate"></span>Personas: aclaran, aprueban, verifican</span>
+      <span class="key"><span class="sw dash"></span>Regreso</span>
+      <span>Texto en monoespaciado: punto crítico de decisión. Esquema propio a partir de los apuntes y del ciclo descrito por AWS.</span>
+    </figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Las cinco categorías de decisión</h3><p>Qué pregunta ayuda a responder cada punto crítico y qué decisión produce.</p></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Categoría</th><th>Pregunta que ayuda a responder</th><th>Decisión resultante</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num warn">1</span></td><td><a href="#pc1">Clarification questions</a></td><td>¿Entendemos lo que hay que construir?</td><td>Resolver ambigüedades y precisar el contexto.</td></tr>
+        <tr><td class="n"><span class="num warn">2</span></td><td><a href="#pc2">Plan approval</a></td><td>¿El enfoque propuesto es adecuado?</td><td>Aprobar el plan o pedir ajustes.</td></tr>
+        <tr><td class="n"><span class="num warn">3</span></td><td><a href="#pc3">Execution intervention</a></td><td>¿La ejecución sigue el rumbo acordado?</td><td>Continuar, detener, corregir o replantear.</td></tr>
+        <tr><td class="n"><span class="num warn">4</span></td><td><a href="#pc4">Artifact quality</a></td><td>¿Los resultados cumplen lo acordado?</td><td>Aceptar la calidad o identificar defectos y faltantes.</td></tr>
+        <tr><td class="n"><span class="num warn">5</span></td><td><a href="#pc5">Iteration vs completion</a></td><td>¿Hace falta otra vuelta o podemos cerrar este alcance?</td><td>Iterar o aceptar y avanzar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box extra">
+    <p class="eyebrow">Contexto adicional · los flujos adaptativos de código abierto</p>
+    <p>AWS publicó como código abierto los flujos adaptativos de AI-DLC (repositorio <code>awslabs/aidlc-workflows</code>, con documentación en <a href="https://awslabs.github.io/aidlc-workflows/">awslabs.github.io/aidlc-workflows</a>). Son reglas o pasos que guían a asistentes de código como Amazon Q Developer o Kiro por etapas con puntos de aprobación humana. "Adaptativo" significa que el flujo decide qué etapas aplicar según la complejidad de la tarea: no toda petición pasa por todas las etapas. Fuente: <a href="https://aws.amazon.com/blogs/devops/open-sourcing-adaptive-workflows-for-ai-driven-development-life-cycle-ai-dlc/">anuncio de AWS sobre los flujos adaptativos</a>.</p>
+  </div>
+</section>
+
+<section>
+<article class="entry" style="--c: var(--warn); --cbg: var(--warn-bg)" id="pc1">
+  <div class="head"><div class="big" style="font-size:1.15rem">6.1</div><p class="eyebrow">Punto crítico 1 · antes de planificar</p><h3>Preguntas de aclaración</h3><p class="en">Clarification questions</p></div>
+  <p><b>Qué se decide:</b> cómo resolver dudas sobre la intención, las reglas del negocio, las restricciones y el alcance. En el ejemplo oficial de AWS con Amazon Q Developer, la IA formula preguntas y revisa contradicciones en las respuestas para precisar los requisitos (<a href="https://aws.amazon.com/blogs/devops/building-with-ai-dlc-using-amazon-q-developer/">ejemplo oficial de AI-DLC</a>).</p>
+  <div class="box ex"><p class="eyebrow">Ejemplo propio</p><p>El requisito dice "permitir cancelaciones con 24 horas de anticipación". El equipo necesita aclarar:</p>
+    <ul>
+      <li>¿Se permite cancelar exactamente 24 horas antes?</li>
+      <li>¿Qué zona horaria define el inicio de la reserva?</li>
+      <li>¿Solo puede cancelar la persona que hizo la reserva?</li>
+      <li>¿La cancelación incluye un reembolso o ese proceso queda fuera del alcance?</li>
+    </ul>
+  </div>
+  <div class="box tip"><p class="eyebrow">Cómo aplicarlo</p><p>Responde con reglas observables. Por ejemplo: "Se permite cancelar cuando faltan al menos 24 horas exactas, comparando ambos instantes en UTC; solo puede hacerlo el titular; los reembolsos quedan fuera de esta unidad". Es una decisión de ejemplo, no una regla prescrita por AWS.</p></div>
+  <div class="box"><p class="eyebrow">Resultado esperado</p><p>Contexto y criterios suficientemente claros para proponer el trabajo sin inventar reglas importantes.</p></div>
+  <p class="question">¿Podría alguien comprobar esta regla sin preguntarme qué quise decir?</p>
+</article>
+</section>
+
+<section>
+<article class="entry" style="--c: var(--warn); --cbg: var(--warn-bg)" id="pc2">
+  <div class="head"><div class="big" style="font-size:1.15rem">6.2</div><p class="eyebrow">Punto crítico 2 · antes de ejecutar</p><h3>Aprobación del plan</h3><p class="en">Plan approval</p></div>
+  <p><b>Qué se decide:</b> si el enfoque que propone la IA corresponde al objetivo. Se evalúa lo que se pretende hacer antes de ejecutarlo. AWS muestra cómo revisar el plan, cambiar etapas propuestas y aprobar el enfoque de construcción (<a href="https://aws.amazon.com/blogs/devops/building-with-ai-dlc-using-amazon-q-developer/">planificación en AI-DLC</a>).</p>
+  <div class="box ex"><p class="eyebrow">Ejemplo propio</p><p>La IA propone añadir un botón que elimine la reserva. El equipo pide modificar el plan para comprobar al titular, validar el plazo y cambiar el estado a "cancelada" conservando el historial.</p></div>
+  <div class="box tip"><p class="eyebrow">Preguntas útiles para revisar el plan</p>
+    <ul>
+      <li>¿Cubre los requisitos y respeta lo que quedó fuera del alcance?</li>
+      <li>¿Hace explícitas sus dependencias y las decisiones difíciles de revertir?</li>
+      <li>¿Define qué se entregará y cómo se comprobará?</li>
+    </ul>
+  </div>
+  <div class="box"><p class="eyebrow">Resultado esperado</p><p>Un plan aprobado con alcance claro, o comentarios concretos para revisarlo. Por ejemplo: "Conserva el historial e incluye pruebas del límite exacto de 24 horas".</p></div>
+  <p class="question">¿Este plan contiene alguna puerta de un sentido, y está tratada como tal?</p>
+</article>
+</section>
+
+<section>
+<article class="entry" style="--c: var(--warn); --cbg: var(--warn-bg)" id="pc3">
+  <div class="head"><div class="big" style="font-size:1.15rem">6.3</div><p class="eyebrow">Punto crítico 3 · durante la ejecución</p><h3>Intervención durante la ejecución</h3><p class="en">Execution intervention</p></div>
+  <p><b>Qué se decide:</b> si conviene continuar, detener, corregir o replantear cuando surge una desviación o nueva información. AWS destaca la supervisión durante el flujo y la necesidad de dar espacio a la validación humana cuando la automatización se adelanta a ella (<a href="https://aws.amazon.com/blogs/devops/open-sourcing-adaptive-workflows-for-ai-driven-development-life-cycle-ai-dlc/">supervisión en AI-DLC</a>).</p>
+  <div class="box ex"><p class="eyebrow">Ejemplo propio</p><p>Aunque el plan decía conservar el historial, durante la implementación la IA añade una operación de borrado. El equipo interviene antes de que esa operación se aplique a datos reales y pide sustituirla por un cambio de estado.</p></div>
+  <div class="box tip"><p class="eyebrow">Cómo aplicarlo</p><p>Señala la desviación, su efecto y la corrección necesaria. Si el descubrimiento invalida el enfoque, vuelve a revisar el plan. Si afecta solo a una implementación concreta, corrige esa parte y comprueba su resultado.</p></div>
+  <div class="box"><p class="eyebrow">Resultado esperado</p><p>La ejecución vuelve a alinearse con lo acordado y queda registrado cualquier cambio relevante de alcance o de enfoque.</p></div>
+  <p class="question">¿Esta desviación afecta solo a una parte, o invalida el plan entero?</p>
+</article>
+</section>
+
+<section>
+<article class="entry" style="--c: var(--warn); --cbg: var(--warn-bg)" id="pc4">
+  <div class="head"><div class="big" style="font-size:1.15rem">6.4</div><p class="eyebrow">Punto crítico 4 · después de ejecutar</p><h3>Calidad de los artefactos</h3><p class="en">Artifact quality</p></div>
+  <p><b>Qué se decide:</b> si lo producido es correcto, completo y coherente con los requisitos. Un <b>artefacto</b> es un resultado del trabajo: requisitos, diseño, código, pruebas o documentación. AWS establece la revisión y validación de los artefactos generados como parte del ciclo (<a href="https://aws.amazon.com/blogs/devops/open-sourcing-adaptive-workflows-for-ai-driven-development-life-cycle-ai-dlc/">validación de resultados en AI-DLC</a>).</p>
+  <div class="box ex"><p class="eyebrow">Ejemplo propio</p><p>Para evaluar la cancelación de reservas, revisas que:</p>
+    <ul>
+      <li>El requisito, la interfaz y la implementación usen la misma regla de tiempo.</li>
+      <li>El historial conserve la reserva y su estado de cancelación.</li>
+      <li>Las pruebas cubran 24 horas exactas y un instante inmediatamente posterior al límite.</li>
+      <li>Se compruebe que un usuario no puede cancelar una reserva ajena.</li>
+    </ul>
+  </div>
+  <div class="box tip"><p class="eyebrow">Cómo aplicarlo</p><p>Compara el resultado con los criterios acordados y solicita evidencia adecuada. Para el código, distingue entre tener pruebas escritas y disponer de resultados de su ejecución. Para un requisito, comprueba que sea entendible y verificable.</p></div>
+  <div class="box extra"><p class="eyebrow">Contexto adicional · evidencia, no promesas</p><p>Tener pruebas escritas no es lo mismo que tener resultados de su ejecución. Con código generado por IA conviene pedir la salida real de las pruebas (qué se ejecutó y qué pasó), no solo el archivo de pruebas ni un resumen que diga que "todo pasa". Elaboración propia.</p></div>
+  <div class="box"><p class="eyebrow">Resultado esperado</p><p>Un juicio de calidad sustentado en evidencia y una lista concreta de correcciones, si hacen falta.</p></div>
+  <p class="question">¿Qué evidencia tengo de que esto cumple, además de que alguien dice que cumple?</p>
+</article>
+</section>
+
+<section>
+<article class="entry" style="--c: var(--warn); --cbg: var(--warn-bg)" id="pc5">
+  <div class="head"><div class="big" style="font-size:1.15rem">6.5</div><p class="eyebrow">Punto crítico 5 · al cerrar la vuelta</p><h3>Iterar o dar por terminado</h3><p class="en">Iteration vs completion</p></div>
+  <p><b>Qué se decide:</b> qué hacer después de la revisión: solicitar otra vuelta de trabajo o aceptar el alcance y avanzar. El protocolo de etapas de AWS Labs contempla aprobar o solicitar cambios para revisar y presentar nuevamente el resultado (<a href="https://awslabs.github.io/aidlc-workflows/reference/04-stage-protocol/">protocolo de etapas y aprobaciones</a>).</p>
+  <div class="cols">
+    <div class="box ex"><p class="eyebrow">Ejemplo propio de iteración</p><p>La implementación rechaza una cancelación exactamente 24 horas antes, aunque el requisito la permite. Pides corregir la comparación, ejecutar la prueba correspondiente y volver a revisar.</p></div>
+    <div class="box ex" style="--c: var(--ok); --cbg: var(--ok-bg)"><p class="eyebrow">Ejemplo propio de finalización</p><p>Se cumplen todos los criterios de la unidad, la evidencia está disponible y no quedan defectos que impidan aceptarla. La persona responsable acepta esa unidad y el equipo avanza.</p></div>
+  </div>
+  <div class="box tip"><p class="eyebrow">Cómo aplicarlo</p><p>Acuerda desde el principio qué significa "terminado" para el alcance actual. Las nuevas ideas pueden convertirse en otra unidad de trabajo. Así evitas tanto cerrar con requisitos pendientes como prolongar indefinidamente una entrega que ya cumple su objetivo.</p></div>
+  <div class="box note"><p class="eyebrow">Completar no es desplegar</p><p>Completar una unidad o fase significa aceptar ese alcance. La autorización para desplegar a producción debe quedar definida por separado cuando corresponda.</p></div>
+  <div class="box extra"><p class="eyebrow">Contexto adicional · Definition of Done</p><p>Acordar desde el inicio qué significa "terminado" (la <b>Definition of Done</b>, una lista de criterios que toda unidad debe cumplir para cerrarse) convierte esta decisión en una comprobación y no en un debate. Las ideas nuevas que aparecen al revisar se registran como otra unidad de trabajo en lugar de ampliar la actual; así se evita el <b>scope creep</b>, el crecimiento descontrolado del alcance. Elaboración propia.</p></div>
+  <p class="question">¿Se cumplen los criterios acordados, o estamos añadiendo criterios nuevos sobre la marcha?</p>
+</article>
+</section>
+
+<section id="diferencias">
+  <div class="section-head">
+    <h3>Diferencias que conviene recordar</h3>
+    <p>Tres pares que se confunden con facilidad.</p>
+  </div>
+  <div class="layers three">
+    <article class="layer" style="--c: var(--warn)"><p class="eyebrow">2 frente a 4</p><h3>Plan approval y Artifact quality</h3><p>Plan approval revisa lo que se <b>propone</b> hacer; Artifact quality revisa lo que <b>efectivamente se produjo</b>.</p></article>
+    <article class="layer" style="--c: var(--warn)"><p class="eyebrow">4 frente a 5</p><h3>Artifact quality e Iteration vs completion</h3><p>Artifact quality establece <b>si el resultado cumple</b>; Iteration vs completion determina <b>la siguiente acción</b> del flujo.</p></article>
+    <article class="layer tone-info"><p class="eyebrow">Apartado 5 frente a 6</p><h3>Puertas y puntos críticos</h3><p>One-way / two-way describe la <b>reversibilidad</b> de la decisión; los cinco puntos críticos indican <b>qué decisión</b> se está tomando durante el trabajo.</p></article>
+  </div>
+  <p class="scope">El detalle de las aprobaciones depende de la herramienta, su versión y su configuración. La documentación de AWS Labs contempla políticas distintas para controles rutinarios; estas categorías sirven para entender el juicio necesario en cada momento (<a href="https://awslabs.github.io/aidlc-workflows/reference/04-stage-protocol/">protocolo de etapas de AWS Labs</a>).</p>
+
+  <div class="box extra">
+    <p class="eyebrow">Contexto adicional · cómo se combinan los dos ejes</p>
+    <p>Un punto crítico indica <b>qué</b> decides y <b>cuándo</b>; la reversibilidad indica <b>con qué profundidad</b> hacerlo. Por ejemplo, un Plan approval que incluye un cambio de esquema de base de datos merece más revisión que uno que solo cambia textos. La tabla cruza ambos ejes (elaboración propia).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Punto crítico</th><th>Si la decisión es de dos sentidos</th><th>Si la decisión es de un sentido</th></tr></thead>
+      <tbody>
+        <tr><td><span class="num warn">1</span> Clarification questions</td><td>Las dudas menores (un texto, un orden de campos) se resuelven en la misma sesión.</td><td>Pregunta explícitamente si algo borra datos, cambia un contrato o compromete a terceros, y resuélvelo antes del plan.</td></tr>
+        <tr><td><span class="num warn">2</span> Plan approval</td><td>Aprobación rápida del equipo dentro de los límites acordados.</td><td>Revisión con los responsables del sistema y de los datos; el plan debe incluir cómo se recupera.</td></tr>
+        <tr><td><span class="num warn">3</span> Execution intervention</td><td>Se deja avanzar y se corrige después.</td><td>Es el punto donde se detiene una acción irreversible, como el borrado, antes de que toque datos reales.</td></tr>
+        <tr><td><span class="num warn">4</span> Artifact quality</td><td>Revisión proporcional; se termina de aprender midiendo.</td><td>Se exige evidencia de ejecución de las pruebas de los casos irreversibles antes de aceptar.</td></tr>
+        <tr><td><span class="num warn">5</span> Iteration vs completion</td><td>Se completa y se sigue mejorando con datos reales.</td><td>No se completa mientras falte evidencia; el despliegue se autoriza por separado.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 7. EJEMPLO INTEGRADO ============ -->
+<section id="ejemplo">
+  <div class="section-head">
+    <p class="eyebrow">7 · Ejemplo integrado</p>
+    <h2>7. La cancelación de reservas recorre todos los conceptos en siete pasos</h2>
+    <p>El recorrido es una síntesis didáctica que conecta todos los conceptos. Se lee de izquierda a derecha: los dos primeros pasos aplican los principios y la clasificación de puertas; los cinco siguientes son los puntos críticos. La flecha de arriba es la vuelta de iteración.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 205" role="img" aria-labelledby="ei-t">
+        <title id="ei-t">Recorrido en siete pasos: dividir, clasificar, aclarar, aprobar el plan, intervenir, evaluar e iterar o completar</title>
+        <defs>
+          <marker id="ei-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ei-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <path d="M990 70 C990 30 840 30 840 68" class="e-dash" marker-end="url(#ei-a)"/>
+        <text x="915" y="22" class="flow c">iterar si falla el caso límite</text>
+
+        <rect x="20" y="70" width="140" height="84" rx="8" class="n-art"/>
+        <circle cx="34" cy="70" r="12" class="b-acc"/><text x="34" y="74" class="bn c">1</text>
+        <text x="90" y="104" class="t c">Dividir</text><text x="90" y="124" class="s c">cancelar primero;</text><text x="90" y="140" class="s c">reembolsos aparte</text>
+
+        <rect x="170" y="70" width="140" height="84" rx="8" class="n-info"/>
+        <circle cx="184" cy="70" r="12" class="b-info"/><text x="184" y="74" class="bn c">2</text>
+        <text x="240" y="104" class="t c">Clasificar</text><text x="240" y="124" class="s c">texto: dos sentidos;</text><text x="240" y="140" class="s c">historial: un sentido</text>
+
+        <rect x="320" y="70" width="140" height="84" rx="8" class="n-gate"/>
+        <circle cx="334" cy="70" r="12" class="b-warn"/><text x="334" y="74" class="bn c">3</text>
+        <text x="390" y="104" class="t c">Aclarar</text><text x="390" y="124" class="s c">titular, límite</text><text x="390" y="140" class="s c">y zona horaria</text>
+
+        <rect x="470" y="70" width="140" height="84" rx="8" class="n-gate"/>
+        <circle cx="484" cy="70" r="12" class="b-warn"/><text x="484" y="74" class="bn c">4</text>
+        <text x="540" y="104" class="t c">Aprobar el plan</text><text x="540" y="124" class="s c">cambio de estado,</text><text x="540" y="140" class="s c">historial y pruebas</text>
+
+        <rect x="620" y="70" width="140" height="84" rx="8" class="n-gate"/>
+        <circle cx="634" cy="70" r="12" class="b-warn"/><text x="634" y="74" class="bn c">5</text>
+        <text x="690" y="104" class="t c">Intervenir</text><text x="690" y="124" class="s c">borrado detenido</text><text x="690" y="140" class="s c">antes de datos reales</text>
+
+        <rect x="770" y="70" width="140" height="84" rx="8" class="n-gate"/>
+        <circle cx="784" cy="70" r="12" class="b-warn"/><text x="784" y="74" class="bn c">6</text>
+        <text x="840" y="104" class="t c">Evaluar</text><text x="840" y="124" class="s c">requisitos, código</text><text x="840" y="140" class="s c">y resultado de pruebas</text>
+
+        <rect x="920" y="70" width="140" height="84" rx="8" class="n-gate"/>
+        <circle cx="934" cy="70" r="12" class="b-warn"/><text x="934" y="74" class="bn c">7</text>
+        <text x="990" y="104" class="t c">Iterar o completar</text><text x="990" y="124" class="s c">corrige el límite</text><text x="990" y="140" class="s c">o acepta la unidad</text>
+
+        <path d="M160 112 H168" class="e-acc" marker-end="url(#ei-aa)"/>
+        <path d="M310 112 H318" class="e-acc" marker-end="url(#ei-aa)"/>
+        <path d="M460 112 H468" class="e-acc" marker-end="url(#ei-aa)"/>
+        <path d="M610 112 H618" class="e-acc" marker-end="url(#ei-aa)"/>
+        <path d="M760 112 H768" class="e-acc" marker-end="url(#ei-aa)"/>
+        <path d="M910 112 H918" class="e-acc" marker-end="url(#ei-aa)"/>
+
+        <path d="M20 166 V174 H310 V166" class="e"/>
+        <text x="165" y="194" class="s c">Principios 1 y 4 · apartado 5</text>
+        <path d="M320 166 V174 H1060 V166" class="e"/>
+        <text x="690" y="194" class="s c">Cinco puntos críticos · apartado 6</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Principio 1: dividir</span>
+      <span class="key"><span class="sw info"></span>Principio 4 y puertas</span>
+      <span class="key"><span class="sw gate"></span>Punto crítico de decisión</span>
+      <span class="key"><span class="sw dash"></span>Vuelta de iteración</span>
+      <span>Síntesis didáctica propia.</span>
+    </figcaption>
+  </figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Paso</th><th>Aplicación en el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>Dividir el problema</td><td>Trabajar primero en cancelar una reserva existente; tratar los reembolsos como otro alcance.</td></tr>
+        <tr><td class="n"><span class="num info">2</span></td><td>Clasificar las decisiones</td><td>Restaurar un texto es sencillo; recuperar historial eliminado puede ser imposible.</td></tr>
+        <tr><td class="n"><span class="num warn">3</span></td><td>Aclarar</td><td>Definir titular autorizado, límite exacto y tratamiento de la zona horaria.</td></tr>
+        <tr><td class="n"><span class="num warn">4</span></td><td>Revisar y aprobar el plan</td><td>Acordar el cambio de estado, conservación del historial y pruebas.</td></tr>
+        <tr><td class="n"><span class="num warn">5</span></td><td>Intervenir</td><td>Corregir una operación de borrado que contradice el plan.</td></tr>
+        <tr><td class="n"><span class="num warn">6</span></td><td>Evaluar artefactos</td><td>Contrastar requisitos, código y resultados de pruebas.</td></tr>
+        <tr><td class="n"><span class="num warn">7</span></td><td>Iterar o completar</td><td>Corregir el caso límite si falla; aceptar la unidad cuando cumple sus criterios.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="scope">Durante este recorrido, cada especialista decide dentro de su ámbito, las objeciones se discuten antes de comprometer el trabajo y los aspectos reversibles pueden probarse con información suficiente, manteniendo la capacidad de medir y corregir.</p>
+</section>
+
+<!-- ============ DAY 1 ============ -->
+<section id="day1">
+  <div class="section-head">
+    <h2>Decidir rápido es una de las defensas contra el estancamiento</h2>
+    <p>Contexto adicional de la <a href="https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders">carta de 2016</a>: la toma de decisiones de alta velocidad aparece como una de cuatro defensas para mantener una empresa en "Day 1" (mentalidad de startup) y evitar "Day 2" (estancamiento y declive).</p>
+  </div>
+  <div class="layers">
+    <article class="layer" style="--c: var(--muted)"><p class="eyebrow">Defensa</p><h3>Obsesión por el cliente</h3><ul><li>El punto de partida de cada decisión.</li></ul></article>
+    <article class="layer" style="--c: var(--muted)"><p class="eyebrow">Defensa</p><h3>Escepticismo ante los proxies</h3><ul><li>No confundir el proceso o la métrica con el resultado.</li></ul></article>
+    <article class="layer" style="--c: var(--muted)"><p class="eyebrow">Defensa</p><h3>Adoptar tendencias externas</h3><ul><li>Aprovechar los cambios del entorno en lugar de resistirlos.</li></ul></article>
+    <article class="layer tone-accent"><p class="eyebrow">Defensa · tema de esta nota</p><h3>Decisiones de alta velocidad</h3><ul><li>Los cuatro principios de esta nota.</li></ul></article>
+  </div>
+</section>
+
+<!-- ============ REPASO ============ -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Repaso: cada idea evita un error concreto</h2>
+    <p>Tabla de repaso de los apartados 1 a 6: la idea en una línea, la pregunta que conviene hacerse y el error típico que previene (elaboración propia a partir del material).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Principio</th><th>Idea</th><th>Pregunta guía</th><th>Error que evita</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td><span class="pill tone-accent">Break apart</span></td><td>Del problema amplio a decisiones pequeñas y comprobables.</td><td>¿Cuál es la pregunta más pequeña que nos deja avanzar?</td><td>Parálisis ante problemas grandes.</td></tr>
+        <tr><td class="n"><span class="num ok">2</span></td><td><span class="pill tone-ok">Disagree and Commit</span></td><td>Desacuerdo visible antes; compromiso total después.</td><td>¿Dije lo que pienso y ahora ejecuto sin reservas?</td><td>Consenso infinito y sabotaje pasivo.</td></tr>
+        <tr><td class="n"><span class="num violet">3</span></td><td><span class="pill tone-violet">Share responsibility</span></td><td>Quien tiene el conocimiento decide en su ámbito.</td><td>¿Quién decide esto y lo sabe?</td><td>Cuello de botella en un solo aprobador.</td></tr>
+        <tr><td class="n"><span class="num info">4</span></td><td><span class="pill tone-info">70 % data</span></td><td>Decidir sin certeza total si se puede corregir rápido.</td><td>¿Es reversible y cómo detectaremos el error?</td><td>Esperar certeza total en decisiones reversibles.</td></tr>
+        <tr><td class="n"><span class="num info">5</span></td><td><span class="pill crit">One-way / two-way</span></td><td>La reversibilidad fija la profundidad del análisis.</td><td>Si me equivoco, ¿qué implica volver atrás?</td><td>Comités para cambiar un texto, o borrar datos "porque luego vemos".</td></tr>
+        <tr><td class="n"><span class="num warn">6</span></td><td><span class="pill warn">Puntos críticos</span></td><td>Cinco momentos del ciclo en los que el equipo juzga.</td><td>¿Qué estoy decidiendo ahora: aclarar, aprobar, intervenir, evaluar o cerrar?</td><td>Aprobar a ciegas, dejar correr una desviación o iterar sin fin.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ CHECKLIST ============ -->
+<section id="checklist">
+  <div class="section-head">
+    <h2>Lista de verificación: antes de decidir y durante el flujo</h2>
+    <p>Lista de verificación rápida para cualquier decisión del equipo (elaboración propia).</p>
+  </div>
+  <div class="layers three">
+    <article class="layer"><p class="eyebrow">Alcance y responsable</p>
+      <ul class="checklist">
+        <li>¿La decisión está acotada a una pregunta concreta? <span class="ref">(principio 1)</span></li>
+        <li>¿Quién decide, y quién aporta contexto? <span class="ref">(principio 3)</span></li>
+      </ul>
+    </article>
+    <article class="layer"><p class="eyebrow">Riesgo e información</p>
+      <ul class="checklist">
+        <li>¿Es puerta de un sentido o de dos? <span class="ref">(principio 4)</span></li>
+        <li>¿Qué información falta y vale la pena esperarla? <span class="ref">(principio 4)</span></li>
+        <li>¿Cómo detectaremos y corregiremos si nos equivocamos? <span class="ref">(principios 2 y 4)</span></li>
+      </ul>
+    </article>
+    <article class="layer"><p class="eyebrow">Durante el flujo</p>
+      <ul class="checklist">
+        <li>¿Las respuestas a las aclaraciones son reglas observables? <span class="ref">(6.1)</span></li>
+        <li>¿El plan hace explícitas las decisiones difíciles de revertir? <span class="ref">(6.2)</span></li>
+        <li>¿Hay una acción irreversible que detener antes de que toque datos reales? <span class="ref">(6.3)</span></li>
+        <li>¿Tengo resultados de ejecución de las pruebas, no solo pruebas escritas? <span class="ref">(6.4)</span></li>
+        <li>¿Está acordado qué significa "terminado", y el despliegue se autoriza aparte? <span class="ref">(6.5)</span></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<!-- ============ AUTOEVALUACIÓN ============ -->
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación</h2>
+    <p>Intenta responder antes de abrir cada respuesta.</p>
+  </div>
+  <div>
+    <details class="qa"><summary>1. ¿Por qué la velocidad de decisión es el factor limitante en AI-DLC?</summary><p>Porque la IA genera propuestas y código en horas y trabaja en ciclos cortos (bolts), pero cada avance necesita la validación humana. Si una decisión tarda días, todo el ciclo espera.</p></details>
+    <details class="qa"><summary>2. ¿Qué significa, y qué no significa, decidir con el 70 % de la información?</summary><p>Significa no esperar a tener casi toda la información, siempre que se puedan detectar y corregir los errores rápido. No significa aceptar un producto con 70 % de calidad ni aprobar con pruebas incompletas.</p></details>
+    <details class="qa"><summary>3. Cambiar el texto de la pantalla de cancelación y cambiar el motor de base de datos: ¿qué tipo de puerta es cada uno?</summary><p>El texto es una puerta de dos sentidos (Tipo 2): se prueba, se mide y se revierte con poco costo. El motor de base de datos con migración costosa es una puerta de un sentido (Tipo 1) y merece más análisis.</p></details>
+    <details class="qa"><summary>4. Preferías 12 horas y se decidió 24. Dos semanas después, ¿cuándo es legítimo pedir una revisión?</summary><p>Cuando aparece evidencia nueva que cambia el problema, por ejemplo los datos medidos tras implementar. No lo es si solo se repite el mismo argumento de antes de la decisión.</p></details>
+    <details class="qa"><summary>5. Clasifica estas cuatro decisiones: (a) el timeout de la API de disponibilidad, (b) borrar las cuentas inactivas sin respaldo, (c) el prompt del agente que redacta las notificaciones, (d) publicar la API de reservas para agencias externas.</summary><p>(a) Dos sentidos: es un parámetro de configuración. (b) Un sentido: los datos borrados no vuelven; con respaldo o borrado lógico pasaría a ser de dos sentidos. (c) Dos sentidos: se prueba, se mide y se cambia. (d) Un sentido: cuando terceros la consumen, cambiarla rompe sus integraciones; el versionado de API reduce ese costo.</p></details>
+    <details class="qa"><summary>6. Una decisión parece muy importante pero se puede revertir en minutos. ¿Cuánto análisis merece?</summary><p>Poco: lo que define el tratamiento no es la importancia aparente, sino cuánto cuesta y cuánto tarda deshacerla. Es de dos sentidos, así que se decide con alrededor del 70 %, se mide y se corrige.</p></details>
+    <details class="qa"><summary>7. ¿Cómo se puede convertir una puerta de un sentido en una de dos sentidos?</summary><p>Con mecanismos que permitan volver atrás: feature flags, despliegues canary, versionado de APIs, migraciones reversibles, borrado lógico y respaldos.</p></details>
+    <details class="qa"><summary>8. ¿Qué diferencia hay entre Plan approval y Artifact quality?</summary><p>Plan approval revisa lo que se propone hacer, antes de ejecutarlo (por ejemplo, que el plan conserve el historial). Artifact quality revisa lo que efectivamente se produjo (por ejemplo, que el código y los resultados de las pruebas cumplan el límite exacto de 24 horas).</p></details>
+    <details class="qa"><summary>9. Artifact quality detecta que falla el caso de 24 horas exactas. ¿Eso ya es la decisión de Iteration vs completion?</summary><p>No. Artifact quality establece si el resultado cumple y qué falta; Iteration vs completion decide la siguiente acción. Aquí la decisión es iterar: corregir la comparación, ejecutar la prueba y volver a revisar.</p></details>
+    <details class="qa"><summary>10. El plan decía conservar el historial y la IA añade una operación de borrado. ¿En qué punto crítico se decide y por qué importa el momento?</summary><p>En Execution intervention. Es una puerta de un sentido: hay que detenerla antes de que se aplique a datos reales, porque después revertir el código no recuperaría lo borrado.</p></details>
+    <details class="qa"><summary>11. Desactivas con un feature flag la nueva función de cancelación. ¿Has vuelto por completo al estado anterior?</summary><p>No del todo. Restauras el comportamiento futuro, pero no deshaces las cancelaciones ni los correos ya enviados. Al valorar una reversión hay que considerar el código y también los efectos que ya produjo.</p></details>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Navegación entre módulos">
+  <a class="prev" href="../principles/recorrido/recorrido-peluqueria.html"><span class="dir">Anterior</span><span class="ttl">1.4 · Recorrido: la peluquería</span></a>
+  <a class="home" href="../index.html"><span class="dir">AI-DLC</span><span class="ttl">Todos los módulos</span></a>
+  <a class="next" href="../best-practices/ai-dlc-best-practices.html"><span class="dir">Siguiente</span><span class="ttl">03 · Best Practices</span></a>
+</nav>
+
+<footer id="fuentes">
+  <p><b>Fuentes</b> (consultadas para esta síntesis; los enlaces provienen del material original y del material complementario):</p>
+  <ul class="sources">
+    <li><a href="https://skillbuilder.aws/learn/CERSDWA6UR/ai-driven-development-lifecycle-foundations-workflow-and-collaboration/GX61UVRJU8">AI-DLC Foundations: Workflow and Collaboration</a> (AWS Skill Builder).</li>
+    <li><a href="https://aws.amazon.com/jp/blogs/news/aidlc-aws-skill-builder/">Descripción oficial del programa AI-DLC en Skill Builder, módulo 4</a> (blog de AWS Japón).</li>
+    <li><a href="https://d1.awsstatic.com/events/Summits/aws-summits/High_velocity_decision_making_EXC104.pdf">High-Velocity Decision-Making</a> (AWS Summit, EXC104).</li>
+    <li><a href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/">AI-Driven Development Life Cycle</a> (AWS DevOps Blog).</li>
+    <li><a href="https://atoz.amazon/en-us/discover/leadership-principles">Principios de liderazgo de Amazon</a>.</li>
+    <li><a href="https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders">Carta a los accionistas de 2016</a>.</li>
+    <li><a href="https://www.aboutamazon.com/news/company-news/2015-letter-to-shareholders">Carta a los accionistas de 2015</a> (contexto adicional: decisiones Tipo 1 y Tipo 2).</li>
+    <li><a href="https://aws.amazon.com/executive-insights/content/how-amazon-defines-and-operationalizes-a-day-1-culture/">Cómo define y pone en práctica Amazon la cultura Day 1</a> (AWS Executive Insights).</li>
+    <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-aws-data/alignment.html">AWS Prescriptive Guidance: decisiones de una y dos direcciones</a>.</li>
+    <li><a href="https://aws.github.io/aws-networking-best-practices/decision-framework/">Marco de decisiones de AWS Networking</a>.</li>
+    <li><a href="https://aws.amazon.com/blogs/devops/open-sourcing-adaptive-workflows-for-ai-driven-development-life-cycle-ai-dlc/">Open-sourcing adaptive workflows for AI-DLC</a> (AWS DevOps Blog).</li>
+    <li><a href="https://aws.amazon.com/blogs/devops/building-with-ai-dlc-using-amazon-q-developer/">Building with AI-DLC using Amazon Q Developer</a> (AWS DevOps Blog).</li>
+    <li><a href="https://awslabs.github.io/aidlc-workflows/">Documentación de AI-DLC Workflows</a> (AWS Labs, contexto adicional).</li>
+    <li><a href="https://awslabs.github.io/aidlc-workflows/reference/04-stage-protocol/">Protocolo de etapas y aprobaciones</a> (AWS Labs).</li>
+  </ul>
+  <p>Alcance: no se encontró una transcripción pública con la lista exacta de los cuatro principios ni con las cinco categorías de decisión; se conservan esos títulos para organizar el estudio y se explican con documentación oficial. Los recuadros "Contexto adicional" están parafraseados de las fuentes indicadas, no son citas textuales. Ejemplos, anti-patrones, preguntas guía, lista de verificación, repaso, autoevaluación, la tabla que cruza puntos críticos y reversibilidad, y los diagramas son elaboración propia.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

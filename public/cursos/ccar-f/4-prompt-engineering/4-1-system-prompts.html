@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4.1 System prompts con criterios explícitos (System Prompts with Explicit Criteria) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* "Por qué" / "Qué deberías ver" de cada paso del Build Exercise */
+  .entry dl.see { margin: 0; display: grid; gap: 8px; }
+  .entry dl.see dt { font-weight: 600; }
+  .entry dl.see dd { margin: 0; }
+  /* Código dentro de tarjetas de dos columnas: ajustar líneas largas */
+  .layer pre, .box pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">4.1 System Prompts</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#criterios">Criterios</a>
+  <a href="#confianza-dev">Confianza</a>
+  <a href="#severidad">Severidad</a>
+  <a href="#filtrado">Filtrado</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="../3-claude-code-config/3-6-cicd-integration.html">Anterior: 3.6</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="4-2-few-shot-prompting.html">Siguiente: 4.2</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 4 · Lección 4.1 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Un prompt de revisión funciona cuando dice qué marcar y qué omitir, no cuando pide "be conservative"</h1>
+  <p class="en">System Prompts with Explicit Criteria</p>
+  <p class="lede">El system prompt contiene las instrucciones fijas que Claude aplica a cada input. En una tarea de revisión de código, las instrucciones vagas como "be conservative" u "only report high-confidence findings" no le dan al modelo ninguna regla que aplicar, y los falsos positivos de una sola categoría hacen que los desarrolladores dejen de creer en todas. Esta página es la traducción completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Criterios, no adjetivos</b><span>Nombrar qué reportar (bugs, seguridad) y qué omitir (estilo, patrones locales) supera siempre a "sé conservador".</span></div>
+    <div class="verdict"><b>Un falso positivo contamina todo</b><span>Con 40% de avisos erróneos en comentarios, también se ignoran los avisos de seguridad que aciertan en el 98%.</span></div>
+    <div class="verdict warn"><b>La confianza va en segundo lugar</b><span>Usa la confianza del modelo para enviar casos a revisión humana, solo después de definir criterios explícitos.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés. Esta traducción parte de un parafraseo detallado de la página, no del texto literal; el código, las opciones del Practice Scenario y los títulos de las trampas sí son literales.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>23 min</b></span><span>Tiempo para completar la lección: <b>70 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Un <strong>system prompt</strong> (prompt de sistema) contiene las instrucciones fijas que Claude aplica a cada input. En una tarea de revisión, los <strong>criterios categóricos explícitos</strong> (<em>explicit categorical criteria</em>) dicen exactamente qué debe marcar (<em>flag</em>) el modelo y qué debe dejar pasar. Un <strong>falso positivo</strong> (<em>false positive</em>) es un hallazgo (<em>finding</em>) que resulta ser incorrecto. Las instrucciones vagas como <em>"be conservative"</em> ("sé conservador"), <em>"only report high-confidence findings"</em> ("reporta solo hallazgos de alta confianza") o <em>"use your best judgement"</em> ("usa tu mejor criterio") no definen ni qué marcar ni qué omitir. Apoyarse en instrucciones vagas se describe como el mayor error del <em>prompt engineering</em> (diseño de prompts) en producción.</p>
+  <p>Ejemplo que recorre toda la lección (inventado): el equipo de software de una librería en línea usa Claude para revisar los <em>pull requests</em> (solicitudes de cambio de código). Su prompt de revisión le pide al modelo que sea conservador (<em>"be conservative"</em>). Los desarrolladores reciben reportes de bugs reales mezclados con avisos incorrectos sobre los comentarios del código.</p>
+</section>
+
+<!-- ================= VAGUE VS EXPLICIT ================= -->
+<section id="criterios">
+  <div class="section-head">
+    <h2>Instrucciones vagas frente a criterios explícitos</h2>
+    <p class="en">Vague Instructions and Explicit Criteria</p>
+  </div>
+  <p>Las instrucciones vagas no le dan al modelo una regla clara sobre la que pueda actuar para decidir qué marcar. "Conservador" significa cosas distintas en contextos distintos, y "alta confianza" (<em>high-confidence</em>) es un umbral subjetivo que el modelo no tiene forma de calibrar.</p>
+  <p>El primer prompt del equipo no le da al modelo ningún criterio que aplicar:</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Prompt vago · antes</p>
+<pre>Review this code. Be conservative. Only report high-confidence findings.</pre>
+      <p class="muted">"Revisa este código. Sé conservador. Reporta solo hallazgos de alta confianza."</p>
+    </div>
+    <div class="box ex"><p class="eyebrow">Prompt reescrito · categorías concretas</p>
+<pre>Flag comments only when claimed behaviour contradicts actual code behaviour.
+Report bugs and security vulnerabilities.
+Skip minor style preferences and local patterns.</pre>
+      <p class="muted">"Marca los comentarios solo cuando el comportamiento que afirman contradice el comportamiento real del código. Reporta bugs y vulnerabilidades de seguridad. Omite las preferencias de estilo menores y los patrones locales."</p>
+    </div>
+  </div>
+  <p>La reescritura nombra qué reportar (bugs, seguridad) y qué omitir (estilo, patrones locales). También da un disparador concreto (<em>trigger</em>) para marcar comentarios: el comportamiento que afirma un comentario contradice lo que el código hace en realidad.</p>
+
+  <p>El diagrama (elaboración propia) resume el recorrido de un hallazgo con el prompt reescrito, y adelanta lo que explica la sección <a href="#filtrado">Por qué falla el filtrado basado en confianza</a>: primero deciden los criterios, después la confianza solo elige a quién se envía el hallazgo.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="cr-t">
+        <title id="cr-t">Un hallazgo candidato pasa primero por los criterios explícitos: si no cumple, se omite; si cumple, la confianza decide si va a revisión humana o se reporta directamente al desarrollador</title>
+        <defs>
+          <marker id="cr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="cr-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="cr-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Paso 1: criterios explícitos · Paso 2: routing por confianza</text>
+
+        <rect x="10" y="120" width="170" height="60" rx="8" class="n-human"/>
+        <text x="95" y="146" class="t c">Hallazgo candidato</text><text x="95" y="165" class="s c">comentario, bug, estilo...</text>
+
+        <polygon points="320,100 420,150 320,200 220,150" class="n-gate"/>
+        <text x="320" y="147" class="t c">¿Cumple criterios?</text><text x="320" y="165" class="s c">reportar / omitir</text>
+        <circle cx="320" cy="82" r="12" class="b-acc"/><text x="320" y="86" class="bn c">1</text>
+
+        <rect x="220" y="250" width="200" height="60" rx="8" class="n-neutral"/>
+        <text x="320" y="276" class="t c">Omitir</text><text x="320" y="295" class="s c">estilo, patrones locales</text>
+
+        <polygon points="610,100 710,150 610,200 510,150" class="n-gate"/>
+        <text x="610" y="147" class="t c">¿Confianza baja?</text><text x="610" y="165" class="s c">solo enruta</text>
+        <circle cx="610" cy="82" r="12" class="b-info"/><text x="610" y="86" class="bn c">2</text>
+
+        <rect x="510" y="250" width="200" height="60" rx="8" class="n-info"/>
+        <text x="610" y="276" class="t c">Revisión humana</text><text x="610" y="295" class="s c">Task Statement 4.6</text>
+
+        <rect x="800" y="120" width="270" height="60" rx="8" class="n-art"/>
+        <text x="935" y="146" class="t c">Reportar al desarrollador</text><text x="935" y="165" class="s c">bug, seguridad, comentario falso</text>
+
+        <path d="M180 150 H218" class="e" marker-end="url(#cr-a)"/>
+        <path d="M420 150 H508" class="e-acc" marker-end="url(#cr-aa)"/>
+        <text x="464" y="140" class="flow-acc c">sí</text>
+        <path d="M320 200 V248" class="e-crit" marker-end="url(#cr-ac)"/>
+        <text x="332" y="229" class="flow-crit">no</text>
+        <path d="M610 200 V248" class="e" marker-end="url(#cr-a)"/>
+        <text x="622" y="229" class="flow">sí, baja</text>
+        <path d="M710 150 H798" class="e-acc" marker-end="url(#cr-aa)"/>
+        <text x="754" y="140" class="flow-acc c">no, alta</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw info"></span>Revisión humana</span>
+      <span class="key"><span class="sw art"></span>Salida al desarrollador</span>
+      <span>Con un prompt vago no existe el rombo 1: el modelo adivina qué significa "conservador". Diagrama de elaboración propia.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= FALSE POSITIVE TRUST PROBLEM ================= -->
+<section id="confianza-dev">
+  <div class="section-head">
+    <h2>El problema de confianza de los falsos positivos</h2>
+    <p class="en">The False Positive Trust Problem</p>
+  </div>
+  <p>Una tasa alta de falsos positivos en una categoría destruye la confianza de los desarrolladores en todas las categorías, también en las que aciertan, porque la confianza se asocia a la salida como un todo. Si los avisos sobre comentarios del equipo están equivocados el 40% de las veces, los desarrolladores también dejan de leer los avisos de seguridad, aunque estos acierten en el 98% de los casos.</p>
+  <p>La solución: desactivar temporalmente las categorías con tasas altas de falsos positivos mientras se reescriben sus prompts. En cuanto desaparecen los avisos erróneos, la confianza en las categorías que funcionan vuelve de inmediato. Se itera sobre la categoría que falla usando ejemplos de código concretos, y se reactiva solo después de que haya mejorado su <strong>precisión</strong> (<em>precision</em>: la proporción de sus avisos que son correctos). El equipo de la librería pone en pausa sus avisos sobre comentarios. La confianza en el sistema completo vale más que mantener todas las categorías encendidas.</p>
+
+  <p>El diagrama muestra el antes y el después de esa pausa. Las cifras de seguridad (98%) y de comentarios (40% de falsos positivos) son las del curso; la de bugs es ilustrativa.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 300" role="img" aria-labelledby="tr-t">
+        <title id="tr-t">Antes: seguridad 98% correctos, bugs 85% correctos y comentarios 60% correctos; los desarrolladores ignoran todo. Después de pausar comentarios: la confianza vuelve en las categorías que funcionan</title>
+        <defs>
+          <marker id="tr-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Antes · todas las categorías activas</text>
+        <text x="570" y="24" class="lane">Después · comentarios en pausa</text>
+
+        <!-- Antes -->
+        <text x="10" y="62" class="t">Seguridad</text>
+        <rect x="120" y="44" width="330" height="28" rx="4" class="bar-muted"/>
+        <rect x="120" y="44" width="323" height="28" rx="4" class="b-ok"/>
+        <text x="132" y="63" class="on-bar">98% correctos</text>
+
+        <text x="10" y="108" class="t">Bugs</text>
+        <rect x="120" y="90" width="330" height="28" rx="4" class="bar-muted"/>
+        <rect x="120" y="90" width="280" height="28" rx="4" class="b-ok"/>
+        <text x="132" y="109" class="on-bar">85% correctos (ilustrativo)</text>
+
+        <text x="10" y="154" class="t">Comentarios</text>
+        <rect x="120" y="136" width="330" height="28" rx="4" class="bar-muted"/>
+        <rect x="120" y="136" width="198" height="28" rx="4" class="b-crit"/>
+        <text x="132" y="155" class="on-bar">60% correctos · 40% FP</text>
+
+        <rect x="10" y="200" width="440" height="60" rx="8" class="n-crit"/>
+        <text x="230" y="226" class="t c">Los desarrolladores ignoran todo</text>
+        <text x="230" y="245" class="s c">también los avisos de seguridad que aciertan</text>
+
+        <!-- Flecha -->
+        <path d="M465 120 H553" class="e-acc" marker-end="url(#tr-aa)"/>
+        <text x="509" y="110" class="flow-acc c">pausar</text>
+
+        <!-- Después -->
+        <text x="570" y="62" class="t">Seguridad</text>
+        <rect x="680" y="44" width="330" height="28" rx="4" class="bar-muted"/>
+        <rect x="680" y="44" width="323" height="28" rx="4" class="b-ok"/>
+        <text x="692" y="63" class="on-bar">98% correctos</text>
+
+        <text x="570" y="108" class="t">Bugs</text>
+        <rect x="680" y="90" width="330" height="28" rx="4" class="bar-muted"/>
+        <rect x="680" y="90" width="280" height="28" rx="4" class="b-ok"/>
+        <text x="692" y="109" class="on-bar">85% correctos (ilustrativo)</text>
+
+        <text x="570" y="154" class="t">Comentarios</text>
+        <rect x="680" y="136" width="330" height="28" rx="4" class="n-neutral"/>
+        <text x="692" y="155" class="s">en pausa: se reescriben sus criterios</text>
+
+        <rect x="570" y="200" width="440" height="60" rx="8" class="n-ai"/>
+        <text x="790" y="226" class="t c">La confianza vuelve de inmediato</text>
+        <text x="790" y="245" class="s c">en las categorías que funcionan</text>
+
+        <text x="790" y="288" class="flow c">reactivar comentarios solo cuando mejore su precisión</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Precisión aceptable</span>
+      <span class="key"><span class="sw crit"></span>Tasa alta de falsos positivos (FP)</span>
+      <span>La longitud de cada barra es la precisión de la categoría. Diagrama de elaboración propia con cifras del curso, salvo bugs.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-ok" id="ej-tasa">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Medir la tasa de falsos positivos por categoría y pausar la que pasa del umbral</h3><p class="en">Python ilustrativo; cifras inventadas salvo el 40% y el 98% del curso. Umbral del 25% tomado del paso 5 del Build Exercise</p></div>
+    <p>El equipo de la librería revisa a mano una muestra de avisos de la última semana y cuenta, por categoría, cuántos eran incorrectos. La decisión de pausar se toma por categoría y con datos, no "a ojo" sobre el sistema entero.</p>
+<pre><span class="cm"># Avisos revisados a mano: categoría -> (total de avisos, avisos incorrectos)</span>
+revisados = {
+    "seguridad":   (50, 1),    <span class="cm"># 2% FP  -> 98% de precisión</span>
+    "bugs":        (60, 9),    <span class="cm"># 15% FP</span>
+    "comentarios": (40, 16),   <span class="cm"># 40% FP</span>
+}
+UMBRAL_FP = 0.25
+activas = set(revisados)
+
+for categoria, (total, incorrectos) in revisados.items():
+    tasa_fp = incorrectos / total
+    <span class="ok">if tasa_fp &gt; UMBRAL_FP:</span>
+        activas.discard(categoria)     <span class="cm"># pausa temporal, no borrado</span>
+        print(f"{categoria}: {tasa_fp:.0%} FP -&gt; en pausa mientras se reescriben sus criterios")
+    else:
+        print(f"{categoria}: {tasa_fp:.0%} FP -&gt; activa (precisión {1 - tasa_fp:.0%})")
+
+<span class="cm"># Solo llegan al desarrollador los hallazgos de categorías activas</span>
+visibles = [h for h in hallazgos if h["categoria"] in activas]</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>La categoría pausada sigue existiendo: se trabaja en su prompt con ejemplos de código y se vuelve a medir con la misma muestra. Bajar el umbral de confianza para todas las categorías a la vez sería la trampa 2: no arregla la categoría que falla y además oculta avisos de seguridad correctos.</p></div>
+    <p class="question">Si los avisos de comentarios bajan al 12% de falsos positivos tras reescribir sus criterios, ¿qué pasa con esa categoría y qué no debe cambiar en las demás?</p>
+  </article>
+</section>
+
+<!-- ================= SEVERITY CALIBRATION ================= -->
+<section id="severidad">
+  <div class="section-head">
+    <h2>Calibración de la severidad con ejemplos de código</h2>
+    <p class="en">Severity Calibration with Code Examples</p>
+  </div>
+  <p>Un nivel de <strong>severidad</strong> (<em>severity level</em>) clasifica lo grave que es un hallazgo. Definir los niveles de severidad requiere ejemplos de código concretos, no descripciones en prosa.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Insuficiente · descripción en prosa</p>
+<pre>Critical: Issues that could cause system failures or data loss
+Minor: Issues that affect code readability but not functionality</pre>
+      <p class="muted">"Critical: problemas que podrían causar fallos del sistema o pérdida de datos. Minor: problemas que afectan la legibilidad del código pero no su funcionamiento."</p>
+    </div>
+    <div class="box ex"><p class="eyebrow">Correcto · con ejemplos de código</p>
+<pre>Critical — Unsanitised user input in SQL query:
+  query = f"SELECT * FROM users WHERE id = {user_input}"
+
+Minor — Inconsistent variable naming:
+  userName vs user_name in the same module</pre>
+      <p class="muted">"Critical: input del usuario sin sanear en una consulta SQL. Minor: nombres de variable inconsistentes en el mismo módulo."</p>
+    </div>
+  </div>
+  <p>Con prosa, el modelo tiene que interpretar qué significa "podría causar fallos del sistema". El ejemplo de código elimina esa ambigüedad. Cuando el modelo ve patrones de código reales asociados a un nivel de severidad, clasifica los hallazgos de forma consistente entre invocaciones (cada vez que se ejecuta).</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Los criterios categóricos explícitos siempre superan a las instrucciones vagas y al filtrado basado en confianza.</p><blockquote class="orig">"Explicit categorical criteria always outperform vague instructions and confidence-based filtering."</blockquote></div>
+
+  <article class="entry tone-ok" id="ej-prompt">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El system prompt completo de la librería: categorías, severidad con código y comentarios que sí y que no</h3><p class="en">Prompt ilustrativo, no probado; combina las dos reescrituras del curso y añade el nivel Major del paso 3 del Build Exercise</p></div>
+    <p>Cada regla es algo que el modelo puede comprobar en el diff: una categoría con nombre, un patrón de código por nivel de severidad y un par de comentarios que muestran el disparador "afirma algo que el código contradice".</p>
+<pre>Eres el revisor de pull requests de la librería en línea.
+
+REPORTA solo estas categorías:
+1. Bugs: el código no hace lo que promete su firma o su test.
+2. Vulnerabilidades de seguridad: input del usuario sin sanear,
+   secretos escritos en el código, comprobaciones de permisos ausentes.
+3. Comentarios falsos: SOLO cuando el comportamiento que afirma el
+   comentario contradice lo que hace el código.
+
+OMITE siempre:
+- Preferencias de estilo menores (comillas, longitud de línea, orden de imports).
+- Patrones locales del equipo, aunque no sean los habituales.
+- Comentarios incompletos o con erratas que no contradicen el código.
+
+SEVERIDAD (calibra con estos patrones, no con adjetivos):
+Critical — input del usuario sin sanear en una consulta SQL:
+  query = f"SELECT * FROM books WHERE isbn = {isbn}"
+Major — acceso al primer elemento sin comprobar que la lista tiene datos:
+  first_item = cart.items[0]      # IndexError si el carrito está vacío
+Minor — nombres de variable inconsistentes en el mismo módulo:
+  bookTitle vs book_title
+
+COMENTARIOS:
+  # Devuelve el precio con IVA incluido
+  return book.base_price          -&gt; MARCAR: el código no suma el IVA
+  # Devuleve el precio base
+  return book.base_price          -&gt; NO MARCAR: errata, pero el comentario es cierto</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>No aparece ninguna palabra como "conservador", "importante" o "alta confianza". La sección OMITE es tan importante como REPORTA: es la que elimina los avisos de estilo que generaban falsos positivos. Y los dos comentarios del final hacen por la categoría "comentarios" lo que el SQL hace por "Critical": muestran el límite con un caso real.</p></div>
+    <p class="question">¿Qué línea del prompt habría evitado los avisos erróneos sobre comentarios que recibía el equipo con "be conservative"?</p>
+  </article>
+</section>
+
+<!-- ================= WHY CONFIDENCE FILTERING FAILS ================= -->
+<section id="filtrado">
+  <div class="section-head">
+    <h2>Por qué falla el filtrado basado en confianza</h2>
+    <p class="en">Why Confidence-Based Filtering Fails</p>
+  </div>
+  <p>La confianza que un LLM declara sobre sí mismo está mal calibrada (<em>poorly calibrated</em>): el modelo a menudo está seguro de hallazgos incorrectos y duda de los correctos. Las puntuaciones de confianza (<em>confidence scores</em>) sirven para enviar los hallazgos de baja confianza a revisión humana (<em>human review</em>; Task Statement 4.6), pero no sustituyen a los criterios explícitos que definen qué es un hallazgo válido. El orden es: primero criterios explícitos, después <em>routing</em> (enrutamiento) basado en confianza; nunca te saltes el primer paso. El equipo de la librería escribe primero sus criterios y después envía a una persona los hallazgos de baja confianza.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Filtrar por confianza · lo que pide la trampa</p><p>"Reporta solo si tu confianza es alta." El modelo sigue sin saber qué es un hallazgo válido, y como su confianza está mal calibrada, el filtro deja pasar avisos erróneos seguros y descarta bugs reales dudosos.</p></div>
+    <div class="box ex"><p class="eyebrow">Criterios y luego routing · lo correcto</p><p>Los criterios deciden qué es un hallazgo. La confianza solo decide el destino: alta, al desarrollador; baja, a una persona que revisa. Ver el <a href="#criterios">diagrama de criterios</a>.</p></div>
+  </div>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>Las instrucciones vagas suenan razonables, y precisamente por eso el examen las usa como opciones incorrectas. <em>"Only report high-confidence findings"</em> se ofrece con frecuencia como respuesta tentadora, porque filtrar a hallazgos de alta confianza suena a buena ingeniería. Muchas preguntas también evalúan cómo los falsos positivos de una categoría reducen la confianza en todas las categorías.</p>
+  <div class="box anti">
+    <p class="eyebrow">Frases que el examen usa como distractor</p>
+    <p>Si una opción solo añade un adjetivo o un umbral subjetivo al prompt, descártala: "be conservative", "only report high-confidence findings", "use your best judgement", "only flag important issues". Ninguna dice qué marcar ni qué omitir.</p>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Choosing 'be conservative' or 'only report high-confidence findings' as valid prompt improvements"</blockquote>
+    <p><strong>Elegir "sé conservador" o "reporta solo hallazgos de alta confianza" como mejoras válidas del prompt.</strong> Las instrucciones vagas no aumentan la precisión; el modelo no tiene una interpretación sobre la que actuar de "conservador". El enfoque correcto son criterios categóricos específicos que definen exactamente qué marcar y qué omitir.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Assuming confidence thresholds fix false positive problems"</blockquote>
+    <p><strong>Suponer que los umbrales de confianza arreglan los problemas de falsos positivos.</strong> La confianza que declara el propio LLM está mal calibrada. Los criterios explícitos con ejemplos de código concretos dan mejores resultados que filtrar por confianza. El routing por confianza es útil, pero solo una vez definidos los criterios.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Keeping all review categories active while iterating on high false-positive categories"</blockquote>
+    <p><strong>Mantener activas todas las categorías de revisión mientras se itera sobre las categorías con muchos falsos positivos.</strong> Una tasa alta de falsos positivos en una categoría destruye la confianza en TODAS las categorías. Desactivar temporalmente las categorías problemáticas mientras se mejoran sus prompts restablece la confianza en todo el sistema.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta y opciones traducidas del curso (el texto de las opciones es literal). La respuesta correcta y la explicación de cada opción no se ven en la página sin pulsar "Check Answer": se recuperaron de los datos incrustados en ella y se traducen a partir de un parafraseo. El orden de las letras puede variar respecto a la página; identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un pipeline de revisión de código en CI tiene una tasa de falsos positivos del 40% en los hallazgos de "documentation mismatch" (desajuste entre documentación y código), y los desarrolladores ahora ignoran todas las categorías. Pedirle al modelo que reporte solo hallazgos de alta confianza no cambió nada. ¿Cuál es la solución más eficaz?</h3><p class="en">A CI code review pipeline has a 40% false-positive rate on "documentation mismatch" findings, and developers now ignore every category. Asking the model to report only high-confidence findings changed nothing. What is the most effective fix?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Añadir "only report high-confidence documentation issues" (reporta solo problemas de documentación de alta confianza) al system prompt.</p><p class="muted">La pregunta dice que una instrucción de este tipo ya se probó y no cambió nada. Las instrucciones vagas de confianza no mejoran la precisión, y el modelo no tiene una definición concreta de "alta confianza".</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Añadir una segunda pasada de un modelo que verifique cada hallazgo antes de reportarlo.</p><p class="muted">Una segunda pasada duplica el número de llamadas al modelo por revisión y, con los mismos criterios, hereda los mismos falsos positivos. Primero hay que arreglar los criterios.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Desactivar temporalmente la categoría de documentation mismatch mientras se refinan sus prompts con criterios explícitos y ejemplos de código.</p><p class="muted">Restablece de inmediato la confianza en las demás categorías mientras se itera sobre la categoría problemática con criterios específicos.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Pasar la revisión a un modelo más grande y mantener el prompt actual.</p><p class="muted">Un modelo más grande con los mismos criterios vagos produce los mismos falsos positivos a un costo mayor. El problema son los criterios, y ningún modelo puede arreglar criterios que nunca recibió.</p></div>
+    </div>
+    <p class="question">¿Qué dos datos del enunciado descartan A y apuntan a C? (pista: "ya se probó la alta confianza" y "ignoran todas las categorías")</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un prompt de revisión de código con criterios explícitos</h2>
+    <p class="en">Build Exercise: Build an Explicit Criteria Code Review Prompt · 45 minutos</p>
+    <p>Traducido del curso. La página muestra una etiqueta de dificultad que no se pudo leer como texto. Los ejemplos A y B de esta página sirven de base para los pasos 2, 3 y 5.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué aprenderás</p><ul>
+      <li>Por qué fallan en los prompts de producción las instrucciones vagas ("be conservative", "high-confidence only").</li>
+      <li>Cómo diseñar criterios categóricos explícitos que definan qué marcar y qué omitir.</li>
+      <li>Cómo calibrar los niveles de severidad con ejemplos de código concretos en lugar de descripciones en prosa.</li>
+      <li>Cómo medir las tasas de falsos positivos y aplicar la estrategia de recuperación de la confianza: desactivar las categorías problemáticas.</li>
+      <li>La jerarquía: primero criterios explícitos, después routing basado en confianza.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Prompt vago y prueba con 5 fragmentos de código.</li>
+        <li>Reescribirlo con criterios categóricos explícitos.</li>
+        <li>Añadir ejemplos de código por nivel de severidad.</li>
+        <li>Comparar tasas de falsos positivos entre versiones.</li>
+        <li>Desactivar categorías por encima del 25% de falsos positivos.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Escribe un system prompt con instrucciones vagas (sé conservador, marca solo los problemas importantes) y pruébalo con 5 fragmentos de código que contengan bugs conocidos, problemas de seguridad y problemas menores de estilo</h3><p class="en">Write a system prompt with vague instructions (be conservative, only flag important issues) and test it on 5 code snippets containing known bugs, security issues and minor style issues</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Una línea base con instrucciones vagas demuestra el problema de falsos positivos que evalúa el examen; necesitas evidencia empírica de que frases como "be conservative" no le dan al modelo ninguna regla sobre la que actuar para decidir qué marcar.</dd>
+      <dt>Qué deberías ver</dt><dd>Clasificación inconsistente entre los 5 fragmentos: algunos problemas menores de estilo marcados como críticos, algunos bugs reales que no se detectan o que se marcan como menores, y resultados distintos cuando se ejecutan dos veces los mismos fragmentos.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Reescribe el prompt con criterios categóricos explícitos: indica exactamente qué problemas reportar (bugs, vulnerabilidades de seguridad) y cuáles omitir (preferencias de estilo, patrones locales)</h3><p class="en">Rewrite the prompt with explicit categorical criteria: state exactly which issues to report (bugs, security vulnerabilities) and which to skip (style preferences, local patterns)</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Los criterios categóricos explícitos son el enfoque que el examen considera correcto; este paso muestra que las categorías concretas eliminan la ambigüedad que hay detrás de los falsos positivos.</dd>
+      <dt>Qué deberías ver</dt><dd>Un prompt reescrito con categorías claras: reportar bugs y vulnerabilidades de seguridad, omitir preferencias de estilo y patrones locales, marcar comentarios solo cuando el comportamiento que afirman contradice el comportamiento real del código.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Añade ejemplos de código concretos para cada nivel de severidad (critical, major, minor) que muestren patrones de código reales, no descripciones en prosa</h3><p class="en">Add concrete code examples for each severity level (critical, major, minor) showing real code patterns, not prose descriptions</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El examen evalúa de forma específica que los ejemplos de código superan a la prosa para calibrar la severidad; una prosa como "issues that could cause system failures" obliga a interpretar, mientras que los ejemplos de código eliminan la ambigüedad por completo.</dd>
+      <dt>Qué deberías ver</dt><dd>El prompt contiene al menos un fragmento de código por nivel de severidad, cada uno mostrando el patrón real que define ese nivel en lugar de una descripción en prosa de él.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Compara las tasas de falsos positivos de las dos versiones con el mismo conjunto de prueba y documenta qué enfoque clasifica de forma más consistente</h3><p class="en">Compare false-positive rates between the two versions on the same test set and document which approach classifies more consistently</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Cuantificar la mejora valida el enfoque de criterios explícitos y desarrolla la habilidad de evaluación que espera el examen; deberías poder explicar con datos, no por intuición, por qué un enfoque es mejor.</dd>
+      <dt>Qué deberías ver</dt><dd>Una bajada clara de los falsos positivos con la versión de criterios explícitos. El prompt vago debería mostrar aproximadamente un 30-50% de inconsistencia; la versión con criterios explícitos debería quedar por debajo del 15%. La clasificación debería ser estable entre ejecuciones repetidas.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Desactiva temporalmente cualquier categoría cuya tasa de falsos positivos supere el 25% y documenta los refinamientos de criterios necesarios antes de reactivarla</h3><p class="en">Temporarily disable any category whose false-positive rate is above 25% and document the criteria refinements needed before re-enabling it</p></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La estrategia de recuperación de la confianza es un concepto clave del examen: muchos falsos positivos en una categoría destruyen la confianza en TODAS las categorías; desactivar las categorías problemáticas restablece la confianza en todo el sistema mientras se itera sobre sus criterios.</dd>
+      <dt>Qué deberías ver</dt><dd>Un documento que liste qué categorías superan el umbral del 25%, los refinamientos de criterios concretos que necesitan (por ejemplo, añadir ejemplos de código para los casos límite) y un plan de reactivación con tasas objetivo de falsos positivos.</dd>
+    </dl>
+  </article>
+
+  <div class="box note"><p class="eyebrow">Pistas "Stuck? Get a nudge"</p><p>Cada paso tiene en la página una pista "Stuck? Get a nudge" (¿Atascado? Un empujón), pero su contenido está oculto y no se pudo recuperar, así que no se traduce aquí. Como ayuda, el <a href="#ej-tasa">ejemplo A</a> resuelve la medición del paso 5 y el <a href="#ej-prompt">ejemplo B</a> es un prompt posible para los pasos 2 y 3 (ambos de elaboración propia).</p></div>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>System prompt</td><td>Instrucciones fijas que Claude aplica a cada input. En revisión, debe contener criterios explícitos.</td></tr>
+        <tr><td>Criterios categóricos explícitos</td><td>Dicen qué reportar (bugs, seguridad) y qué omitir (estilo menor, patrones locales). Siempre superan a las instrucciones vagas y al filtrado por confianza.</td></tr>
+        <tr><td>Instrucciones vagas</td><td>"be conservative", "only report high-confidence findings", "use your best judgement": no dan una regla sobre la que actuar. Son el mayor error en producción y el distractor típico del examen.</td></tr>
+        <tr><td>Comentarios</td><td>Marcarlos solo cuando el comportamiento que afirman contradice lo que hace el código.</td></tr>
+        <tr><td>Problema de confianza</td><td>Muchos falsos positivos en una categoría hacen ignorar TODAS, también las precisas (40% FP en comentarios hace ignorar seguridad al 98%).</td></tr>
+        <tr><td>Recuperar la confianza</td><td>Desactivar temporalmente la categoría problemática, iterar con ejemplos de código y reactivarla cuando mejore su precisión. No mantener todo activo mientras se itera.</td></tr>
+        <tr><td>Severidad</td><td>Calibrarla con ejemplos de código (SQL sin sanear = Critical; <code>userName</code> frente a <code>user_name</code> = Minor), no con prosa. Así la clasificación es consistente entre invocaciones.</td></tr>
+        <tr><td>Confianza del modelo</td><td>Mal calibrada: seguro de lo que está mal, dudoso de lo que está bien. Útil solo para enviar a revisión humana (4.6) después de definir criterios.</td></tr>
+        <tr><td>Segunda pasada / modelo más grande</td><td>Con los mismos criterios heredan los mismos falsos positivos, a mayor costo. Primero arreglar los criterios.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>system prompt</td><td>prompt de sistema</td><td>Instrucciones fijas que Claude aplica a cada input.</td></tr>
+        <tr><td>explicit categorical criteria</td><td>criterios categóricos explícitos</td><td>Qué categorías reportar y cuáles omitir.</td></tr>
+        <tr><td>vague instructions</td><td>instrucciones vagas</td><td>"be conservative", "use your best judgement".</td></tr>
+        <tr><td>flag / finding</td><td>marcar / hallazgo</td><td>Lo que el revisor señala en el código.</td></tr>
+        <tr><td>false positive (FP)</td><td>falso positivo</td><td>Hallazgo que resulta ser incorrecto.</td></tr>
+        <tr><td>false-positive rate</td><td>tasa de falsos positivos</td><td>Proporción de avisos incorrectos de una categoría.</td></tr>
+        <tr><td>precision</td><td>precisión</td><td>Proporción de avisos de una categoría que son correctos.</td></tr>
+        <tr><td>trust</td><td>confianza (de los desarrolladores)</td><td>Se asocia a la salida completa, no a cada categoría.</td></tr>
+        <tr><td>disable / re-enable</td><td>desactivar / reactivar</td><td>Pausa temporal de una categoría mientras se itera.</td></tr>
+        <tr><td>severity level</td><td>nivel de severidad</td><td>Critical, major, minor.</td></tr>
+        <tr><td>severity calibration</td><td>calibración de la severidad</td><td>Con ejemplos de código, no con prosa.</td></tr>
+        <tr><td>unsanitised input</td><td>input sin sanear</td><td>Datos del usuario usados sin validar ni escapar.</td></tr>
+        <tr><td>style preferences / local patterns</td><td>preferencias de estilo / patrones locales</td><td>Lo que el prompt manda omitir.</td></tr>
+        <tr><td>confidence-based filtering</td><td>filtrado basado en confianza</td><td>Reportar solo lo que el modelo dice que es seguro. Falla.</td></tr>
+        <tr><td>confidence routing</td><td>enrutamiento por confianza</td><td>Enviar los hallazgos de baja confianza a una persona.</td></tr>
+        <tr><td>poorly calibrated</td><td>mal calibrada</td><td>La confianza declarada no refleja la probabilidad real de acierto.</td></tr>
+        <tr><td>human review</td><td>revisión humana</td><td>Task Statement 4.6.</td></tr>
+        <tr><td>actionable</td><td>sobre la que se puede actuar</td><td>Regla concreta que el modelo puede aplicar.</td></tr>
+        <tr><td>invocation</td><td>invocación</td><td>Cada ejecución del modelo.</td></tr>
+        <tr><td>pull request</td><td>solicitud de cambio</td><td>Cambio de código propuesto para revisión.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: criterios explícitos y ejemplos de código, no adjetivos ni confianza</h2>
+    <p class="en">Concept check</p>
+    <p>Estos 3 diagramas redibujan y traducen las infografías "Concept check" de la lección 4.1 en la plataforma de Wizeline. Las tarjetas resumen las ideas clave, el flujo muestra el proceso completo y la tabla final empareja cada trampa del examen con su respuesta correcta; el texto en cursiva o entre comillas es el original en inglés.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 5 ideas de la lección en tarjetas numeradas: el título y el resumen en español y, debajo, el original en inglés.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 279" role="img" aria-labelledby="cc41k-t">
+        <title id="cc41k-t">Conceptos clave de la lección 4.1: 1. Criterios explícitos: Marcar bugs y seguridad · omitir estilo; 2. Falsos positivos: Una categoría ruidosa destruye toda la confianza; 3. Desactivar categorías ruidosas: Corregir con ejemplos y luego reactivar; 4. Severidad con ejemplos de código: No con definiciones en prosa; 5. La confianza no es fiable: Primero criterios, después confianza</title>
+        <defs><marker id="cc41k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="14" width="340" height="126" rx="10" class="n-human"/>
+        <circle cx="36" cy="44" r="13" class="b-violet"/><text x="36" y="48" class="bn c">01</text>
+        <text x="62" y="49" class="t">Criterios explícitos</text>
+        <text x="62" y="69" class="s" style="fill:var(--ink)">Marcar bugs y seguridad · omitir estilo</text>
+        <text x="62" y="88" class="s" style="font-style:italic">“Explicit criteria”: Flag bugs &amp; security ·</text>
+        <text x="62" y="105" class="s" style="font-style:italic">skip style</text>
+        <rect x="370" y="14" width="340" height="126" rx="10" class="n-human"/>
+        <circle cx="396" cy="44" r="13" class="b-violet"/><text x="396" y="48" class="bn c">02</text>
+        <text x="422" y="49" class="t">Falsos positivos</text>
+        <text x="422" y="69" class="s" style="fill:var(--ink)">Una categoría ruidosa destruye toda la</text>
+        <text x="422" y="86" class="s" style="fill:var(--ink)">confianza</text>
+        <text x="422" y="105" class="s" style="font-style:italic">“False positives”: One noisy category kills all</text>
+        <text x="422" y="122" class="s" style="font-style:italic">trust</text>
+        <rect x="730" y="14" width="340" height="126" rx="10" class="n-human"/>
+        <circle cx="756" cy="44" r="13" class="b-violet"/><text x="756" y="48" class="bn c">03</text>
+        <text x="782" y="49" class="t">Desactivar categorías ruidosas</text>
+        <text x="782" y="69" class="s" style="fill:var(--ink)">Corregir con ejemplos y luego reactivar</text>
+        <text x="782" y="88" class="s" style="font-style:italic">“Disable noisy categories”: Fix with examples,</text>
+        <text x="782" y="105" class="s" style="font-style:italic">then re-enable</text>
+        <rect x="190" y="156" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="216" cy="186" r="13" class="b-violet"/><text x="216" y="190" class="bn c">04</text>
+        <text x="242" y="191" class="t">Severidad con ejemplos de código</text>
+        <text x="242" y="211" class="s" style="fill:var(--ink)">No con definiciones en prosa</text>
+        <text x="242" y="230" class="s" style="font-style:italic">“Severity by code example”: Not prose</text>
+        <text x="242" y="247" class="s" style="font-style:italic">definitions</text>
+        <rect x="550" y="156" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="576" cy="186" r="13" class="b-violet"/><text x="576" y="190" class="bn c">05</text>
+        <text x="602" y="191" class="t">La confianza no es fiable</text>
+        <text x="602" y="211" class="s" style="fill:var(--ink)">Primero criterios, después confianza</text>
+        <text x="602" y="230" class="s" style="font-style:italic">“Confidence is unreliable”: Criteria first,</text>
+        <text x="602" y="247" class="s" style="font-style:italic">confidence second</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Material adicional (Wizeline)</span>
+      <span>Cada tarjeta: título traducido, resumen y, en cursiva, el texto original de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo muestra qué hacer con una categoría de hallazgos que genera ruido: se apaga para proteger la confianza en el resto, se corrige con ejemplos de código y solo vuelve cuando la precisión mejora.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 325" role="img" aria-labelledby="cc41w-t">
+        <title id="cc41w-t">Flujo de trabajo 4.1: revisar hallazgos; si la categoría es ruidosa, desactivarla para proteger la confianza, añadir ejemplos de código con criterios explícitos y, si mejora la precisión, reactivarla; si no mejora, volver a añadir ejemplos; si no es ruidosa, seguir reportando</title>
+        <defs><marker id="cc41w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="120" width="150" height="60" rx="8" class="n-info"/>
+        <text x="85.0" y="155.0" class="t c">Revisar hallazgos</text>
+        <rect x="200" y="120" width="160" height="60" rx="8" class="n-gate"/>
+        <text x="280.0" y="155.0" class="t c">¿Categoría ruidosa?</text>
+        <rect x="400" y="120" width="200" height="60" rx="8" class="n-crit"/>
+        <text x="500.0" y="146.0" class="t c">Desactivar la categoría</text>
+        <text x="500.0" y="165.0" class="s c">proteger la confianza general</text>
+        <rect x="640" y="120" width="200" height="60" rx="8" class="n-human"/>
+        <text x="740.0" y="146.0" class="t c">Añadir ejemplos de código</text>
+        <text x="740.0" y="165.0" class="s c">criterios explícitos</text>
+        <rect x="880" y="120" width="180" height="60" rx="8" class="n-gate"/>
+        <text x="970.0" y="155.0" class="t c">¿Mejoró la precisión?</text>
+        <rect x="200" y="260" width="160" height="50" rx="8" class="n-ai"/>
+        <text x="280.0" y="290.0" class="t c">Seguir reportando</text>
+        <rect x="880" y="260" width="180" height="50" rx="8" class="n-ai"/>
+        <text x="970.0" y="290.0" class="t c">Reactivar</text>
+        <path d="M160 150 H198" class="e" marker-end="url(#cc41w-a)"/>
+        <path d="M360 150 H398" class="e" marker-end="url(#cc41w-a)"/>
+        <text x="379" y="141" class="flow-acc c">sí</text>
+        <path d="M600 150 H638" class="e" marker-end="url(#cc41w-a)"/>
+        <path d="M840 150 H878" class="e" marker-end="url(#cc41w-a)"/>
+        <path d="M970 120 V70 H740 V118" class="e" marker-end="url(#cc41w-a)"/>
+        <text x="855" y="62" class="flow-acc c">no</text>
+        <path d="M280 180 V258" class="e" marker-end="url(#cc41w-a)"/>
+        <text x="290" y="224" class="flow-acc">no</text>
+        <path d="M970 180 V258" class="e" marker-end="url(#cc41w-a)"/>
+        <text x="980" y="224" class="flow-acc">sí</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Inicio</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw crit"></span>Acción para contener el ruido</span>
+      <span class="key"><span class="sw human"></span>Paso de trabajo</span>
+      <span class="key"><span class="sw ai"></span>Resultado</span>
+      <span>Texto original: Review findings → Category noisy? (yes / no) → Disable category, “protect overall trust” → Add code examples, “explicit criteria” → Precision improved? (yes → Re-enable; no → vuelve a Add code examples) · no → Keep reporting.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila empareja la respuesta incorrecta que aparece como distractor con la que corresponde. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 342" role="img" aria-labelledby="cc41t-t">
+        <title id="cc41t-t">Trampas del examen de la lección 4.1: incorrecto: “Sé conservador”; correcto: Criterios categóricos; incorrecto: Filtrar por confianza; correcto: Criterios explícitos; incorrecto: Severidad descrita en prosa; correcto: Ejemplos de código; incorrecto: Dejar activas las categorías ruidosas; correcto: Desactivarlas temporalmente</title>
+        <defs><marker id="cc41t-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto (trampa)</text>
+        <text x="570" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="64" class="t">“Sé conservador”</text>
+        <text x="26" y="84" class="s">“Be conservative”</text>
+        <circle cx="456" cy="68.0" r="11" class="b-crit"/><path d="M452 64.0l8 8M460 64.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="36" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="64" class="t">Criterios categóricos</text>
+        <text x="586" y="84" class="s">“Categorical criteria”</text>
+        <circle cx="1046" cy="68.0" r="11" class="b-ok"/><path d="M1041 68.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 68.0 H558" class="e" marker-end="url(#cc41t-a)"/>
+        <rect x="10" y="112" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="140" class="t">Filtrar por confianza</text>
+        <text x="26" y="160" class="s">“Confidence filtering”</text>
+        <circle cx="456" cy="144.0" r="11" class="b-crit"/><path d="M452 140.0l8 8M460 140.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="112" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="140" class="t">Criterios explícitos</text>
+        <text x="586" y="160" class="s">“Explicit criteria”</text>
+        <circle cx="1046" cy="144.0" r="11" class="b-ok"/><path d="M1041 144.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 144.0 H558" class="e" marker-end="url(#cc41t-a)"/>
+        <rect x="10" y="188" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="216" class="t">Severidad descrita en prosa</text>
+        <text x="26" y="236" class="s">“Severity in prose”</text>
+        <circle cx="456" cy="220.0" r="11" class="b-crit"/><path d="M452 216.0l8 8M460 216.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="188" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="216" class="t">Ejemplos de código</text>
+        <text x="586" y="236" class="s">“Code examples”</text>
+        <circle cx="1046" cy="220.0" r="11" class="b-ok"/><path d="M1041 220.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 220.0 H558" class="e" marker-end="url(#cc41t-a)"/>
+        <rect x="10" y="264" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="292" class="t">Dejar activas las categorías ruidosas</text>
+        <text x="26" y="312" class="s">“Keep noisy categories on”</text>
+        <circle cx="456" cy="296.0" r="11" class="b-crit"/><path d="M452 292.0l8 8M460 292.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="264" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="292" class="t">Desactivarlas temporalmente</text>
+        <text x="586" y="312" class="s">“Disable temporarily”</text>
+        <circle cx="1046" cy="296.0" r="11" class="b-ok"/><path d="M1041 296.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 296.0 H558" class="e" marker-end="url(#cc41t-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 4.1 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Traducción a partir de un parafraseo detallado de la lección de aicertguides.com, no del texto literal: "4.1 System Prompts with Explicit Criteria", <a href="https://aicertguides.com/learn/4-prompt-engineering/4-1-system-prompts">aicertguides.com/learn/4-prompt-engineering/4-1-system-prompts</a> (consultado el 9 de diciembre de 2026). El código, las opciones del Practice Scenario y los títulos de las trampas sí son literales. La respuesta y las explicaciones del Practice Scenario se recuperaron de los datos incrustados en la página (no visibles sin pulsar "Check Answer"). Las pistas "Stuck? Get a nudge" del Build Exercise y los widgets interactivos (Concept Check, Build Coach) no se pudieron leer.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 4.1</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Prompt Engineering Overview</a> · <a href="https://academy.claude.com/courses/building-with-the-claude-api/being-specific">Building with the Claude API: Being specific (Claude Academy)</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=16">CCAR-F Exam Guide v1.0: Task Statement 4.1</a>.</p>
+  <p>Elaboración propia (no viene del curso): los dos diagramas (la cifra de bugs del 85% es ilustrativa), los ejemplos adicionales A (medición de falsos positivos en Python) y B (system prompt completo de la librería, con el nivel Major y los comentarios de ejemplo), las traducciones de los textos de código, la caja de frases distractoras, las comparaciones "filtrar por confianza / criterios y luego routing", las preguntas guía, la tabla de repaso y el glosario. El código y el prompt no se ejecutaron.</p>
+  <p>Anterior: <a href="../3-claude-code-config/3-6-cicd-integration.html">3.6 CI/CD Integration</a> · Siguiente: <a href="4-2-few-shot-prompting.html">4.2 Few-Shot Prompting</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

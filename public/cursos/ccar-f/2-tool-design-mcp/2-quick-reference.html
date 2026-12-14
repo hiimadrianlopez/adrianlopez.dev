@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quick reference · Dominio 2: Tool Design &amp; MCP Integration · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  .tab-panel > p.en { color: var(--muted); font-style: italic; margin-top: -14px; }
+  .tab-panel .layers p { margin: 0; }
+  .tab-panel .panel-nav a { color: var(--violet); font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">Quick reference · Dominio 2</a>
+  <a href="#pestanas">Pestañas</a>
+  <a href="#lecciones">Lecciones</a>
+  <a href="2-1-tool-schema-design.html">2.1</a>
+  <a href="2-2-structured-error-responses.html">2.2</a>
+  <a href="2-3-tool-distribution-choice.html">2.3</a>
+  <a href="2-4-mcp-server-integration.html">2.4</a>
+  <a href="2-5-built-in-tools.html">2.5</a>
+  <a href="../1-agentic-architecture/1-quick-reference.html">Anterior: Quick reference 1</a>
+  <a href="../3-claude-code-config/3-quick-reference.html">Siguiente: Quick reference 3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 2 de 5 · 18% del examen · Quick reference · material adicional · 9 de diciembre de 2026</p>
+  <h1>La descripción decide qué tool se elige, pero antes cuenta las tools: un toolkit saturado se divide, no se reescribe</h1>
+  <p class="en">Quick reference</p>
+  <p class="lede">Resumen de repaso del Dominio 2, Tool Design &amp; MCP Integration (diseño de tools e integración MCP): las descripciones guían la selección de tools, pero primero hay que contar las tools, porque un toolkit saturado necesita dividirse, no cambiar la redacción <span class="muted">("Descriptions drive tool selection, but count the tools first: a crowded toolkit needs splitting, not rewording.")</span>. Las ocho pestañas cubren descripciones, esquemas, <code>tool_choice</code>, MCP, errores de tools, las tools de Claude Code, reglas de decisión y trampas del examen.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Cuenta antes de reescribir</b><span>Pocas tools parecidas: afina las descripciones. Muchas tools con trabajos distintos: divide por rol. Muchas variantes de un trabajo: consolida.</span></div>
+    <div class="verdict"><b>auto, any, forzado</b><span><code>auto</code> en loops agénticos, <code>any</code> si el tipo de documento es desconocido, la tool forzada para una estructura conocida siempre.</span></div>
+    <div class="verdict info"><b>Solo transient se reintenta</b><span>Un resultado vacío es válido; los demás errores necesitan corregir la entrada, otro camino o escalar.</span></div>
+  </div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>12 min</b></span><span>Para repasar el dominio: <b>22 min</b></span><span class="muted">Lectura de la página (palabras / 200) + 1 min por cada par de las reglas de decisión (10 pares).</span></div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>Es la traducción del quick reference del Dominio 2 de la plataforma de Wizeline, con el mismo formato de pestañas: pulsa una pestaña o usa los enlaces "Anterior" y "Siguiente" al pie de cada panel. Todo es <span class="pill tone-violet">material adicional</span>. Los términos técnicos se quedan en inglés y las trampas conservan la frase original entre comillas. Al imprimir se muestran todas las pestañas seguidas.</p></div>
+</header>
+
+<section id="pestanas">
+  <div class="section-head"><h2>Ocho pestañas para repasar el dominio antes del examen</h2><p class="en">Quick reference</p><p>Las seis primeras resumen los temas; "Reglas de decisión" es un ejercicio de emparejar y "Trampas del examen" junta las respuestas incorrectas más comunes.</p></div>
+  <div class="tabs">
+    <input type="radio" name="qr" id="qr-1" checked>
+    <input type="radio" name="qr" id="qr-2">
+    <input type="radio" name="qr" id="qr-3">
+    <input type="radio" name="qr" id="qr-4">
+    <input type="radio" name="qr" id="qr-5">
+    <input type="radio" name="qr" id="qr-6">
+    <input type="radio" name="qr" id="qr-7">
+    <input type="radio" name="qr" id="qr-8">
+    <nav class="tab-list" aria-label="Pestañas del quick reference">
+      <label for="qr-1"><span class="tn">1</span>Descripciones</label>
+      <label for="qr-2"><span class="tn">2</span>Esquemas</label>
+      <label for="qr-3"><span class="tn">3</span>tool_choice</label>
+      <label for="qr-4"><span class="tn">4</span>MCP</label>
+      <label for="qr-5"><span class="tn">5</span>Errores de tools</label>
+      <label for="qr-6"><span class="tn">6</span>Tools de Claude Code</label>
+      <label for="qr-7"><span class="tn">R</span>Reglas de decisión</label>
+      <label for="qr-8"><span class="tn">!</span>Trampas del examen</label>
+    </nav>
+    <div class="tab-panel">
+      <p class="step">1 de 8</p>
+      <h3>Diseño de la descripción de una tool</h3><p class="en">Tool description design</p>
+      <div class="box note"><p class="eyebrow">Señal principal de selección</p><p>La <strong>descripción</strong> de la tool, no su nombre, es lo que usa Claude para decidir a qué tool llamar. <span class="muted">(Primary selection signal)</span></p></div>
+      <ul>
+        <li>Qué hace la tool (una frase).</li>
+        <li>Formatos de entrada esperados y sus restricciones.</li>
+        <li>Qué devuelve (la forma de la respuesta).</li>
+        <li>Condiciones límite: lo que <strong>no</strong> hace.</li>
+        <li>Consultas de ejemplo que deberían activarla.</li>
+      </ul>
+      <p>El árbol responde a "Claude sigue eligiendo la tool equivocada": antes de cambiar nada se mira cuántas tools hay y cuánto se parecen.</p>
+      <figure>
+        <div class="diagram-scroll">
+<svg viewBox="0 0 1000 300" role="img" aria-labelledby="qt1-t"><title id="qt1-t">Árbol de decisión para la mala selección de tools: si Claude sigue eligiendo la tool equivocada, primero se mira cuántas tools hay y cuánto se parecen. Pocas tools pero dos parecidas: afinar las descripciones (TS 2.1). Muchas tools con trabajos distintos: dividir por rol en agentes enfocados (TS 2.3). Muchas variaciones de un mismo trabajo: consolidar en una tool parametrizada (TS 2.3).</title>
+<defs><marker id="qt1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="230" y="10" width="540" height="62" rx="8" class="n-violet"/>
+<text x="500" y="37" class="t c">Claude sigue eligiendo la tool equivocada</text>
+<text x="500" y="56" class="s c">primero: ¿cuántas tools hay y cuánto se parecen?</text>
+<path d="M500 72 V96 M170 96 H830" class="e" fill="none"/>
+<path d="M170 96 V118" class="e" marker-end="url(#qt1-a)"/>
+<rect x="20" y="120" width="300" height="60" rx="8" class="n-gate"/>
+<text x="170" y="145" class="t c">Pocas tools, pero dos se</text>
+<text x="170" y="163" class="t c">leen parecido</text>
+<path d="M170 180 V206" class="e" marker-end="url(#qt1-a)"/>
+<rect x="20" y="208" width="300" height="62" rx="8" class="n-ai"/>
+<text x="170" y="234" class="t c">Afina las descripciones</text><text x="170" y="253" class="s c">TS 2.1</text>
+<path d="M500 96 V118" class="e" marker-end="url(#qt1-a)"/>
+<rect x="350" y="120" width="300" height="60" rx="8" class="n-gate"/>
+<text x="500" y="145" class="t c">Muchas tools con</text>
+<text x="500" y="163" class="t c">trabajos distintos</text>
+<path d="M500 180 V206" class="e" marker-end="url(#qt1-a)"/>
+<rect x="350" y="208" width="300" height="62" rx="8" class="n-ai"/>
+<text x="500" y="234" class="t c">Divide por rol en</text><text x="500" y="253" class="s c">agentes enfocados · TS 2.3</text>
+<path d="M830 96 V118" class="e" marker-end="url(#qt1-a)"/>
+<rect x="680" y="120" width="300" height="60" rx="8" class="n-gate"/>
+<text x="830" y="145" class="t c">Muchas variaciones de</text>
+<text x="830" y="163" class="t c">un mismo trabajo</text>
+<path d="M830 180 V206" class="e" marker-end="url(#qt1-a)"/>
+<rect x="680" y="208" width="300" height="62" rx="8" class="n-ai"/>
+<text x="830" y="234" class="t c">Consolida en una tool</text><text x="830" y="253" class="s c">parametrizada · TS 2.3</text>
+</svg>
+        </div>
+        <figcaption><span class="key"><span class="sw violet"></span>Síntoma</span><span class="key"><span class="sw gate"></span>Situación</span><span class="key"><span class="sw ai"></span>Remedio</span><span>Cuenta las tools antes de elegir el remedio <span class="muted">("Count the tools before you pick the remedy")</span>. TS = task statement de la guía del examen.</span></figcaption>
+      </figure>
+      <div class="box note"><p class="eyebrow">Estado actual (6 de octubre de 2026)</p><p>La documentación de tool search de Anthropic sitúa el punto de degradación en 30–50 tools. En el examen, responde con las cifras de la guía (4–5 frente a 18). Los ejemplos few-shot <strong>no</strong> son un remedio aceptado para la mala selección.</p></div>
+      <div class="panel-nav"><span></span><label for="qr-2">Siguiente: Esquemas</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">2 de 8</p>
+      <h3>Reglas de diseño de esquemas</h3><p class="en">Schema design rules</p>
+      <p>Cada fila compara un esquema débil con su versión fuerte.</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th><span class="pill tone-accent">Débil</span> <span class="muted">(Weak)</span></th><th><span class="pill tone-ok">Fuerte</span> <span class="muted">(Strong)</span></th></tr></thead>
+        <tbody>
+          <tr><td><code>email</code>, <code>range</code></td><td><code>customer_email</code>, <code>order_date_range</code></td></tr>
+          <tr><td>Todo <code>required</code> (obligatorio)</td><td>Obligatorio solo cuando de verdad lo es; valores por defecto en lo demás</td></tr>
+          <tr><td>Strings libres para opciones fijas</td><td><code>enum</code> para las opciones restringidas</td></tr>
+          <tr><td>18 tools en un solo agente</td><td>4–5 tools por agente, enfocadas en su rol</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-nav"><label for="qr-1">Anterior: Descripciones</label><label for="qr-3">Siguiente: tool_choice</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">3 de 8</p>
+      <h3>Modos de tool_choice</h3><p class="en">tool_choice modes</p>
+      <p>Los tres modos van de más libertad (izquierda) a más garantía (derecha).</p>
+      <figure>
+        <div class="diagram-scroll">
+<svg viewBox="0 0 1000 205" role="img" aria-labelledby="qt3-t"><title id="qt3-t">Modos de tool_choice de más libertad a más garantía: auto, puede llamar a una tool o responder con texto, por defecto en los loops agénticos; any, debe llamar a una tool y elige cuál, para tipo de documento desconocido con varios esquemas; type tool con name, debe llamar a esta tool, para una estructura conocida siempre.</title>
+<defs><marker id="qt3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="qt3-b" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0L0 5L10 10z" class="ah"/></marker></defs>
+<rect x="10" y="10" width="310" height="130" rx="10" class="n-neutral"/>
+<text x="165" y="42" class="c" style="font-family:var(--font-mono);font-size:15px;font-weight:600;fill:var(--ink)">auto</text>
+<text x="165" y="72" class="s c" style="fill:var(--ink)">Puede llamar a una tool o responder</text>
+<text x="165" y="89" class="s c" style="fill:var(--ink)">con texto</text>
+<text x="165" y="112" class="s c" font-style="italic">Por defecto en los loops agénticos</text>
+<rect x="345" y="10" width="310" height="130" rx="10" class="n-info"/>
+<text x="500" y="42" class="c" style="font-family:var(--font-mono);font-size:15px;font-weight:600;fill:var(--ink)">any</text>
+<text x="500" y="72" class="s c" style="fill:var(--ink)">Debe llamar a una tool; elige cuál</text>
+<text x="500" y="95" class="s c" font-style="italic">Tipo de documento desconocido,</text>
+<text x="500" y="112" class="s c" font-style="italic">varios esquemas</text>
+<rect x="680" y="10" width="310" height="130" rx="10" class="n-ai"/>
+<text x="835" y="42" class="c" style="font-family:var(--font-mono);font-size:15px;font-weight:600;fill:var(--ink)">{ type: &quot;tool&quot;, name }</text>
+<text x="835" y="72" class="s c" style="fill:var(--ink)">Debe llamar a esta tool</text>
+<text x="835" y="95" class="s c" font-style="italic">Una estructura conocida, siempre</text>
+<path d="M150 165 H850" class="e" marker-start="url(#qt3-b)" marker-end="url(#qt3-a)"/>
+<text x="10" y="170" class="lane">Más libertad</text><text x="990" y="170" class="lane" text-anchor="end">Más garantía</text>
+</svg>
+        </div>
+        <figcaption><span>Línea 1: qué hace el modelo. En cursiva: cuándo usarlo.</span></figcaption>
+      </figure>
+      <div class="box note"><p class="eyebrow">Punto clave del examen</p><p>Una estructura concreta siempre → <code>tool_choice: { type: "tool", name: "extract_data" }</code>. Tipo de documento desconocido y varios esquemas posibles → <code>tool_choice: "any"</code>. Loops agénticos → <code>auto</code>.</p></div>
+      <div class="box note"><p class="eyebrow">Estado actual (6 de octubre de 2026)</p><p>Opus 5.5, Sonnet 5.5, Fable 5.1 y Mythos 5.1 rechazan <code>any</code> y <code>tool</code> con un error 400, y el extended thinking manual rechaza ambos en cualquier modelo. La documentación apunta a <code>auto</code> + strict tool use. En el examen, responde <code>any</code> / forzado.</p></div>
+      <div class="panel-nav"><label for="qr-2">Anterior: Esquemas</label><label for="qr-4">Siguiente: MCP</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">4 de 8</p>
+      <h3>Arquitectura MCP</h3><p class="en">MCP architecture</p>
+      <p>El diagrama muestra las tres capas: el host contiene un client por cada servidor, y cada client habla con su servidor.</p>
+      <figure>
+        <div class="diagram-scroll">
+<svg viewBox="0 0 1000 300" role="img" aria-labelledby="qt4-t"><title id="qt4-t">Arquitectura MCP: dentro del host (Claude Desktop o una extensión de IDE) hay un client por servidor; cada client habla JSON-RPC 2.0 con su servidor (servidor de base de datos, servidor de sistema de archivos), y cada servidor expone tools, resources y prompts. Los servidores no hablan entre sí.</title>
+<defs><marker id="qt4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="qt4-b" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0L0 5L10 10z" class="ah"/></marker></defs>
+<rect x="10" y="10" width="300" height="280" rx="12" class="z"/>
+<text x="28" y="36" class="lane">Host</text><text x="28" y="55" class="s">Claude Desktop / extensión de IDE</text>
+<rect x="40" y="85" width="240" height="60" rx="8" class="n-info"/>
+<text x="160" y="111" class="t c">Client</text>
+<text x="160" y="130" class="s c">uno por servidor</text>
+<path d="M284 115 H636" class="e" marker-start="url(#qt4-b)" marker-end="url(#qt4-a)"/>
+<text x="460" y="105" class="flow c">JSON-RPC 2.0</text>
+<rect x="640" y="85" width="340" height="60" rx="8" class="n-ai"/>
+<text x="810" y="111" class="t c">Servidor de base de datos</text>
+<text x="810" y="130" class="s c">tools · resources · prompts</text>
+<rect x="40" y="205" width="240" height="60" rx="8" class="n-info"/>
+<text x="160" y="231" class="t c">Client</text>
+<text x="160" y="250" class="s c">uno por servidor</text>
+<path d="M284 235 H636" class="e" marker-start="url(#qt4-b)" marker-end="url(#qt4-a)"/>
+<text x="460" y="225" class="flow c">JSON-RPC 2.0</text>
+<rect x="640" y="205" width="340" height="60" rx="8" class="n-ai"/>
+<text x="810" y="231" class="t c">Servidor de sistema de archivos</text>
+<text x="810" y="250" class="s c">tools · resources · prompts</text>
+</svg>
+        </div>
+        <figcaption><span class="key"><span class="sw info"></span>Client</span><span class="key"><span class="sw ai"></span>Servidor MCP</span><span>Los servidores nunca hablan entre sí; todo pasa por los clients del host. Transporte: stdio o streamable HTTP.</span></figcaption>
+      </figure>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Capa <span class="muted">(Layer)</span></th><th>Rol <span class="muted">(Role)</span></th><th>Ejemplo <span class="muted">(Example)</span></th></tr></thead>
+        <tbody>
+          <tr><td><strong>Host</strong></td><td>Aplicación que gestiona el ciclo de vida de los clients</td><td>Claude Desktop, una extensión de IDE</td></tr>
+          <tr><td><strong>Client</strong></td><td>Conector dentro del host; uno por servidor, enruta las llamadas a sus tools</td><td>El client que la app de escritorio crea por cada servidor</td></tr>
+          <tr><td><strong>Server</strong></td><td>Expone tools, resources y prompts</td><td>Un conector de base de datos, un servidor de sistema de archivos</td></tr>
+        </tbody>
+      </table></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Archivo de configuración <span class="muted">(Config file)</span></th><th>Alcance <span class="muted">(Scope)</span></th></tr></thead>
+        <tbody>
+          <tr><td><code>.mcp.json</code> (raíz del proyecto)</td><td>Servidores del proyecto, en el commit y compartidos</td></tr>
+          <tr><td><code>~/.claude.json</code></td><td>Servidores personales / globales, fuera del commit</td></tr>
+        </tbody>
+      </table></div>
+      <div class="box note"><p class="eyebrow">Protocolo y regla</p><p>JSON-RPC 2.0 sobre stdio o streamable HTTP. Usa primero los <strong>servidores de la comunidad</strong>; construye uno propio solo cuando ninguno sirve.</p></div>
+      <div class="panel-nav"><label for="qr-3">Anterior: tool_choice</label><label for="qr-5">Siguiente: Errores de tools</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">5 de 8</p>
+      <h3>Manejo de errores de las tools</h3><p class="en">Tool error handling</p>
+      <figure>
+        <figcaption style="border-top:0">Metadatos de error estructurados (convención de la aplicación dentro del contenido del resultado)</figcaption>
+<pre><code>{
+  "errorCategory": "transient" | "validation" | "business" | "permission",
+  "isRetryable": true | false,
+  "description": "Rate limit hit; retry after 5 seconds"
+}</code></pre>
+      </figure>
+      <p class="muted">El valor de <code>description</code> del ejemplo significa "Se alcanzó el rate limit; reintenta en 5 segundos".</p>
+      <div class="layers">
+        <div class="layer tone-ok"><p class="eyebrow"><code>transient</code></p><p><code>isRetryable: true</code></p><p>Timeout, servicio no disponible</p><p><strong>→ Reenviar tal cual</strong></p></div>
+        <div class="layer tone-info"><p class="eyebrow"><code>validation</code></p><p><code>isRetryable: false</code></p><p>Entrada no válida</p><p><strong>→ Corregir la entrada, nueva llamada</strong></p></div>
+        <div class="layer tone-accent"><p class="eyebrow"><code>business</code></p><p><code>isRetryable: false</code></p><p>Violación de una política</p><p><strong>→ Tomar un camino alternativo</strong></p></div>
+        <div class="layer tone-violet"><p class="eyebrow"><code>permission</code></p><p><code>isRetryable: false</code></p><p>Falta de acceso</p><p><strong>→ Escalar a alguien con acceso</strong></p></div>
+      </div>
+      <p>Solo <code>transient</code> se puede reintentar: en todos los demás casos algo tiene que cambiar antes de que la llamada pueda funcionar.</p>
+      <div class="box note"><p class="eyebrow">"Not found" no es un error</p><p>Una consulta que no encuentra nada es un <strong>resultado vacío válido</strong>: acéptalo. Nunca lo trates como un error, y nunca te tragues en silencio un fallo de acceso real.</p></div>
+      <div class="panel-nav"><label for="qr-4">Anterior: MCP</label><label for="qr-6">Siguiente: Tools de Claude Code</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">6 de 8</p>
+      <h3>Selección de tools en Claude Code</h3><p class="en">Tool selection in Claude Code</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Tool</th><th>Propósito <span class="muted">(Purpose)</span></th><th>Cuándo usarla <span class="muted">(Use when)</span></th></tr></thead>
+        <tbody>
+          <tr><td><strong>Grep</strong></td><td>Buscar en el contenido de los archivos por patrón</td><td>Buscas patrones de código o cadenas de texto</td></tr>
+          <tr><td><strong>Glob</strong></td><td>Encontrar archivos por nombre o ruta</td><td>Buscas archivos por extensión o por cómo se llaman</td></tr>
+          <tr><td><strong>Read</strong></td><td>Leer un archivo concreto</td><td>Conoces la ruta exacta</td></tr>
+          <tr><td><strong>Write</strong></td><td>Escribir un archivo completo</td><td>Crear o reemplazar un archivo entero</td></tr>
+          <tr><td><strong>Edit</strong></td><td>Modificar el contenido de un archivo</td><td>Cambios puntuales en archivos existentes</td></tr>
+          <tr><td><strong>Bash</strong></td><td>Ejecutar comandos de shell</td><td>Build, tests, git y cualquier otra cosa</td></tr>
+        </tbody>
+      </table></div>
+      <div class="box note"><p class="eyebrow">Edit falla si la coincidencia no es única</p><p>Respuesta del examen: <strong>Read + Write</strong> (cargar el archivo completo y escribir la versión modificada completa). En Claude Code hoy también verás una cadena de anclaje más larga o <code>replace_all: true</code>.</p></div>
+      <div class="panel-nav"><label for="qr-5">Anterior: Errores de tools</label><label for="qr-7">Siguiente: Reglas de decisión</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">7 de 8</p>
+      <h3>Reglas de decisión</h3><p class="en">Decision rules</p>
+      <p>Une cada pista de la pregunta con la respuesta a la que más probablemente apunta: elige una de cada lado. Las respuestas están barajadas; pulsa el botón para ver el número de la pista que corresponde a cada una.</p>
+      <div class="match">
+        <input type="checkbox" id="qr2-ans">
+        <label class="match-toggle" for="qr2-ans"><span class="show">Mostrar respuestas</span><span class="hide">Ocultar respuestas</span></label>
+        <div class="match-cols">
+          <div class="cues"><h4>Si la pregunta dice…</h4><ol>
+          <li><span class="n">1</span><span>“keeps picking the wrong tool” (small toolkit) <span class="muted">(sigue eligiendo la tool equivocada, con un toolkit pequeño)</span></span></li>
+          <li><span class="n">2</span><span>“keeps picking the wrong tool” (20+ tools) <span class="muted">(sigue eligiendo la tool equivocada, con 20+ tools)</span></span></li>
+          <li><span class="n">3</span><span>“guaranteed structured output” <span class="muted">(salida estructurada garantizada)</span></span></li>
+          <li><span class="n">4</span><span>“model should decide which tool” <span class="muted">(el modelo debe decidir qué tool)</span></span></li>
+          <li><span class="n">5</span><span>“must call a tool but can choose which” <span class="muted">(debe llamar a una tool, pero puede elegir cuál)</span></span></li>
+          <li><span class="n">6</span><span>“search returned no results” <span class="muted">(la búsqueda no devolvió resultados)</span></span></li>
+          <li><span class="n">7</span><span>“API returned 401 / timeout” <span class="muted">(la API devolvió 401 / timeout)</span></span></li>
+          <li><span class="n">8</span><span>“need a custom MCP server” <span class="muted">(hace falta un servidor MCP propio)</span></span></li>
+          <li><span class="n">9</span><span>“project-wide MCP config” <span class="muted">(configuración MCP de todo el proyecto)</span></span></li>
+          <li><span class="n">10</span><span>“personal MCP config” <span class="muted">(configuración MCP personal)</span></span></li>
+          </ol></div>
+          <div class="answers"><h4>La respuesta probablemente es…</h4><ol>
+          <li><span class="n">1</span><span>Mejorar las descripciones de las tools</span></li>
+          <li><span class="n">2</span><span>Dividir por rol o consolidar, no las descripciones</span></li>
+          <li><span class="n">10</span><span><code>~/.claude.json</code></span></li>
+          <li><span class="n">6</span><span>Resultado vacío válido: acéptalo</span></li>
+          <li><span class="n">7</span><span>Fallo de acceso: reintentar o escalar</span></li>
+          <li><span class="n">3</span><span><code>tool_choice</code> forzado para un esquema; <code>any</code> entre varios</span></li>
+          <li><span class="n">5</span><span><code>tool_choice: any</code></span></li>
+          <li><span class="n">8</span><span>Revisar primero los servidores de la comunidad</span></li>
+          <li><span class="n">4</span><span><code>tool_choice: auto</code></span></li>
+          <li><span class="n">9</span><span><code>.mcp.json</code> en la raíz del proyecto</span></li>
+          </ol></div>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-6">Anterior: Tools de Claude Code</label><label for="qr-8">Siguiente: Trampas del examen</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">8 de 8</p>
+      <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+      <p>Cada tarjeta empieza por la afirmación falsa (en rojo) y sigue con la correcta (en verde); la frase original en inglés va entre comillas.</p>
+      <div class="trap-grid">
+        <div class="trap"><div class="wrong"><span class="mk">×</span><span>Mejorar las 22 descripciones de tools para corregir la mala selección <span class="muted">"Improve all 22 tool descriptions to fix misselection"</span></span></div><div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Con 22 tools el problema es la complejidad de la decisión, no la redacción <span class="muted">"At 22 tools the problem is decision complexity, not wording"</span></span></div></div>
+        <div class="trap"><div class="wrong"><span class="mk">×</span><span>Añadir ejemplos few-shot para corregir la mala selección <span class="muted">"Add few-shot examples to fix misselection"</span></span></div><div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>No es un remedio aceptado; corrige las descripciones o el reparto de tools <span class="muted">"Not a sanctioned remedy; fix descriptions or distribution"</span></span></div></div>
+        <div class="trap"><div class="wrong"><span class="mk">×</span><span><code>tool_choice: any</code> garantiza una tool concreta <span class="muted">"tool_choice: any guarantees a specific tool"</span></span></div><div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span><code>any</code> obliga a llamar a alguna tool, no a una concreta <span class="muted">"any forces some tool call, not a specific one"</span></span></div></div>
+        <div class="trap"><div class="wrong"><span class="mk">×</span><span>Los servidores MCP se conectan directamente entre sí <span class="muted">"MCP servers connect directly to each other"</span></span></div><div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Toda la comunicación pasa por el client/host <span class="muted">"All communication goes through the client/host"</span></span></div></div>
+        <div class="trap"><div class="wrong"><span class="mk">×</span><span>Unos resultados de búsqueda vacíos significan que la tool falló <span class="muted">"Empty search results mean the tool failed"</span></span></div><div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>La ausencia de datos es un resultado válido <span class="muted">"Absence of data is a valid result"</span></span></div></div>
+        <div class="trap"><div class="wrong"><span class="mk">×</span><span>Devolver un string de error genérico desde las tools <span class="muted">"Return a generic error string from tools"</span></span></div><div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Devolver metadatos estructurados (categoría, si es reintentable, descripción) <span class="muted">"Return structured metadata (category, retryable, description)"</span></span></div></div>
+        <div class="trap"><div class="wrong"><span class="mk">×</span><span>Construir un servidor MCP propio para integraciones comunes <span class="muted">"Build a custom MCP server for common integrations"</span></span></div><div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Revisar primero los servidores de la comunidad <span class="muted">"Check community servers first"</span></span></div></div>
+        <div class="trap"><div class="wrong"><span class="mk">×</span><span>El nombre de la tool es la señal principal de selección <span class="muted">"Tool name is the primary selection signal"</span></span></div><div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>La descripción de la tool es la señal principal <span class="muted">"Tool description is the primary signal"</span></span></div></div>
+      </div>
+      <div class="panel-nav"><label for="qr-7">Anterior: Reglas de decisión</label><a href="../3-claude-code-config/3-quick-reference.html">Siguiente: Quick reference del Dominio 3</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="lecciones">
+  <div class="section-head"><h2>Cinco lecciones forman el Dominio 2</h2><p class="en">Domain lessons</p><p>Cada lección tiene su página traducida con un Concept check al final; los tiempos son los de la cabecera de cada lección.</p></div>
+  <div class="layer tone-violet">
+    <p class="eyebrow">Dominio 2 · Tool Design &amp; MCP Integration</p>
+    <ul class="lesson-list">
+        <li><a href="2-1-tool-schema-design.html">2.1 Tool Interface Design</a><span class="pill tone-violet">lectura 30 min · completar 75 min</span></li>
+        <li><a href="2-2-structured-error-responses.html">2.2 Structured Error Responses</a><span class="pill tone-violet">lectura 37 min · completar 85 min</span></li>
+        <li><a href="2-3-tool-distribution-choice.html">2.3 Tool Distribution &amp; Tool Choice</a><span class="pill tone-violet">lectura 37 min · completar 85 min</span></li>
+        <li><a href="2-4-mcp-server-integration.html">2.4 MCP Server Integration</a><span class="pill tone-violet">lectura 30 min · completar 75 min</span></li>
+        <li><a href="2-5-built-in-tools.html">2.5 Built-in Tools</a><span class="pill tone-violet">lectura 35 min · completar 80 min</span></li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>Fuente: quick reference del Dominio 2 en <a href="https://ccarf-wizeline.vercel.app/topics/2/quick-reference">ccarf-wizeline.vercel.app/topics/2/quick-reference</a> (consultado el 9 de diciembre de 2026), basado en <a href="https://aicertguides.com/quick-reference/domain-2">aicertguides.com/quick-reference/domain-2</a>. Las fechas "Estado actual (6 de octubre de 2026)" son las del original. No se reproduce el botón "Take the domain exam" / "Domain exam" de la plataforma.</p>
+  <p>Elaboración propia (no viene del original): los tres diagramas redibujados con este diseño, las traducciones entre paréntesis de las pistas de las reglas de decisión, la traducción del ejemplo de <code>description</code>, los verdictos de la cabecera, los tiempos de estudio y la sección "Lecciones del dominio".</p>
+  <p>Anterior: <a href="../1-agentic-architecture/1-quick-reference.html">Quick reference del Dominio 1</a> · Siguiente: <a href="../3-claude-code-config/3-quick-reference.html">Quick reference del Dominio 3</a> · <a href="../index.html">Índice del curso</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

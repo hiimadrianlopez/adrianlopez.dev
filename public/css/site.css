@@ -1,0 +1,122 @@
+/* adrianlopez.dev · componentes del sitio (CV, aprendiendo, acceso, 404 y proyectos).
+   Usa los tokens de core.css: no definas aquí tamaños ni colores sueltos. */
+
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+code { font-family: var(--font-mono); font-size: var(--fs-mono); }
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink-strong);
+  margin: 0;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+h1 { font-size: var(--fs-h1); letter-spacing: -0.01em; }
+/* h2: título de sección en serif, como en los apuntes (doc-designer) */
+h2 { font-size: var(--fs-h2); padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+h3 { font-size: var(--fs-h3); }
+h4 { font-size: var(--fs-h4); }
+/* etiqueta pequeña en mayúsculas (eyebrow) */
+.label {
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: var(--muted);
+}
+p { margin: 0; }
+a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: 3px; transition: color .15s, text-decoration-color .15s; }
+a:hover { color: var(--ink-strong); text-decoration-color: currentColor; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 1px solid var(--ink-strong); outline-offset: 3px; }
+.muted { color: var(--muted); }
+strong { color: var(--ink-strong); font-weight: 600; }
+
+/* etiqueta superior de página (p. ej. "Acceso restringido") */
+.eyebrow { display: flex; align-items: center; gap: 8px; }
+.eyebrow svg { color: var(--faint); flex-shrink: 0; }
+
+/* ---------- contenido ---------- */
+.wrap {
+  max-width: calc(var(--measure) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+main.wrap { display: grid; gap: 56px; padding-top: 56px; padding-bottom: 72px; }
+section { display: grid; gap: 20px; }
+
+.hero { gap: 16px; }
+.hero .role, .lede { color: var(--muted); font-size: var(--fs-lede); }
+.hero .intro { color: var(--ink); }
+.hero .intro.muted { color: var(--muted); }
+.links { display: flex; gap: 20px; flex-wrap: wrap; padding-top: 8px; }
+.links.big { font-size: var(--fs-lede); }
+
+.entry { display: grid; gap: 10px; padding: 20px 0 28px; border-bottom: 1px solid var(--line); }
+.entry:last-child { border-bottom: 0; }
+.entry.sub { padding-top: 12px; }
+.entry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.period { color: var(--muted); font-family: var(--font-mono); font-size: .8rem; white-space: nowrap; }
+.entry-role { color: var(--ink); font-weight: 500; }
+
+ul { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; }
+li::marker { color: var(--faint); }
+ul.plain { list-style: none; padding: 0; gap: 14px; }
+
+.stack { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.stack li {
+  font-family: var(--font-mono); font-size: .72rem; color: var(--muted); background: var(--zone);
+  border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px;
+}
+
+.skills { margin: 0; display: grid; gap: 14px; }
+.skills div { display: grid; grid-template-columns: 190px 1fr; gap: 16px; }
+.skills dt { color: var(--muted); font-size: var(--fs-small); }
+.skills dd { margin: 0; }
+
+.cert { display: grid; grid-template-columns: 72px 1fr; gap: 20px; align-items: start; padding-top: 8px; }
+.cert img { display: block; width: 72px; height: 72px; }
+.cert > div { display: grid; gap: 6px; }
+.verify { font-size: var(--fs-small); justify-self: start; }
+
+.subhead { margin-top: 16px; }
+.courses { display: grid; gap: 12px; }
+.course {
+  display: grid; gap: 6px; padding: 18px 20px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none;
+  transition: border-color .15s, background .15s;
+}
+.course:hover { border-color: var(--accent); }
+.course-title { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-h3); color: var(--ink-strong); }
+.course .open { color: var(--accent); }
+.topics { font-size: var(--fs-note); color: var(--muted); }
+.open { font-size: var(--fs-small); color: var(--ink); }
+
+/* ---------- controles (acceso, visor de proyectos) ---------- */
+.btn, .field {
+  font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+.btn { padding: 7px 16px; cursor: pointer; line-height: 1.5; }
+.btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { color: var(--faint); cursor: default; }
+.btn.small { padding: 3px 10px; font-size: var(--fs-small); }
+.field { padding: 6px 12px; line-height: 1.5; }
+.field.code { width: 9.5em; font-family: var(--font-mono); font-size: 1.15rem; letter-spacing: .3em; text-align: center; }
+.field:focus { outline: 1px solid var(--ink-strong); outline-offset: 2px; }
+
+/* ---------- página de acceso y 404 ---------- */
+.gate { gap: 18px; align-content: start; }
+.gate .lede { max-width: 56ch; }
+.gate form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.gate .hint { color: var(--faint); font-size: var(--fs-small); }
+.gate .msg { min-height: 1.6em; font-size: var(--fs-small); color: var(--muted); }
+.gate .msg.err { color: var(--err); }
+.gate .links { font-size: var(--fs-small); }
+main.gate-page { min-height: calc(100vh - 160px); }
+
+@media (max-width: 640px) {
+  .skills div { grid-template-columns: 1fr; gap: 2px; }
+  main.wrap { gap: 56px; padding-top: 56px; }
+}

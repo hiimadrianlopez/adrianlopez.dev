@@ -1,0 +1,121 @@
+\documentclass[a4paper,10.5pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\definecolor{muted}{HTML}{555555}
+\titleformat{\section}{\large\bfseries\uppercase}{}{0em}{}[\vspace{-6pt}\rule{\linewidth}{0.4pt}]
+\titlespacing{\section}{0pt}{12pt}{6pt}
+\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=2pt}
+\setlength{\parindent}{0pt}
+\newcommand{\job}[3]{\textbf{#1} \hfill {\small\color{muted}#3}\\ #2\\[2pt]}
+\pagestyle{empty}
+\begin{document}
+\begin{center}
+{\Huge\bfseries Adrian Lopez}\\[4pt]
+{\large Software Engineer \textperiodcentered{} Cloud and Data Architect}\\[4pt]
+\href{mailto:hola@adrianlopez.dev}{hola@adrianlopez.dev} \textperiodcentered{} \href{https://www.linkedin.com/in/hiimadrianlopez}{linkedin.com/in/hiimadrianlopez} \textperiodcentered{} \href{https://adrianlopez.dev}{adrianlopez.dev}
+\end{center}
+
+I design and build backend systems, data platforms and AI services in the cloud. 10+ years across fintech, e-commerce and media: event-driven architectures on AWS, data lakes, infrastructure as code and, today, conversational LLM agents in production.
+
+\section{Experience}
+\job{Senior Software Engineer \textperiodcentered{} GenAI}{Wizeline (Remote)}{Apr 2025 -- Present}
+{\small\color{muted}Building conversational AI products for a global media and financial information group.}\\[2pt]
+\begin{itemize}
+  \item Built features of a production conversational Q\&A engine (FastAPI, LangGraph, OpenAI) with hybrid and semantic search, guardrails, query classification and early exit to skip costly nodes.
+  \item Integrated company financial data into the chat: entity detection, source selection and citation preservation across the pipeline.
+  \item Led the upgrade to new LangGraph and LangChain versions with a custom checkpointer: short-term memory in Valkey and long-term memory in DynamoDB.
+  \item Load testing with Locust over WebSockets and a CI integration suite (streaming, federated GraphQL, scoped and open chat) with retries for resilience.
+  \item Backend for a Gemini-based news agent with dynamic routing between a news source and web search, streaming responses and Cloud Run deployment with Terraform.
+\end{itemize}
+{\small\color{muted}Stack: Python, FastAPI, LangGraph, LangChain, OpenAI, Gemini, GraphQL, DynamoDB, Valkey, GCP Cloud Run, Terraform, Locust}\par\vspace{8pt}
+
+\job{Data Architect / DataOps \textperiodcentered{} Backend Engineer}{Konfio (Remote)}{Oct 2019 -- Dec 2024}
+{\small\color{muted}Lending and payments fintech for SMBs.}\\[2pt]
+\begin{itemize}
+  \item Cut AWS DMS data replication costs from 70K USD to 200 USD per month by integrating Redshift Spectrum.
+  \item Medallion lakehouse on AWS Glue for 11 business domains (credit, collections, fraud, cards, payments, finance), orchestrated with workflows and crawlers in Terraform.
+  \item Migrated replication of about 20 transactional databases to DMS Serverless with CDC into S3, plus CRM and marketing ingestion with AppFlow.
+  \item Core API (Flask) endpoints for KYC, anti-fraud identity verification and logistics, with SNS events and Redis state tracking.
+  \item Reusable Terraform module library (ECS, Lambda, Glue, DMS, Redshift, Step Functions, WAF, VPC) and least-privilege IAM and KMS hardening.
+\end{itemize}
+{\small\color{muted}Stack: Python, Flask, PySpark, AWS Glue, DMS, Redshift, DynamoDB, Step Functions, Kafka, Terraform, Airflow}\par\vspace{8pt}
+
+\job{Backend Developer}{Rappi (Mexico City / Remote)}{Jan 2017 -- Oct 2019}
+{\small\color{muted}Growth/CRM and Marketplace teams.}\\[2pt]
+\begin{itemize}
+  \item Multichannel campaign orchestration (SMS, push, email, coupons, credits) decoupled through message queues; 3x processing capacity.
+  \item Audience segmentation on Snowflake and event publishing to Kafka and Kinesis Firehose for the campaign scheduler.
+  \item Automated PDF receipt and invoice generation for 7 countries with asynchronous processing.
+  \item NestJS microservices with hexagonal architecture for the merchant payments portal, and webhooks with messaging providers.
+\end{itemize}
+{\small\color{muted}Stack: Kotlin, Spring Boot, NestJS, TypeScript, Python, Kafka, Snowflake, PostgreSQL, MongoDB, Redis}\par\vspace{8pt}
+
+\job{Data Engineer}{Linio (Mexico City)}{Dec 2014 -- Dec 2016}
+
+\begin{itemize}
+  \item Automated CRM campaigns based on customer behavior.
+  \item ETLs with Luigi running on Jenkins; database and server tuning with Bash.
+\end{itemize}
+{\small\color{muted}Stack: Python, Luigi, Jenkins, MySQL, Bash}\par\vspace{8pt}
+
+\section{Consulting}
+\textbf{Independent consultant \textperiodcentered{} Cloud and backend architecture}\\
+{\small\color{muted}Architecture and development projects for financial institutions, as an independent consultant.}\\[4pt]
+\textbf{Business lending fintech}
+\begin{itemize}
+  \item Consolidated AWS infrastructure into one Terraform repository with a state per environment: shared ALBs, ECS Fargate, client and site-to-site VPN, private DNS.
+  \item Event-driven scrapers for tax portals and public registries (Playwright, Lambda, SQS FIFO) with 2-year historical backfill.
+  \item Moved the scrapers to long-running NestJS microservices with session reuse, removing high-concurrency session conflicts.
+  \item ETL framework with Glue and Step Functions on a medallion data lake, replication to Redshift and a prod-to-dev copy with masked PII.
+  \item LLM services for factoring, collections and treasury, and a multi-agent Text-to-SQL prototype with read-only query validation. CI/CD with OIDC, no long-lived keys.
+\end{itemize}
+{\small\color{muted}Stack: AWS, Terraform, NestJS, Python, FastAPI, Playwright, Glue, Redshift, LangChain}
+
+\vspace{4pt}
+\textbf{Secured credit card platform}
+\begin{itemize}
+  \item Event-driven architecture: database events, EventBridge, 6 SQS queues with DLQs and 9 Lambda functions automating the flow from sign-up to virtual card issuance.
+  \item Internal and public APIs in NestJS and Prisma with OAuth2 + PKCE, asymmetric JWT (ES256), OTP and TOTP.
+  \item Integrations with card processing, banking and messaging providers over mTLS with automatic token renewal.
+  \item 100\% of the infrastructure in Terraform with separate environments and private partner connectivity; bulk physical card issuance.
+\end{itemize}
+{\small\color{muted}Stack: NestJS, TypeScript, Prisma, PostgreSQL, EventBridge, SQS, Lambda, Terraform, mTLS}
+
+\vspace{4pt}
+\textbf{Field audit platform}
+\begin{itemize}
+  \item Operational audit platform for branch networks: versioned templates, automatic scheduling, photo evidence and role-based hierarchical review.
+  \item Corporate SSO with Microsoft Entra ID; full frontend migration to Vue 3 (60 routes) with Vitest and Playwright test suites; Expo mobile app.
+\end{itemize}
+{\small\color{muted}Stack: NestJS, Drizzle, PostgreSQL, Vue 3, Expo, Docker, Playwright}
+
+\section{Skills}
+\begin{itemize}
+  \item \textbf{AWS compute:} Lambda, ECS Fargate, ECR, EC2, API Gateway, Step Functions
+  \item \textbf{AWS events and messaging:} EventBridge, SQS, SQS FIFO, DLQ, SNS (fan-out and filters), Kinesis Data Streams, Kinesis Firehose, DynamoDB Streams, Pinpoint, SES
+  \item \textbf{AWS data:} DynamoDB, Aurora, RDS, ElastiCache (Redis), S3, Glue, DMS, Redshift, Redshift Spectrum, Athena, AppFlow
+  \item \textbf{AWS networking and security:} VPC, ALB, Route 53, CloudFront, WAF, Client and site-to-site VPN, IAM, KMS, Secrets Manager, Cognito, CloudWatch
+  \item \textbf{GCP:} Cloud Run, Artifact Registry, Vertex AI
+  \item \textbf{AI and LLMs:} LangGraph, LangChain, LangSmith, OpenAI, Gemini, MCP, Claude Code
+  \item \textbf{Languages:} Python, TypeScript, JavaScript, Kotlin, SQL, PHP
+  \item \textbf{Frameworks:} FastAPI, NestJS, Flask, Spring Boot, React, Next.js, Vue, PySpark
+  \item \textbf{Data:} PostgreSQL, MySQL, DynamoDB, Redis / Valkey, Redshift, Snowflake, Kafka, Medallion data lakes
+  \item \textbf{Infrastructure:} Terraform, AWS CDK, Docker, GitHub Actions, Serverless Framework, Nginx
+  \item \textbf{Architecture:} Event-driven, Microservices, REST and GraphQL APIs, OAuth2 / OIDC, mTLS, Hexagonal / Clean Architecture
+\end{itemize}
+
+\section{Certifications}
+\begin{itemize}
+  \item \textbf{AWS Knowledge: AI-Driven Development Lifecycle Foundations} \textperiodcentered{} Amazon Web Services Training and Certification \hfill {\small\color{muted}Dec 2026}\\ {\small\href{https://www.credly.com/badges/d3b0ca4f-3f3a-4a58-9719-51c7d230c8ee}{credly.com/badges/d3b0ca4f-3f3a-4a58-9719-51c7d230c8ee}}
+\end{itemize}
+
+\section{Education}
+\textbf{B.S. in Computer Systems Engineering} \hfill {\small\color{muted}2005 -- 2010}\\
+Instituto Politécnico Nacional
+\end{document}

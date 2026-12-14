@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2.2 Respuestas de error estructuradas (Structured Error Responses) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas "Stuck? Get a nudge" del Build Exercise (solo esta página) */
+  details.hint { border: 1px solid var(--line); border-left: 3px solid var(--info); border-radius: 6px; background: var(--surface); padding: 10px 14px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--info); }
+  details.hint[open] summary { margin-bottom: 8px; }
+  details.hint > * + * { margin-top: 8px; }
+  .hints { display: grid; gap: 10px; }
+  .step-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 640px) { .step-meta { grid-template-columns: 1fr; } }
+  .eyebrow code, th code { text-transform: none; letter-spacing: 0; }
+  @media print { details.hint { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="2-1-tool-schema-design.html">Anterior: 2.1</a>
+  <a class="here" href="#">2.2 Structured Error Responses</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#capas">Capas</a>
+  <a href="#categorias">Categorías</a>
+  <a href="#isretryable">isRetryable</a>
+  <a href="#vacio">Vacío vs fallo</a>
+  <a href="#propagacion">Multi-agente</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="2-3-tool-distribution-choice.html">Siguiente: 2.3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 2 · Lección 2.2 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Un error útil le dice al agente qué falló, si reintentar sirve y qué hacer en su lugar</h1>
+  <p class="en">Structured Error Responses</p>
+  <p class="lede">Cuando una tool MCP falla, su respuesta decide si el agente se recupera con inteligencia o falla sin saber qué pasó. "Operation failed" no le sirve a un LLM: hacen falta una categoría (<code>errorCategory</code>), una señal de reintento (<code>isRetryable</code>) y una guía de recuperación (<code>description</code>). Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada, el ejercicio con sus pistas y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Cuatro categorías, cuatro recuperaciones</b><span><code>transient</code> reintenta, <code>validation</code> corrige el input, <code>business</code> toma otro camino, <code>permission</code> cambia de credenciales.</span></div>
+    <div class="verdict"><b><code>false</code> no significa "detenerse"</b><span><code>isRetryable</code> solo responde si reenviar esta misma llamada puede funcionar. Solo <code>transient</code> es <code>true</code>.</span></div>
+    <div class="verdict warn"><b>Vacío no es fallo</b><span>Una consulta que funcionó y no encontró nada es un resultado válido: no se reintenta ni se escala.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés. El JSON y el código se dejan como en el original; solo se traducen los comentarios.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>37 min</b></span><span>Tiempo para completar la lección: <b>85 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Una <strong>respuesta de error estructurada</strong> (<em>structured error response</em>) es el resultado que devuelve una tool MCP cuando una llamada falla. Sus metadatos le dicen al agente la categoría del error, si un reintento (<em>retry</em>) puede funcionar y cómo recuperarse. El protocolo MCP (<em>Model Context Protocol</em>, el protocolo con el que un agente se conecta a servidores de tools) ofrece el indicador <code>isError</code> para comunicar la falla al agente. Cuando la tool pone <code>isError</code>, el modelo sabe que la ejecución falló. El modelo razona sobre la recuperación, en lugar de leer el texto del error como un resultado exitoso normal. Esta respuesta decide si el agente se recupera con inteligencia o falla sin saber qué salió mal. Un mensaje genérico como <em>"Operation failed"</em> ("la operación falló") es inútil para un LLM. No dice qué salió mal, si conviene reintentar ni qué probar en su lugar.</p>
+  <p>Esta lección usa un único ejemplo inventado: un agente de IA que responde solicitudes de soporte de clientes en una empresa de telecomunicaciones. Sus tools MCP buscan clientes y pedidos y procesan reembolsos. Los ejemplos de código y el ejercicio práctico usan las mismas tools.</p>
+</section>
+
+<!-- ================= TWO ERROR LAYERS ================= -->
+<section id="capas">
+  <div class="section-head">
+    <h2>Dos capas de error</h2>
+    <p class="en">Two Error Layers</p>
+    <p>La especificación de MCP informa las fallas de las tools mediante dos tipos de respuesta distintos. Para diseñar la recuperación, primero hay que saber a qué tipo de respuesta pertenece una falla.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 290" role="img" aria-labelledby="cp-t">
+        <title id="cp-t">Dos capas de error en MCP: si la tool no existe o la request está mal formada, el servidor devuelve un protocol error JSON-RPC a la host application; si la tool se ejecutó y falló, devuelve un result con isError true que el modelo lee para razonar la recuperación</title>
+        <defs>
+          <marker id="cp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="cp-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="cp-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="450" y="30" width="625" height="110" rx="10" class="z"/>
+        <rect x="450" y="165" width="625" height="110" rx="10" class="z"/>
+        <text x="466" y="52" class="zone-label">Capa 1 · Protocol errors</text>
+        <text x="466" y="187" class="zone-label">Capa 2 · Tool execution errors</text>
+
+        <rect x="10" y="120" width="180" height="60" rx="8" class="n-human"/>
+        <text x="100" y="146" class="t c">El agente llama</text><text x="100" y="165" class="s c">a una tool del servidor MCP</text>
+
+        <polygon points="330,100 440,150 330,200 220,150" class="n-gate"/>
+        <text x="330" y="147" class="t c">¿Tool existe y</text><text x="330" y="165" class="t c">request válida?</text>
+
+        <rect x="480" y="62" width="250" height="60" rx="8" class="n-crit"/>
+        <text x="605" y="88" class="t c">Protocol error (JSON-RPC)</text><text x="605" y="107" class="s c">solo error.code + message, sin result</text>
+
+        <rect x="790" y="62" width="275" height="60" rx="8" class="n-neutral"/>
+        <text x="927" y="88" class="t c">Lo recibe la host application</text><text x="927" y="107" class="s c">se corrige en el schema o el cliente</text>
+
+        <rect x="480" y="197" width="250" height="60" rx="8" class="n-ai"/>
+        <text x="605" y="223" class="t c">Tool execution error</text><text x="605" y="242" class="s c">result normal con isError: true</text>
+
+        <rect x="790" y="197" width="275" height="60" rx="8" class="n-violet"/>
+        <text x="927" y="223" class="t c">El modelo lee el result</text><text x="927" y="242" class="s c">y razona cómo recuperarse</text>
+
+        <path d="M190 150 H218" class="e" marker-end="url(#cp-a)"/>
+        <path d="M330 100 V92 H478" class="e-crit" marker-end="url(#cp-ac)"/>
+        <text x="396" y="84" class="flow-crit c">no · nunca se ejecutó</text>
+        <path d="M330 200 V227 H478" class="e-ok" marker-end="url(#cp-ao)"/>
+        <text x="392" y="246" class="flow c">sí · corrió y falló</text>
+        <path d="M730 92 H788" class="e" marker-end="url(#cp-a)"/>
+        <path d="M730 227 H788" class="e-ok" marker-end="url(#cp-ao)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Protocol error: la llamada estaba mal construida</span>
+      <span class="key"><span class="sw ai"></span>Tool execution error: la tool corrió y falló</span>
+      <span class="key"><span class="sw violet"></span>El modelo razona sobre la recuperación</span>
+      <span>Esta lección trata la capa 2. Resumen visual de elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <p>Los <strong>errores de protocolo</strong> (<em>protocol errors</em>) son respuestas de error estándar de JSON-RPC. JSON-RPC es el formato de mensajes que MCP usa para requests y respuestas. El servidor envía un error de protocolo cuando la request en sí está mal formada (<em>malformed</em>). Esto ocurre cuando el nombre de la tool no existe, cuando la request no cumple <code>CallToolRequest</code> (el schema del protocolo para una llamada a una tool) o cuando el servidor tiene una falla interna. La respuesta no tiene objeto <code>result</code>, solo un <code>error</code> con un <code>code</code> y un <code>message</code>. La <strong>host application</strong> (aplicación anfitriona) es la aplicación LLM que inicia la conexión con el servidor MCP. Ella recibe los errores de protocolo. Puede pasarle uno al modelo, pero la especificación dice que es menos probable que eso lleve a una recuperación. El modelo nunca ve un tool result, porque ninguna tool se ejecutó. Si el agente de soporte escribiera mal el nombre de una tool, la llamada fallaría en esta capa. El servidor devolvería esta respuesta.</p>
+<pre>{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "error": { "code": -32602, "message": "Unknown tool: invalid_tool_name" }
+}</pre>
+  <p>Los <strong>errores de ejecución de la tool</strong> (<em>tool execution errors</em>) son resultados. La tool se encontró, la request estaba bien formada y la tool se ejecutó. Después ocurrió un error dentro de la tool: falló una API que la tool llama, los datos de entrada estaban mal o una regla de negocio rechazó la solicitud. El servidor devuelve un resultado normal con <code>isError: true</code> y el detalle en <code>content</code>. El modelo lee el resultado y decide qué hacer a continuación. Supongamos que la tool de pedidos llama demasiadas veces al sistema de pedidos y el sistema de pedidos rechaza la búsqueda. Eso es un error de ejecución de la tool, y el servidor devuelve este resultado.</p>
+<pre>{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "content": [{ "type": "text", "text": "Failed to fetch order data: API rate limit exceeded" }],
+    "isError": true
+  }
+}</pre>
+
+  <div class="box note" id="estado-actual">
+    <p class="eyebrow">Estado actual · Current state</p>
+    <p>Estado actual (verificado el 29 de octubre de 2026): la especificación de MCP del 2026-07-28 clasifica los errores de validación de entrada (<em>input validation errors</em>) como errores de ejecución de la tool. Ejemplos: una fecha con formato incorrecto o un valor fuera de rango. El servidor los devuelve con <code>isError: true</code>, para que el modelo pueda corregir los argumentos y volver a llamar a la tool. La versión 2025-06-18 clasificaba "Invalid arguments" (argumentos no válidos) como error de protocolo.</p>
+  </div>
+
+  <p>El resto de esta lección describe los errores de ejecución, porque el agente razona sobre esa capa. Cubre cuatro categorías de error, un indicador de reintento llamado <code>isRetryable</code> y la guía de recuperación. Un error de protocolo significa que la llamada se construyó mal. Corrígelo en el schema de la tool o en el cliente, no en el loop de recuperación del agente.</p>
+</section>
+
+<!-- ================= FOUR CATEGORIES ================= -->
+<section id="categorias">
+  <div class="section-head">
+    <h2>Las cuatro categorías de error</h2>
+    <p class="en">The Four Error Categories</p>
+    <p>Toda falla de una tool pertenece a una de cuatro categorías. Cada categoría necesita una estrategia de recuperación distinta, y el agente necesita metadatos estructurados para distinguirlas.</p>
+  </div>
+  <p>Los campos <code>errorCategory</code>, <code>isRetryable</code> y <code>description</code> son una convención a nivel de aplicación, no parte del sobre (<em>envelope</em>) de MCP. El sobre es el <code>CallToolResult</code> del protocolo, que solo define <code>content</code>, <code>structuredContent</code> e <code>isError</code>. Los ejemplos siguientes ponen los metadatos en <code>structuredContent</code>, que es donde deben ir los datos estructurados.</p>
+
+  <article class="entry tone-accent" id="cat-transient">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Categoría 1 · <code>transient</code> · <code>isRetryable: true</code></p><h3>Errores transitorios</h3><p class="en">Transient Errors</p></div>
+    <p>Tiempos de espera agotados (<em>timeouts</em>), servicio no disponible, límites de frecuencia (<em>rate limits</em>). El sistema subyacente no está accesible por un momento, pero la request es válida. <strong>Recuperación:</strong> reintentar tras un breve retraso.</p>
+<pre>{
+  "isError": true,
+  "content": [{
+    "type": "text",
+    "text": "Service temporarily unavailable"
+  }],
+  "structuredContent": {
+    "errorCategory": "transient",
+    "isRetryable": true,
+    "description": "The order database is experiencing high load. The request is valid and should succeed on retry."
+  }
+}</pre>
+    <p class="muted">Traducción de <code>description</code>: "La base de datos de pedidos tiene una carga alta. La request es válida y debería funcionar al reintentar".</p>
+  </article>
+
+  <article class="entry tone-accent" id="cat-validation">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Categoría 2 · <code>validation</code> · <code>isRetryable: false</code></p><h3>Errores de validación</h3><p class="en">Validation Errors</p></div>
+    <p>Formato de entrada no válido, campos obligatorios ausentes, valores fuera de rango. La request está bien formada, pero los argumentos no son válidos. <strong>Recuperación:</strong> corregir el input y después enviar una llamada corregida.</p>
+<pre>{
+  "isError": true,
+  "content": [{
+    "type": "text",
+    "text": "Invalid order ID format"
+  }],
+  "structuredContent": {
+    "errorCategory": "validation",
+    "isRetryable": false,
+    "description": "Order ID must be in format #NNNNN (e.g. #12345). Received: 'order-abc'. Reformat the ID and call again."
+  }
+}</pre>
+    <p class="muted">Traducción de <code>description</code>: "El ID del pedido debe tener el formato #NNNNN (por ejemplo, #12345). Se recibió: 'order-abc'. Cambia el formato del ID y vuelve a llamar".</p>
+    <p>Aquí <code>isRetryable: false</code> no significa "rendirse". Significa que reenviar <em>esta</em> llamada no tiene sentido, porque <code>order-abc</code> falla la misma verificación de formato cada vez. El agente igual se recupera corrigiendo primero el input, y <code>description</code> le dice cómo. El booleano dice si reenviar. <code>errorCategory</code> dice qué hacer en su lugar.</p>
+  </article>
+
+  <article class="entry tone-accent" id="cat-business">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Categoría 3 · <code>business</code> · <code>isRetryable: false</code></p><h3>Errores de negocio</h3><p class="en">Business Errors</p></div>
+    <p>Violaciones de políticas, límites superados, conflictos con reglas de negocio. La request es técnicamente válida pero rompe una restricción del negocio. <strong>Recuperación:</strong> no reintentar. El agente necesita un flujo de trabajo alternativo.</p>
+<pre>{
+  "isError": true,
+  "content": [{
+    "type": "text",
+    "text": "Refund exceeds policy limit"
+  }],
+  "structuredContent": {
+    "errorCategory": "business",
+    "isRetryable": false,
+    "description": "Refund amount of £750 exceeds the £500 automatic refund limit. This requires manager approval. Please escalate to a human agent with the refund details."
+  }
+}</pre>
+    <p class="muted">Traducción de <code>description</code>: "El reembolso de 750 £ supera el límite de reembolso automático de 500 £. Requiere la aprobación de un gerente. Escala a un agente humano con los detalles del reembolso".</p>
+    <p>Los errores de negocio tienen <code>isRetryable: false</code> porque la misma violación de la política se aplica cada vez. Por eso un reintento nunca resuelve un error de negocio. El agente tiene que tomar otro camino, que suele ser escalar (<em>escalation</em>: pasar el caso a una persona). Una explicación amigable para el cliente en <code>description</code> permite que el agente le diga al cliente por qué. En el ejemplo de arriba, el agente escala el reembolso de 750 £ a una persona.</p>
+  </article>
+
+  <article class="entry tone-accent" id="cat-permission">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Categoría 4 · <code>permission</code> · <code>isRetryable: false</code></p><h3>Errores de permisos</h3><p class="en">Permission Errors</p></div>
+    <p>Acceso denegado, credenciales insuficientes, fallas de autorización. La tool no puede ejecutarse porque quien la llama no tiene los permisos necesarios. <strong>Recuperación:</strong> escalar o usar otras credenciales.</p>
+<pre>{
+  "isError": true,
+  "content": [{
+    "type": "text",
+    "text": "Access denied"
+  }],
+  "structuredContent": {
+    "errorCategory": "permission",
+    "isRetryable": false,
+    "description": "The current service account does not have permission to access financial records. Escalate to a senior agent with financial system access."
+  }
+}</pre>
+    <p class="muted">Traducción de <code>description</code>: "La cuenta de servicio actual no tiene permiso para acceder a los registros financieros. Escala a un agente sénior con acceso al sistema financiero".</p>
+  </article>
+</section>
+
+<!-- ================= WHAT isRetryable SIGNALS ================= -->
+<section id="isretryable">
+  <div class="section-head">
+    <h2>Qué indica <code>isRetryable</code></h2>
+    <p class="en">What isRetryable Signals</p>
+  </div>
+  <p><code>isRetryable</code> responde una sola pregunta, muy acotada: ¿funcionará reenviar exactamente esta request? Solo los errores transitorios reciben <code>true</code>, porque la llamada era válida y el sistema no estaba disponible por un momento. Todas las demás categorías reciben <code>false</code>, porque algo tiene que cambiar primero: el input (<code>validation</code>), la solicitud en sí (<code>business</code>) o quien llama (<code>permission</code>).</p>
+  <p>Lee <code>isRetryable</code> para decidir si reenviar la llamada sin cambios. Después lee <code>errorCategory</code> para decidir qué hacer cuando no puedes reenviarla. El diagrama muestra ese orden de lectura: primero <code>isError</code>, luego <code>isRetryable</code> y por último <code>errorCategory</code>.</p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 405" role="img" aria-labelledby="rd-t">
+        <title id="rd-t">Árbol de recuperación: si isError es false, es éxito o un resultado vacío válido que se acepta; si es true y isRetryable es true, es transient y se reenvía tras un delay; si isRetryable es false, errorCategory decide: validation corrige el input, business toma otro camino o escala, permission usa otro principal o escala</title>
+        <defs>
+          <marker id="rd-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="rd-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="rd-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="440" y="10" width="200" height="50" rx="8" class="n-human"/>
+        <text x="540" y="40" class="t c">Llega el tool result</text>
+
+        <polygon points="540,82 620,120 540,158 460,120" class="n-gate"/>
+        <text x="540" y="125" class="t c">¿isError?</text>
+
+        <rect x="60" y="92" width="290" height="56" rx="8" class="n-ai"/>
+        <text x="205" y="117" class="t c">Éxito (isError: false)</text><text x="205" y="136" class="s c">resultCount 0 = vacío válido: aceptar</text>
+
+        <polygon points="850,82 945,120 850,158 755,120" class="n-gate"/>
+        <text x="850" y="125" class="t c">¿isRetryable?</text>
+
+        <polygon points="540,179 635,215 540,251 445,215" class="n-gate"/>
+        <text x="540" y="220" class="t c">¿errorCategory?</text>
+
+        <rect x="20" y="290" width="250" height="64" rx="8" class="n-ai"/>
+        <text x="145" y="316" class="t c">validation · false</text><text x="145" y="335" class="s c">corregir el input, nueva llamada</text>
+        <rect x="290" y="290" width="250" height="64" rx="8" class="n-gate"/>
+        <text x="415" y="316" class="t c">business · false</text><text x="415" y="335" class="s c">otro camino o escalar a persona</text>
+        <rect x="560" y="290" width="250" height="64" rx="8" class="n-gate"/>
+        <text x="685" y="316" class="t c">permission · false</text><text x="685" y="335" class="s c">otro principal o escalar</text>
+        <rect x="830" y="290" width="240" height="64" rx="8" class="n-info"/>
+        <text x="950" y="316" class="t c">transient · true</text><text x="950" y="335" class="s c">reenviar igual tras un delay</text>
+
+        <path d="M540 60 V80" class="e" marker-end="url(#rd-a)"/>
+        <path d="M460 120 H352" class="e-ok" marker-end="url(#rd-ao)"/>
+        <text x="405" y="112" class="flow c">false</text>
+        <path d="M620 120 H753" class="e-crit" marker-end="url(#rd-ac)"/>
+        <text x="687" y="112" class="flow-crit c">true</text>
+        <path d="M945 120 H990 V288" class="e-ok" marker-end="url(#rd-ao)"/>
+        <text x="1000" y="205" class="flow">true</text>
+        <path d="M850 158 V215 H637" class="e" marker-end="url(#rd-a)"/>
+        <text x="745" y="207" class="flow c">false</text>
+        <path d="M540 251 V268 H145 V288" class="e" marker-end="url(#rd-a)"/>
+        <path d="M540 268 H415 V288" class="e" marker-end="url(#rd-a)"/>
+        <path d="M540 268 H685 V288" class="e" marker-end="url(#rd-a)"/>
+
+        <path d="M20 372 H810" class="e-dash"/>
+        <text x="415" y="392" class="flow-acc c">false = "esta misma llamada no", nunca "abandonar la tarea"</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>El agente se resuelve solo</span>
+      <span class="key"><span class="sw info"></span>Reenviar la misma llamada</span>
+      <span class="key"><span class="sw gate"></span>Decisión, o el agente solo no puede resolverlo</span>
+      <span>Resumen visual de elaboración propia a partir de la tabla del curso.</span>
+    </figcaption>
+  </figure>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Categoría</th><th><code>isRetryable</code></th><th>Recuperación</th></tr></thead>
+      <tbody>
+        <tr><td><code>transient</code></td><td><span class="pill ok">true</span></td><td>Reenviar la misma llamada tras un retraso (<em>delay</em>).</td></tr>
+        <tr><td><code>validation</code></td><td><span class="pill crit">false</span></td><td>Corregir el input y enviar una llamada nueva.</td></tr>
+        <tr><td><code>business</code></td><td><span class="pill crit">false</span></td><td>Tomar un camino alternativo o escalar.</td></tr>
+        <tr><td><code>permission</code></td><td><span class="pill crit">false</span></td><td>Reintentar como un <em>principal</em> (una cuenta o identidad) con el acceso correcto.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>La distinción más importante es entre las tres filas con <code>false</code>. El agente puede recuperarse solo de un error de validación. Los errores de negocio y de permisos no los puede resolver el agente solo. Un límite de política se aplica sin importar cómo redacte el agente la solicitud. Un error de permisos necesita otra cuenta, no una llamada mejor. Por eso <code>false</code> significa "esta llamada otra vez no", no "detente".</p>
+
+  <div class="box note">
+    <p class="eyebrow">Estado actual: de dónde sale esta tabla · Current state: where this table comes from</p>
+    <p>La guía del examen v1.0 indica <code>retriable: false</code> para las violaciones de reglas de negocio y nunca asigna un valor a <code>validation</code>. El <code>false</code> para <code>validation</code> de arriba es la convención del ecosistema en general: gRPC, un framework muy usado para llamadas entre servicios, trata <code>INVALID_ARGUMENT</code> como no reintentable, y los metadatos de reintento al estilo de AWS hacen lo mismo. La tabla aplica esa convención donde la guía no da un valor. (Verificado contra la guía del examen, agosto de 2026.)</p>
+  </div>
+
+  <article class="entry tone-ok" id="ej-recuperacion">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Un solo caso, cuatro errores: qué hace el agente de telecomunicaciones</h3><p class="en">Cliente con ID de pedido mal escrito que pide un reembolso de 750 £; código TypeScript ilustrativo, no probado</p></div>
+    <p>El concepto más difícil de la lección es que <code>isRetryable</code> y <code>errorCategory</code> responden preguntas distintas. Esta función lee los dos campos en ese orden. Lee los metadatos de <code>structuredContent</code>, que es donde los pone la lección; si no están, intenta leerlos del texto de <code>content</code>, que es donde los ponen las pistas del ejercicio.</p>
+<pre>type Recovery =
+  | { action: "accept_empty" }                      <span class="cm">// vacío válido: no reintentar</span>
+  | { action: "use_data"; data: unknown }
+  | { action: "resend_same_call"; delayMs: number }  <span class="cm">// solo transient</span>
+  | { action: "fix_input_and_call_again"; hint: string }
+  | { action: "escalate"; reason: string };
+
+function decideRecovery(result: any, attempt: number): Recovery {
+  if (!result.isError) {
+    const data = result.structuredContent ?? JSON.parse(result.content[0].text);
+    <span class="ok">return data.resultCount === 0 ? { action: "accept_empty" } : { action: "use_data", data };</span>
+  }
+  const meta = result.structuredContent ?? JSON.parse(result.content[0].text);
+
+  <span class="cm">// Pregunta 1: ¿reenviar EXACTAMENTE esta llamada puede funcionar?</span>
+  if (meta.isRetryable &amp;&amp; attempt &lt; 3) {
+    return { action: "resend_same_call", delayMs: 1000 * 2 ** attempt };  <span class="cm">// 1 s, 2 s, 4 s</span>
+  }
+  <span class="cm">// Pregunta 2: si no, ¿qué hago en su lugar? (false NO es "detenerse")</span>
+  switch (meta.errorCategory) {
+    case "validation":                              <span class="cm">// 'order-abc' -&gt; '#12345'</span>
+      return { action: "fix_input_and_call_again", hint: meta.description };
+    case "business":                                <span class="cm">// 750 £ &gt; límite de 500 £</span>
+    case "permission":                              <span class="cm">// otra cuenta, no otra llamada</span>
+    default:                                        <span class="cm">// transient tras agotar los reintentos</span>
+      return { action: "escalate", reason: meta.description };
+  }
+}</pre>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Lo que devuelve la tool</th><th>Pregunta 1: <code>isRetryable</code></th><th>Pregunta 2: <code>errorCategory</code></th><th>Lo que hace el agente</th></tr></thead>
+        <tbody>
+          <tr><td>Base de pedidos saturada</td><td><span class="pill ok">true</span></td><td><code>transient</code></td><td>Espera 1 s y reenvía la misma búsqueda.</td></tr>
+          <tr><td>ID <code>order-abc</code></td><td><span class="pill crit">false</span></td><td><code>validation</code></td><td>Le pide al cliente el número, vuelve a llamar con <code>#12345</code>. Se recupera solo.</td></tr>
+          <tr><td>Reembolso de 750 £</td><td><span class="pill crit">false</span></td><td><code>business</code></td><td>Explica al cliente que requiere aprobación y escala a un gerente.</td></tr>
+          <tr><td>Sin acceso a registros financieros</td><td><span class="pill crit">false</span></td><td><code>permission</code></td><td>Escala a un agente sénior con acceso al sistema financiero.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">Si el agente reenviara el reembolso de 750 £ tres veces con backoff, ¿cuántas veces fallaría y por qué?</p>
+  </article>
+</section>
+
+<!-- ================= ACCESS FAILURE VS VALID EMPTY ================= -->
+<section id="vacio">
+  <div class="section-head">
+    <h2>Falla de acceso frente a resultado vacío válido</h2>
+    <p class="en">Access Failure vs Valid Empty Result</p>
+  </div>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Falla de acceso · access failure</p><p>La tool no pudo llegar a la fuente de datos. Hubo un timeout, falló la autenticación o el servicio no estaba disponible. Los datos podrían existir, pero la tool no pudo comprobarlo.</p></div>
+    <div class="box tip"><p class="eyebrow">Resultado vacío válido · valid empty result</p><p>La tool consultó la fuente de datos con éxito y no encontró coincidencias. La consulta se ejecutó correctamente y ningún dato cumple los criterios. El agente no debe reintentar. La respuesta es "no se encontraron resultados".</p></div>
+  </div>
+  <p>Una tool debe distinguir los dos casos. Una falla de acceso necesita una decisión de reintento. Un resultado vacío válido es una consulta exitosa sin coincidencias. Confundir los dos rompe la lógica de recuperación.</p>
+  <p>Supongamos que el agente de soporte busca a un cliente por correo electrónico y ningún cliente tiene ese correo. La consulta se ejecuta y no encuentra nada. La respuesta de la tool no separa "no pude llegar a la base de clientes" de "llegué y no encontré nada". Entonces el agente trata la respuesta vacía como una falla, reintenta tres veces y pasa la solicitud a una persona. La tool había funcionado.</p>
+  <p>Para corregirlo, estructura las respuestas de la tool de modo que una consulta exitosa sin resultados sea claramente distinta de una consulta fallida. Estas son las dos respuestas.</p>
+<pre><span class="cm">// Resultado vacío válido: NO es un error</span>
+{
+  "isError": false,
+  "content": [{
+    "type": "text",
+    "text": "No customer found matching email 'john@example.com'. The query executed successfully but returned no matches."
+  }],
+  "structuredContent": {
+    "resultCount": 0
+  }
+}
+
+<span class="cm">// Falla de acceso: SÍ es un error</span>
+{
+  "isError": true,
+  "content": [{
+    "type": "text",
+    "text": "Could not reach customer database"
+  }],
+  "structuredContent": {
+    "errorCategory": "transient",
+    "isRetryable": true,
+    "description": "Connection to the customer database timed out after 5 seconds. The query did not execute."
+  }
+}</pre>
+  <p class="muted">Traducciones: "No se encontró ningún cliente con el correo 'john@example.com'. La consulta se ejecutó con éxito pero no devolvió coincidencias." / "No se pudo llegar a la base de clientes" / "La conexión con la base de clientes superó el tiempo de espera de 5 segundos. La consulta no se ejecutó".</p>
+</section>
+
+<!-- ================= MULTI-AGENT PROPAGATION ================= -->
+<section id="propagacion">
+  <div class="section-head">
+    <h2>Propagación de errores en sistemas multi-agente</h2>
+    <p class="en">Error Propagation in Multi-Agent Systems</p>
+    <p>En los sistemas multi-agente, el manejo de errores sigue un principio: recuperar localmente y propagar los errores de forma selectiva. Supongamos que el agente coordinador (<em>coordinator</em>) de la empresa de telecomunicaciones envía a un subagent a buscar en cinco fuentes. El diagrama muestra el caso del punto 3.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 268" role="img" aria-labelledby="pg-t">
+        <title id="pg-t">El coordinador envía la tarea a un subagent, que busca en cinco fuentes; las fuentes 1 a 3 responden, la 4 y la 5 agotan el tiempo de espera tras reintentos locales, y el subagent informa al coordinador 3 de 5 fuentes con resultados parciales y lo que falló</title>
+        <defs>
+          <marker id="pg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="pg-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="pg-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <rect x="10" y="104" width="190" height="60" rx="8" class="n-violet"/>
+        <text x="105" y="130" class="t c">Coordinador</text><text x="105" y="149" class="s c">decide con contexto</text>
+
+        <rect x="380" y="104" width="210" height="60" rx="8" class="n-ai"/>
+        <text x="485" y="130" class="t c">Subagent de búsqueda</text><text x="485" y="149" class="s c">recupera localmente</text>
+
+        <path d="M200 120 H378" class="e" marker-end="url(#pg-a)"/>
+        <text x="290" y="112" class="flow c">tarea: buscar en 5 fuentes</text>
+        <path d="M380 150 H202" class="e-acc" marker-end="url(#pg-aa)"/>
+        <text x="290" y="170" class="flow-acc c">informe: 3 de 5 + parciales</text>
+        <text x="290" y="186" class="flow-acc c">+ qué falló y qué se intentó</text>
+
+        <rect x="680" y="14" width="190" height="36" rx="6" class="n-ai"/><text x="775" y="37" class="t c">Fuente 1 · ok</text>
+        <rect x="680" y="64" width="190" height="36" rx="6" class="n-ai"/><text x="775" y="87" class="t c">Fuente 2 · ok</text>
+        <rect x="680" y="114" width="190" height="36" rx="6" class="n-ai"/><text x="775" y="137" class="t c">Fuente 3 · ok</text>
+        <rect x="680" y="164" width="190" height="36" rx="6" class="n-crit"/><text x="775" y="187" class="t c">Fuente 4 · timeout</text>
+        <rect x="680" y="214" width="190" height="36" rx="6" class="n-crit"/><text x="775" y="237" class="t c">Fuente 5 · timeout</text>
+
+        <path d="M590 134 L678 32" class="e" marker-end="url(#pg-a)"/>
+        <path d="M590 134 L678 82" class="e" marker-end="url(#pg-a)"/>
+        <path d="M590 134 H678" class="e" marker-end="url(#pg-a)"/>
+        <path d="M590 134 L678 182" class="e-crit" marker-end="url(#pg-ac)"/>
+        <path d="M590 134 L678 232" class="e-crit" marker-end="url(#pg-ac)"/>
+
+        <text x="886" y="37" class="s">resultados parciales</text>
+        <text x="886" y="87" class="s">resultados parciales</text>
+        <text x="886" y="137" class="s">resultados parciales</text>
+        <text x="886" y="187" class="flow-crit">reintento local: falla</text>
+        <text x="886" y="237" class="flow-crit">reintento local: falla</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Trabajo que salió bien</span>
+      <span class="key"><span class="sw crit"></span>Falla transitoria que no se resolvió localmente</span>
+      <span class="key"><span class="sw violet"></span>Coordinador</span>
+      <span>Solo sube al coordinador lo que el subagent no pudo resolver, con contexto. Resumen visual de elaboración propia.</span>
+    </figcaption>
+  </figure>
+  <ol class="steps">
+    <li><strong>Los subagents implementan recuperación local para las fallas transitorias.</strong> Si una búsqueda agota el tiempo de espera, el subagent reintenta antes de involucrar al coordinador.</li>
+    <li><strong>Solo se propagan los errores que no se pueden resolver localmente.</strong> Si todos los reintentos fallan, el subagent informa la falla al coordinador.</li>
+    <li><strong>Incluir los resultados parciales y lo que se intentó.</strong> El coordinador necesita contexto: <em>"I searched 3 of 5 sources successfully. Sources 4 and 5 timed out. Here are partial results from the 3 that answered."</em> ("Busqué en 3 de 5 fuentes con éxito. Las fuentes 4 y 5 agotaron el tiempo de espera. Aquí están los resultados parciales de las 3 que respondieron").</li>
+  </ol>
+  <p>Este principio evita dos anti-patrones. El primero es suprimir errores en silencio (<em>silently suppressing errors</em>: devolver resultados vacíos como éxito). La búsqueda falla, pero el subagent informa una búsqueda exitosa sin resultados. El segundo es terminar todo un flujo de trabajo por una sola falla. Los dos hacen que el coordinador decida con información incompleta.</p>
+
+  <article class="entry tone-ok" id="ej-informe">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El informe del subagent: suprimir el error frente a propagarlo con contexto</h3><p class="en">Nombres de campos y fuentes ilustrativos; no es un formato definido por MCP ni por el curso</p></div>
+    <p>Las cinco fuentes son ilustrativas: CRM, facturación, pedidos, tickets y registro de red. Las dos columnas muestran lo que ve el coordinador en cada caso.</p>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Anti-patrón: falla oculta como éxito vacío</p>
+<pre>{
+  "isError": false,
+  "content": [{ "type": "text",
+    "text": "No matching records." }],
+  "structuredContent": {
+    "resultCount": 0
+  }
+}</pre>
+        <p>El coordinador concluye "el cliente no tiene incidencias" y cierra el caso, aunque dos fuentes ni siquiera se consultaron.</p>
+      </div>
+      <div class="box tip"><p class="eyebrow">Propagación selectiva con contexto</p>
+<pre>{
+  "isError": true,
+  "content": [{ "type": "text",
+    "text": "Partial search: 3 of 5 sources" }],
+  "structuredContent": {
+    "errorCategory": "transient",
+    "isRetryable": true,
+    "query": "network outage, customer 88231",
+    "succeeded": ["crm", "billing", "orders"],
+    "failed": [
+      { "source": "tickets",
+        "error": "timeout", "attempts": 3 },
+      { "source": "network_log",
+        "error": "timeout", "attempts": 3 }
+    ],
+    "partialResults": [ "..." ]
+  }
+}</pre>
+        <p>El coordinador sabe qué se buscó, qué falló tras 3 intentos y qué ya tiene. Puede seguir con los parciales, reintentar más tarde las fuentes 4 y 5 o avisar al cliente.</p>
+      </div>
+    </div>
+    <p class="question">¿Qué decide el coordinador con el informe de la izquierda que no decidiría con el de la derecha?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>La distinción clave que hay que aprender en este dominio es entre una falla de acceso y un resultado vacío válido. El examen la evalúa directamente.</p>
+  <p>La guía del examen nombra las cuatro categorías y el booleano <code>isRetryable</code>. Así que apréndelos por su nombre, aunque la especificación de MCP no los defina. Espera preguntas sobre a qué categoría pertenece una falla y qué recuperación necesita. La guía especifica ambas cosas. Si una pregunta depende del valor de <code>isRetryable</code> para <code>validation</code>, pregúntate si reenviar exactamente esta llamada funcionaría. Tu respuesta será <code>false</code>.</p>
+  <div class="box note">
+    <p class="eyebrow">Concepto clave · Key Concept</p>
+    <p>Las fallas de acceso y los resultados vacíos válidos necesitan un manejo distinto. Confundirlos causa reintentos desperdiciados y escalamientos incorrectos.</p>
+    <blockquote class="orig">"Access failures and valid empty results need different handling. Confusing the two causes wasted retries and incorrect escalations."</blockquote>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Retrying when a tool returns an empty result from a successful query"</blockquote>
+    <p><strong>Reintentar cuando una tool devuelve un resultado vacío de una consulta exitosa.</strong> Un resultado vacío de una consulta exitosa significa "ningún dato cumple tus criterios". Reintentar producirá el mismo resultado vacío. El agente debe aceptar el resultado y responder en consecuencia.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Using generic error messages like 'Operation failed' without structured metadata"</blockquote>
+    <p><strong>Usar mensajes de error genéricos como "Operation failed" sin metadatos estructurados.</strong> Sin <code>errorCategory</code>, <code>isRetryable</code> y una <code>description</code>, el agente no puede distinguir las fallas transitorias de las violaciones de reglas de negocio. No puede tomar decisiones de recuperación adecuadas.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Treating business errors as retryable"</blockquote>
+    <p><strong>Tratar los errores de negocio como reintentables.</strong> Los errores de negocio (por ejemplo, un reembolso que supera el límite de la política) nunca se resuelven reintentando. La misma violación de la política se aplica cada vez. El agente debe tomar un camino alternativo, como escalar.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Marking a validation error isRetryable: true because the agent can recover from it"</blockquote>
+    <p><strong>Marcar un error de validación con <code>isRetryable: true</code> porque el agente puede recuperarse de él.</strong> <code>isRetryable</code> pregunta si reenviar exactamente esta llamada puede funcionar. Un ID de pedido mal formado falla la misma verificación cada vez, así que <code>validation</code> es <code>isRetryable: false</code>. El agente se recupera corrigiendo el input y emitiendo una llamada nueva, y eso lo comunica <code>errorCategory</code>.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 5</p>
+    <blockquote class="orig">"Reading isRetryable: false as 'abandon the task'"</blockquote>
+    <p><strong>Leer <code>isRetryable: false</code> como "abandonar la tarea".</strong> <code>validation</code> es <code>false</code> porque primero tiene que cambiar el input, y el agente lo corrige sin ayuda. Los errores de negocio y de permisos también continúan, por un camino alternativo, una escalación o un principal distinto. Ninguna de las tres categorías no reintentables significa abandonar la tarea.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 6</p>
+    <blockquote class="orig">"Hiding a failed search by returning an empty result marked as success"</blockquote>
+    <p><strong>Ocultar una búsqueda fallida devolviendo un resultado vacío marcado como éxito.</strong> La búsqueda falló, pero el coordinador ve una búsqueda exitosa que no encontró nada. Eso oculta la falla, así que el coordinador no puede distinguir "no encontré nada" de "no pude buscar". En su lugar, devuelve contexto de error estructurado, con el tipo de falla, la consulta intentada y cualquier resultado parcial.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas del curso. La respuesta y las explicaciones vienen de los datos de la página (las muestra el botón "Check Answer"); el orden de las letras en la página puede variar, así que reconoce cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Una tool devuelve un array vacío tras buscar a un cliente. El agente reintenta 3 veces y luego escala a un agente humano. El análisis muestra que la cuenta del cliente simplemente no existe. ¿Cuál es la causa raíz de este esfuerzo desperdiciado?</h3><p class="en">A tool returns an empty array after a customer lookup. The agent retries 3 times, then escalates to a human agent. Analysis shows the customer's account simply does not exist. What is the root cause of this wasted effort?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>El límite de reintentos es demasiado bajo, así que subirlo a 5 reintentos resolvería el problema.</p><p class="muted">Más reintentos empeoran el problema. La tool funcionó: no encontró ningún cliente que coincidiera. Reintentar una consulta exitosa sin coincidencias nunca dará resultados distintos.</p></div>
+      <div class="box tip"><p class="eyebrow">B · correcta</p><p>La tool no distingue entre fallas de acceso y resultados vacíos válidos, así que el agente trata "sin coincidencias" como una falla reintentable.</p><p class="muted">La tool consultó la fuente de datos con éxito y no encontró coincidencias. Es un resultado vacío válido, no una falla de acceso. La lógica de recuperación del agente no puede distinguir los dos casos, y eso hace que reintente cuando debería aceptar el resultado.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>El umbral de escalamiento es demasiado agresivo, así que el agente debería agotar más reintentos antes de involucrar a una persona.</p><p class="muted">El problema no es el umbral de escalamiento. El problema es que el agente reintenta. Un resultado vacío válido no requiere ni reintento ni escalamiento.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>El system prompt debería indicarle al agente que no reintente las búsquedas de clientes.</p><p class="muted">Programar de forma fija reglas de reintento por tool en el system prompt es frágil. La solución correcta son metadatos de error estructurados que le digan al agente si el resultado es reintentable.</p></div>
+    </div>
+    <p class="question">¿Qué opción corrige la tool (la fuente del problema) y cuáles solo ajustan cómo reacciona el agente?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye respuestas de error estructuradas para las cuatro categorías</h2>
+    <p class="en">Build Exercise: Build Structured Error Responses for All Four Categories · Intermediate · 45 minutos</p>
+    <p>Traducido del curso. Las pistas "Stuck? Get a nudge" ("¿Atascado? Pide un empujón") vienen de los datos de la página; ábrelas solo si las necesitas.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender</p><ul>
+      <li>Implementar respuestas de error estructuradas con los metadatos <code>errorCategory</code>, <code>isRetryable</code> y <code>description</code>.</li>
+      <li>Distinguir entre fallas de acceso (<code>isError: true</code>) y resultados vacíos válidos (<code>isError: false</code>).</li>
+      <li>Clasificar las fallas de las tools en los tipos <code>transient</code>, <code>validation</code>, <code>business</code> y <code>permission</code>.</li>
+      <li>Construir una lógica de recuperación del agente que tome acciones distintas según los metadatos del error.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Servidor MCP con una tool que consulta una base de clientes simulada con modos de falla.</li>
+        <li>Cuatro tipos de respuesta de error.</li>
+        <li>Metadatos estructurados en cada error.</li>
+        <li>Resultado vacío válido frente a falla de acceso.</li>
+        <li>Loop del agente que actúa según los metadatos.</li>
+      </ol>
+    </article>
+  </div>
+
+  <div class="box note"><p class="eyebrow">Nota (elaboración propia)</p><p>Las pistas del ejercicio ponen los metadatos como JSON dentro del texto de <code>content</code>, mientras que la lección los pone en <code>structuredContent</code> y dice que ese es su lugar. Las dos formas funcionan para el ejercicio; el ejemplo adicional A lee primero <code>structuredContent</code> y, si no existe, el texto.</p></div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea una tool MCP que consulte una base de clientes simulada con modos de falla simulados</h3><p class="en">Create an MCP tool that queries a mock customer database with simulated failure modes</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Simular modos de falla en un entorno controlado te deja observar cómo se comportan los agentes cuando los errores no tienen estructura. El examen evalúa si entiendes cómo las respuestas de error pobres causan reintentos desperdiciados y escalamientos incorrectos.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Un servidor MCP en ejecución con una tool <code>customer_lookup</code> que acepta un identificador de cliente y un parámetro <code>failure_mode</code> para provocar condiciones de error concretas cuando lo pidas.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Diseña la tool para que acepte dos parámetros: un identificador para la búsqueda del cliente y un parámetro de modo que controle qué escenario de falla simular.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Usa la clase <code>McpServer</code> del SDK de MCP. Define los parámetros de entrada con valores <code>enum</code> para los modos de falla, así puedes provocar cada escenario de forma predecible.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+const server = new McpServer({ name: "customer-db", version: "1.0.0" });
+server.tool("customer_lookup",
+  "Looks up a customer by email or ID. Supports failure simulation via mode parameter.",
+  {
+    identifier: z.string().describe("Customer email or ID"),
+    mode: z.enum(["success", "not_found", "timeout", "invalid", "business", "permission"]).default("success")
+  },
+  async ({ identifier, mode }) =&gt; {
+    <span class="cm">// Implementación en los pasos siguientes</span>
+    return { content: [{ type: "text", text: `Mode: ${mode}` }] };
+  }
+);</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa cuatro tipos de respuesta de error: transient (timeout simulado), validation (formato de input no válido), business (reembolso que supera el límite de la política) y permission (acceso denegado)</h3><p class="en">Implement four error response types: transient (simulated timeout), validation (invalid input format), business (refund exceeds policy limit), and permission (access denied)</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Cada categoría de error exige una estrategia de recuperación distinta. El examen evalúa si sabes identificar a qué categoría pertenece un error y qué acción de recuperación es la adecuada. Los errores transitorios son reintentables; los de negocio nunca lo son.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Cuatro respuestas de error distintas, cada una con <code>isError: true</code>, un valor concreto de <code>errorCategory</code>, el booleano <code>isRetryable</code> correcto y un mensaje descriptivo que explica qué salió mal y qué hacer a continuación.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Solo los errores transitorios reciben <code>isRetryable: true</code>: reenviar la llamada idéntica puede funcionar. <code>validation</code>, <code>business</code> y <code>permission</code> son todos <code>false</code>, porque algo tiene que cambiar primero. <code>errorCategory</code> es lo que le dice al agente qué recuperación ejecutar.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Cada respuesta de error debe incluir tres campos de metadatos además del estándar MCP: <code>errorCategory</code> (string), <code>isRetryable</code> (booleano) y <code>description</code> (string con la guía de recuperación).</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>if (mode === "timeout") {
+  return {
+    isError: true,
+    content: [{ type: "text", text: JSON.stringify({
+      errorCategory: "transient",
+      isRetryable: true,
+      description: "Customer database timed out after 5 seconds. The request is valid and should succeed on retry."
+    }) }]
+  };
+}
+if (mode === "invalid") {
+  return {
+    isError: true,
+    content: [{ type: "text", text: JSON.stringify({
+      errorCategory: "validation",
+      isRetryable: false,
+      description: `Invalid identifier format: ${identifier}. Expected email (user@domain.com) or ID (CUST-NNNNN). Correct the format and call again.`
+    }) }]
+  };
+}
+if (mode === "business") {
+  return {
+    isError: true,
+    content: [{ type: "text", text: JSON.stringify({
+      errorCategory: "business",
+      isRetryable: false,
+      description: "Refund of £750 exceeds the £500 automatic limit. Escalate to a manager with refund details."
+    }) }]
+  };
+}
+if (mode === "permission") {
+  return {
+    isError: true,
+    content: [{ type: "text", text: JSON.stringify({
+      errorCategory: "permission",
+      isRetryable: false,
+      description: "Current service account lacks access to financial records. Escalate to a senior agent."
+    }) }]
+  };
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Incluye metadatos estructurados en cada error: errorCategory, el booleano isRetryable y una descripción legible por personas</h3><p class="en">Include structured metadata in each error: errorCategory, isRetryable boolean, and a human-readable description</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Los metadatos estructurados son lo que permite una recuperación inteligente. Sin estos campos, el agente no puede distinguir un timeout transitorio de una violación permanente de la política. El examen evalúa específicamente si sabes que <code>isRetryable: false</code> significa que el agente debe tomar un camino alternativo, no reintentar.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Cada respuesta de error se convierte (con <em>parse</em>) en un objeto JSON con exactamente tres campos: <code>errorCategory</code> (uno de <code>transient</code>, <code>validation</code>, <code>business</code>, <code>permission</code>), <code>isRetryable</code> (booleano) y <code>description</code> (una oración que explica el error y sugiere la recuperación).</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Verifica tus respuestas convirtiéndolas con <code>JSON.parse()</code>: si falta algún campo o tiene el tipo equivocado, la lógica de recuperación del agente se romperá.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Crea una función auxiliar (<em>helper</em>) que construya la estructura de la respuesta de error de forma consistente, para asegurar que cada error incluya los tres campos de metadatos.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>function buildErrorResponse(category: string, retryable: boolean, description: string) {
+  return {
+    isError: true,
+    content: [{ type: "text", text: JSON.stringify({
+      errorCategory: category,
+      isRetryable: retryable,
+      description: description
+    }) }]
+  };
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Implementa una respuesta de resultado vacío válido (isError: false, resultCount: 0) claramente distinta de una falla de acceso</h3><p class="en">Implement a valid empty result response (isError: false, resultCount: 0) clearly distinguished from an access failure</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>Es una de las distinciones más críticas del Dominio 2. Confundir fallas de acceso con resultados vacíos válidos causa reintentos desperdiciados y escalamientos incorrectos. El examen lo evalúa directamente: un agente que reintenta una consulta vacía exitosa es el anti-patrón canónico.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Dos respuestas con estructura distinta: un resultado vacío válido con <code>isError: false</code> y <code>resultCount: 0</code> (indica que la consulta se ejecutó con éxito pero no encontró nada), y una falla de acceso con <code>isError: true</code>, <code>errorCategory: transient</code> e <code>isRetryable: true</code>.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>La diferencia clave es <code>isError</code>. Un resultado vacío válido NO es un error: la tool funcionó. Una falla de acceso SÍ es un error: la tool no pudo ejecutar la consulta.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Compara las dos lado a lado: el resultado vacío debe decir explícitamente que la consulta se ejecutó con éxito, mientras que la falla de acceso debe decir que la consulta no se ejecutó.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>if (mode === "not_found") {
+  return {
+    isError: false,
+    content: [{ type: "text", text: JSON.stringify({
+      resultCount: 0,
+      message: `No customer found matching ${identifier}. The query executed successfully but returned no matches.`
+    }) }]
+  };
+}
+<span class="cm">// Compara con el timeout (falla de acceso):</span>
+if (mode === "timeout") {
+  return {
+    isError: true,
+    content: [{ type: "text", text: JSON.stringify({
+      errorCategory: "transient",
+      isRetryable: true,
+      description: "Connection timed out. The query did not execute."
+    }) }]
+  };
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Escribe un loop del agente que lea los metadatos del error y actúe en consecuencia: reintentar en transient, corregir el input en validation, escalar en business y pedir credenciales en permission</h3><p class="en">Write an agent loop that reads the error metadata and takes appropriate action: retry for transient, fix input for validation, escalate for business, and request credentials for permission</p></div>
+    <div class="step-meta">
+      <div class="box"><p class="eyebrow">Por qué</p><p>El loop del agente muestra el resultado práctico de los metadatos de error estructurados. Cada categoría de error corresponde a una acción de recuperación concreta, y el loop debe bifurcarse correctamente. Es justo el tipo de lógica de decisión que el examen espera que sepas diseñar.</p></div>
+      <div class="box"><p class="eyebrow">Deberías ver</p><p>Un loop del agente que convierte los metadatos del error, se bifurca según <code>errorCategory</code>, reintenta los errores transitorios hasta 3 veces con <em>backoff</em> (un retraso más largo antes de cada nuevo reintento), cambia el formato del input en los errores de validación, escala los errores de negocio a una persona y pide credenciales elevadas en los errores de permisos.</p></div>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Usa <code>isRetryable</code> para decidir si vale la pena intentar reenviar la llamada idéntica, y después bifúrcate según <code>errorCategory</code> para la recuperación real. No trates <code>isRetryable: false</code> como señal de parada: los errores de validación reciben ese valor y el agente se recupera por su cuenta.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Implementa backoff exponencial para los reintentos transitorios (por ejemplo, 1 s, 2 s, 4 s) y limita los reintentos a 3. En <code>validation</code>, reconstruye los argumentos a partir de <code>description</code> y emite una llamada nueva. En <code>business</code> y <code>permission</code>, registra la ruta de escalamiento y detente.</p></details>
+      <details class="hint"><summary>Pista 3 (código)</summary>
+<pre>async function handleToolResult(result: any) {
+  if (!result.isError) {
+    const data = JSON.parse(result.content[0].text);
+    if (data.resultCount === 0) {
+      console.log("Valid empty result — no matches found. Do NOT retry.");
+      return;
+    }
+    console.log("Success:", data);
+    return;
+  }
+  const error = JSON.parse(result.content[0].text);
+  switch (error.errorCategory) {
+    case "transient":
+      console.log("Retrying after delay...");
+      break;
+    case "validation":
+      console.log("Fixing input format and retrying...");
+      break;
+    case "business":
+      console.log("Escalating to human agent:", error.description);
+      break;
+    case "permission":
+      console.log("Requesting elevated credentials...");
+      break;
+  }
+}</pre>
+      </details>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Structured error response</td><td>Resultado de una tool que falla con metadatos: categoría, si reintentar sirve y cómo recuperarse. "Operation failed" no sirve.</td></tr>
+        <tr><td><code>isError</code></td><td>Indicador de MCP: le dice al modelo que la ejecución falló y que debe razonar la recuperación.</td></tr>
+        <tr><td>Protocol error</td><td>JSON-RPC con <code>error.code</code> y <code>message</code>, sin <code>result</code>. Tool inexistente o request mal formada. La recibe la host application; se corrige en el schema o el cliente.</td></tr>
+        <tr><td>Tool execution error</td><td>La tool corrió y falló: <code>result</code> con <code>isError: true</code>. Es la capa sobre la que razona el agente. Desde la spec 2026-07-28 incluye la validación de input.</td></tr>
+        <tr><td>Dónde van los metadatos</td><td><code>errorCategory</code>, <code>isRetryable</code> y <code>description</code> son convención de aplicación, no del sobre MCP; van en <code>structuredContent</code>.</td></tr>
+        <tr><td>Cuatro categorías</td><td><code>transient</code> (reintentar tras delay), <code>validation</code> (corregir input), <code>business</code> (camino alternativo o escalar), <code>permission</code> (otras credenciales o escalar).</td></tr>
+        <tr><td><code>isRetryable</code></td><td>Solo: ¿reenviar esta misma llamada funcionará? <code>true</code> solo para <code>transient</code>.</td></tr>
+        <tr><td><code>false</code> no es abandonar</td><td><code>validation</code> se recupera solo; <code>business</code> y <code>permission</code> siguen por otro camino, escalación o principal.</td></tr>
+        <tr><td>Access failure vs valid empty result</td><td>La distinción clave del dominio. Vacío válido: <code>isError: false</code>, <code>resultCount: 0</code>, no reintentar ni escalar. Falla de acceso: <code>isError: true</code>, <code>transient</code>.</td></tr>
+        <tr><td>Multi-agente</td><td>Recuperar localmente, propagar solo lo que no se resuelve, con resultados parciales y lo que se intentó. Nunca ocultar fallas como éxito vacío ni abortar todo por una sola falla.</td></tr>
+        <tr><td>Reglas de reintento en el prompt</td><td>Frágil. La solución es metadatos de error estructurados en la tool.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>structured error response</td><td>respuesta de error estructurada</td><td>Error con metadatos que guían la recuperación.</td></tr>
+        <tr><td>isError</td><td>es error</td><td>Indicador de MCP en el resultado de una tool.</td></tr>
+        <tr><td>protocol error</td><td>error de protocolo</td><td>Error JSON-RPC; ninguna tool se ejecutó.</td></tr>
+        <tr><td>tool execution error</td><td>error de ejecución de la tool</td><td>La tool corrió y falló; llega como result.</td></tr>
+        <tr><td>host application</td><td>aplicación anfitriona</td><td>La app LLM que inicia la conexión con el servidor MCP.</td></tr>
+        <tr><td>envelope</td><td>sobre</td><td>Estructura del protocolo (<code>CallToolResult</code>).</td></tr>
+        <tr><td>malformed request</td><td>request mal formada</td><td>No cumple el schema de la llamada.</td></tr>
+        <tr><td>transient error</td><td>error transitorio</td><td>Timeout, servicio caído, rate limit.</td></tr>
+        <tr><td>validation error</td><td>error de validación</td><td>Argumentos no válidos.</td></tr>
+        <tr><td>business error</td><td>error de negocio</td><td>Rompe una regla o política.</td></tr>
+        <tr><td>permission error</td><td>error de permisos</td><td>Quien llama no tiene acceso.</td></tr>
+        <tr><td>retryable</td><td>reintentable</td><td>Reenviar la misma llamada puede funcionar.</td></tr>
+        <tr><td>rate limit</td><td>límite de frecuencia</td><td>Demasiadas llamadas en poco tiempo.</td></tr>
+        <tr><td>backoff</td><td>espera creciente</td><td>Retraso más largo antes de cada reintento (1 s, 2 s, 4 s).</td></tr>
+        <tr><td>escalate / escalation</td><td>escalar / escalamiento</td><td>Pasar el caso a una persona.</td></tr>
+        <tr><td>principal</td><td>principal (identidad)</td><td>Cuenta o identidad que hace la llamada.</td></tr>
+        <tr><td>access failure</td><td>falla de acceso</td><td>No se pudo llegar a los datos.</td></tr>
+        <tr><td>valid empty result</td><td>resultado vacío válido</td><td>Consulta exitosa sin coincidencias.</td></tr>
+        <tr><td>propagate</td><td>propagar</td><td>Pasar un error al nivel superior (coordinador).</td></tr>
+        <tr><td>silently suppressing errors</td><td>suprimir errores en silencio</td><td>Devolver vacío como éxito cuando hubo falla.</td></tr>
+        <tr><td>partial results</td><td>resultados parciales</td><td>Lo obtenido de las fuentes que sí respondieron.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: un error útil dice qué pasó y si vale la pena reintentar</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas son las infografías "Concept check" de la lección 2.2 en la plataforma de Wizeline, redibujadas y traducidas: primero los conceptos clave, después el flujo de decisión y al final las trampas del examen con su corrección. El tono violeta marca este material adicional.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 5 tarjetas resumen la lección: cada una lleva el título traducido, el original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc1-t">
+<title id="cc1-t">Conceptos clave de la lección 2.2 Structured Error Responses: 01 Indicador isError; 02 4 categorías; 03 Metadatos del error; 04 Fallo ≠ vacío; 05 Propaga con criterio</title>
+<rect x="0" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="30" cy="40" r="15" class="b-violet"/><text x="30" y="44" class="bn c">01</text>
+<text x="56" y="45" class="t">Indicador isError</text>
+<text x="56" y="64" class="s" font-style="italic">isError flag</text>
+<text x="20" y="94" class="s" style="fill:var(--ink)">Le dice al modelo que la llamada falló</text>
+<rect x="342" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="372" cy="40" r="15" class="b-violet"/><text x="372" y="44" class="bn c">02</text>
+<text x="398" y="45" class="t">4 categorías</text>
+<text x="398" y="64" class="s" font-style="italic">4 categories</text>
+<text x="362" y="94" class="s" style="fill:var(--ink)">transient · validation · business ·</text>
+<text x="362" y="112" class="s" style="fill:var(--ink)">permission</text>
+<rect x="684" y="10" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="714" cy="40" r="15" class="b-violet"/><text x="714" y="44" class="bn c">03</text>
+<text x="740" y="45" class="t">Metadatos del error</text>
+<text x="740" y="64" class="s" font-style="italic">Error metadata</text>
+<text x="704" y="94" class="s" style="fill:var(--ink)">errorCategory · isRetryable · description</text>
+<rect x="171" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="201" cy="180" r="15" class="b-violet"/><text x="201" y="184" class="bn c">04</text>
+<text x="227" y="185" class="t">Fallo ≠ vacío</text>
+<text x="227" y="204" class="s" font-style="italic">Failure ≠ empty</text>
+<text x="191" y="234" class="s" style="fill:var(--ink)">Fuente inalcanzable frente a</text>
+<text x="191" y="252" class="s" style="fill:var(--ink)">“no encontró nada”</text>
+<rect x="513" y="150" width="316" height="120" rx="10" class="n-neutral"/>
+<circle cx="543" cy="180" r="15" class="b-violet"/><text x="543" y="184" class="bn c">05</text>
+<text x="569" y="185" class="t">Propaga con criterio</text>
+<text x="569" y="204" class="s" font-style="italic">Propagate wisely</text>
+<text x="533" y="234" class="s" style="fill:var(--ink)">Recupera en local, envía resultados</text>
+<text x="533" y="252" class="s" style="fill:var(--ink)">parciales</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Número de concepto</span>
+      <span>Títulos y frases traducidos de la infografía "Key concepts"; el texto en cursiva es el título original.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo separa primero &quot;la fuente respondió sin resultados&quot; de &quot;la llamada falló&quot;; solo en el segundo caso hay error, y la categoría decide la recuperación.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1100 480" role="img" aria-labelledby="cc2-t">
+<title id="cc2-t">Flujo de la lección 2.2: tras una llamada a la tool, ¿llegó a la fuente? Sí, con 0 coincidencias: resultado vacío válido, isError false, sin reintento. No: isError true con category e isRetryable, y según la categoría: transient, reintentar tras una espera; validation, corregir la entrada y hacer una nueva llamada; business o permission, escalar o tomar una alternativa.</title>
+<defs><marker id="cc2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="206" width="170" height="48" rx="8" class="n-violet"/>
+<text x="95" y="236" class="t c">Llamada a la tool</text>
+<rect x="215" y="206" width="180" height="48" rx="8" class="n-gate"/>
+<text x="305" y="236" class="t c">¿Llegó a la fuente?</text>
+<rect x="470" y="40" width="230" height="59" rx="8" class="n-ai"/>
+<text x="585" y="66" class="t c">Resultado vacío válido</text>
+<text x="585" y="86" class="s c">isError: false · sin reintento</text>
+<rect x="470" y="300" width="230" height="59" rx="8" class="n-neutral"/>
+<text x="585" y="326" class="t c">isError: true</text>
+<text x="585" y="346" class="s c">category · isRetryable</text>
+<rect x="790" y="200" width="270" height="59" rx="8" class="n-ai"/>
+<text x="925" y="226" class="t c">Transient</text>
+<text x="925" y="246" class="s c">reintentar tras una espera</text>
+<rect x="790" y="300" width="270" height="59" rx="8" class="n-neutral"/>
+<text x="925" y="326" class="t c">Validation</text>
+<text x="925" y="346" class="s c">corregir la entrada, nueva llamada</text>
+<rect x="790" y="400" width="270" height="59" rx="8" class="n-crit"/>
+<text x="925" y="426" class="t c">Business / permission</text>
+<text x="925" y="446" class="s c">escalar o alternativa</text>
+<path d="M180 230 L213 230" class="e" marker-end="url(#cc2-a)"/>
+<path d="M395 230 L430 230 L430 70 L468 70" class="e" marker-end="url(#cc2-a)"/>
+<path d="M395 230 L430 230 L430 330 L468 330" class="e" marker-end="url(#cc2-a)"/>
+<text x="422" y="154" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">sí, 0 coincidencias</text>
+<text x="422" y="284" class="flow" style="fill:var(--violet);font-weight:600" text-anchor="end">no</text>
+<path d="M700 330 L745 330 L745 230 L788 230" class="e" marker-end="url(#cc2-a)"/>
+<path d="M700 330 L745 330 L745 330 L788 330" class="e" marker-end="url(#cc2-a)"/>
+<path d="M700 330 L745 330 L745 430 L788 430" class="e" marker-end="url(#cc2-a)"/>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Llamada</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw ai"></span>Resultado válido o reintentable</span>
+      <span class="key"><span class="sw human"></span>Corregir y volver a llamar</span>
+      <span class="key"><span class="sw crit"></span>Escalar o camino alternativo</span>
+      <span>Las etiquetas junto a las flechas son las ramas de cada decisión.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila va de la respuesta incorrecta (izquierda, en rojo) a la correcta (derecha, en verde). Debajo de cada frase está el original en inglés entre comillas, tal como aparece en la infografía.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1000 390" role="img" aria-labelledby="cc3-t">
+<title id="cc3-t">Trampas del examen de la lección 2.2 Structured Error Responses: incorrecto: “La operación falló”; correcto: Metadatos estructurados; incorrecto: Reintentar un resultado vacío; correcto: El vacío es la respuesta; incorrecto: Reintentar errores de negocio; correcto: Flujo alternativo o escalar; incorrecto: Devolver vacío como si fuera éxito; correcto: Exponer el error; incorrecto: Detener todo el workflow; correcto: Conservar los resultados parciales</title>
+<defs><marker id="cc3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+<rect x="10" y="6" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="38" r="11" class="b-crit"/><text x="36" y="42.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="34" class="t">“La operación falló”</text><text x="58" y="53" class="s">“Operation failed”</text>
+<path d="M462 38 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="6" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="38" r="11" class="b-ok"/><path d="M570.5 38.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="34" class="t">Metadatos estructurados</text><text x="598" y="53" class="s">“Structured metadata”</text>
+<rect x="10" y="82" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="114" r="11" class="b-crit"/><text x="36" y="118.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="110" class="t">Reintentar un resultado vacío</text><text x="58" y="129" class="s">“Retry an empty result”</text>
+<path d="M462 114 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="82" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="114" r="11" class="b-ok"/><path d="M570.5 114.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="110" class="t">El vacío es la respuesta</text><text x="598" y="129" class="s">“Empty is the answer”</text>
+<rect x="10" y="158" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="190" r="11" class="b-crit"/><text x="36" y="194.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="186" class="t">Reintentar errores de negocio</text><text x="58" y="205" class="s">“Retry business errors”</text>
+<path d="M462 190 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="158" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="190" r="11" class="b-ok"/><path d="M570.5 190.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="186" class="t">Flujo alternativo o escalar</text><text x="598" y="205" class="s">“Alternative flow or escalate”</text>
+<rect x="10" y="234" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="266" r="11" class="b-crit"/><text x="36" y="270.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="262" class="t">Devolver vacío como si fuera éxito</text><text x="58" y="281" class="s">“Empty returned as success”</text>
+<path d="M462 266 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="234" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="266" r="11" class="b-ok"/><path d="M570.5 266.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="262" class="t">Exponer el error</text><text x="598" y="281" class="s">“Surface the error”</text>
+<rect x="10" y="310" width="440" height="64" rx="10" class="n-crit"/>
+<circle cx="36" cy="342" r="11" class="b-crit"/><text x="36" y="346.5" class="bn c" style="font-size:14px">×</text>
+<text x="58" y="338" class="t">Detener todo el workflow</text><text x="58" y="357" class="s">“Kill the whole workflow”</text>
+<path d="M462 342 H536" class="e" marker-end="url(#cc3-a)"/>
+<rect x="550" y="310" width="440" height="64" rx="10" class="n-ai"/>
+<circle cx="576" cy="342" r="11" class="b-ok"/><path d="M570.5 342.5 l4 4 l7 -8" fill="none" style="stroke:var(--surface)" stroke-width="2.2"/>
+<text x="598" y="338" class="t">Conservar los resultados parciales</text><text x="598" y="357" class="s">“Keep partial results”</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 2.2 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "2.2 Structured Error Responses" del curso, traducción del texto original de <a href="https://aicertguides.com/learn/2-tool-design-mcp/2-2-structured-error-responses">aicertguides.com/learn/2-tool-design-mcp/2-2-structured-error-responses</a> (consultado el 9 de diciembre de 2026). La respuesta del Practice Scenario, las explicaciones por opción y las pistas "Stuck? Get a nudge" del Build Exercise se recuperaron de los datos de la página, no del texto visible. No se incluyen las partes interactivas (Concept Check, Build Coach, Mark Complete).</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 2, Task Statement 2.2</a> · <a href="https://modelcontextprotocol.io/docs/concepts/tools">MCP Specification, Tool Results</a> · <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools#error-handling">MCP Specification (2026-07-28): Tools, Error Handling</a> · <a href="https://www.anthropic.com/research/building-effective-agents">Building Effective Agents (Anthropic)</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=10">CCAR-F Exam Guide v1.0, Task Statement 2.2</a>.</p>
+  <p>Elaboración propia (no viene del curso): los tres diagramas, los ejemplos adicionales A y B (código TypeScript y JSON ilustrativos, no probados), la tabla de casos del ejemplo A, la nota sobre <code>structuredContent</code> frente a <code>content</code> en el ejercicio, las traducciones de los mensajes JSON, las preguntas guía, la tabla de repaso y el glosario.</p>
+  <p>Anterior: <a href="2-1-tool-schema-design.html">2.1 Tool Interface Design</a>. Siguiente: <a href="2-3-tool-distribution-choice.html">2.3 Tool Distribution &amp; Tool Choice</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

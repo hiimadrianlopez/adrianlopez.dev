@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4.5 Estrategias de procesamiento por lotes (Batch Processing Strategies) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Extras de esta página: ficha de cada paso del Build Exercise y aviso de pistas ocultas */
+  .step-meta { display: grid; gap: 8px; }
+  .step-meta p b { color: var(--ink); }
+  .option-grid .en { font-style: italic; color: var(--muted); font-size: .92em; }
+  .hint-missing { border: 1px dashed var(--line); border-radius: 6px; background: var(--bg); padding: 10px 14px; color: var(--muted); font-size: .95em; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">4.5 Batch Processing</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#regla">Regla</a>
+  <a href="#tools">Tools</a>
+  <a href="#sla">SLA</a>
+  <a href="#fallos">Fallos</a>
+  <a href="#prompts">Prompts</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="4-4-validation-retry-loops.html">Anterior: 4.4</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="4-6-multi-pass-review.html">Siguiente: 4.6</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 4 · Lección 4.5 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Solo el trabajo que puede esperar va al batch: cuesta la mitad, pero puede tardar 24 horas sin garantía</h1>
+  <p class="en">Batch Processing Strategies</p>
+  <p class="lede">La Message Batches API recibe muchas requests en un solo envío y devuelve los resultados más tarde, con un 50% de ahorro. A cambio no promete ningún plazo y no permite que el modelo ejecute tus tools a mitad de la request. La lección enseña a decidir qué va al batch, a calcular cada cuánto enviar para cumplir un plazo y a reintentar solo lo que falló. Esta página es la traducción completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Batch solo para lo que puede esperar</b><span>Lo bloqueante (un desarrollador espera) se queda sincrónico; lo tolerante a la latencia va al batch.</span></div>
+    <div class="verdict"><b>24 horas es el peor caso, no una promesa</b><span>Planifica con las 24 horas completas: el plazo se calcula hacia atrás desde el SLA.</span></div>
+    <div class="verdict warn"><b>Reintenta solo los fallos</b><span>Identifícalos por <code>custom_id</code> y reenvíalos con cambios; nunca el batch entero.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés. La fuente de esta lección fue un parafraseo detallado de la página, no el texto literal; el código, las opciones y los títulos de las trampas sí son literales.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>28 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>La <strong>Message Batches API</strong> acepta muchas requests en un solo envío (un <em>batch</em>, o lote) y devuelve los resultados más tarde. Es una herramienta de optimización de costes con restricciones estrictas. Una llamada <strong>sincrónica</strong> (<em>synchronous</em>) envía una request y espera su respuesta. En un flujo de trabajo <strong>bloqueante</strong> (<em>blocking workflow</em>), alguien o algo está esperando el resultado; un flujo <strong>tolerante a la latencia</strong> (<em>latency-tolerant workflow</em>) usa sus resultados más tarde.</p>
+  <p>Ejemplo que recorre toda la lección (ficticio): el equipo de desarrollo de una compañía de telecomunicaciones. Su revisión previa al merge (<em>pre-merge check</em>) revisa cada pull request mientras un desarrollador espera: trabajo bloqueante. Un trabajo nocturno escribe un informe de deuda técnica (<em>technical debt report</em>) sobre el código, que el equipo lee a la mañana siguiente: trabajo tolerante a la latencia.</p>
+
+  <h3>Message Batches API: los datos</h3>
+  <p class="muted"><em>Message Batches API: The Facts</em></p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Dato</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td><strong>50% de ahorro</strong><span class="why">50% cost savings</span></td><td>Cuesta la mitad que las llamadas sincrónicas a la API.</td></tr>
+        <tr><td><strong>Ventana de procesamiento de hasta 24 horas</strong><span class="why">Up to 24-hour processing window</span></td><td>Los resultados pueden volver en minutos o tardar hasta 24 horas.</td></tr>
+        <tr><td><strong>Sin SLA de latencia garantizado</strong><span class="why">No guaranteed latency SLA</span></td><td>Un SLA (<em>service level agreement</em>, acuerdo de nivel de servicio) es una promesa de entregar dentro de un plazo declarado. No puedes contar con que los resultados lleguen en ningún plazo concreto.</td></tr>
+        <tr><td><strong>Sin tool calling multi-turno dentro de una batch request</strong><span class="why">No multi-turn tool calling within a single batch request</span></td><td>El modelo no puede ejecutar tools a mitad de la request y usar sus resultados para seguir procesando.</td></tr>
+        <tr><td><strong>Campos <code>custom_id</code> para correlacionar pares request/response</strong><span class="why">custom_id fields for correlating request/response pairs</span></td><td>Cada request de un batch recibe un identificador único que sirve para emparejarla con su respuesta.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATCHING RULE ================= -->
+<section id="regla">
+  <div class="section-head">
+    <h2>La regla de emparejamiento</h2>
+    <p class="en">The Matching Rule</p>
+    <p>La pregunta que decide todo es si alguien espera el resultado. El diagrama (ilustración propia) se lee de izquierda a derecha: arriba la rama sincrónica, al centro el batch y abajo el caso de una tool que debe ejecutarse a mitad de la request, que se explica en la sección siguiente.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="mr-t">
+        <title id="mr-t">Regla de emparejamiento: si alguien espera el resultado, API sincrónica; si no y no hay una tool propia a mitad de la request, Message Batches API; si hay una tool propia a mitad, ese paso va sincrónico</title>
+        <defs>
+          <marker id="mr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="mr-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="mr-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Regla de emparejamiento · matching rule</text>
+
+        <rect x="10" y="140" width="160" height="60" rx="8" class="n-human"/>
+        <text x="90" y="166" class="t c">Un workflow</text><text x="90" y="185" class="s c">¿sync o batch?</text>
+
+        <polygon points="300,120 395,170 300,220 205,170" class="n-gate"/>
+        <text x="300" y="167" class="t c">¿Alguien espera</text><text x="300" y="185" class="s c">el resultado?</text>
+
+        <polygon points="590,120 685,170 590,220 495,170" class="n-gate"/>
+        <text x="590" y="167" class="t c">¿Tu propia tool</text><text x="590" y="185" class="s c">a mitad de request?</text>
+
+        <rect x="760" y="40" width="310" height="60" rx="8" class="n-info"/>
+        <text x="915" y="66" class="t c">API sincrónica (Messages API)</text><text x="915" y="85" class="s c">pre-merge check · review en tiempo real</text>
+
+        <rect x="760" y="140" width="310" height="60" rx="8" class="n-ai"/>
+        <text x="915" y="166" class="t c">Message Batches API</text><text x="915" y="185" class="s c">50% menos · hasta 24 h · custom_id</text>
+
+        <rect x="760" y="240" width="310" height="60" rx="8" class="n-violet"/>
+        <text x="915" y="266" class="t c">Ese paso, sincrónico</text><text x="915" y="285" class="s c">o resolver la tool antes o entre batches</text>
+
+        <path d="M170 170 H203" class="e" marker-end="url(#mr-a)"/>
+        <path d="M300 120 V70 H758" class="e-acc" marker-end="url(#mr-aa)"/>
+        <text x="312" y="100" class="flow-acc">sí: bloqueante</text>
+        <path d="M395 170 H493" class="e-ok" marker-end="url(#mr-ao)"/>
+        <text x="444" y="160" class="flow c">no</text>
+        <path d="M685 170 H758" class="e-ok" marker-end="url(#mr-ao)"/>
+        <text x="722" y="160" class="flow c">no</text>
+        <path d="M590 220 V270 H758" class="e" marker-end="url(#mr-a)"/>
+        <text x="602" y="250" class="flow">sí</text>
+        <text x="10" y="318" class="flow">Telecomunicaciones: el pre-merge check va arriba; el informe nocturno de deuda técnica, al centro.</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Pregunta de decisión</span>
+      <span class="key"><span class="sw info"></span>Sincrónico: alguien espera</span>
+      <span class="key"><span class="sw ai"></span>Batch: tolerante a la latencia</span>
+      <span class="key"><span class="sw violet"></span>Paso con tool propia a mitad de la request</span>
+      <span>Ilustración propia de la regla del curso.</span>
+    </figcaption>
+  </figure>
+
+  <p>Usa la API sincrónica para los flujos bloqueantes y la batch API para los tolerantes a la latencia. Un batch no tiene garantía de latencia y puede tardar 24 horas, así que quien espere un batch podría esperar hasta 24 horas. Un trabajo nocturno no pierde nada por esperar, y cuesta la mitad.</p>
+  <div class="layers two">
+    <article class="layer tone-accent"><p class="eyebrow">Flujos bloqueantes · blocking</p><ul>
+      <li>Revisiones previas al merge en CI/CD (<em>pre-merge checks</em>).</li>
+      <li>Feedback de revisión de código en tiempo real.</li>
+      <li>Cualquier flujo en el que los desarrolladores quedan bloqueados hasta que termina.</li>
+    </ul></article>
+    <article class="layer tone-accent"><p class="eyebrow">Flujos tolerantes a la latencia · latency-tolerant</p><ul>
+      <li>Informes nocturnos de deuda técnica.</li>
+      <li>Resúmenes semanales de auditoría de código.</li>
+      <li>Ejecuciones nocturnas de generación de tests.</li>
+      <li>Extracción de documentos por lotes.</li>
+    </ul></article>
+  </div>
+  <p>El equipo de telecomunicaciones mantiene sincrónico su pre-merge check, porque hay un desarrollador esperando, y manda al batch el informe de deuda técnica.</p>
+  <p>La primera llamada de abajo es sincrónica; la segunda es un batch.</p>
+<pre><span class="cm">// Synchronous — developer is waiting for this</span>
+const preMergeReview = await client.messages.create({
+  model: "claude-sonnet-5-5",
+  max_tokens: 4096,
+  messages: [{ role: "user", content: prDiffContent }]
+});
+
+<span class="cm">// Batch — results consumed tomorrow morning</span>
+const batchRequest = await client.messages.batches.create({
+  requests: technicalDebtDocuments.map((doc, i) =&gt; ({
+    custom_id: `debt-report-${i}`,
+    params: {
+      model: "claude-sonnet-5-5",
+      max_tokens: 4096,
+      messages: [{ role: "user", content: doc }]
+    }
+  }))
+});</pre>
+  <p class="muted">Comentarios traducidos: "Sincrónico: el desarrollador está esperando esto" y "Batch: los resultados se consumen mañana por la mañana". Fíjate en que el batch envuelve cada request en <code>params</code> y le añade un <code>custom_id</code> único (<code>debt-report-0</code>, <code>debt-report-1</code>...).</p>
+</section>
+
+<!-- ================= TOOL LIMITATION ================= -->
+<section id="tools">
+  <div class="section-head">
+    <h2>La limitación del tool calling multi-turno</h2>
+    <p class="en">Multi-Turn Tool Calling Limitation</p>
+  </div>
+  <p>La batch API no admite <strong>tool calling multi-turno</strong> (<em>multi-turn tool calling</em>: que el modelo pida una tool, reciba su resultado y siga en la misma conversación) dentro de una sola request. No puedes:</p>
+  <ul>
+    <li>Definir tools y hacer que el modelo las llame a mitad de la request.</li>
+    <li>Procesar los resultados de las tools y continuar la conversación dentro del mismo elemento del batch.</li>
+    <li>Ejecutar loops agénticos (<em>agentic loops</em>: el modelo llama a una tool, lee el resultado y continúa) dentro de una sola batch request.</li>
+  </ul>
+  <p>Un flujo que deba ejecutar una tool durante el procesamiento tiene que usar la API sincrónica para ese paso. Si el trabajo nocturno del equipo de telecomunicaciones consultara su gestor de incidencias (<em>issue tracker</em>) a mitad de un archivo, ese paso se ejecutaría de forma sincrónica.</p>
+</section>
+
+<!-- ================= SLA ================= -->
+<section id="sla">
+  <div class="section-head">
+    <h2>Cálculo del SLA</h2>
+    <p class="en">SLA Calculation</p>
+  </div>
+  <p>Planifica los horarios de batch alrededor de las 24 horas completas. Las 24 horas son una ventana máxima, no una garantía de entrega. Un batch que no termina dentro de la ventana vuelve como <strong>expirado</strong> (<code>expired</code>). Planifica para ese peor caso y trata un batch expirado como trabajo que hay que reenviar.</p>
+  <p>Supón que el equipo de telecomunicaciones también manda al batch la extracción de datos de contratos de clientes. Los contratos llegan durante todo el día, y el equipo promete a cada uno un resultado en menos de 30 horas. Se calcula hacia atrás:</p>
+  <ul>
+    <li>SLA total de 30 horas menos el peor caso de 24 horas = <strong>6 horas de margen</strong> (<em>buffer</em>) para reunir las requests, validar las entradas o absorber retrasos operativos.</li>
+    <li>Enviar batches <strong>cada 4 horas</strong> dentro de esa ventana de margen, para que siempre haya un batch nuevo en marcha.</li>
+    <li>Enviar cada 6 horas no deja ningún margen.</li>
+  </ul>
+  <p>Un documento que llega justo después de un envío espera al siguiente batch. Con envíos cada 6 horas, puede esperar 6 horas y luego tardar 24 en procesarse: consume las 30 horas completas.</p>
+
+  <p>El diagrama (ilustración propia con las cifras del curso) muestra ese peor caso para un contrato que llega justo después de un envío. El eje son las horas desde que llega el contrato; la línea roja es el plazo del SLA.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 262" role="img" aria-labelledby="sl-t">
+        <title id="sl-t">Peor caso de un contrato con SLA de 30 horas: con envíos cada 4 horas espera 4, se procesa 24 y sobran 2 horas; con envíos cada 6 horas espera 6, se procesa 24 y no sobra margen</title>
+        <text x="10" y="24" class="lane">Horas desde que llega el contrato</text>
+        <!-- grid: x0=200, 24 px por hora -->
+        <line x1="200" y1="56" x2="200" y2="206" class="grid-line"/>
+        <line x1="296" y1="56" x2="296" y2="206" class="grid-line"/>
+        <line x1="392" y1="56" x2="392" y2="206" class="grid-line"/>
+        <line x1="488" y1="56" x2="488" y2="206" class="grid-line"/>
+        <line x1="584" y1="56" x2="584" y2="206" class="grid-line"/>
+        <line x1="680" y1="56" x2="680" y2="206" class="grid-line"/>
+        <line x1="776" y1="56" x2="776" y2="206" class="grid-line"/>
+        <line x1="872" y1="56" x2="872" y2="206" class="grid-line"/>
+        <text x="200" y="48" class="s c">0 h</text>
+        <text x="296" y="48" class="s c">4</text>
+        <text x="392" y="48" class="s c">8</text>
+        <text x="488" y="48" class="s c">12</text>
+        <text x="584" y="48" class="s c">16</text>
+        <text x="680" y="48" class="s c">20</text>
+        <text x="776" y="48" class="s c">24</text>
+        <text x="872" y="48" class="s c">28</text>
+
+        <!-- fila 1: cada 4 h -->
+        <text x="10" y="96" class="t">Envío cada 4 h</text><text x="10" y="114" class="s">espera máxima 4 h</text>
+        <circle cx="200" cy="74" r="4" class="b-warn"/><circle cx="296" cy="74" r="4" class="b-warn"/><circle cx="392" cy="74" r="4" class="b-warn"/><circle cx="488" cy="74" r="4" class="b-warn"/><circle cx="584" cy="74" r="4" class="b-warn"/><circle cx="680" cy="74" r="4" class="b-warn"/><circle cx="776" cy="74" r="4" class="b-warn"/><circle cx="872" cy="74" r="4" class="b-warn"/>
+        <rect x="200" y="84" width="96" height="30" rx="4" class="n-crit"/>
+        <text x="248" y="104" class="s c" style="fill:var(--ink)">espera 4 h</text>
+        <rect x="296" y="84" width="576" height="30" rx="4" class="n-ai"/>
+        <text x="584" y="104" class="s c" style="fill:var(--ink)">procesamiento del batch: peor caso 24 h</text>
+        <rect x="872" y="84" width="48" height="30" rx="4" class="n-art"/>
+        <text x="896" y="104" class="s c" style="fill:var(--ink)">2 h</text>
+        <text x="928" y="104" class="flow-acc">margen 2 h</text>
+
+        <!-- fila 2: cada 6 h -->
+        <text x="10" y="166" class="t">Envío cada 6 h</text><text x="10" y="184" class="s">espera máxima 6 h</text>
+        <circle cx="200" cy="144" r="4" class="b-warn"/><circle cx="344" cy="144" r="4" class="b-warn"/><circle cx="488" cy="144" r="4" class="b-warn"/><circle cx="632" cy="144" r="4" class="b-warn"/><circle cx="776" cy="144" r="4" class="b-warn"/>
+        <rect x="200" y="154" width="144" height="30" rx="4" class="n-crit"/>
+        <text x="272" y="174" class="s c" style="fill:var(--ink)">espera 6 h</text>
+        <rect x="344" y="154" width="576" height="30" rx="4" class="n-ai"/>
+        <text x="632" y="174" class="s c" style="fill:var(--ink)">procesamiento del batch: peor caso 24 h</text>
+        <text x="928" y="174" class="flow-crit">margen 0 h</text>
+
+        <!-- plazo SLA en 30 h -->
+        <line x1="920" y1="56" x2="920" y2="210" class="e-crit"/>
+        <text x="920" y="48" class="flow-crit c">30 h</text>
+        <text x="920" y="228" class="flow-crit c">plazo del SLA</text>
+        <text x="200" y="252" class="flow">30 h de SLA − 24 h de peor caso = 6 h de margen para reunir requests, validar entradas y absorber retrasos.</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Espera hasta el siguiente envío</span>
+      <span class="key"><span class="sw ai"></span>Procesamiento del batch (peor caso)</span>
+      <span class="key"><span class="sw art"></span>Margen sobrante</span>
+      <span>Puntos ámbar: momentos de envío de un batch. El contrato llega justo después del envío de la hora 0.</span>
+    </figcaption>
+  </figure>
+
+  <article class="entry tone-ok" id="ej-horario">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El mismo cálculo con horas de reloj</h3><p class="en">Horarios y fechas ilustrativos; cifras del curso (SLA de 30 h, ventana de 24 h)</p></div>
+    <p>Pasar el cálculo a horas de reloj ayuda a ver por qué "cada 6 horas" parece suficiente y no lo es. El equipo de telecomunicaciones fija los envíos a horas exactas y mide el plazo desde que llega cada contrato.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th></th><th>Envío cada 4 h</th><th>Envío cada 6 h</th></tr></thead>
+        <tbody>
+          <tr><td>Envíos del día</td><td>00:00, 04:00, 08:00, 12:00, 16:00, 20:00</td><td>00:00, 06:00, 12:00, 18:00</td></tr>
+          <tr><td>Contrato que llega justo después de un envío</td><td>lunes 08:05</td><td>lunes 06:05</td></tr>
+          <tr><td>Entra en el batch de</td><td>lunes 12:00 (espera 3 h 55 min)</td><td>lunes 12:00 (espera 5 h 55 min)</td></tr>
+          <tr><td>Resultado en el peor caso (+24 h)</td><td>martes 12:00</td><td>martes 12:00</td></tr>
+          <tr><td>Plazo del SLA (+30 h desde la llegada)</td><td>martes 14:05</td><td>martes 12:05</td></tr>
+          <tr><td>Margen</td><td><span class="pill tone-ok">2 h 5 min</span></td><td><span class="pill tone-accent">5 min</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Con envíos cada 6 horas, cinco minutos de retraso al validar las entradas o al generar el archivo del batch bastan para incumplir el SLA. Con envíos cada 4 horas quedan unas 2 horas para esos imprevistos. La regla general que sale de aquí: intervalo de envío + 24 h + tiempo de preparación debe ser menor que el SLA.</p>
+    <p class="question">Si el SLA fuera de 26 horas, ¿cada cuánto como máximo habría que enviar, y qué pasa si la preparación de cada batch tarda 1 hora?</p>
+  </article>
+</section>
+
+<!-- ================= FAILURE HANDLING ================= -->
+<section id="fallos">
+  <div class="section-head">
+    <h2>Manejo de fallos en un batch</h2>
+    <p class="en">Batch Failure Handling</p>
+    <p>No todos los documentos de un batch salen bien. El diagrama (ilustración propia) junta los tres pasos del curso: los números en círculo son los pasos, y la línea punteada es el reenvío de los fallos.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 300" role="img" aria-labelledby="fh-t">
+        <title id="fh-t">Flujo de manejo de fallos: refinar prompts en una muestra, enviar el batch completo, leer los resultados por custom_id, guardar los correctos y reenviar solo los errored o expired con cambios</title>
+        <defs>
+          <marker id="fh-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="fh-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="fh-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Del prompt refinado al reintento selectivo</text>
+
+        <rect x="10" y="90" width="170" height="60" rx="8" class="n-violet"/>
+        <text x="95" y="116" class="t c">Muestra de 5-10</text><text x="95" y="135" class="s c">refinar prompts</text>
+        <circle cx="10" cy="90" r="12" class="b-violet"/><text x="10" y="94" class="bn c">3</text>
+        <path d="M60 90 C60 50 130 50 130 88" class="e-dash" marker-end="url(#fh-a)"/>
+        <text x="95" y="48" class="flow c">iterar</text>
+
+        <rect x="210" y="90" width="160" height="60" rx="8" class="n-ai"/>
+        <text x="290" y="116" class="t c">Batch completo</text><text x="290" y="135" class="s c">custom_id único</text>
+
+        <rect x="400" y="90" width="170" height="60" rx="8" class="n-info"/>
+        <text x="485" y="116" class="t c">Leer resultados</text><text x="485" y="135" class="s c">JSONL, por custom_id</text>
+        <circle cx="400" cy="90" r="12" class="b-info"/><text x="400" y="94" class="bn c">1</text>
+
+        <polygon points="690,70 785,120 690,170 595,120" class="n-gate"/>
+        <text x="690" y="117" class="t c">¿errored o</text><text x="690" y="135" class="s c">expired?</text>
+
+        <rect x="840" y="90" width="230" height="60" rx="8" class="n-art"/>
+        <text x="955" y="116" class="t c">Guardar resultado</text><text x="955" y="135" class="s c">succeeded: no se reenvía</text>
+
+        <rect x="570" y="230" width="240" height="60" rx="8" class="n-crit"/>
+        <text x="690" y="256" class="t c">Retry batch: solo fallos</text><text x="690" y="275" class="s c">más max_tokens · chunking · few-shot</text>
+        <circle cx="570" cy="230" r="12" class="b-crit"/><text x="570" y="234" class="bn c">2</text>
+
+        <path d="M180 120 H208" class="e-acc" marker-end="url(#fh-aa)"/>
+        <path d="M370 120 H398" class="e" marker-end="url(#fh-a)"/>
+        <path d="M570 120 H593" class="e" marker-end="url(#fh-a)"/>
+        <path d="M785 120 H838" class="e-acc" marker-end="url(#fh-aa)"/>
+        <text x="812" y="110" class="flow-acc c">no</text>
+        <path d="M690 170 V228" class="e-crit" marker-end="url(#fh-ac)"/>
+        <text x="702" y="204" class="flow-crit">sí</text>
+        <path d="M570 260 H485 V152" class="e-dash" marker-end="url(#fh-a)"/>
+        <text x="473" y="210" class="flow" text-anchor="end">reenvío con custom_id</text>
+        <text x="473" y="226" class="flow" text-anchor="end">"id-retry-1"</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Preparación en muestra (paso 3)</span>
+      <span class="key"><span class="sw info"></span>Identificar fallos por <code>custom_id</code> (paso 1)</span>
+      <span class="key"><span class="sw crit"></span>Reenviar solo fallos con cambios (paso 2)</span>
+      <span class="key"><span class="sw art"></span>Resultado correcto</span>
+      <span>El paso 3 del curso ocurre antes en el tiempo, aunque se numera el último.</span>
+    </figcaption>
+  </figure>
+
+  <p>El manejo correcto de fallos tiene tres pasos:</p>
+  <ol class="steps">
+    <li><strong>Identificar los fallos por <code>custom_id</code>.</strong> Cada request tiene un identificador único; analiza los resultados del batch para encontrar qué valores de <code>custom_id</code> fallaron.</li>
+    <li><strong>Reenviar solo los fallos, con modificaciones.</strong> Reenviar el batch entero significa pagar otra vez por los documentos que ya salieron bien. Modificaciones habituales:
+      <ul>
+        <li>Fragmentar (<em>chunking</em>: dividir en partes más pequeñas) los documentos demasiado grandes que superaron los límites de contexto, como los contratos más largos del equipo de telecomunicaciones.</li>
+        <li>Simplificar los prompts de extracción para documentos con estructuras poco habituales.</li>
+        <li>Añadir ejemplos few-shot específicos del formato (<em>few-shot examples</em>: pares de entrada y salida incluidos en el prompt) para los documentos que fallaron por la variedad de estructuras.</li>
+      </ul>
+    </li>
+    <li><strong>Refinar los prompts en un conjunto de muestra antes del procesamiento por lotes.</strong> Este paso previo maximiza cuántos documentos salen bien en el primer envío y reduce el coste de los reenvíos.</li>
+  </ol>
+  <p>El manejador de abajo reintenta solo los resultados fallidos y expirados. Los resultados llegan como <strong>JSONL</strong>, un formato con un objeto JSON por línea.</p>
+<pre><span class="cm">// Poll until the batch has finished before reading results</span>
+let batch = await client.messages.batches.retrieve(batchId);
+while (batch.processing_status !== "ended") {
+  await new Promise(r =&gt; setTimeout(r, 60_000));
+  batch = await client.messages.batches.retrieve(batchId);
+}
+
+<span class="cm">// results() returns a JSONL async iterable, not an array — accumulate it.</span>
+<span class="cm">// Treat `expired` as a failure too: that is what an overrun batch returns.</span>
+const failedIds: string[] = [];
+for await (const result of client.messages.batches.results(batchId)) {
+  if (result.result.type === "errored" || result.result.type === "expired") {
+    failedIds.push(result.custom_id);
+  }
+}
+
+<span class="cm">// Resubmit only failures with modifications</span>
+const retryRequests = failedIds.map(id =&gt; {
+  const originalDoc = documentsById[id];
+  return {
+    custom_id: `${id}-retry-1`,
+    params: {
+      model: "claude-sonnet-5-5",
+      max_tokens: 8192,  <span class="cm">// increased for oversized docs</span>
+      messages: [{
+        role: "user",
+        content: chunkIfNeeded(originalDoc)
+      }]
+    }
+  };
+});</pre>
+  <p class="muted">Comentarios traducidos: "Consultar periódicamente (<em>poll</em>) hasta que el batch haya terminado antes de leer los resultados"; "<code>results()</code> devuelve un iterable asíncrono JSONL, no un array: hay que acumularlo"; "Trata <code>expired</code> también como un fallo: es lo que devuelve un batch que se pasa de la ventana"; "Reenviar solo los fallos, con modificaciones"; "aumentado para documentos demasiado grandes".</p>
+
+  <article class="entry tone-ok" id="ej-python">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Envío, lectura y reintento selectivo en Python</h3><p class="en">Basado en el SDK de Python de Anthropic; código ilustrativo, no probado contra la API</p></div>
+    <p>El mismo patrón del curso para los contratos del equipo de telecomunicaciones, en Python. Lo importante es el diccionario <code>contracts_by_id</code>: el <code>custom_id</code> es la única forma de saber a qué contrato pertenece cada resultado, porque los resultados no tienen por qué volver en el orden del envío.</p>
+<pre>import time
+import anthropic
+
+client = anthropic.Anthropic()
+MODEL = "claude-sonnet-5-5"
+
+<span class="cm"># contracts_by_id = {"contrato-0001": "...texto...", "contrato-0002": "...", ...}</span>
+def build_request(cid, text, max_tokens=4096):
+    return {"custom_id": cid,
+            "params": {"model": MODEL, "max_tokens": max_tokens,
+                       "system": EXTRACTION_PROMPT,          <span class="cm"># refinado antes en la muestra</span>
+                       "messages": [{"role": "user", "content": text}]}}
+
+batch = client.messages.batches.create(
+    requests=[build_request(cid, t) for cid, t in contracts_by_id.items()])
+
+<span class="cm"># 1) Esperar a que termine (puede tardar hasta 24 h)</span>
+while client.messages.batches.retrieve(batch.id).processing_status != "ended":
+    time.sleep(60)
+
+<span class="cm"># 2) Separar éxitos y fallos por custom_id</span>
+ok, failed = {}, []
+for r in client.messages.batches.results(batch.id):
+    if r.result.type == "succeeded":
+        ok[r.custom_id] = r.result.message
+    <span class="ok">elif r.result.type in ("errored", "expired"):</span>
+        failed.append(r.custom_id)
+
+<span class="cm"># 3) Reenviar SOLO los fallos, con cambios y un custom_id nuevo</span>
+if failed:
+    client.messages.batches.create(requests=[
+        build_request(f"{cid}-retry-1", chunk_if_needed(contracts_by_id[cid]),
+                      max_tokens=8192)
+        for cid in failed])
+<span class="bad"># NO: client.messages.batches.create(requests=all_requests)  -&gt; paga otra vez los éxitos</span></pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Al reintentar, el <code>custom_id</code> nuevo (<code>contrato-0042-retry-1</code>) conserva el original como prefijo, así que el resultado del reintento se puede volver a asociar a su contrato. La documentación limita el formato del <code>custom_id</code> (de memoria: letras, números, guiones y guiones bajos, hasta 64 caracteres); verifícalo antes de diseñar tus identificadores.</p></div>
+    <p class="question">Si 37 de 1.000 contratos fallan, ¿cuántas requests lleva el batch de reintento y cómo sabes qué contrato es cada una?</p>
+  </article>
+</section>
+
+<!-- ================= PROMPT OPTIMISATION ================= -->
+<section id="prompts">
+  <div class="section-head">
+    <h2>Optimizar los prompts antes del envío del batch</h2>
+    <p class="en">Prompt Optimisation Before Batch Submission</p>
+  </div>
+  <p>La estrategia de batch más rentable es refinar los prompts antes de enviar grandes volúmenes. La muestra del equipo de telecomunicaciones cubriría cada tipo de contrato de cliente.</p>
+  <ol class="steps">
+    <li><strong>Pruebas con un conjunto de muestra</strong> (<em>sample set testing</em>): toma de 5 a 10 documentos representativos que cubran la variedad de formatos, casos límite (<em>edge cases</em>) y tipos de documento del batch.</li>
+    <li><strong>Iterar sobre la muestra:</strong> refina los prompts de extracción, añade ejemplos few-shot y ajusta el diseño del esquema hasta que la muestra alcance una precisión alta.</li>
+    <li><strong>Enviar el batch completo:</strong> con los prompts refinados, la tasa de éxito en la primera pasada (<em>first-pass success rate</em>) será bastante mayor.</li>
+    <li><strong>Manejar los fallos:</strong> reenvía solo los documentos fallidos, con modificaciones específicas.</li>
+  </ol>
+  <p>Como cada documento fallido cuesta un reintento, este flujo reduce el coste total. Una tasa de éxito del 90% en la primera pasada sobre 1.000 documentos significa solo 100 reintentos; una del 60% significa 400 reintentos: cuatro veces el coste de reenvío.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Éxito en la primera pasada</th><th>Documentos</th><th>Reintentos</th><th>Coste de reenvío</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill tone-ok">90%</span> con prompts refinados en la muestra</td><td>1.000</td><td>100</td><td>1×</td></tr>
+        <tr><td><span class="pill tone-accent">60%</span> sin refinar</td><td>1.000</td><td>400</td><td>4×</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Manda al batch solo el trabajo tolerante a la latencia. Mantén sincrónico el trabajo bloqueante. Refina los prompts primero en un conjunto de muestra.</p></div>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>La regla de emparejamiento es el concepto más evaluado de este Task Statement. En la pregunta 11 de las preguntas de ejemplo, un responsable propone pasar todo al batch para conseguir el ahorro; la respuesta correcta mantiene sincrónicos los flujos bloqueantes y manda al batch solo los tolerantes a la latencia.</p>
+  <p>El examen evalúa directamente la limitación de las tools: un flujo de batch que llama a tools externas durante el procesamiento necesita la API sincrónica para ese paso. Una pregunta de planificación puede pedir que calcules hacia atrás, desde un SLA, la frecuencia de envío.</p>
+</section>
+
+<!-- ================= CURRENT STATE ================= -->
+<section id="estado-actual">
+  <div class="section-head">
+    <h2>Estado actual: la limitación depende del tipo de tool</h2>
+    <p class="en">Current state</p>
+  </div>
+  <p>La guía del examen v1.0 enuncia la limitación exactamente como arriba, y ese enunciado es la respuesta correcta en el examen. Estado actual (verificado el 6 de octubre de 2026): la <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">documentación de batch processing de Anthropic</a> divide la limitación según el tipo de tool.</p>
+  <p>Las <strong>server tools</strong> (tools que se ejecutan en los servidores de Anthropic) ejecutan dentro de una batch request el mismo loop agéntico del lado del servidor que en una llamada sincrónica; estas server tools son web search, web fetch, code execution, los conectores MCP, advisor y tool search. Un resultado de batch puede devolver <code>stop_reason: "pause_turn"</code>, y ese turno se continúa en una request posterior. Las <strong>client tools</strong>, las que ejecuta tu propio código, siguen sin poder completar un loop dentro de un elemento del batch: la request termina en <code>tool_use</code>; después de recuperar el resultado ejecutas la tool y envías una request de seguimiento. Para una tool que ejecuta tu propio código (una consulta interna, una consulta a una base de datos), la guía y la documentación coinciden. En el examen, responde como dice la guía.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tipo de tool</th><th>Guía del examen v1.0</th><th>Documentación actual (octubre de 2026)</th></tr></thead>
+      <tbody>
+        <tr><td>Server tools<span class="why">web search, web fetch, code execution, MCP connectors, advisor, tool search</span></td><td><span class="pill tone-accent">No dentro del batch</span></td><td><span class="pill open">Sí</span> mismo loop del lado del servidor; puede devolver <code>pause_turn</code> y se continúa en otra request.</td></tr>
+        <tr><td>Client tools (tu código)<span class="why">internal lookup, database query</span></td><td><span class="pill tone-accent">No dentro del batch</span></td><td><span class="pill tone-accent">No</span> la request termina en <code>tool_use</code>; ejecutas la tool y envías una request de seguimiento.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Tabla de elaboración propia que resume el párrafo anterior.</p>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Switching all workflows to batch processing for cost savings"</blockquote>
+    <p><strong>Pasar todos los flujos al procesamiento por lotes para ahorrar costes.</strong> Los flujos bloqueantes en los que los desarrolladores esperan los resultados (pre-merge checks, revisiones en tiempo real) deben seguir siendo sincrónicos. La batch API no tiene un SLA de latencia garantizado y puede tardar hasta 24 horas. Solo los flujos tolerantes a la latencia deberían usar batch.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Assuming batch results arrive quickly because they often do"</blockquote>
+    <p><strong>Suponer que los resultados del batch llegan rápido porque a menudo es así.</strong> La batch API no tiene SLA de latencia. Los resultados suelen llegar en menos de 24 horas, pero los flujos bloqueantes no se pueden diseñar alrededor del mejor caso. Diseña para el máximo de 24 horas.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Using batch for a workflow where your own tool must run mid-request and the request continues from its result"</blockquote>
+    <p><strong>Usar batch en un flujo en el que tu propia tool debe ejecutarse a mitad de la request y la request continúa a partir de su resultado.</strong> La guía del examen dice que una batch request no puede ejecutar una tool y continuar. La documentación actual (octubre de 2026) ejecuta las server tools dentro del batch, pero tus propias tools terminan la request en <code>tool_use</code>. Ejecuta ese paso de forma sincrónica, o resuelve la llamada antes del envío o entre batches.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta y opciones literales de la página, traducidas. La respuesta correcta y la explicación de cada opción vienen de los datos de respuesta incrustados en la propia página (parafraseados), no son elaboración propia. Las letras siguen el orden en que la página muestra las opciones.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Tu responsable propone pasar a la Message Batches API tanto tu revisión de código bloqueante previa al merge como tu informe nocturno de deuda técnica, para ahorrar un 50%. Tu responsable quiere ese ahorro en cualquier carga de trabajo que pueda esperar sus resultados. ¿Cómo deberías evaluar la propuesta?</h3><p class="en">Your manager proposes moving both your blocking pre-merge code review and your overnight technical debt report to the Message Batches API for 50% cost savings. Your manager wants that saving on any workload that can wait for its results. How should you evaluate the proposal?</p></div>
+    <div class="option-grid">
+      <div class="box tip"><p class="eyebrow">A · correcta</p><p>Usar procesamiento por lotes solo para los informes de deuda técnica, pero mantener llamadas en tiempo real para los pre-merge checks.</p><p class="en">Use batch processing for the technical debt reports only, but keep real-time calls for pre-merge checks</p><p class="muted">Los pre-merge checks son flujos bloqueantes en los que los desarrolladores esperan; la ventana de 24 horas de la batch API los hace inadecuados. Los informes de deuda técnica se ejecutan de noche y son tolerantes a la latencia.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Pasar ambos al procesamiento por lotes, con consulta periódica del estado (<em>status polling</em>) para comprobar cuándo terminan.</p><p class="en">Switch both to batch processing with status polling to check for completion</p><p class="muted">El procesamiento por lotes no tiene un SLA de latencia garantizado; consultar el estado no lo vuelve adecuado para pre-merge checks bloqueantes.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Pasar al procesamiento por lotes tanto los pre-merge checks como los informes de deuda, con un respaldo por timeout a tiempo real si un batch se retrasa.</p><p class="en">Switch both the pre-merge checks and the debt reports to batch processing, with a timeout fallback to real-time if a batch overruns</p><p class="muted">Añade complejidad innecesaria. Empareja cada API con su requisito de latencia: sincrónica para lo bloqueante, batch para lo tolerante.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Mantener llamadas en tiempo real para ambos, para evitar problemas con el orden de los resultados del batch.</p><p class="en">Keep real-time calls for both to avoid batch result ordering issues</p><p class="muted">Los resultados del batch se emparejan con sus requests por <code>custom_id</code>, así que el orden no es un problema. Mantener el informe nocturno en llamadas en tiempo real además renuncia al ahorro en una carga que puede esperar.</p></div>
+    </div>
+    <p class="question">La propuesta dice "cualquier carga de trabajo que pueda esperar sus resultados". ¿Cuál de las dos cargas no cumple esa condición, y qué detalle del enunciado lo delata?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: diseña una estrategia de procesamiento por lotes</h2>
+    <p class="en">Build Exercise: Design a Batch Processing Strategy · 45 minutos</p>
+    <p>Traducido del curso (obtenido como parafraseo de la página). Las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón) de cada paso están ocultas en la página y no se pudieron obtener. El ejemplo B sirve de base para los pasos 2 y 3, y el ejemplo A para el paso 4.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué aprenderás · What you'll learn</p><ul>
+    <li>Clasificar los flujos como bloqueantes (sincrónicos) o tolerantes a la latencia (aptos para batch) según su requisito de latencia.</li>
+    <li>Usar la Message Batches API con campos <code>custom_id</code> para correlacionar requests y respuestas.</li>
+    <li>Un manejo de fallos que reenvía solo los documentos fallidos, con modificaciones específicas.</li>
+    <li>Calcular la frecuencia de envío de batches frente a las restricciones del SLA, dada la ventana de procesamiento de 24 horas.</li>
+    <li>El flujo de refinamiento de prompts: pruebas con un conjunto de muestra antes del envío del batch completo.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Enumera 5 flujos de una organización hipotética y clasifica cada uno como bloqueante (sincrónico) o tolerante a la latencia (apto para batch), con su justificación</h3><p class="en">List 5 workflows in a hypothetical organisation and classify each as blocking (synchronous) or latency-tolerant (batch-eligible), with justification.</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> la regla de emparejamiento sincrónico frente a batch es el concepto más evaluado aquí; el examen presenta a un responsable que propone pasar todo al batch para ahorrar, y debes detectar qué flujos no toleran la ventana de 24 horas.</p>
+      <p><b>Lo que deberías ver:</b> una tabla de 5 flujos, cada uno clasificado con claridad y justificado. Los flujos bloqueantes tienen a alguien o algo esperando el resultado; los aptos para batch consumen los resultados más tarde, sin dependencia en tiempo real.</p>
+    </div>
+    <p class="hint-missing">Pista "Stuck? Get a nudge": oculta en la página, no disponible.</p>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Define un envío de batch para 20 documentos con el formato de la Message Batches API, con un <code>custom_id</code> único para cada documento</h3><p class="en">Define a batch submission for 20 documents using the Message Batches API format, with a unique custom_id for each document.</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> <code>custom_id</code> es la forma de correlacionar los pares request-respuesta en los resultados del batch; sin identificadores únicos no puedes saber qué documentos salieron bien o fallaron, así que el manejo de fallos se vuelve imposible.</p>
+      <p><b>Lo que deberías ver:</b> un objeto de batch request válido con 20 entradas, cada una con un <code>custom_id</code> único, la especificación del modelo, <code>max_tokens</code> y un array <code>messages</code> con el contenido del documento.</p>
+    </div>
+    <p class="hint-missing">Pista "Stuck? Get a nudge": oculta en la página, no disponible.</p>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Implementa el manejo de fallos: analiza los resultados del batch, identifica los fallos por <code>custom_id</code> y construye un batch de reintento solo con los documentos fallidos y un <code>max_tokens</code> mayor</h3><p class="en">Implement failure handling: parse the batch results, identify failures by custom_id, and build a retry batch containing only the failed documents with increased max_tokens.</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> reenviar solo los fallos con modificaciones específicas es el patrón correcto; reenviar el batch entero desperdicia dinero en documentos que ya salieron bien. El examen evalúa que entiendas la correlación por <code>custom_id</code> y el reintento selectivo.</p>
+      <p><b>Lo que deberías ver:</b> un manejador de fallos que filtra los resultados por estado de error, reúne los <code>custom_id</code> de los fallos, busca los documentos originales y crea un batch de reintento con modificaciones como un <code>max_tokens</code> mayor o contenido fragmentado.</p>
+    </div>
+    <p class="hint-missing">Pista "Stuck? Get a nudge": oculta en la página, no disponible.</p>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Calcula la frecuencia de envío de batches necesaria para garantizar un SLA de 30 horas, dada la ventana máxima de procesamiento de 24 horas</h3><p class="en">Calculate the batch submission frequency needed to guarantee a 30-hour SLA given the 24-hour maximum processing window.</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el cálculo del SLA con la ventana de 24 horas es un punto evaluado directamente en el examen; debes calcular hacia atrás desde el plazo para decidir cuándo enviar, contando con el tiempo máximo de procesamiento más un margen de seguridad.</p>
+      <p><b>Lo que deberías ver:</b> un cálculo que muestre SLA de 30 horas menos ventana máxima de 24 horas = 6 horas de margen. El último envío seguro es 24 horas antes del plazo, con batches enviados cada 4 horas para que siempre haya un batch nuevo en marcha.</p>
+    </div>
+    <p class="hint-missing">Pista "Stuck? Get a nudge": oculta en la página, no disponible.</p>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Crea un conjunto de muestra de 5 documentos y refina los prompts de extracción de forma iterativa antes de enviar el batch completo de 20 documentos</h3><p class="en">Create a 5-document sample set and refine the extraction prompts iteratively before submitting the full batch of 20 documents.</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> refinar los prompts en un conjunto de muestra antes del envío del batch es la estrategia más rentable. Una tasa de éxito del 90% en la primera pasada significa 2 reintentos sobre 20 documentos; una del 60% significa 8 reintentos: cuatro veces el coste de reenvío.</p>
+      <p><b>Lo que deberías ver:</b> un conjunto de muestra que cubra la variedad de tipos de documento y casos límite, 2 o 3 iteraciones del prompt que mejoren la precisión sobre la muestra y, después, un envío del batch completo con una tasa alta de éxito en la primera pasada.</p>
+    </div>
+    <p class="hint-missing">Pista "Stuck? Get a nudge": oculta en la página, no disponible.</p>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Message Batches API</td><td>Muchas requests en un envío, resultados más tarde. 50% de ahorro frente a la API sincrónica.</td></tr>
+        <tr><td>Ventana de 24 horas</td><td>Es un máximo, no una garantía. Sin SLA de latencia: puede tardar minutos o 24 horas.</td></tr>
+        <tr><td>Regla de emparejamiento</td><td>Bloqueante (alguien espera: pre-merge check, review en tiempo real) = sincrónico. Tolerante a la latencia (informes nocturnos, auditorías semanales, tests nocturnos, extracción por lotes) = batch. Es lo más evaluado.</td></tr>
+        <tr><td>"Pasar todo al batch"</td><td>Trampa 1 y pregunta 11 de ejemplo: la respuesta correcta separa por latencia; ni todo batch ni todo sincrónico.</td></tr>
+        <tr><td>Polling o timeout de respaldo</td><td>No convierten el batch en apto para lo bloqueante. Respuestas incorrectas.</td></tr>
+        <tr><td>Tools a mitad de la request</td><td>Examen v1.0: el batch no admite tool calling multi-turno; ese paso va sincrónico. Hoy las server tools sí corren en batch, pero tus propias tools terminan en <code>tool_use</code>. Responde como la guía.</td></tr>
+        <tr><td><code>custom_id</code></td><td>Identificador único por request; empareja request y resultado. Por eso el orden de los resultados no importa.</td></tr>
+        <tr><td>Cálculo del SLA</td><td>Hacia atrás: SLA − 24 h = margen. SLA de 30 h → 6 h de margen → enviar cada 4 h. Cada 6 h no deja margen.</td></tr>
+        <tr><td><code>expired</code></td><td>Lo que devuelve un batch que no terminó en la ventana. Se trata como fallo y se reenvía, igual que <code>errored</code>.</td></tr>
+        <tr><td>Manejo de fallos</td><td>1) identificar por <code>custom_id</code>; 2) reenviar solo los fallos con cambios (chunking, prompt más simple, few-shot del formato, más <code>max_tokens</code>); 3) refinar prompts en una muestra antes.</td></tr>
+        <tr><td>Muestra previa</td><td>5-10 documentos representativos. 90% de éxito en 1.000 documentos = 100 reintentos; 60% = 400 (4× el coste).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>Message Batches API</td><td>API de lotes de mensajes</td><td>Envío de muchas requests juntas; resultados más tarde, a mitad de precio.</td></tr>
+        <tr><td>batch / batch processing</td><td>lote / procesamiento por lotes</td><td>Un envío con muchas requests.</td></tr>
+        <tr><td>synchronous call</td><td>llamada sincrónica</td><td>Envía una request y espera la respuesta.</td></tr>
+        <tr><td>blocking workflow</td><td>flujo bloqueante</td><td>Alguien o algo espera el resultado.</td></tr>
+        <tr><td>latency-tolerant workflow</td><td>flujo tolerante a la latencia</td><td>Usa los resultados más tarde.</td></tr>
+        <tr><td>batch-eligible</td><td>apto para batch</td><td>Puede ir a la Message Batches API.</td></tr>
+        <tr><td>SLA (service level agreement)</td><td>acuerdo de nivel de servicio</td><td>Promesa de entregar en un plazo declarado.</td></tr>
+        <tr><td>processing window</td><td>ventana de procesamiento</td><td>Hasta 24 horas en el batch.</td></tr>
+        <tr><td>buffer</td><td>margen</td><td>Tiempo que sobra entre el peor caso y el plazo.</td></tr>
+        <tr><td>custom_id</td><td>identificador personalizado</td><td>Único por request; correlaciona request y resultado.</td></tr>
+        <tr><td>multi-turn tool calling</td><td>tool calling multi-turno</td><td>Pedir una tool, recibir el resultado y seguir.</td></tr>
+        <tr><td>errored / expired / succeeded</td><td>con error / expirado / correcto</td><td>Tipos de resultado de cada request del batch.</td></tr>
+        <tr><td>resubmit / retry batch</td><td>reenviar / batch de reintento</td><td>Solo con los fallos y con cambios.</td></tr>
+        <tr><td>chunking</td><td>fragmentación</td><td>Dividir un documento grande en partes.</td></tr>
+        <tr><td>few-shot examples</td><td>ejemplos few-shot</td><td>Pares de entrada y salida dentro del prompt.</td></tr>
+        <tr><td>sample set</td><td>conjunto de muestra</td><td>5-10 documentos representativos para refinar el prompt.</td></tr>
+        <tr><td>first-pass success rate</td><td>tasa de éxito en la primera pasada</td><td>Porcentaje que sale bien sin reintento.</td></tr>
+        <tr><td>JSONL</td><td>JSON por líneas</td><td>Un objeto JSON por línea; formato de los resultados.</td></tr>
+        <tr><td>polling</td><td>consulta periódica</td><td>Preguntar el estado cada cierto tiempo.</td></tr>
+        <tr><td>pre-merge check</td><td>revisión previa al merge</td><td>Revisión de un pull request en CI/CD; bloqueante.</td></tr>
+        <tr><td>technical debt report</td><td>informe de deuda técnica</td><td>Ejemplo típico de trabajo nocturno apto para batch.</td></tr>
+        <tr><td>server tool / client tool</td><td>tool del servidor / tool del cliente</td><td>Se ejecuta en Anthropic / la ejecuta tu código.</td></tr>
+        <tr><td>pause_turn</td><td>turno en pausa</td><td>Un turno de server tool que se continúa en otra request.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: batch para lo que puede esperar, y reenviar solo los fallos</h2>
+    <p class="en">Concept check</p>
+    <p>Estos 3 diagramas redibujan y traducen las infografías "Concept check" de la lección 4.5 en la plataforma de Wizeline. Las tarjetas resumen las ideas clave, el flujo muestra el proceso completo y la tabla final empareja cada trampa del examen con su respuesta correcta; el texto en cursiva o entre comillas es el original en inglés.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 6 ideas de la lección en tarjetas numeradas: el título y el resumen en español y, debajo, el original en inglés.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 262" role="img" aria-labelledby="cc45k-t">
+        <title id="cc45k-t">Conceptos clave de la lección 4.5: 1. Batches API: 50% más barata · hasta 24 h · custom_id; 2. Ajustarse al flujo de trabajo: Bloqueante → síncrona · para después → batch; 3. Cálculo del SLA: SLA de 30 h − 24 h = 6 h de margen; 4. Reenviar solo los fallos: Encontrarlos por custom_id; 5. Probar con una muestra: 5–10 documentos antes de la ejecución completa; 6. Sin tools multi-turno: Usar la API síncrona para tool loops</title>
+        <defs><marker id="cc45k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="36" cy="44" r="13" class="b-violet"/><text x="36" y="48" class="bn c">01</text>
+        <text x="62" y="49" class="t">Batches API</text>
+        <text x="62" y="69" class="s" style="fill:var(--ink)">50% más barata · hasta 24 h · custom_id</text>
+        <text x="62" y="88" class="s" style="font-style:italic">“Batches API”: 50% cheaper · up to 24h ·</text>
+        <text x="62" y="105" class="s" style="font-style:italic">custom_id</text>
+        <rect x="370" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="396" cy="44" r="13" class="b-violet"/><text x="396" y="48" class="bn c">02</text>
+        <text x="422" y="49" class="t">Ajustarse al flujo de trabajo</text>
+        <text x="422" y="69" class="s" style="fill:var(--ink)">Bloqueante → síncrona · para después → batch</text>
+        <text x="422" y="88" class="s" style="font-style:italic">“Match the workflow”: Blocking → sync · later →</text>
+        <text x="422" y="105" class="s" style="font-style:italic">batch</text>
+        <rect x="730" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="756" cy="44" r="13" class="b-violet"/><text x="756" y="48" class="bn c">03</text>
+        <text x="782" y="49" class="t">Cálculo del SLA</text>
+        <text x="782" y="69" class="s" style="fill:var(--ink)">SLA de 30 h − 24 h = 6 h de margen</text>
+        <text x="782" y="88" class="s" style="font-style:italic">“SLA math”: 30h SLA − 24h = 6h buffer</text>
+        <rect x="10" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="36" cy="169" r="13" class="b-violet"/><text x="36" y="173" class="bn c">04</text>
+        <text x="62" y="174" class="t">Reenviar solo los fallos</text>
+        <text x="62" y="194" class="s" style="fill:var(--ink)">Encontrarlos por custom_id</text>
+        <text x="62" y="213" class="s" style="font-style:italic">“Resubmit failures only”: Find them by</text>
+        <text x="62" y="230" class="s" style="font-style:italic">custom_id</text>
+        <rect x="370" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="396" cy="169" r="13" class="b-violet"/><text x="396" y="173" class="bn c">05</text>
+        <text x="422" y="174" class="t">Probar con una muestra</text>
+        <text x="422" y="194" class="s" style="fill:var(--ink)">5–10 documentos antes de la ejecución completa</text>
+        <text x="422" y="213" class="s" style="font-style:italic">“Test on a sample”: 5–10 docs before the full</text>
+        <text x="422" y="230" class="s" style="font-style:italic">run</text>
+        <rect x="730" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="756" cy="169" r="13" class="b-violet"/><text x="756" y="173" class="bn c">06</text>
+        <text x="782" y="174" class="t">Sin tools multi-turno</text>
+        <text x="782" y="194" class="s" style="fill:var(--ink)">Usar la API síncrona para tool loops</text>
+        <text x="782" y="213" class="s" style="font-style:italic">“No multi-turn tools”: Use sync for tool loops</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Material adicional (Wizeline)</span>
+      <span>Cada tarjeta: título traducido, resumen y, en cursiva, el texto original de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo decide entre la API síncrona y la Batches API según si alguien espera el resultado, y muestra el ciclo de reenvío limitado a los fallos.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 405" role="img" aria-labelledby="cc45w-t">
+        <title id="cc45w-t">Flujo de trabajo 4.5: carga de trabajo; si alguien espera, API síncrona (también para tool loops); si no, refinar con una muestra de 5 a 10 documentos, enviar el batch (50% más barato, hasta 24 horas); si hay fallos, reenviar solo los fallidos por custom_id; si no, terminado</title>
+        <defs><marker id="cc45w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="200" width="150" height="60" rx="8" class="n-info"/>
+        <text x="85.0" y="235.0" class="t c">Carga de trabajo</text>
+        <rect x="200" y="200" width="160" height="60" rx="8" class="n-gate"/>
+        <text x="280.0" y="235.0" class="t c">¿Alguien espera?</text>
+        <rect x="400" y="200" width="190" height="60" rx="8" class="n-human"/>
+        <text x="495.0" y="226.0" class="t c">Refinar con una muestra</text>
+        <text x="495.0" y="245.0" class="s c">5–10 documentos</text>
+        <rect x="630" y="200" width="200" height="60" rx="8" class="n-human"/>
+        <text x="730.0" y="226.0" class="t c">Enviar el batch</text>
+        <text x="730.0" y="245.0" class="s c">50% más barato · ≤ 24 h</text>
+        <rect x="870" y="200" width="190" height="60" rx="8" class="n-gate"/>
+        <text x="965.0" y="235.0" class="t c">¿Fallos?</text>
+        <rect x="400" y="50" width="190" height="60" rx="8" class="n-ai"/>
+        <text x="495.0" y="76.0" class="t c">API síncrona</text>
+        <text x="495.0" y="95.0" class="s c">también para tool loops</text>
+        <rect x="870" y="60" width="190" height="50" rx="8" class="n-ai"/>
+        <text x="965.0" y="90.0" class="t c">Terminado</text>
+        <rect x="620" y="330" width="220" height="60" rx="8" class="n-human"/>
+        <text x="730.0" y="356.0" class="t c">Reenviar solo los fallidos</text>
+        <text x="730.0" y="375.0" class="s c">por custom_id</text>
+        <path d="M160 230 H198" class="e" marker-end="url(#cc45w-a)"/>
+        <path d="M360 230 H398" class="e" marker-end="url(#cc45w-a)"/>
+        <text x="379" y="221" class="flow-acc c">no</text>
+        <path d="M590 230 H628" class="e" marker-end="url(#cc45w-a)"/>
+        <path d="M830 230 H868" class="e" marker-end="url(#cc45w-a)"/>
+        <path d="M280 200 V80 H398" class="e" marker-end="url(#cc45w-a)"/>
+        <text x="290" y="145" class="flow-acc">sí</text>
+        <path d="M965 200 V112" class="e" marker-end="url(#cc45w-a)"/>
+        <text x="975" y="160" class="flow-acc">no</text>
+        <path d="M965 260 V360 H842" class="e" marker-end="url(#cc45w-a)"/>
+        <text x="975" y="310" class="flow-acc">sí</text>
+        <path d="M730 330 V262" class="e" marker-end="url(#cc45w-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Entrada</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw human"></span>Paso de trabajo</span>
+      <span class="key"><span class="sw ai"></span>Resultado o vía síncrona</span>
+      <span>Texto original: Workload → Someone waiting? (yes → Synchronous API, “also for tool loops”; no → Refine on sample, “5–10 documents”) → Submit batch, “50% cheaper · ≤ 24h” → Failures? (no → Done; yes → Resubmit failed only, “by custom_id”, vuelve a Submit batch).</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila empareja la respuesta incorrecta que aparece como distractor con la que corresponde. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 418" role="img" aria-labelledby="cc45t-t">
+        <title id="cc45t-t">Trampas del examen de la lección 4.5: incorrecto: Batch para el pre-merge; correcto: API síncrona; incorrecto: Esperar resultados rápidos; correcto: Planificar con 24 h; incorrecto: Reenviar todo; correcto: Solo los custom_id fallidos; incorrecto: Saltarse la prueba con muestra; correcto: Refinar primero; incorrecto: Tool loops en un batch; correcto: API síncrona</title>
+        <defs><marker id="cc45t-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto (trampa)</text>
+        <text x="570" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="64" class="t">Batch para el pre-merge</text>
+        <text x="26" y="84" class="s">“Batch for pre-merge”</text>
+        <circle cx="456" cy="68.0" r="11" class="b-crit"/><path d="M452 64.0l8 8M460 64.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="36" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="64" class="t">API síncrona</text>
+        <text x="586" y="84" class="s">“Synchronous API”</text>
+        <circle cx="1046" cy="68.0" r="11" class="b-ok"/><path d="M1041 68.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 68.0 H558" class="e" marker-end="url(#cc45t-a)"/>
+        <rect x="10" y="112" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="140" class="t">Esperar resultados rápidos</text>
+        <text x="26" y="160" class="s">“Expect fast results”</text>
+        <circle cx="456" cy="144.0" r="11" class="b-crit"/><path d="M452 140.0l8 8M460 140.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="112" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="140" class="t">Planificar con 24 h</text>
+        <text x="586" y="160" class="s">“Plan for 24h”</text>
+        <circle cx="1046" cy="144.0" r="11" class="b-ok"/><path d="M1041 144.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 144.0 H558" class="e" marker-end="url(#cc45t-a)"/>
+        <rect x="10" y="188" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="216" class="t">Reenviar todo</text>
+        <text x="26" y="236" class="s">“Resubmit everything”</text>
+        <circle cx="456" cy="220.0" r="11" class="b-crit"/><path d="M452 216.0l8 8M460 216.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="188" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="216" class="t">Solo los custom_id fallidos</text>
+        <text x="586" y="236" class="s">“Only failed custom_ids”</text>
+        <circle cx="1046" cy="220.0" r="11" class="b-ok"/><path d="M1041 220.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 220.0 H558" class="e" marker-end="url(#cc45t-a)"/>
+        <rect x="10" y="264" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="292" class="t">Saltarse la prueba con muestra</text>
+        <text x="26" y="312" class="s">“Skip sample testing”</text>
+        <circle cx="456" cy="296.0" r="11" class="b-crit"/><path d="M452 292.0l8 8M460 292.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="264" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="292" class="t">Refinar primero</text>
+        <text x="586" y="312" class="s">“Refine first”</text>
+        <circle cx="1046" cy="296.0" r="11" class="b-ok"/><path d="M1041 296.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 296.0 H558" class="e" marker-end="url(#cc45t-a)"/>
+        <rect x="10" y="340" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="368" class="t">Tool loops en un batch</text>
+        <text x="26" y="388" class="s">“Tool loops in a batch”</text>
+        <circle cx="456" cy="372.0" r="11" class="b-crit"/><path d="M452 368.0l8 8M460 368.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="340" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="368" class="t">API síncrona</text>
+        <text x="586" y="388" class="s">“Synchronous API”</text>
+        <circle cx="1046" cy="372.0" r="11" class="b-ok"/><path d="M1041 372.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 372.0 H558" class="e" marker-end="url(#cc45t-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 4.5 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "4.5 Batch Processing Strategies" del curso (consultada el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/4-prompt-engineering/4-5-batch-processing">aicertguides.com/learn/4-prompt-engineering/4-5-batch-processing</a>. Traducción a partir de un parafraseo detallado de la lección de aicertguides.com, no del texto literal. El código TypeScript, las opciones del Practice Scenario y los títulos de las trampas sí son literales. La respuesta correcta del Practice Scenario y la explicación de cada opción vienen de los datos de respuesta incrustados en la página (parafraseados). Las pistas "Stuck? Get a nudge" del Build Exercise están ocultas en la página y no se incluyen.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 4.5</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Message Batches API</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=18">CCAR-F Exam Guide v1.0, Task Statement 4.5 (PDF, página 18)</a>.</p>
+  <p>Elaboración propia (no viene del curso): los tres diagramas, la tabla de coste 90% frente a 60%, la tabla de server tools frente a client tools, los ejemplos A (horario con horas de reloj) y B (Python), las preguntas guía, la tabla de repaso y el glosario. El código de Python no se ejecutó contra la API; el límite de formato de <code>custom_id</code> se cita de memoria y no está verificado.</p>
+  <p>Anterior: <a href="4-4-validation-retry-loops.html">4.4 Validation, Retry, and Feedback Loops</a>. Siguiente: <a href="4-6-multi-pass-review.html">4.6 Multi-Instance and Multi-Pass Review</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

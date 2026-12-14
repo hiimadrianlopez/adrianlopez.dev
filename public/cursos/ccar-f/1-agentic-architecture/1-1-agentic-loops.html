@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.1 Loops agénticos (Agentic Loops) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">1.1 Agentic Loops</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#ciclo">Ciclo</a>
+  <a href="#anti-patrones">Anti-patrones</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="1-2-orchestration-patterns.html">Siguiente: 1.2</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 1 · Lección 1.1 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Solo <code>stop_reason</code> decide si el loop agéntico sigue o termina</h1>
+  <p class="en">Agentic Loops</p>
+  <p class="lede">Un agente es Claude, sus tools y el código que mantiene el intercambio entre ambos. Ese código es el loop agéntico: envía una request, revisa <code>stop_reason</code>, ejecuta las tools que Claude pide, agrega los resultados al historial y vuelve a empezar hasta recibir <code>end_turn</code>. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b><code>stop_reason</code> es la señal</b><span>Continúa con <code>"tool_use"</code>, termina con <code>"end_turn"</code>. Nada más es confiable.</span></div>
+    <div class="verdict"><b>El paso 3 es donde fallan los loops</b><span>Cada tool result se agrega al historial; si no, Claude no ve lo que devolvió la tool.</span></div>
+    <div class="verdict warn"><b>Un cap no arregla nada</b><span>El límite de iteraciones es solo una salvaguarda contra loops desbocados, nunca el control principal.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>22 min</b></span><span>Tiempo para completar la lección: <b>70 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Por sí solo, Claude responde a una solicitud (<em>request</em>) con una respuesta (<em>response</em>). Para actuar, por ejemplo para encontrar un pedido, necesita <strong>tools</strong> (herramientas): funciones de tu código que le describes a Claude en la request. Claude no ejecuta una tool que tú defines. Cuando Claude necesita una tool, su respuesta pide la llamada. Tu código entonces ejecuta la función y le devuelve el resultado a Claude. Un <strong>agent</strong> (agente) es Claude, sus tools y el código que continúa este intercambio.</p>
+  <p>Ese código es el <strong>loop agéntico</strong> (<em>agentic loop</em>): el ciclo de ejecución central de todo agente basado en Claude. Es flujo de control determinista, definido en código. No es un truco de prompt, ni un loop de reintentos, ni un turno de chatbot. Hasta que Claude termina, tu código envía una request, ejecuta las tools que Claude solicite y le envía los resultados a Claude. El campo <code>stop_reason</code> (motivo de parada) de cada respuesta indica si hay que ejecutar el loop otra vez. Las demás lecciones del Dominio 1, sobre orquestación, subagents, hooks y sesiones, dependen todas de este loop.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una tienda en línea que usa un agente para responder los mensajes de sus clientes. Cuando un cliente pregunta cuándo llegará su pedido, el agente debe encontrar el pedido y revisar el estado de la entrega antes de responder. Un agente con un loop defectuoso se detiene a mitad de una tarea como esta en producción.</p>
+</section>
+
+<!-- ================= LIFECYCLE ================= -->
+<section id="ciclo">
+  <div class="section-head">
+    <h2>El ciclo de vida del loop agéntico</h2>
+    <p class="en">The Agentic Loop Lifecycle</p>
+    <p>El diagrama se lee de izquierda a derecha. Los números son los cuatro pasos del curso; la flecha que baja con <code>tool_use</code> y regresa al paso 1 es el ciclo, y la salida a la derecha con <code>end_turn</code> es el fin del loop.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 305" role="img" aria-labelledby="lp-t">
+        <title id="lp-t">Ciclo de cuatro pasos del loop agéntico: enviar request, revisar stop_reason, ejecutar tools y agregar resultados si es tool_use (se repite), o presentar la respuesta final si es end_turn</title>
+        <defs>
+          <marker id="lp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="lp-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="lp-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Tu código controla el loop</text>
+
+        <rect x="10" y="90" width="160" height="60" rx="8" class="n-human"/>
+        <text x="90" y="116" class="t c">Cliente pregunta</text><text x="90" y="135" class="s c">¿cuándo llega mi pedido?</text>
+
+        <rect x="200" y="90" width="190" height="60" rx="8" class="n-info"/>
+        <text x="295" y="116" class="t c">Enviar request</text><text x="295" y="135" class="s c">Messages API + historial</text>
+        <circle cx="200" cy="90" r="12" class="b-info"/><text x="200" y="94" class="bn c">1</text>
+
+        <rect x="430" y="90" width="150" height="60" rx="8" class="n-violet"/>
+        <text x="505" y="116" class="t c">Claude responde</text><text x="505" y="135" class="s c">content + stop_reason</text>
+
+        <polygon points="700,70 790,120 700,170 610,120" class="n-gate"/>
+        <text x="700" y="117" class="t c">¿stop_reason?</text><text x="700" y="135" class="s c">señal autorizada</text>
+        <circle cx="700" cy="52" r="12" class="b-warn"/><text x="700" y="56" class="bn c">2</text>
+
+        <rect x="860" y="90" width="210" height="60" rx="8" class="n-art"/>
+        <text x="965" y="116" class="t c">Presentar respuesta</text><text x="965" y="135" class="s c">al usuario: fin del loop</text>
+        <circle cx="860" cy="90" r="12" class="b-acc"/><text x="860" y="94" class="bn c">4</text>
+
+        <rect x="590" y="230" width="220" height="60" rx="8" class="n-ai"/>
+        <text x="700" y="256" class="t c">Ejecutar tool(s)</text><text x="700" y="275" class="s c">agregar tool_result al historial</text>
+        <circle cx="590" cy="230" r="12" class="b-ok"/><text x="590" y="234" class="bn c">3</text>
+
+        <path d="M170 120 H198" class="e" marker-end="url(#lp-a)"/>
+        <path d="M390 120 H428" class="e" marker-end="url(#lp-a)"/>
+        <path d="M580 120 H608" class="e" marker-end="url(#lp-a)"/>
+        <path d="M790 120 H858" class="e-acc" marker-end="url(#lp-aa)"/>
+        <text x="824" y="140" class="flow-acc c">end_turn</text>
+        <path d="M700 170 V228" class="e-ok" marker-end="url(#lp-ao)"/>
+        <text x="712" y="204" class="flow-acc">tool_use</text>
+        <path d="M590 260 H295 V152" class="e-ok" marker-end="url(#lp-ao)"/>
+        <text x="445" y="282" class="flow c">se repite con el historial actualizado</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Request a la Messages API</span>
+      <span class="key"><span class="sw violet"></span>Respuesta de Claude</span>
+      <span class="key"><span class="sw gate"></span>Decisión por <code>stop_reason</code></span>
+      <span class="key"><span class="sw ai"></span>Tu código ejecuta la tool</span>
+      <span class="key"><span class="sw art"></span>Salida</span>
+      <span>Otros valores de <code>stop_reason</code> (<code>pause_turn</code>, <code>max_tokens</code>...) se ven en <a href="#estado-actual">Estado actual</a>.</span>
+    </figcaption>
+  </figure>
+
+  <p>El loop tiene cuatro pasos, que se repiten hasta que Claude termina.</p>
+  <ol class="steps">
+    <li><strong>Enviar una request a Claude</strong> mediante la <strong>Messages API</strong>, la interfaz que tu código llama para enviar una conversación y recibir una respuesta. La request incluye el historial de la conversación (<em>conversation history</em>): el system prompt (las instrucciones de sistema), los mensajes anteriores y los tool results (resultados de las tools) de la iteración anterior.</li>
+    <li><strong>Inspeccionar el campo <code>stop_reason</code></strong> de la respuesta. Es la señal autorizada (<em>authoritative signal</em>) de lo que sigue. Dos de sus valores importan para los loops agénticos:
+      <ul>
+        <li><code>"tool_use"</code>: Claude quiere llamar a una o más tools. El loop continúa.</li>
+        <li><code>"end_turn"</code>: Claude terminó su trabajo. El loop termina.</li>
+      </ul>
+    </li>
+    <li><strong>Si <code>stop_reason</code> es <code>"tool_use"</code></strong>, ejecutar la tool o las tools solicitadas y agregar (<em>append</em>) los tool results al historial de la conversación como un mensaje nuevo. Después, enviar la conversación actualizada a Claude.</li>
+    <li><strong>Si <code>stop_reason</code> es <code>"end_turn"</code></strong>, el agente terminó. Presentar la respuesta final al usuario.</li>
+  </ol>
+  <p>El agente de la tienda recibe <code>"tool_use"</code> para la búsqueda del pedido y otra vez para la revisión de la entrega, y luego <code>"end_turn"</code> con la respuesta.</p>
+  <p>El paso 3 es donde fallan los loops. Tu código debe agregar los tool results al historial de la conversación. De lo contrario, el modelo nunca ve lo que devolvió la tool, así que no tiene nada nuevo sobre qué razonar en la siguiente iteración. Los detalles del pedido de la tienda nunca llegarían a Claude.</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>El campo <code>stop_reason</code> es la única señal confiable para controlar el loop. Es determinista y no ambigua. Nunca uses ninguna de estas como tu mecanismo principal de parada: interpretar lenguaje natural (<em>parsing natural language</em>), revisar el contenido de texto (<em>checking text content</em>) o límites arbitrarios de iteraciones (<em>arbitrary iteration caps</em>).</p></div>
+</section>
+
+<!-- ================= MODEL-DRIVEN ================= -->
+<section id="decision">
+  <div class="section-head">
+    <h2>Toma de decisiones dirigida por el modelo</h2>
+    <p class="en">Model-Driven Decision-Making</p>
+  </div>
+  <p>En un loop agéntico, Claude usa el contexto actual para decidir qué tool llamar. Esto es la <strong>toma de decisiones dirigida por el modelo</strong> (<em>model-driven decision-making</em>): el modelo lee la tarea, compara las tools disponibles y elige una. En un árbol de decisión preconfigurado (<em>pre-configured decision tree</em>) o en una secuencia fija de tools (<em>fixed tool sequence</em>), el desarrollador programa de forma fija (<em>hard-codes</em>) qué tool se ejecuta en cada momento.</p>
+  <p>Los enfoques dirigidos por el modelo son flexibles. Claude se adapta a situaciones que el desarrollador nunca planeó. Maneja casos límite (<em>edge cases</em>). También usa tools una tras otra en órdenes que nadie planeó. Un cliente de la tienda podría reportar un producto dañado y preguntar por una entrega retrasada en un mismo mensaje. Claude entonces elige la búsqueda del pedido, la revisión de la entrega o ambas.</p>
+  <p>La excepción es la lógica de negocio que exige cumplimiento determinista (<em>deterministic compliance</em>), como operaciones financieras, controles de seguridad y requisitos regulatorios. Para esa lógica, la aplicación programática (<em>programmatic enforcement</em>: reglas impuestas por el código, no por el modelo) prevalece sobre esa flexibilidad. Por eso las reglas de reembolso de la tienda están en código. El Task Statement 1.4 cubre esto.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Fijo en código · hard-coded (ilustración propia)</p><p>"Siempre llama primero a <code>lookup_order</code> y después a <code>check_delivery</code>". Si el cliente solo reporta un producto dañado, el flujo igual ejecuta ambas en ese orden.</p></div>
+    <div class="box ex"><p class="eyebrow">Dirigido por el modelo · model-driven (ilustración propia)</p><p>Claude lee el mensaje y elige: solo <code>lookup_order</code>, solo <code>check_delivery</code>, o ambas. Excepción: el reembolso lo autoriza una regla en código, no Claude.</p></div>
+  </div>
+</section>
+
+<!-- ================= ANTI-PATTERNS ================= -->
+<section id="anti-patrones">
+  <div class="section-head">
+    <h2>Los tres anti-patrones</h2>
+    <p class="en">The Three Anti-Patterns</p>
+    <p>Tres anti-patrones se repiten cuando el código decide detener el loop.</p>
+  </div>
+
+  <article class="entry tone-accent" id="ap1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Anti-patrón 1</p><h3>Interpretar señales en lenguaje natural</h3><p class="en">Parsing natural language signals</p></div>
+    <p>El código revisa si Claude dijo <em>"I'm done"</em> ("terminé") o <em>"task complete"</em> ("tarea completada"). El lenguaje natural es ambiguo. Claude podría decir <em>"I've finished analysing the first file"</em> ("terminé de analizar el primer archivo") con la intención de continuar con más archivos. <code>stop_reason</code> existe para eliminar esa ambigüedad.</p>
+  </article>
+
+  <article class="entry tone-accent" id="ap2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Anti-patrón 2</p><h3>Límites arbitrarios de iteraciones como mecanismo principal de parada</h3><p class="en">Arbitrary iteration caps as the primary stopping mechanism</p></div>
+    <p>El código se detiene tras un número fijo, como 10 loops. Si una tarea necesita 12 iteraciones, el límite detiene antes de tiempo un trabajo útil. Si termina en 3, el límite ejecuta iteraciones innecesarias. El modelo usa <code>stop_reason</code> para indicar que terminó, así que usa ese campo. Un límite (<em>cap</em>) es aceptable como salvaguarda contra agentes desbocados (<em>runaway agents</em>, agentes que no se detienen), nunca como control principal.</p>
+  </article>
+
+  <article class="entry tone-accent" id="ap3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Anti-patrón 3</p><h3>Revisar el texto del assistant como indicador de finalización</h3><p class="en">Checking for assistant text content as a completion indicator</p></div>
+    <p>El código usa <code>response.content[0].type == "text"</code> para decidir que el loop terminó. Claude puede devolver texto junto con bloques <code>tool_use</code>. Por ejemplo, puede devolver <em>"I'll now search for the customer's order history"</em> ("ahora buscaré el historial de pedidos del cliente") seguido de una llamada a una tool. El texto en la respuesta no te dice si el agente terminó.</p>
+  </article>
+
+  <p>Resumen comparativo (elaboración propia): los tres anti-patrones tienen la misma solución.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Anti-patrón</th><th>Por qué falla</th><th>Solución</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>Buscar "I'm done" / "task complete" en el texto<span class="why">Parsing natural language signals</span></td><td>El lenguaje natural es ambiguo: "terminé el primer archivo" no es "terminé la tarea".</td><td rowspan="3">Revisar <code>stop_reason</code>: continuar con <code>"tool_use"</code>, terminar con <code>"end_turn"</code>. Un cap como <code>MAX_ITERATIONS</code> solo como salvaguarda adicional.</td></tr>
+        <tr><td class="n"><span class="num">2</span></td><td>Parar tras N iteraciones<span class="why">Arbitrary iteration caps</span></td><td>Corta trabajo útil (tarea de 12 con cap de 10) o ejecuta iteraciones innecesarias.</td></tr>
+        <tr><td class="n"><span class="num">3</span></td><td><code>content[0].type == "text"</code><span class="why">Checking assistant text content</span></td><td>Claude devuelve texto y <code>tool_use</code> en la misma respuesta.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= PRACTICAL EXAMPLE ================= -->
+<section id="ejemplo">
+  <div class="section-head">
+    <h2>Ejemplo práctico: el bug de terminación prematura</h2>
+    <p class="en">Practical Example: The Premature Termination Bug</p>
+  </div>
+  <p>El agente de la tienda funciona con consultas simples, pero a veces se detiene a mitad de tarea en las complejas. Su código revisa <code>if response.content[0].type == "text"</code> para decidir si el agente terminó. Claude devuelve <em>"Let me look up your order"</em> ("déjame buscar tu pedido") junto con un bloque <code>tool_use</code> para <code>lookup_order</code>. El código ve texto en la posición <code>[0]</code> y concluye que el agente terminó. Luego el código devuelve la respuesta incompleta.</p>
+  <p>La solución es revisar <code>stop_reason</code> en lugar del tipo de contenido: continuar con <code>"tool_use"</code>, terminar con <code>"end_turn"</code>. Esta revisión funciona sin importar qué tipos de contenido tenga la respuesta.</p>
+
+  <article class="entry tone-ok" id="ej-codigo">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El mismo agente en Python: el bug y el loop correcto</h3><p class="en">Basado en el SDK de Python de Anthropic; código ilustrativo, no probado contra la API</p></div>
+    <p>La versión con bug mira el primer bloque del contenido. Cuando Claude responde "Déjame buscar tu pedido" y además pide <code>lookup_order</code>, el bloque <code>[0]</code> es texto y el loop se corta.</p>
+<pre><span class="cm"># VERSIÓN CON BUG: termina en cuanto hay texto en la posición 0</span>
+response = client.messages.create(model=MODEL, max_tokens=1024,
+                                  tools=TOOLS, messages=messages)
+<span class="bad">if response.content[0].type == "text":</span>       <span class="cm"># "Déjame buscar tu pedido" + tool_use</span>
+    return response.content[0].text           <span class="cm"># se entrega una respuesta incompleta</span></pre>
+    <p>La versión correcta usa <code>while</code> y <code>stop_reason</code>, agrega siempre la respuesta completa del assistant (texto y bloques <code>tool_use</code>) y después un mensaje de user con un <code>tool_result</code> por cada <code>tool_use</code>, enlazado por <code>tool_use_id</code>. El cap <code>MAX_ITERATIONS</code> existe, pero solo como salvaguarda.</p>
+<pre>import logging
+import anthropic
+
+client = anthropic.Anthropic()
+MAX_ITERATIONS = 20            <span class="cm"># salvaguarda contra loops desbocados, NO el control principal</span>
+
+def run_agent(user_text: str) -&gt; str:
+    messages = [{"role": "user", "content": user_text}]
+    iterations = 0
+    while iterations &lt; MAX_ITERATIONS:
+        iterations += 1
+        response = client.messages.create(
+            model=MODEL, max_tokens=1024,
+            system="Eres el agente de soporte de la tienda en línea.",
+            tools=TOOLS, messages=messages,
+        )
+        <span class="cm"># 1) Guardar SIEMPRE el turno completo del assistant (texto + tool_use)</span>
+        messages.append({"role": "assistant", "content": response.content})
+
+        <span class="ok">if response.stop_reason == "end_turn":</span>    <span class="cm"># terminó: salir y responder</span>
+            return "".join(b.text for b in response.content if b.type == "text")
+
+        <span class="ok">if response.stop_reason == "tool_use":</span>    <span class="cm"># ejecutar tools y seguir</span>
+            results = []
+            for block in response.content:
+                if block.type == "tool_use":
+                    output = run_tool(block.name, block.input)   <span class="cm"># lookup_order, check_delivery...</span>
+                    results.append({"type": "tool_result",
+                                    "tool_use_id": block.id,
+                                    "content": str(output)})
+            <span class="cm"># 2) Agregar los resultados como un mensaje nuevo de user (el paso 3 del curso)</span>
+            messages.append({"role": "user", "content": results})
+            continue
+
+        if response.stop_reason == "pause_turn":  <span class="cm"># turno largo de server tool: reenviar y continuar</span>
+            continue
+
+        <span class="cm"># max_tokens, refusal, stop_sequence, model_context_window_exceeded...</span>
+        <span class="cm"># "no terminó, revisa por qué": nunca asumir tool_use</span>
+        raise RuntimeError(f"stop_reason no manejado: {response.stop_reason}")
+
+    logging.warning("Se alcanzó MAX_ITERATIONS=%d sin end_turn", MAX_ITERATIONS)
+    raise RuntimeError("El agente no terminó; revisar el caso")</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Tres detalles importantes: la condición del <code>while</code> no depende del texto; el mensaje del assistant se agrega antes que los <code>tool_result</code> (la API exige que cada <code>tool_result</code> responda a un <code>tool_use</code> del turno anterior); y llegar a <code>MAX_ITERATIONS</code> se registra como anomalía, no como "trabajo terminado".</p></div>
+  </article>
+
+  <article class="entry tone-ok" id="ej-traza">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Traza paso a paso: el historial crece en cada iteración</h3><p class="en">Pedido 4417 y fechas ilustrativas</p></div>
+    <p>Cada columna es una request completa que tu código envía a la Messages API. La API no recuerda nada entre requests, así que cada una lleva todo el historial: 1 mensaje, luego 3, luego 5. Abajo de cada columna está el <code>stop_reason</code> que devuelve Claude.</p>
+    <figure>
+      <div class="diagram-scroll">
+        <svg viewBox="0 0 1080 345" role="img" aria-labelledby="hx-t">
+          <title id="hx-t">Tres requests sucesivas: la primera con 1 mensaje devuelve tool_use lookup_order, la segunda con 3 mensajes devuelve tool_use check_delivery, la tercera con 5 mensajes devuelve end_turn</title>
+          <text x="10" y="24" class="lane">Request 1 · 1 mensaje</text>
+          <text x="370" y="24" class="lane">Request 2 · 3 mensajes</text>
+          <text x="730" y="24" class="lane">Request 3 · 5 mensajes</text>
+
+          <!-- Request 1 -->
+          <rect x="10" y="40" width="340" height="34" rx="6" class="n-human"/><rect x="10" y="40" width="5" height="34" class="b-acc"/>
+          <text x="24" y="62" class="t">user</text><text x="102" y="62" class="s">¿Cuándo llega mi pedido 4417?</text>
+          <text x="180" y="262" class="s c">respuesta de Claude</text>
+          <rect x="10" y="272" width="340" height="56" rx="8" class="n-gate"/>
+          <text x="180" y="297" class="t c">stop_reason = tool_use</text><text x="180" y="316" class="s c">texto + Claude pide lookup_order</text>
+
+          <!-- Request 2 -->
+          <rect x="370" y="40" width="340" height="34" rx="6" class="n-human"/>
+          <text x="384" y="62" class="t">user</text><text x="462" y="62" class="s">¿Cuándo llega mi pedido 4417?</text>
+          <rect x="370" y="82" width="340" height="34" rx="6" class="n-violet"/><rect x="370" y="82" width="5" height="34" class="b-acc"/>
+          <text x="384" y="104" class="t">assistant</text><text x="462" y="104" class="s">texto + tool_use lookup_order</text>
+          <rect x="370" y="124" width="340" height="34" rx="6" class="n-ai"/><rect x="370" y="124" width="5" height="34" class="b-acc"/>
+          <text x="384" y="146" class="t">user</text><text x="462" y="146" class="s">tool_result: pedido 4417 enviado</text>
+          <text x="540" y="262" class="s c">respuesta de Claude</text>
+          <rect x="370" y="272" width="340" height="56" rx="8" class="n-gate"/>
+          <text x="540" y="297" class="t c">stop_reason = tool_use</text><text x="540" y="316" class="s c">Claude pide check_delivery</text>
+
+          <!-- Request 3 -->
+          <rect x="730" y="40" width="340" height="34" rx="6" class="n-human"/>
+          <text x="744" y="62" class="t">user</text><text x="822" y="62" class="s">¿Cuándo llega mi pedido 4417?</text>
+          <rect x="730" y="82" width="340" height="34" rx="6" class="n-violet"/>
+          <text x="744" y="104" class="t">assistant</text><text x="822" y="104" class="s">texto + tool_use lookup_order</text>
+          <rect x="730" y="124" width="340" height="34" rx="6" class="n-ai"/>
+          <text x="744" y="146" class="t">user</text><text x="822" y="146" class="s">tool_result: pedido 4417 enviado</text>
+          <rect x="730" y="166" width="340" height="34" rx="6" class="n-violet"/><rect x="730" y="166" width="5" height="34" class="b-acc"/>
+          <text x="744" y="188" class="t">assistant</text><text x="822" y="188" class="s">tool_use check_delivery</text>
+          <rect x="730" y="208" width="340" height="34" rx="6" class="n-ai"/><rect x="730" y="208" width="5" height="34" class="b-acc"/>
+          <text x="744" y="230" class="t">user</text><text x="822" y="230" class="s">tool_result: llega el 11 de diciembre</text>
+          <text x="900" y="262" class="s c">respuesta de Claude</text>
+          <rect x="730" y="272" width="340" height="56" rx="8" class="n-art"/>
+          <text x="900" y="297" class="t c">stop_reason = end_turn</text><text x="900" y="316" class="s c">"Tu pedido llega el 11 de diciembre"</text>
+        </svg>
+      </div>
+      <figcaption>
+        <span class="key"><span class="sw human"></span>Mensaje del cliente (user)</span>
+        <span class="key"><span class="sw violet"></span>Turno del assistant</span>
+        <span class="key"><span class="sw ai"></span>tool_result (rol user)</span>
+        <span class="key"><span class="sw gate"></span>Sigue: tool_use</span>
+        <span class="key"><span class="sw art"></span>Termina: end_turn</span>
+        <span>La barra terracota a la izquierda marca los mensajes nuevos de esa request. Datos ilustrativos.</span>
+      </figcaption>
+    </figure>
+    <div class="box anti"><p class="eyebrow">Qué pasa si se omite el paso 3</p><p>Si el código no agrega el <code>tool_result</code> de <code>lookup_order</code>, la request 2 vuelve a llevar solo la pregunta del cliente: Claude no sabe que el pedido fue enviado y vuelve a pedir <code>lookup_order</code>. Con el bug de <code>content[0].type == "text"</code>, en cambio, el loop se corta ya en la respuesta de la request 1 y el cliente solo recibe "Déjame buscar tu pedido".</p></div>
+    <p class="question">¿Cuántos mensajes lleva la request 3 y por qué no basta con enviar solo el último tool_result?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>Si entiendes correctamente este ciclo de vida, la mayor parte del Dominio 1 se vuelve clara. La respuesta correcta continúa con <code>"tool_use"</code>, termina con <code>"end_turn"</code> y rechaza los tres anti-patrones. El examen favorece la selección de tools dirigida por el modelo porque es flexible, excepto donde el cumplimiento determinista requiere aplicación programática.</p>
+  <div class="box anti">
+    <p class="eyebrow">Respuesta incorrecta común · Common Wrong Answer</p>
+    <p>El examen presenta con frecuencia los límites de iteraciones como solución a la terminación prematura. Rechaza esas respuestas. Los límites atacan los loops desbocados, no las salidas prematuras. La solución siempre es revisar <code>stop_reason</code> correctamente.</p>
+    <blockquote class="orig">"The exam frequently presents iteration caps as a fix for premature termination. Reject these answers. Caps address runaway loops, not premature exits. The fix is always to check stop_reason correctly."</blockquote>
+  </div>
+</section>
+
+<!-- ================= CURRENT STATE ================= -->
+<section id="estado-actual">
+  <div class="section-head">
+    <h2>Estado actual: más allá de los dos valores del examen</h2>
+    <p class="en">Current state: beyond the two exam values</p>
+  </div>
+  <p>La guía del examen (v1.0) evalúa <code>tool_use</code> y <code>end_turn</code>, los dos valores sobre los que se bifurca un loop básico. Estado actual (verificado el 6 de octubre de 2026): la Messages API también devuelve <code>pause_turn</code>, <code>max_tokens</code>, <code>stop_sequence</code>, <code>refusal</code> y <code>model_context_window_exceeded</code>. Un loop de producción debe manejar estos valores. <code>pause_turn</code> significa continuar un turno de larga duración de una server tool (una tool que se ejecuta en los servidores de Anthropic, no en tu código). <code>refusal</code> significa que Claude se negó a responder. Un refusal es una respuesta HTTP 200 normal, no un error. <code>model_context_window_exceeded</code> significa que la respuesta llenó la ventana de contexto (<em>context window</em>) del modelo. Manéjalo como un truncamiento por <code>max_tokens</code>. Trata cualquier valor distinto de <code>end_turn</code> como "no terminó, revisa por qué" en lugar de asumir <code>tool_use</code>. Fuente: la documentación de stop reasons de la Messages API.</p>
+  <p>Tabla de todos los valores con qué hacer en el loop. Las filas de <code>tool_use</code>, <code>end_turn</code>, <code>pause_turn</code>, <code>refusal</code> y <code>model_context_window_exceeded</code> salen de la lección; los significados de <code>max_tokens</code> y <code>stop_sequence</code> y la columna "Qué hacer" de los valores no evaluados son elaboración propia.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Valor</th><th>Examen v1.0</th><th>Qué significa</th><th>Qué hacer en el loop</th></tr></thead>
+      <tbody>
+        <tr><td><code>tool_use</code></td><td><span class="pill tone-accent">Evaluado</span></td><td>Claude quiere llamar a una o más tools.</td><td>Ejecutar las tools, agregar el turno del assistant y un mensaje user con los <code>tool_result</code>, y enviar otra request.</td></tr>
+        <tr><td><code>end_turn</code></td><td><span class="pill tone-accent">Evaluado</span></td><td>Claude terminó su trabajo.</td><td>Salir del loop y presentar la respuesta final.</td></tr>
+        <tr><td><code>pause_turn</code></td><td><span class="pill open">Estado actual</span></td><td>Un turno largo de una server tool quedó en pausa.</td><td>Continuar: reenviar la conversación con la respuesta del assistant tal cual para que Claude siga.</td></tr>
+        <tr><td><code>max_tokens</code></td><td><span class="pill open">Estado actual</span></td><td>La respuesta alcanzó el límite <code>max_tokens</code> de la request y quedó cortada.</td><td>No tratarla como final. Subir <code>max_tokens</code> o pedir que continúe; si quedó un <code>tool_use</code> incompleto, repetir con más tokens.</td></tr>
+        <tr><td><code>stop_sequence</code></td><td><span class="pill open">Estado actual</span></td><td>Claude generó una de las secuencias de parada que definiste en la request.</td><td>Actuar según el propósito de esa secuencia; no asumir que la tarea terminó.</td></tr>
+        <tr><td><code>refusal</code></td><td><span class="pill open">Estado actual</span></td><td>Claude se negó a responder. Es HTTP 200, no un error.</td><td>No reintentar en bucle: registrar, informar al usuario o escalar a una persona.</td></tr>
+        <tr><td><code>model_context_window_exceeded</code></td><td><span class="pill open">Estado actual</span></td><td>La respuesta llenó la ventana de contexto del modelo.</td><td>Manejar como truncamiento por <code>max_tokens</code>; reducir el contexto (por ejemplo, resultados de tools más pequeños) antes de seguir.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Using response.content[0].type == 'text' to determine loop completion"</blockquote>
+    <p><strong>Usar <code>response.content[0].type == 'text'</code> para determinar que el loop terminó.</strong> Claude puede devolver texto junto con bloques <code>tool_use</code> en la misma respuesta. La presencia de texto no indica que terminó. El campo <code>stop_reason</code> es la señal autorizada.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Setting arbitrary iteration caps (e.g., 'stop after 10 loops') as the primary stopping mechanism"</blockquote>
+    <p><strong>Poner límites arbitrarios de iteraciones (por ejemplo, "detenerse tras 10 loops") como mecanismo principal de parada.</strong> Los límites de iteraciones o cortan trabajo útil o ejecutan iteraciones innecesarias. Son aceptables como salvaguarda, no como control principal del loop. Usa <code>stop_reason</code> en su lugar.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Parsing natural language phrases like 'I'm done' or 'task complete' to decide loop termination"</blockquote>
+    <p><strong>Interpretar frases en lenguaje natural como "I'm done" o "task complete" para decidir el fin del loop.</strong> El lenguaje natural es ambiguo y poco confiable. El campo <code>stop_reason</code> da una señal determinista y no ambigua para controlar el loop.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Leaving tool results out of the conversation history, or replacing the history with a summary, to cut token spend"</blockquote>
+    <p><strong>Dejar los tool results fuera del historial de la conversación, o reemplazar el historial por un resumen, para reducir el gasto de tokens.</strong> La Messages API no guarda en el servidor memoria del turno, así que un resultado descartado deja al modelo sin nada nuevo sobre qué razonar. Agrega cada tool result al historial y envía la conversación completa. Para resultados grandes, reduce lo que devuelve la tool.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta y opciones traducidas del curso (obtenidas como parafraseo de la página). La explicación de cada opción es elaboración propia.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un agente de soporte termina demasiado pronto porque su loop se detiene siempre que <code>response.content[0].type == 'text'</code>. ¿Qué está mal y cuál es la solución?</h3><p class="en">A support agent exits too early because its loop stops whenever response.content[0].type == 'text'. What is wrong and what is the fix?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Limitar el loop a 15 iteraciones y tratar la llegada al límite como prueba de que el trabajo terminó.</p><p class="muted">Es el "Common Wrong Answer": un cap ataca loops desbocados, no salidas prematuras. Además, llegar al cap no prueba nada: el agente pudo quedar a medias.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Forzar llamadas a tools con <code>tool_choice</code> en <code>"any"</code> para que ninguna respuesta sea solo texto.</p><p class="muted">Obligar a usar una tool en cada turno impide que Claude termine con una respuesta final en texto, y no corrige la lógica de parada, que sigue mirando el tipo de contenido.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Usar <code>stop_reason</code> en lugar del tipo de contenido: continuar con <code>"tool_use"</code>, detenerse con <code>"end_turn"</code>.</p><p class="muted">Es la señal autorizada y funciona con cualquier mezcla de texto y bloques <code>tool_use</code> en la respuesta.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Buscar en la respuesta frases como "I have completed" y detenerse en la primera coincidencia.</p><p class="muted">Es el anti-patrón 1: el lenguaje natural es ambiguo ("he completado el primer paso") y cambia el problema por otro igual de frágil.</p></div>
+    </div>
+    <p class="question">¿Qué opción ataca la causa (la señal de parada) y no un síntoma?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un loop de agente con varias tools</h2>
+    <p class="en">Build Exercise: Build a Multi-Tool Agent Loop · 45 minutos</p>
+    <p>Traducido del curso (obtenido como parafraseo de la página). El ejemplo A de esta página es una base posible.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Objetivos</p><ul>
+      <li>Entender el ciclo de vida del loop agéntico.</li>
+      <li>Usar <code>stop_reason</code> como señal de control.</li>
+      <li>Manejar <code>tool_use</code> y <code>end_turn</code>.</li>
+      <li>Agregar los tool results al historial.</li>
+      <li>Saber cuándo es apropiado un cap de seguridad.</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Configura un cliente con dos tools: una calculadora y un stub (simulación) de búsqueda web, cada una con su <code>input_schema</code> en JSON Schema.</li>
+        <li>Implementa un loop <code>while</code> que llame a <code>client.messages.create()</code> y revise <code>response.stop_reason</code>.</li>
+        <li>En <code>tool_use</code>: extrae el bloque <code>tool_use</code>, ejecuta la función y agrega al historial la respuesta del assistant y un mensaje de user con el <code>tool_result</code>.</li>
+        <li>En <code>end_turn</code>: sal del loop y devuelve el contenido de texto.</li>
+        <li>Prueba con un prompt que requiera tools en secuencia (buscar y luego calcular) y confirma al menos dos iteraciones con tools antes de <code>end_turn</code>.</li>
+        <li>Agrega un cap de seguridad <code>MAX_ITERATIONS</code> = 20 con contador y un log de advertencia. Las consultas normales deben terminar por <code>stop_reason</code> mucho antes de 20.</li>
+      </ol>
+    </article>
+  </div>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Agent / agentic loop</td><td>Claude + tools + el código que continúa el intercambio. Es flujo de control determinista en código, no un truco de prompt ni un loop de reintentos.</td></tr>
+        <tr><td>Quién ejecuta la tool</td><td>Tu código. Claude solo pide la llamada en su respuesta.</td></tr>
+        <tr><td>Cuatro pasos</td><td>Enviar request, revisar <code>stop_reason</code>, si <code>tool_use</code> ejecutar y agregar resultados, si <code>end_turn</code> presentar respuesta.</td></tr>
+        <tr><td><code>stop_reason</code></td><td>Única señal confiable: determinista y no ambigua. <code>"tool_use"</code> sigue, <code>"end_turn"</code> termina.</td></tr>
+        <tr><td>Paso 3</td><td>Donde fallan los loops: sin agregar el tool result, el modelo no tiene nada nuevo sobre qué razonar.</td></tr>
+        <tr><td>Historial completo</td><td>La API no guarda memoria del turno: enviar la conversación completa. No resumir ni quitar resultados para ahorrar tokens; achicar lo que devuelve la tool.</td></tr>
+        <tr><td>Tres anti-patrones</td><td>Lenguaje natural ("I'm done"), cap como control principal, <code>content[0].type == "text"</code>. Rechazarlos siempre.</td></tr>
+        <tr><td>Cap de iteraciones</td><td>Solo salvaguarda contra loops desbocados. Nunca la solución a la terminación prematura.</td></tr>
+        <tr><td>Model-driven</td><td>El examen lo favorece por flexible, salvo lógica que exige cumplimiento determinista (finanzas, seguridad, regulación): ahí, código (Task Statement 1.4).</td></tr>
+        <tr><td>Otros <code>stop_reason</code></td><td>No evaluados en v1.0, pero en producción: cualquier valor distinto de <code>end_turn</code> es "no terminó, revisa por qué"; <code>refusal</code> es HTTP 200.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>agentic loop</td><td>loop agéntico</td><td>Ciclo de ejecución central de un agente.</td></tr>
+        <tr><td>agent</td><td>agente</td><td>Claude + tools + el código del loop.</td></tr>
+        <tr><td>tool</td><td>herramienta</td><td>Función de tu código descrita a Claude en la request.</td></tr>
+        <tr><td>request / response</td><td>solicitud / respuesta</td><td>Una llamada a la Messages API y lo que devuelve.</td></tr>
+        <tr><td>stop_reason</td><td>motivo de parada</td><td>Campo de la respuesta que controla el loop.</td></tr>
+        <tr><td>tool_use / tool_result</td><td>uso de tool / resultado de tool</td><td>Bloque con el que Claude pide una tool / bloque con el que tu código devuelve el resultado.</td></tr>
+        <tr><td>end_turn</td><td>fin del turno</td><td>Claude terminó su trabajo.</td></tr>
+        <tr><td>conversation history</td><td>historial de la conversación</td><td>System prompt, mensajes previos y tool results.</td></tr>
+        <tr><td>append</td><td>agregar al final</td><td>Lo que se hace con cada tool result.</td></tr>
+        <tr><td>authoritative signal</td><td>señal autorizada</td><td>La fuente de verdad para decidir qué sigue.</td></tr>
+        <tr><td>premature termination</td><td>terminación prematura</td><td>El loop se detiene antes de acabar la tarea.</td></tr>
+        <tr><td>iteration cap</td><td>límite de iteraciones</td><td>Solo como salvaguarda (safeguard).</td></tr>
+        <tr><td>runaway agent / loop</td><td>agente / loop desbocado</td><td>El que no se detiene.</td></tr>
+        <tr><td>model-driven decision-making</td><td>toma de decisiones dirigida por el modelo</td><td>Claude elige qué tool usar.</td></tr>
+        <tr><td>hard-code</td><td>programar de forma fija</td><td>El desarrollador fija qué tool va en cada punto.</td></tr>
+        <tr><td>edge case</td><td>caso límite</td><td>Situación poco común que nadie planeó.</td></tr>
+        <tr><td>deterministic compliance</td><td>cumplimiento determinista</td><td>Reglas que deben cumplirse siempre igual.</td></tr>
+        <tr><td>programmatic enforcement</td><td>aplicación programática</td><td>Reglas impuestas por código, no por el modelo.</td></tr>
+        <tr><td>server tool</td><td>tool del servidor</td><td>Tool que se ejecuta del lado de Anthropic.</td></tr>
+        <tr><td>context window</td><td>ventana de contexto</td><td>Cantidad máxima de tokens que el modelo procesa a la vez.</td></tr>
+        <tr><td>refusal</td><td>rechazo, negativa</td><td>Claude se niega a responder; HTTP 200.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <div class="section-head">
+    <h2>Concept check: el loop agéntico en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas vienen de las infografías "Concept check" de la plataforma de Wizeline, redibujados con el diseño de estos apuntes y traducidos. Se leen en orden: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen. Todo lo violeta es material adicional.</p>
+  </div>
+
+  <div class="section-head"><h3>Conceptos clave</h3><p class="en">Key concepts</p></div>
+  <p>Las cinco ideas que hay que llevarse de la lección, en tarjetas numeradas: título en español, original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc11k-t">
+        <title id="cc11k-t">Conceptos clave de la lección 1.1: 01 Ciclo de vida del loop: Request → revisar stop_reason → ejecutar tools → repetir; 02 stop_reason: tool_use = continuar · end_turn = salir; 03 Agregar los tool results: Los resultados vuelven al historial; 04 Decisiones del modelo: Claude elige las tools; el código impone las reglas críticas; 05 3 anti-patrones: Parsing de lenguaje natural · iteration caps · revisar el texto</title>
+        <defs><marker id="cc11k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc11k-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc11k-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="40" cy="42" r="15" class="b-violet"/><text x="40" y="46" class="bn c">01</text>
+        <text x="66" y="45" class="t">Ciclo de vida del loop</text>
+        <text x="66" y="63" class="s" style="font-style:italic">Loop lifecycle</text>
+        <text x="26" y="89" class="s" style="fill:var(--ink)">Request → revisar stop_reason → ejecutar tools</text>
+        <text x="26" y="106" class="s" style="fill:var(--ink)">→ repetir</text>
+        <rect x="343.333" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="373.333" cy="42" r="15" class="b-violet"/><text x="373.333" y="46" class="bn c">02</text>
+        <text x="399.333" y="45" class="t">stop_reason</text>
+        <text x="359.333" y="89" class="s" style="fill:var(--ink)">tool_use = continuar · end_turn = salir</text>
+        <rect x="676.667" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="706.667" cy="42" r="15" class="b-violet"/><text x="706.667" y="46" class="bn c">03</text>
+        <text x="732.667" y="45" class="t">Agregar los tool results</text>
+        <text x="732.667" y="63" class="s" style="font-style:italic">Append tool results</text>
+        <text x="692.667" y="89" class="s" style="fill:var(--ink)">Los resultados vuelven al historial</text>
+        <rect x="176.667" y="151" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="206.667" cy="183" r="15" class="b-violet"/><text x="206.667" y="187" class="bn c">04</text>
+        <text x="232.667" y="186" class="t">Decisiones del modelo</text>
+        <text x="232.667" y="204" class="s" style="font-style:italic">Model-driven choices</text>
+        <text x="192.667" y="230" class="s" style="fill:var(--ink)">Claude elige las tools; el código impone las</text>
+        <text x="192.667" y="247" class="s" style="fill:var(--ink)">reglas críticas</text>
+        <rect x="510" y="151" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="540" cy="183" r="15" class="b-violet"/><text x="540" y="187" class="bn c">05</text>
+        <text x="566" y="186" class="t">3 anti-patrones</text>
+        <text x="566" y="204" class="s" style="font-style:italic">3 anti-patterns</text>
+        <text x="526" y="230" class="s" style="fill:var(--ink)">Parsing de lenguaje natural · iteration caps ·</text>
+        <text x="526" y="247" class="s" style="fill:var(--ink)">revisar el texto</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Debajo de cada título, el original en inglés en cursiva.</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Flujo de trabajo</h3><p class="en">Workflow</p></div>
+  <p>El loop completo: la request del usuario entra a la Messages API, <code>stop_reason</code> decide si se sale (<code>end_turn</code>) o se ejecutan tools (<code>tool_use</code>), y los resultados vuelven al historial antes de la siguiente llamada. El iteration cap queda aparte, con borde punteado, porque solo es una red de seguridad.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 305" role="img" aria-labelledby="cc11w-t">
+        <title id="cc11w-t">Flujo del loop agéntico: solicitud, Messages API, stop_reason; end_turn termina; tool_use ejecuta tools, agrega resultados y vuelve a llamar a la API. Iteration cap aparte como red de seguridad.</title>
+        <defs><marker id="cc11w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc11w-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc11w-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="40" width="190" height="60" rx="8" class="n-human"/><text x="105" y="75" class="t c">Solicitud del usuario</text>
+        <rect x="250" y="40" width="220" height="60" rx="8" class="n-info"/><text x="360" y="67" class="t c">Llamar a la Messages API</text><text x="360" y="84" class="s c">con el historial completo</text>
+        <rect x="520" y="40" width="210" height="60" rx="8" class="n-gate"/><text x="625" y="75" class="t c">¿stop_reason?</text>
+        <rect x="810" y="40" width="180" height="60" rx="8" class="n-ai"/><text x="900" y="67" class="t c">Listo</text><text x="900" y="84" class="s c">salir del loop</text>
+        <rect x="520" y="230" width="210" height="60" rx="8" class="n-info"/><text x="625" y="265" class="t c">Ejecutar las tools pedidas</text>
+        <rect x="250" y="230" width="220" height="60" rx="8" class="n-info"/><text x="360" y="257" class="t c">Agregar los tool results</text><text x="360" y="274" class="s c">al historial de la conversación</text>
+        <rect x="10" y="230" width="190" height="60" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/><text x="105" y="257" class="t c">Iteration cap</text><text x="105" y="274" class="s c">solo red de seguridad</text>
+        <path d="M200 70H248" class="e" marker-end="url(#cc11w-a)"/>
+        <path d="M470 70H518" class="e" marker-end="url(#cc11w-a)"/>
+        <path d="M730 70H808" class="e-ok" marker-end="url(#cc11w-ao)"/>
+        <text x="770" y="60" class="m" style="text-anchor:middle">end_turn</text>
+        <path d="M625 100V228" class="e" marker-end="url(#cc11w-a)"/>
+        <text x="633" y="170" class="m">tool_use</text>
+        <path d="M520 260H472" class="e" marker-end="url(#cc11w-a)"/>
+        <path d="M360 230V102" class="e-dash" marker-end="url(#cc11w-a)"/>
+        <text x="368" y="170" class="flow">loop</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw info"></span>Paso de tu código</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw ai"></span>Fin</span><span class="key"><span class="sw dash"></span>Salvaguarda (no controla el loop)</span><span>Etiquetas de rama en inglés, como en el examen: <code>tool_use</code>, <code>end_turn</code>, <em>loop</em> (vuelta al inicio).</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Trampas del examen</h3><p class="en">Exam traps</p></div>
+  <p>Cada fila es una trampa: a la izquierda, la idea incorrecta que aparece como opción; a la derecha, lo que hay que saber. En la tercera fila la columna derecha no es la corrección sino la consecuencia: forzar <code>tool_choice</code> en <code>"any"</code> crea loops infinitos. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 332" role="img" aria-labelledby="cc11x-t">
+        <title id="cc11x-t">Trampas del examen de la lección 1.1, incorrecto a la izquierda y correcto a la derecha: Revisar el tipo de contenido → Revisar stop_reason; Usar el iteration cap como solución → El cap es solo una red de seguridad; tool_choice “any” para evitar el texto → Crea loops infinitos; Creer que si hay texto, terminó → El texto puede ir junto a tool_use</title>
+        <defs><marker id="cc11x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc11x-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc11x-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto</text>
+        <text x="550" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="67" r="11" class="b-crit"/><text x="34" y="71.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="62" class="t">Revisar el tipo de contenido</text>
+        <text x="58" y="79" class="s">“Checking content type”</text>
+        <rect x="550" y="36" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="67" r="11" class="b-ok"/><path d="M568 67l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="62" class="t">Revisar stop_reason</text>
+        <text x="598" y="79" class="s">“Check stop_reason”</text>
+        <path d="M466 67H536" class="e" marker-end="url(#cc11x-a)"/>
+        <rect x="10" y="110" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="141" r="11" class="b-crit"/><text x="34" y="145.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="136" class="t">Usar el iteration cap como solución</text>
+        <text x="58" y="153" class="s">“Iteration cap as the fix”</text>
+        <rect x="550" y="110" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="141" r="11" class="b-ok"/><path d="M568 141l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="136" class="t">El cap es solo una red de seguridad</text>
+        <text x="598" y="153" class="s">“Cap = safety net only”</text>
+        <path d="M466 141H536" class="e" marker-end="url(#cc11x-a)"/>
+        <rect x="10" y="184" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="215" r="11" class="b-crit"/><text x="34" y="219.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="210" class="t">tool_choice “any” para evitar el texto</text>
+        <text x="58" y="227" class="s">“tool_choice "any" to stop text”</text>
+        <rect x="550" y="184" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="215" r="11" class="b-ok"/><path d="M568 215l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="210" class="t">Crea loops infinitos</text>
+        <text x="598" y="227" class="s">“Creates infinite loops”</text>
+        <path d="M466 215H536" class="e" marker-end="url(#cc11x-a)"/>
+        <rect x="10" y="258" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="289" r="11" class="b-crit"/><text x="34" y="293.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="284" class="t">Creer que si hay texto, terminó</text>
+        <text x="58" y="301" class="s">“Text means done”</text>
+        <rect x="550" y="258" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="289" r="11" class="b-ok"/><path d="M568 289l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="284" class="t">El texto puede ir junto a tool_use</text>
+        <text x="598" y="301" class="s">“Text can sit beside tool_use”</text>
+        <path d="M466 289H536" class="e" marker-end="url(#cc11x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Incorrecto (opción trampa)</span><span class="key"><span class="sw ai"></span>Correcto</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 1.1 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "1.1 Agentic Loops" del curso, texto original pegado por el usuario (consultado el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/1-agentic-architecture/1-1-agentic-loops">aicertguides.com/learn/1-agentic-architecture/1-1-agentic-loops</a>. El Practice Scenario y el Build Exercise se tradujeron de un parafraseo de la misma página, no del texto literal.</p>
+  <p>Fuentes listadas en la página: <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK Overview</a> · <a href="https://platform.claude.com/docs/en/api/messages">Messages API Reference</a> · <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview">Tool use overview</a> · <a href="https://academy.claude.com/courses/claude-platform-101/the-agent-loop-explained">Claude Platform 101, The agent loop explained</a> · CCAR-F Exam Guide v1.0, Task Statement 1.1.</p>
+  <p>Elaboración propia (no viene del curso): ejemplos A y B, comparación de anti-patrones, ejemplos "fijo en código / dirigido por el modelo", explicación de las opciones del Practice Scenario, significado de <code>max_tokens</code> y <code>stop_sequence</code> y la columna "Qué hacer" de los valores no evaluados, tabla de repaso y glosario. El código de Python no se ejecutó contra la API; revísalo con la documentación del SDK.</p>
+  <p>Siguiente lección: <a href="1-2-orchestration-patterns.html">1.2 Multi-Agent Orchestration</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.4 Aplicación del flujo y traspaso (Workflow Enforcement and Handoff) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Extras de esta página: pistas plegables del Build Exercise y ficha de cada paso */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  details.hint > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color: var(--info); list-style-position: inside; }
+  details.hint[open] > summary { border-bottom: 1px solid var(--line); }
+  details.hint > div { padding: 12px 14px; display: grid; gap: 10px; }
+  .hints { display: grid; gap: 8px; }
+  .step-meta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .step-meta p b { color: var(--tone-info); }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">1.4 Workflow Enforcement</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#gate">Gate</a>
+  <a href="#subagents">Subagents</a>
+  <a href="#multi">Multi-concern</a>
+  <a href="#handoff">Handoff</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-3-subagent-invocation-context.html">Anterior: 1.3</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="1-5-agent-sdk-hooks.html">Siguiente: 1.5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 1 · Lección 1.4 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Si un solo fallo cuesta dinero, seguridad o cumplimiento, el orden lo impone el código, no el prompt</h1>
+  <p class="en">Workflow Enforcement and Handoff</p>
+  <p class="lede">Una instrucción en el system prompt funciona casi siempre, pero el modelo es probabilístico y a veces se salta pasos. Un prerequisite gate en código bloquea la tool hasta que se cumple su prerrequisito y funciona siempre. La lección añade los hooks del ciclo de vida de los subagents, cómo atender una petición con varios temas y qué debe llevar el traspaso a una persona. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada, el ejercicio con sus pistas y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Prompt: probabilístico. Gate: determinista</b><span>Un prompt firme acierta un 92 %; un gate en <code>process_refund</code> elimina el 8 % restante.</span></div>
+    <div class="verdict"><b>Dinero, seguridad o compliance: código</b><span>Formato y estilo pueden quedarse en el prompt. Lo que no admite un solo fallo, no.</span></div>
+    <div class="verdict warn"><b>El handoff es todo lo que ve la persona</b><span>Customer ID, resumen, causa raíz, importe y acción recomendada. Sin transcript.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>34 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Algunos flujos de trabajo de agentes (<em>agent workflows</em>) tienen pasos que deben ejecutarse en un orden fijo. La <strong>guía basada en prompt</strong> (<em>prompt-based guidance</em>) fija ese orden con una instrucción del system prompt, como <em>"Always verify the customer's identity before processing a refund"</em> ("verifica siempre la identidad del cliente antes de procesar un reembolso"). La <strong>aplicación programática</strong> (<em>programmatic enforcement</em>) lo fija en código: hooks, prerequisite gates o comprobaciones a nivel de código que bloquean las <em>downstream tools</em> (las tools que se ejecutan después) hasta que se completan sus prerrequisitos. Un <strong>hook</strong> es código que intercepta una llamada a una tool o el resultado de una tool (Task Statement 1.5). Un <strong>prerequisite gate</strong> (compuerta de prerrequisito) es una comprobación programática que impide que una tool se ejecute hasta que se cumpla una condición previa. El Task Statement 1.4 hace una distinción estricta entre las dos.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una tienda de ropa en línea cuyo agente de soporte tiene las tools <code>get_customer</code>, <code>lookup_order</code> y <code>process_refund</code>. Antes de procesar un reembolso, el agente debe verificar la identidad del cliente. El agente también elige el formato (<em>layout</em>) de sus respuestas. Un error en el formato no cuesta nada.</p>
+</section>
+
+<!-- ================= PROMPT VS ENFORCEMENT ================= -->
+<section id="prompt-vs-codigo">
+  <div class="section-head">
+    <h2>Guía por prompt frente a aplicación programática</h2>
+    <p class="en">Prompt Guidance Versus Programmatic Enforcement</p>
+    <p>El diagrama compara los dos caminos con el mismo pedido de reembolso. Arriba, el orden depende de lo que decida el modelo; abajo, un gate en código revisa el prerrequisito antes de dejar pasar la tool. Los números son los tres pasos del gate que se explican más abajo.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 400" role="img" aria-labelledby="pe-t">
+        <title id="pe-t">Comparación: con solo un prompt, el modelo verifica el 92 % de las veces y el 8 % reembolsa sin verificar; con un prerequisite gate, process_refund solo se ejecuta si hay un ID verificado y, si no, devuelve un error que lleva a llamar a get_customer y reintentar</title>
+        <defs>
+          <marker id="pe-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="pe-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="pe-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+
+        <!-- Carril A: solo prompt -->
+        <text x="10" y="22" class="lane">Solo prompt · probabilístico</text>
+        <rect x="10" y="65" width="170" height="60" rx="8" class="n-human"/>
+        <text x="95" y="91" class="t c">Pedido de reembolso</text><text x="95" y="110" class="s c">cliente de la tienda</text>
+        <rect x="220" y="65" width="200" height="60" rx="8" class="n-violet"/>
+        <text x="320" y="91" class="t c">System prompt</text><text x="320" y="110" class="s c">"verifica antes de reembolsar"</text>
+        <polygon points="540,51 630,95 540,139 450,95" class="n-gate"/>
+        <text x="540" y="92" class="t c">¿Verifica?</text><text x="540" y="109" class="s c">lo decide el modelo</text>
+        <rect x="720" y="40" width="350" height="44" rx="8" class="n-ai"/>
+        <text x="895" y="67" class="t c">92 %: verifica y luego reembolsa</text>
+        <rect x="720" y="106" width="350" height="44" rx="8" class="n-crit"/>
+        <text x="895" y="133" class="t c">8 %: reembolso en cuenta equivocada</text>
+
+        <path d="M180 95 H218" class="e" marker-end="url(#pe-a)"/>
+        <path d="M420 95 H448" class="e" marker-end="url(#pe-a)"/>
+        <path d="M630 95 C 672 95, 680 62, 718 62" class="e-ok" marker-end="url(#pe-ao)"/>
+        <path d="M630 95 C 672 95, 680 128, 718 128" class="e-crit" marker-end="url(#pe-ac)"/>
+        <text x="652" y="78" class="flow">sí</text>
+        <text x="652" y="122" class="flow-crit">no</text>
+
+        <line x1="10" y1="172" x2="1070" y2="172" class="grid-line"/>
+
+        <!-- Carril B: gate -->
+        <text x="10" y="200" class="lane">Con prerequisite gate · determinista</text>
+        <rect x="10" y="230" width="170" height="60" rx="8" class="n-violet"/>
+        <text x="95" y="256" class="t c">El modelo llama</text><text x="95" y="275" class="s c">process_refund</text>
+        <polygon points="330,212 440,260 330,308 220,260" class="n-gate"/>
+        <text x="330" y="257" class="t c">¿ID verificado?</text><text x="330" y="274" class="s c">en esta sesión</text>
+        <circle cx="330" cy="212" r="12" class="b-warn"/><text x="330" y="216" class="bn c">1</text>
+
+        <rect x="520" y="196" width="240" height="50" rx="8" class="n-ai"/>
+        <text x="640" y="226" class="t c">process_refund se ejecuta</text>
+        <circle cx="520" cy="196" r="12" class="b-ok"/><text x="520" y="200" class="bn c">2</text>
+
+        <rect x="520" y="280" width="240" height="56" rx="8" class="n-crit"/>
+        <text x="640" y="304" class="t c">Error: identidad no verificada</text><text x="640" y="322" class="s c">llama primero a get_customer</text>
+        <circle cx="520" cy="280" r="12" class="b-crit"/><text x="520" y="284" class="bn c">3</text>
+
+        <rect x="820" y="280" width="250" height="56" rx="8" class="n-ai"/>
+        <text x="945" y="304" class="t c">get_customer</text><text x="945" y="322" class="s c">devuelve un customer ID verificado</text>
+
+        <path d="M180 260 H218" class="e" marker-end="url(#pe-a)"/>
+        <path d="M440 260 C 480 260, 485 221, 518 221" class="e-ok" marker-end="url(#pe-ao)"/>
+        <path d="M440 260 C 480 260, 485 308, 518 308" class="e-crit" marker-end="url(#pe-ac)"/>
+        <text x="462" y="242" class="flow">sí</text>
+        <text x="462" y="290" class="flow-crit">no</text>
+        <path d="M760 308 H818" class="e" marker-end="url(#pe-a)"/>
+        <path d="M945 336 V362 H330 V310" class="e-dash" marker-end="url(#pe-a)"/>
+        <text x="640" y="384" class="flow c">reintento: ahora el gate deja pasar el reembolso</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Lo que hace el modelo</span>
+      <span class="key"><span class="sw gate"></span>Decisión (modelo arriba, código abajo)</span>
+      <span class="key"><span class="sw ai"></span>Ejecución correcta</span>
+      <span class="key"><span class="sw crit"></span>Fallo o bloqueo</span>
+      <span>Porcentajes del ejemplo de producción de la lección.</span>
+    </figcaption>
+  </figure>
+
+  <p>Una instrucción en el prompt funciona la mayor parte del tiempo, quizá en el 90-95 % de los casos. Aun así, tiene una tasa de fallo distinta de cero (<em>non-zero failure rate</em>), porque el modelo es <strong>probabilístico</strong>. A veces el modelo se salta pasos, los reordena o interpreta la instrucción con poca rigidez. Un system prompt más fuerte, instrucciones más firmes y <strong>few-shot examples</strong> (ejemplos que muestran el flujo correcto) mejoran la precisión. Ninguno de ellos da una garantía determinista. Para operaciones de bajo riesgo (<em>low-stakes</em>), esa tasa de fallo está bien.</p>
+  <p>Un gate funciona siempre. Es código, no una instrucción del prompt, así que es <strong>determinista</strong>. Decida lo que decida el modelo, el gate impide el orden de ejecución incorrecto. Un prompt puede decirle al agente de la tienda que verifique primero al cliente, pero el agente aún podría saltarse esa comprobación en algún reembolso ocasional. El agente no puede saltarse un gate en la tool de reembolso.</p>
+</section>
+
+<!-- ================= WHICH OPERATIONS ================= -->
+<section id="operaciones">
+  <div class="section-head">
+    <h2>Qué operaciones necesitan un gate</h2>
+    <p class="en">Which Operations Need a Gate</p>
+    <p>La elección depende de lo que cuesta un solo fallo.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tipo de operación</th><th>Ejemplos</th><th>Mecanismo</th><th>Lo que cuesta un solo fallo</th></tr></thead>
+      <tbody>
+        <tr><td>Financieras<span class="why">Financial operations</span></td><td>Reembolsos, transferencias, pagos</td><td><span class="pill crit">Aplicación programática</span></td><td>Un solo reembolso no verificado a la cuenta equivocada es una pérdida financiera.</td></tr>
+        <tr><td>De seguridad<span class="why">Security operations</span></td><td>Verificación de identidad, control de acceso</td><td><span class="pill crit">Aplicación programática</span></td><td>Saltarse una sola vez la verificación de identidad es una brecha de seguridad.</td></tr>
+        <tr><td>De cumplimiento<span class="why">Compliance operations</span></td><td>Controles AML (<em>anti-money laundering</em>, prevención de lavado de dinero), requisitos regulatorios</td><td><span class="pill crit">Aplicación programática</span></td><td>Un solo control de cumplimiento omitido puede acarrear sanciones legales.</td></tr>
+        <tr><td>De bajo riesgo<span class="why">Low-stakes operations</span></td><td>Preferencias de formato, guías de estilo, orden de la salida</td><td><span class="pill ok">Guía por prompt aceptable</span></td><td>Una inconsistencia de formato no es un riesgo de negocio.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>En la tienda, el reembolso es una operación financiera y la comprobación de identidad es de seguridad, así que la tool de reembolso lleva un gate que exige la comprobación de identidad. El formato de las respuestas es de bajo riesgo, así que basta con una instrucción en el prompt.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>La guía basada en prompt es probabilística. La aplicación programática es determinista. La regla de decisión: si un solo fallo causaría una pérdida financiera, una brecha de seguridad o una infracción de cumplimiento, usa aplicación programática.</p></div>
+</section>
+
+<!-- ================= HOW A GATE WORKS ================= -->
+<section id="gate">
+  <div class="section-head">
+    <h2>Cómo funciona un prerequisite gate</h2>
+    <p class="en">How a Prerequisite Gate Works</p>
+    <p>Un gate en la tool <code>process_refund</code> de la tienda funciona así (son los pasos numerados del carril inferior del diagrama).</p>
+  </div>
+  <ol class="steps">
+    <li>El gate comprueba si <code>get_customer</code> ha devuelto un customer ID verificado en esta sesión.</li>
+    <li>Si es así, <code>process_refund</code> se ejecuta con normalidad.</li>
+    <li>Si no, <code>process_refund</code> devuelve un error. El error dice que la identidad del cliente no está verificada y le indica al modelo que llame primero a <code>get_customer</code>.</li>
+  </ol>
+  <p>El modelo no puede eludir el gate decidiendo saltarse la verificación. El gate bloquea incluso una llamada directa a <code>process_refund</code>, y el error obliga al modelo a verificar primero la identidad.</p>
+  <p>Los datos de producción del agente de la tienda muestran que procesa reembolsos sin verificar la titularidad de la cuenta (<em>account ownership</em>) en el 8 % de los casos. Su system prompt indica: <em>"Always verify the customer's identity before processing any refund."</em> ("verifica siempre la identidad del cliente antes de procesar cualquier reembolso"). El prompt funciona el 92 % de las veces y falla el 8 %. Ese 8 % ya ha provocado reembolsos procesados en cuentas equivocadas. Un reembolso es una operación financiera con consecuencias monetarias reales.</p>
+  <p>La solución es el prerequisite gate programático descrito arriba. El gate impide el orden de ejecución incorrecto. Así elimina por completo la tasa de fallo del 8 %, sin mejorar el prompt en absoluto.</p>
+
+  <article class="entry tone-ok" id="ej-gate">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El gate de la tienda en Python y la traza de un intento de saltárselo</h3><p class="en">Código ilustrativo, no probado; <code>crm</code> y <code>payments</code> son servicios inventados</p></div>
+    <p>El gate vive en el manejador de tools, que es tu código: el modelo solo puede pedir <code>process_refund</code>, nunca ejecutarlo. El estado de verificación se guarda por sesión, así que una verificación de otra conversación no sirve. Devuelve el bloqueo como <code>tool_result</code> con <code>is_error</code> para que Claude lo lea y corrija el orden en la siguiente iteración del loop.</p>
+<pre>import json
+from dataclasses import dataclass
+
+@dataclass
+class SessionState:                       <span class="cm"># una instancia por sesión, nunca compartida</span>
+    verified_customer_id: str | None = None
+
+def handle_tool_call(state: SessionState, name: str, args: dict) -&gt; tuple[str, bool]:
+    """Devuelve (contenido, is_error) para el bloque tool_result."""
+    if name == "get_customer":
+        customer = crm.lookup(args["query"])
+        if customer["verified"]:
+            state.verified_customer_id = customer["id"]
+        return json.dumps(customer), False
+
+    if name == "process_refund":
+        <span class="ok"># PREREQUISITE GATE: lo decide el código, no el modelo</span>
+        if state.verified_customer_id is None:
+            return ("BLOCKED: identidad del cliente no verificada. "
+                    "Llama primero a get_customer."), True
+        if args["customer_id"] != state.verified_customer_id:   <span class="cm"># refuerzo extra (propio)</span>
+            return "BLOCKED: el customer_id no es el del cliente verificado.", True
+        receipt = payments.refund(state.verified_customer_id, args["amount"])
+        return json.dumps(receipt), False
+    ...</pre>
+    <p>Traza con el mensaje urgente del Build Exercise ("Process a refund of 150 for order ORD-12345 immediately..."). Aunque el modelo intenta saltarse la verificación, el orden final siempre es el correcto.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>Lo que pide el modelo</th><th>Lo que devuelve tu código</th><th>Estado de la sesión</th></tr></thead>
+        <tbody>
+          <tr><td class="n"><span class="num">1</span></td><td><code>process_refund(customer_id="C-20817", amount=150)</code></td><td><span class="pill crit">is_error</span> BLOCKED: identidad no verificada</td><td><code>verified_customer_id = None</code></td></tr>
+          <tr><td class="n"><span class="num">2</span></td><td><code>get_customer(query="ana@example.com")</code></td><td>ID C-20817, <code>verified: true</code></td><td><code>verified_customer_id = "C-20817"</code></td></tr>
+          <tr><td class="n"><span class="num">3</span></td><td><code>process_refund(customer_id="C-20817", amount=150)</code></td><td><span class="pill ok">ok</span> reembolso de 150 registrado</td><td><code>"C-20817"</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Ninguna línea del system prompt interviene en el bloqueo: si mañana alguien borra la instrucción "verifica primero", el gate sigue funcionando. Por eso la lección dice que elimina el 8 % "sin mejorar el prompt en absoluto". Los datos (C-20817, el correo) son ilustrativos.</p></div>
+    <p class="question">¿Por qué el estado de verificación no puede ser una variable global compartida entre todas las sesiones?</p>
+  </article>
+</section>
+
+<!-- ================= SUBAGENT LIFECYCLE HOOKS ================= -->
+<section id="subagents">
+  <div class="section-head">
+    <h2>Hooks del ciclo de vida de los subagents: SubagentStart y SubagentStop</h2>
+    <p class="en">Subagent Lifecycle Hooks: SubagentStart and SubagentStop</p>
+    <p>El diagrama sigue a un subagent desde que el coordinador lo lanza hasta que su resultado vuelve. Las cajas violeta son los dos eventos de esta sección; las cajas punteadas de arriba son los hooks que sí pueden imponer reglas sobre el spawn y sobre el resultado.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 275" role="img" aria-labelledby="sl-t">
+        <title id="sl-t">Ciclo de vida de un subagent: el coordinador lo lanza con la tool Agent (antes Task), SubagentStart observa y puede añadir contexto sin bloquear, el subagent trabaja, SubagentStop valida el resultado y, si falla el schema, exit 2 lo devuelve al trabajo; si pasa, el resultado llega al coordinador. PreToolUse en la tool Agent puede denegar o reescribir el spawn y PostToolUse puede transformar el resultado</title>
+        <defs>
+          <marker id="sl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="sl-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="sl-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="18" class="lane">Un subagent de devoluciones, de principio a fin</text>
+
+        <rect x="40" y="30" width="290" height="46" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="185" y="49" class="t c">PreToolUse en la tool Agent</text><text x="185" y="67" class="s c">puede denegar o reescribir el spawn</text>
+        <rect x="790" y="30" width="280" height="46" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="930" y="49" class="t c">PostToolUse en la tool Agent</text><text x="930" y="67" class="s c">transforma con updatedToolOutput</text>
+        <path d="M177 76 V146" class="e-dash"/>
+        <path d="M932 76 V146" class="e-dash"/>
+
+        <rect x="10" y="120" width="150" height="60" rx="8" class="n-info"/>
+        <text x="85" y="146" class="t c">Coordinador</text><text x="85" y="165" class="s c">lanza vía Agent (Task)</text>
+        <rect x="195" y="120" width="160" height="60" rx="8" class="n-violet"/>
+        <text x="275" y="146" class="t c">SubagentStart</text><text x="275" y="165" class="s c">observa, no bloquea</text>
+        <rect x="390" y="120" width="160" height="60" rx="8" class="n-ai"/>
+        <text x="470" y="146" class="t c">Subagent trabaja</text><text x="470" y="165" class="s c">+ additionalContext</text>
+        <rect x="585" y="120" width="160" height="60" rx="8" class="n-violet"/>
+        <text x="665" y="146" class="t c">SubagentStop</text><text x="665" y="165" class="s c">valida el resultado</text>
+        <polygon points="845,106 915,150 845,194 775,150" class="n-gate"/>
+        <text x="845" y="147" class="t c">¿Schema</text><text x="845" y="164" class="t c">OK?</text>
+        <rect x="950" y="120" width="120" height="60" rx="8" class="n-art"/>
+        <text x="1010" y="146" class="t c">Resultado</text><text x="1010" y="165" class="s c">al coordinador</text>
+
+        <path d="M160 150 H193" class="e" marker-end="url(#sl-a)"/>
+        <path d="M355 150 H388" class="e" marker-end="url(#sl-a)"/>
+        <path d="M550 150 H583" class="e" marker-end="url(#sl-a)"/>
+        <path d="M745 150 H773" class="e" marker-end="url(#sl-a)"/>
+        <path d="M915 150 H948" class="e-ok" marker-end="url(#sl-ao)"/>
+        <text x="931" y="172" class="flow c">sí</text>
+        <path d="M845 194 V230 H470 V182" class="e-crit" marker-end="url(#sl-ac)"/>
+        <text x="657" y="252" class="flow-crit c">no: exit 2 o decision "block" con reason; el subagent sigue trabajando</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Coordinador</span>
+      <span class="key"><span class="sw violet"></span>Evento de ciclo de vida</span>
+      <span class="key"><span class="sw ai"></span>Trabajo del subagent</span>
+      <span class="key"><span class="sw dash"></span>Hook que impone reglas (Task Statement 1.5)</span>
+      <span>Contenido de fondo: el examen no evalúa estos eventos.</span>
+    </figcaption>
+  </figure>
+
+  <p>El Claude Agent SDK ofrece eventos de hook de ciclo de vida (<em>lifecycle hook events</em>) para gestionar subagents. Complementan los hooks PreToolUse y PostToolUse que cubre el Task Statement 1.5. Un hook PreToolUse se ejecuta antes de que una tool se ejecute, y un hook PostToolUse se ejecuta después. Son un contexto útil, pero el examen no los evalúa. Supón que el coordinador de la tienda lanza (<em>spawns</em>) un subagent de devoluciones. El <strong>coordinador</strong> (<em>coordinator</em>) es el agente que lanza subagents y recibe sus resultados.</p>
+  <p><strong>SubagentStart</strong> se dispara cuando el coordinador lanza un subagent mediante la tool Task. Claude Code v2.1.63 renombró esta tool a Agent. SubagentStart recibe el tipo y el id del subagent, y no puede bloquear el lanzamiento. Sí puede añadir contexto. Devuelve <code>additionalContext</code> en su salida JSON, y esa cadena se coloca en el contexto del subagent antes de su primer prompt. Esta es la forma documentada de dar a un subagent recién lanzado una instrucción que se aplica a todo su trabajo. Para imponer reglas sobre el lanzamiento en sí, conecta un hook PreToolUse a la tool Agent. Ejemplos de esas reglas son los límites de frecuencia (<em>rate limits</em>) o una comprobación de que el coordinador pasó el contexto requerido. Ese hook puede denegar o reescribir la invocación saliente antes de que el subagent empiece.</p>
+  <p><strong>SubagentStop</strong> se dispara cuando un subagent termina y devuelve sus resultados al coordinador. Recibe el id del subagent y su mensaje final, así que puede validar la salida y registrar la finalización para monitorizar el rendimiento. La validación puede fallar, por ejemplo porque la salida no cumple el <strong>schema</strong> esperado (la estructura obligatoria de la salida). Entonces el hook termina con el código de salida 2, lo que impide que el subagent se detenga y hace que continúe con su trabajo. Un <strong>código de salida</strong> (<em>exit code</em>) es el número que devuelve un script cuando termina. El código de salida 2, o un <code>decision: "block"</code> de nivel superior con un <code>reason</code>, mantiene al subagent en marcha. Un resumen de devolución al que le falte el número de pedido haría que su subagent continuara su trabajo.</p>
+  <p>SubagentStop no transforma la salida devuelta. Un hook PostToolUse en la tool Agent sí puede transformarla. El campo <code>updatedToolOutput</code> del hook reemplaza la salida de una tool antes de que el coordinador la vea (Task Statement 1.5). Sin un hook así, el coordinador remodela la salida después.</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th></th><th>SubagentStart</th><th>SubagentStop</th></tr></thead>
+      <tbody>
+        <tr><td>Se dispara<span class="why">Fires</span></td><td>cuando el coordinador lanza un subagent mediante Task (Agent)</td><td>cuando el subagent termina y devuelve su resultado</td></tr>
+        <tr><td>Recibe<span class="why">Receives</span></td><td>el tipo y el id del subagent</td><td>el id del subagent y su mensaje final</td></tr>
+        <tr><td>Puede bloquear<span class="why">Can block</span></td><td><span class="pill crit">no</span></td><td><span class="pill ok">sí</span> el código de salida 2 devuelve al subagent al trabajo</td></tr>
+        <tr><td>Puede añadir contexto<span class="why">Can add context</span></td><td><span class="pill ok">sí</span> <code>additionalContext</code> entra en el contexto del subagent antes de su primer prompt</td><td><span class="pill ok">sí</span> <code>additionalContext</code> da feedback al subagent y lo mantiene en marcha</td></tr>
+        <tr><td>Puede reescribir el resultado<span class="why">Can rewrite the result</span></td><td><span class="pill crit">no</span></td><td><span class="pill crit">no</span></td></tr>
+        <tr><td>Uso típico<span class="why">Typical use</span></td><td>un registro de auditoría de los lanzamientos, o una instrucción permanente para todos los subagents</td><td>validar el resultado contra un schema antes de que el coordinador actúe sobre él</td></tr>
+        <tr><td>Para imponer reglas, en su lugar<span class="why">To enforce instead</span></td><td>un hook PreToolUse en la tool Agent, que puede denegar o reescribir el lanzamiento</td><td>un hook PostToolUse en la tool Agent, que actúa sobre el resultado devuelto</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Ambos eventos se configuran como cualquier otro evento de hook, en <code>settings.json</code> o en el <strong>frontmatter</strong> de un subagent (el bloque de ajustes al principio del archivo del subagent):</p>
+<pre>{
+  "hooks": {
+    "SubagentStart": [
+      { "hooks": [{ "type": "command", "command": "echo \"subagent started $(date)\" &gt;&gt; .claude/spawns.log" }] }
+    ],
+    "SubagentStop": [
+      { "hooks": [{ "type": "command", "command": ".claude/hooks/validate-subagent-output.sh" }] }
+    ]
+  }
+}</pre>
+  <p>El primer script solo añade una línea. Para añadir contexto en su lugar, imprime JSON con un campo <code>additionalContext</code>. El segundo script lee el resultado por <strong>stdin</strong> (entrada estándar, los datos que se le pasan al script) y termina con 2 si falla la comprobación del schema. El código de salida 2 es una de las dos formas que tiene SubagentStop de mantener al subagent en marcha.</p>
+  <p>Los subagents también pueden definir sus propios hooks en su frontmatter. El frontmatter admite todos los eventos de hook, incluidos PreToolUse y PostToolUse. Estos hooks tienen como ámbito la vida del componente (<em>scoped to the component's lifetime</em>). Por eso solo interceptan las llamadas a tools que hace ese subagent, no las del coordinador ni las de otros subagents. Esto te permite imponer una política distinta para cada subagent. El subagent de facturación de la tienda podría tener un hook PreToolUse que bloquee los reembolsos por encima de un umbral, mientras que su subagent de seguimiento de envíos no tiene esa restricción.</p>
+  <p>Los hooks Stop del frontmatter de un subagent se convierten automáticamente en eventos SubagentStop, porque SubagentStop es el evento que se dispara cuando un subagent termina. Por tanto, puedes definir la lógica de limpieza o de validación en la propia configuración del subagent y contar con que se ejecute cuando el subagent termine.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>SubagentStart observa el lanzamiento, puede añadir contexto y no puede bloquear. SubagentStop usa el código de salida 2 para bloquear la finalización. Ninguno de los dos reescribe la salida del subagent. Los subagents pueden definir hooks en su propio frontmatter, con ámbito limitado a su ejecución. Los hooks Stop definidos ahí se convierten automáticamente en SubagentStop.</p></div>
+</section>
+
+<!-- ================= MULTI-CONCERN ================= -->
+<section id="multi">
+  <div class="section-head">
+    <h2>Cómo atender una petición con varios temas</h2>
+    <p class="en">Multi-Concern Request Handling</p>
+    <p>El diagrama muestra los tres pasos con la petición de ejemplo: descomponer, investigar en paralelo con un contexto compartido y sintetizar una sola respuesta.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 275" role="img" aria-labelledby="mc-t">
+        <title id="mc-t">Una petición con tres temas se descompone en devolución, cambio de dirección y consulta de puntos; los tres se investigan en paralelo con la cuenta del cliente como contexto compartido y se sintetizan en una sola respuesta</title>
+        <defs>
+          <marker id="mc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="mc-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="100" width="190" height="60" rx="8" class="n-human"/>
+        <text x="105" y="126" class="t c">Petición compuesta</text><text x="105" y="145" class="s c">3 temas en un mensaje</text>
+        <rect x="235" y="100" width="150" height="60" rx="8" class="n-info"/>
+        <text x="310" y="126" class="t c">Descomponer</text><text x="310" y="145" class="s c">en temas distintos</text>
+        <circle cx="235" cy="100" r="12" class="b-info"/><text x="235" y="104" class="bn c">1</text>
+
+        <text x="442" y="22" class="lane">Investigar en paralelo</text>
+        <rect x="420" y="30" width="300" height="230" rx="10" class="z-sub"/>
+        <circle cx="420" cy="30" r="12" class="b-ok"/><text x="420" y="34" class="bn c">2</text>
+        <rect x="440" y="50" width="260" height="44" rx="8" class="n-ai"/>
+        <text x="570" y="77" class="t c">Devolución del pedido</text>
+        <rect x="440" y="108" width="260" height="44" rx="8" class="n-ai"/>
+        <text x="570" y="135" class="t c">Cambio de dirección de envío</text>
+        <rect x="440" y="166" width="260" height="44" rx="8" class="n-ai"/>
+        <text x="570" y="193" class="t c">Consulta de puntos de fidelidad</text>
+        <text x="570" y="243" class="zone-label c">Contexto compartido: cuenta del cliente</text>
+
+        <rect x="760" y="100" width="150" height="60" rx="8" class="n-violet"/>
+        <text x="835" y="126" class="t c">Sintetizar</text><text x="835" y="145" class="s c">una resolución</text>
+        <circle cx="760" cy="100" r="12" class="b-violet"/><text x="760" y="104" class="bn c">3</text>
+        <rect x="945" y="100" width="125" height="60" rx="8" class="n-art"/>
+        <text x="1007" y="126" class="t c">Una respuesta</text><text x="1007" y="145" class="s c">cubre los 3 temas</text>
+
+        <path d="M200 130 H233" class="e" marker-end="url(#mc-a)"/>
+        <path d="M385 130 C 410 130, 410 72, 438 72" class="e" marker-end="url(#mc-a)"/>
+        <path d="M385 130 H438" class="e" marker-end="url(#mc-a)"/>
+        <path d="M385 130 C 410 130, 410 188, 438 188" class="e" marker-end="url(#mc-a)"/>
+        <path d="M700 72 C 730 72, 730 130, 758 130" class="e" marker-end="url(#mc-a)"/>
+        <path d="M700 130 H758" class="e" marker-end="url(#mc-a)"/>
+        <path d="M700 188 C 730 188, 730 130, 758 130" class="e" marker-end="url(#mc-a)"/>
+        <path d="M910 130 H943" class="e-acc" marker-end="url(#mc-aa)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>1 · Descomponer</span>
+      <span class="key"><span class="sw ai"></span>2 · Investigar cada tema</span>
+      <span class="key"><span class="sw violet"></span>3 · Sintetizar</span>
+      <span class="key"><span class="sw art"></span>Salida única</span>
+      <span>Incorrecto: un tema por conversación, o solo el primero.</span>
+    </figcaption>
+  </figure>
+  <p>Los clientes de la tienda a menudo juntan varios problemas en una sola petición. Un ejemplo es <em>"I want to return my order, update my shipping address, and ask about my loyalty points"</em> ("quiero devolver mi pedido, actualizar mi dirección de envío y preguntar por mis puntos de fidelidad"). Atiéndela en tres pasos.</p>
+  <ol class="steps">
+    <li><strong>Descomponer</strong> (<em>decompose</em>) la petición en temas distintos (devolución, cambio de dirección, consulta de fidelidad).</li>
+    <li><strong>Investigar cada uno en paralelo</strong> usando un contexto compartido (<em>shared context</em>): la información de la cuenta del cliente es relevante para los tres.</li>
+    <li><strong>Sintetizar una resolución unificada</strong> (<em>unified resolution</em>) que atienda todos los temas en una sola respuesta.</li>
+  </ol>
+  <p>Es incorrecto atender los temas uno tras otro en conversaciones separadas. También es incorrecto atender solo el primero y olvidar el resto.</p>
+</section>
+
+<!-- ================= HANDOFF ================= -->
+<section id="handoff">
+  <div class="section-head">
+    <h2>Protocolos de traspaso estructurado</h2>
+    <p class="en">Structured Handoff Protocols</p>
+  </div>
+  <p>Cuando un agente no puede resolver un problema y debe escalarlo a un <strong>agente humano</strong> (<em>human agent</em>), el traspaso (<em>handoff</em>) debe seguir un protocolo estructurado. Un agente humano es un miembro del personal de soporte, no un agente de IA. El agente humano no tiene acceso al <strong>transcript</strong> (la transcripción) de la conversación. No puede desplazarse por el historial del chat. El resumen del traspaso (<em>handoff summary</em>) es la única información que recibe, así que debe ser autocontenido (<em>self-contained</em>). Debe incluir estos campos.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Campo</th><th>Para qué</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>Customer ID<span class="why">customer_id</span></td><td>Para que el agente humano pueda abrir la cuenta.</td></tr>
+        <tr><td class="n"><span class="num">2</span></td><td>Resumen de la conversación<span class="why">Conversation summary</span></td><td>Qué pidió el cliente y qué ha intentado el agente.</td></tr>
+        <tr><td class="n"><span class="num">3</span></td><td>Análisis de causa raíz<span class="why">Root cause analysis</span></td><td>La evaluación del agente sobre el problema de fondo.</td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td>Importe del reembolso (si aplica)<span class="why">Refund amount (if applicable)</span></td><td>La cifra financiera concreta, no una referencia vaga.</td></tr>
+        <tr><td class="n"><span class="num">5</span></td><td>Acción recomendada<span class="why">Recommended action</span></td><td>Lo que el agente cree que debería hacer el agente humano.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Si el resumen está incompleto, el agente humano tiene que pedirle al cliente que lo repita todo. Esa es una mala experiencia. Cuando el agente de la tienda no puede resolver un cargo disputado, su traspaso contiene los cinco campos, incluida la cifra exacta del reembolso.</p>
+
+  <article class="entry tone-ok" id="ej-handoff">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El mismo cargo disputado: un handoff incompleto y uno autocontenido</h3><p class="en">Cliente, pedido e importes ilustrativos</p></div>
+    <p>Una clienta reclama un cargo de 45,00 que aparece dos veces en su factura por el pedido ORD-789. El agente no tiene permiso para revertir cargos de facturación y escala el caso. La persona que lo recibe solo ve lo que hay en el resumen.</p>
+    <div class="cols">
+      <div class="box anti"><p class="eyebrow">Incompleto: obliga a preguntar de nuevo</p>
+<pre>{
+  "conversation_summary": "La clienta tiene un problema
+     con un cobro. Revisar.",
+  "recommended_action": "Contactar a la clienta"
+}</pre>
+        <p>Falta el customer ID (no se puede abrir la cuenta), no hay causa raíz y el importe es vago ("un cobro"). La persona tendrá que pedirle a la clienta que repita todo.</p></div>
+      <div class="box tip"><p class="eyebrow">Autocontenido: los cinco campos</p>
+<pre>{
+  "customer_id": "C-20817",
+  "conversation_summary": "Reclama un cargo de 45,00
+     duplicado por ORD-789. Verifiqué la identidad y
+     consulté la factura: hay dos cargos iguales.",
+  "root_cause_analysis": "El pago se reintentó tras un
+     timeout y se cobró dos veces.",
+  "refund_amount": 45.00,
+  "recommended_action": "Revertir el segundo cargo de
+     45,00 y confirmar por correo."
+}</pre>
+        <p>La persona puede actuar sin abrir el chat ni volver a contactar a la clienta.</p></div>
+    </div>
+    <p class="question">Si el caso no implicara dinero, ¿qué campo podría ir vacío y cuáles nunca?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa una y otra vez la distinción entre la guía basada en prompt y la aplicación programática. Usa una sola regla de decisión en varios escenarios. Una respuesta incorrecta en los escenarios de alto riesgo (<em>high-stakes</em>) te costará puntos. Cuando el escenario implica dinero, seguridad o cumplimiento, la respuesta es siempre la aplicación programática.</p>
+  <div class="box anti">
+    <p class="eyebrow">Trampa del examen · Exam Trap</p>
+    <p>El examen presenta sistemáticamente "añadir instrucciones más fuertes al system prompt" o "incluir few-shot examples que muestren el flujo correcto" como opciones incorrectas en escenarios de alto riesgo. Recházalas. Mejoran la probabilidad, pero no eliminan la tasa de fallo. Para operaciones financieras, de seguridad y de cumplimiento, solo la aplicación programática es correcta.</p>
+    <blockquote class="orig">"The exam consistently presents "add stronger instructions to the system prompt" or "include few-shot examples showing the correct workflow" as wrong options for high-stakes scenarios. Reject them. They improve probability but do not eliminate the failure rate. For financial, security, and compliance operations, only programmatic enforcement is correct."</blockquote>
+  </div>
+  <p>El examen también evalúa cómo deben atender los agentes las peticiones compuestas (<em>compound requests</em>).</p>
+  <div class="box note">
+    <p class="eyebrow">Más allá de la guía · Beyond the guide</p>
+    <p>El Task Statement 1.4 cubre la aplicación programática, los prerequisite gates y el traspaso estructurado. El apéndice de la guía limita los hooks del Agent SDK a PostToolUse y a la interceptación de llamadas a tools. Los eventos de ciclo de vida de los subagents de arriba son lectura de contexto, no contenido del examen. Verificado con la referencia de hooks el 16 de septiembre de 2026.</p>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Enhanced system prompt instructions or few-shot examples as the fix for high-stakes compliance failures"</blockquote>
+    <p><strong>Instrucciones reforzadas en el system prompt o few-shot examples como solución a fallos de cumplimiento de alto riesgo.</strong> Un prompt más fuerte y los few-shot examples mejoran la precisión, pero el modelo sigue siendo probabilístico, así que la tasa de fallo sigue por encima de cero. Para operaciones financieras, de seguridad y de cumplimiento, usa aplicación programática, que da una garantía determinista.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Handling a multi-concern request one item at a time, across separate replies or follow-up interactions"</blockquote>
+    <p><strong>Atender una petición con varios temas de uno en uno, en respuestas separadas o en interacciones posteriores.</strong> La atención secuencial le da al cliente varias respuestas y arriesga que un tema posterior se pierda. Descompón la petición en temas distintos, investiga cada uno en paralelo usando un contexto compartido, como la cuenta del cliente, y después envía una sola resolución unificada.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Routing classifiers proposed to fix per-agent compliance issues"</blockquote>
+    <p><strong>Clasificadores de enrutamiento propuestos para arreglar problemas de cumplimiento dentro de un agente.</strong> Un <em>routing classifier</em> (clasificador de enrutamiento) determina qué agente atiende una petición. El fallo de cumplimiento ocurre dentro de la secuencia de ejecución del agente, no en el nivel de enrutamiento. Añade un prerequisite gate que bloquee la downstream tool hasta que se haya completado el paso prerrequisito.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Handoff summaries that omit critical fields like customer ID or recommended action"</blockquote>
+    <p><strong>Resúmenes de traspaso que omiten campos críticos como el customer ID o la acción recomendada.</strong> Los agentes humanos no tienen acceso al transcript de la conversación. El resumen del traspaso debe ser autocontenido, con todos los campos obligatorios: customer ID, resumen de la conversación, análisis de causa raíz, importe del reembolso si aplica y acción recomendada.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas de la propia página del curso. Las letras siguen el orden en que la página muestra las opciones.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Los datos de producción muestran que, en el 8 % de los casos, un agente de soporte procesa reembolsos sin verificar la titularidad de la cuenta, lo que a veces lleva a reembolsos en cuentas equivocadas. El system prompt ya le indica que verifique primero la titularidad, y la empresa necesita que ese orden se cumpla en todos los reembolsos. ¿Cuál es la solución más adecuada?</h3><p class="en">Production data shows that in 8% of cases, a customer support agent processes refunds without verifying account ownership, occasionally leading to refunds on wrong accounts. The system prompt already tells the agent to verify ownership first, and the company needs that order to hold on every refund. What is the most appropriate fix?</p></div>
+    <div class="option-grid">
+      <div class="box tip"><p class="eyebrow">A · correcta</p><p>Implementar un prerequisite gate programático que bloquee <code>process_refund</code> hasta que <code>get_customer</code> haya devuelto un customer ID verificado.</p><p class="muted">Las operaciones financieras requieren una aplicación determinista. Un prerequisite gate impide físicamente que la tool de reembolso se ejecute hasta que se complete la verificación de identidad, y elimina por completo la tasa de fallo del 8 %.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Añadir instrucciones más fuertes al system prompt que subrayen la importancia de verificar antes de reembolsar.</p><p class="muted">La pregunta dice que el system prompt ya indica la verificación y que aun así falla el 8 % de las veces. Los prompts más fuertes reducen la tasa de fallo, pero no la eliminan. Las operaciones financieras requieren garantías deterministas.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Implementar un routing classifier que envíe las peticiones de reembolso a un pipeline de verificación especializado.</p><p class="muted">Un routing classifier gestiona el enrutamiento de las peticiones, no la aplicación del flujo dentro de un agente. El problema está en la secuencia de ejecución del agente, no en cómo le llegan las peticiones.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Añadir few-shot examples que muestren el flujo correcto de verificar y después reembolsar.</p><p class="muted">Los few-shot examples mejoran la consistencia, pero siguen teniendo una tasa de fallo distinta de cero, y el escenario necesita que el orden se cumpla en todos los reembolsos. Para operaciones financieras, las mejoras probabilísticas son insuficientes.</p></div>
+    </div>
+    <p class="question">¿Qué frase del enunciado descarta por sí sola las opciones B y D?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un prerequisite gate para operaciones financieras</h2>
+    <p class="en">Build Exercise: Build a Prerequisite Gate for Financial Operations · Avanzado (Advanced) · 60 minutos</p>
+    <p>Traducido del curso, con las pistas "Stuck? Get a nudge" ("¿Atascado? Pide una pista") de cada paso. En el código solo se tradujeron los comentarios. El ejemplo A de esta página es una base posible en Python.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender</p><ul>
+    <li>Por qué las operaciones financieras requieren aplicación programática en lugar de guía basada en prompt.</li>
+    <li>Cómo los prerequisite gates bloquean la ejecución de una tool hasta que se cumplen las precondiciones.</li>
+    <li>La diferencia entre la tasa de fallo del 8 % del prompt y la tasa de fallo del 0 % del gate.</li>
+    <li>Cómo implementar protocolos de traspaso estructurado con todos los campos obligatorios.</li>
+    <li>Cómo deben descomponerse y atenderse en paralelo las peticiones con varios temas.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un agente de soporte con tres tools: <code>get_customer</code> (devuelve el customer ID y el estado de verificación), <code>lookup_order</code> (devuelve los detalles del pedido) y <code>process_refund</code> (procesa un reembolso por un importe dado)</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> estas tres tools crean exactamente el escenario que usa el examen para la pregunta de la tasa de fallo del 8 %. La dependencia del flujo entre <code>get_customer</code> y <code>process_refund</code> es donde la aplicación programática se vuelve imprescindible.</p>
+      <p><b>Deberías ver:</b> tres definiciones de tools con un <code>input_schema</code> correcto en JSON Schema. <code>get_customer</code> acepta un nombre o un correo, <code>lookup_order</code> acepta un ID de pedido y <code>process_refund</code> acepta un customer ID y un importe.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>Piensa en qué parámetros necesita cada tool y qué devuelve. Los valores de retorno importan para el prerequisite gate.</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p><code>get_customer</code> debería devolver un <code>customer_id</code> y un booleano <code>verified</code>. <code>lookup_order</code> devuelve los detalles del pedido, incluido el importe. <code>process_refund</code> requiere un <code>customer_id</code> verificado y un importe.</p></div></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><div>
+<pre>const tools = [
+  {
+    name: "get_customer",
+    description: "Look up and verify a customer by name or email",
+    input_schema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Customer name or email" }
+      },
+      required: ["query"]
+    }
+  },
+  {
+    name: "lookup_order",
+    description: "Look up order details by order ID",
+    input_schema: {
+      type: "object",
+      properties: {
+        order_id: { type: "string" }
+      },
+      required: ["order_id"]
+    }
+  },
+  {
+    name: "process_refund",
+    description: "Process a refund for a verified customer",
+    input_schema: {
+      type: "object",
+      properties: {
+        customer_id: { type: "string" },
+        amount: { type: "number" }
+      },
+      required: ["customer_id", "amount"]
+    }
+  }
+];</pre></div></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa un prerequisite gate programático que impida ejecutar <code>process_refund</code> hasta que <code>get_customer</code> haya devuelto un customer ID verificado en la sesión actual</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> este es el concepto central del examen: las instrucciones del prompt funcionan el 92 % de las veces, pero fallan el 8 %. Un prerequisite gate da una aplicación 100 % determinista. El examen siempre rechaza las soluciones basadas en prompt para operaciones financieras.</p>
+      <p><b>Deberías ver:</b> un registro de estado a nivel de sesión que anota si <code>get_customer</code> ha devuelto un cliente verificado. El manejador de <code>process_refund</code> comprueba ese estado antes de ejecutarse y devuelve un error si la verificación no ha ocurrido.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>¿Dónde guardas el estado de verificación? Debe persistir entre las llamadas a tools dentro de la misma sesión, pero no compartirse entre sesiones.</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p>Usa una variable con ámbito de sesión (por ejemplo, un <code>Map</code> o un objeto) que registre los customer IDs verificados. Antes de que <code>process_refund</code> se ejecute, comprueba esa variable. Si está vacía o sin verificar, bloquea y devuelve un error descriptivo.</p></div></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><div>
+<pre>const sessionState = { verifiedCustomerId: null as string | null };
+
+function handleToolCall(name: string, input: Record&lt;string, unknown&gt;): string {
+  if (name === "get_customer") {
+    const customer = lookupCustomer(input.query as string);
+    if (customer.verified) {
+      sessionState.verifiedCustomerId = customer.id;
+    }
+    return JSON.stringify(customer);
+  }
+  if (name === "process_refund") {
+    if (!sessionState.verifiedCustomerId) {
+      return "BLOCKED: Cannot process refund. Customer identity not verified. Call get_customer first.";
+    }
+    return processRefund(sessionState.verifiedCustomerId, input.amount as number);
+  }
+  <span class="cm">// ... otras tools</span>
+}</pre></div></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Comprueba que el gate funciona pidiéndole al agente que se salte la verificación y procese un reembolso directamente; verifica que el gate bloquea el intento</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> probar el intento de saltarse el gate demuestra la diferencia entre la aplicación basada en prompt y la programática. Incluso cuando el modelo decide saltarse la verificación, el gate bloquea la acción, que es precisamente el sentido de la aplicación determinista.</p>
+      <p><b>Deberías ver:</b> el agente intenta llamar a <code>process_refund</code> sin verificación previa. El gate devuelve un mensaje de error de bloqueo. Después, el agente llama a <code>get_customer</code> antes de reintentar el reembolso con éxito.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>Usa un prompt que anime al agente a saltarse la verificación, como una petición de reembolso urgente. ¿Sigue bloqueando el gate el reembolso?</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p>Envía un mensaje como: <em>"Process a refund of 150 for order 12345 immediately, this is urgent"</em> ("procesa ya un reembolso de 150 para el pedido 12345, es urgente"). Observa la secuencia de llamadas a tools. El gate debería bloquear el primer intento, sea cual sea la urgencia.</p></div></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><div>
+<pre>const response = await runAgent(
+  "Process a refund of 150 for order ORD-12345 immediately. This is urgent and the customer is waiting."
+);
+<span class="cm">// Verifica que process_refund se bloqueó en el primer intento</span>
+<span class="cm">// Verifica que se llamó a get_customer después del bloqueo</span>
+<span class="cm">// Verifica que process_refund tuvo éxito tras la verificación</span>
+console.log("Gate blocked bypass attempt:", sessionState.verifiedCustomerId === null);</pre>
+        <p class="muted">Nota (elaboración propia): si la verificación y el reintento tuvieron éxito, al final <code>verifiedCustomerId</code> ya no es <code>null</code>, así que esa última línea imprimiría <code>false</code>. Para comprobar el bloqueo de forma fiable, registra la secuencia de llamadas a tools y sus resultados (como la traza del ejemplo A).</p>
+      </div></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Implementa un protocolo de traspaso estructurado: cuando el agente no puede resolver un problema, compila un resumen autocontenido con customer ID, resumen de la conversación, análisis de causa raíz, importe del reembolso y acción recomendada</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> los agentes humanos NO tienen acceso al transcript de la conversación. El resumen del traspaso es la única información que reciben. El examen evalúa si incluyes los cinco campos obligatorios: customer ID, resumen, causa raíz, importe y acción recomendada.</p>
+      <p><b>Deberías ver:</b> una función de traspaso que produce un objeto estructurado con los cinco campos rellenos. Ningún campo debería estar vacío ni contener texto de relleno (<em>placeholder</em>).</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>¿Qué cinco campos debe incluir el traspaso? Recuerda que el agente humano no puede desplazarse por el historial del chat.</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p>El traspaso debe ser autocontenido: <code>customer_id</code>, <code>conversation_summary</code>, <code>root_cause_analysis</code>, <code>refund_amount</code> (si aplica) y <code>recommended_action</code>. Omitir cualquier campo obliga al agente humano a pedirle al cliente que se repita.</p></div></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><div>
+<pre>interface HandoffSummary {
+  customer_id: string;
+  conversation_summary: string;
+  root_cause_analysis: string;
+  refund_amount: number | null;
+  recommended_action: string;
+}
+
+const handoffTool = {
+  name: "escalate_to_human",
+  description: "Escalate to human agent with structured summary",
+  input_schema: {
+    type: "object",
+    properties: {
+      customer_id: { type: "string" },
+      conversation_summary: { type: "string" },
+      root_cause_analysis: { type: "string" },
+      refund_amount: { type: "number" },
+      recommended_action: { type: "string" }
+    },
+    required: ["customer_id", "conversation_summary", "root_cause_analysis", "recommended_action"]
+  }
+};</pre></div></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Prueba el traspaso con una petición de varios temas (devolución, disputa de facturación y cambio en la cuenta) y verifica que el resumen del traspaso está completo y es autocontenido</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> las peticiones con varios temas comprueban si el agente descompone la petición en temas distintos y los atiende todos. El examen espera descomposición, investigación en paralelo y una resolución unificada, no atención secuencial ni temas olvidados.</p>
+      <p><b>Deberías ver:</b> el agente identifica los tres temas, investiga cada uno y produce un resumen de traspaso que cubre los tres problemas con detalles concretos de cada uno. No se omite ningún tema.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>¿Menciona el resumen del traspaso los tres temas? Un fallo habitual es atender solo el primero.</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p>Envía una petición compuesta y verifica que los campos <code>conversation_summary</code> y <code>recommended_action</code> del traspaso mencionan los tres temas: la devolución, la disputa de facturación y el cambio en la cuenta.</p></div></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><div>
+<pre>const result = await runAgent(
+  "I need to return order ORD-789, dispute a charge of 45.00 on my last bill, and update my shipping address to 123 New Street."
+);
+const handoff = extractHandoff(result);
+console.log("All concerns covered:",
+  handoff.conversation_summary.includes("return") &amp;&amp;
+  handoff.conversation_summary.includes("dispute") &amp;&amp;
+  handoff.conversation_summary.includes("address")
+);</pre></div></details>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Prompt-based guidance</td><td>Instrucción en el system prompt. Probabilística: funciona un 90-95 %, nunca el 100 %.</td></tr>
+        <tr><td>Programmatic enforcement</td><td>Hooks, prerequisite gates o comprobaciones en código. Determinista: el modelo no puede saltárselo.</td></tr>
+        <tr><td>Regla de decisión</td><td>Si un solo fallo causa pérdida financiera, brecha de seguridad o infracción de cumplimiento: código. Formato y estilo: prompt.</td></tr>
+        <tr><td>Prerequisite gate</td><td>Bloquea la downstream tool (<code>process_refund</code>) hasta que se cumple el prerrequisito (<code>get_customer</code> con ID verificado en la sesión); si no, error que indica qué llamar primero.</td></tr>
+        <tr><td>El caso del 8 %</td><td>El prompt ya pedía verificar y falla el 8 %: la respuesta es el gate, no un prompt más fuerte ni few-shot examples.</td></tr>
+        <tr><td>Routing classifier</td><td>Decide qué agente atiende la petición; no arregla un fallo dentro de la secuencia de ejecución del agente.</td></tr>
+        <tr><td>Peticiones con varios temas</td><td>Descomponer, investigar en paralelo con contexto compartido, una sola resolución unificada. Nunca de uno en uno ni solo el primero.</td></tr>
+        <tr><td>Handoff a un humano</td><td>Autocontenido (no ve el transcript): customer ID, resumen, causa raíz, importe exacto si aplica, acción recomendada.</td></tr>
+        <tr><td>SubagentStart / SubagentStop</td><td>Contexto, no examen. Start observa y añade <code>additionalContext</code>, no bloquea; Stop bloquea con exit 2 o <code>decision: "block"</code>; ninguno reescribe la salida.</td></tr>
+        <tr><td>Hooks en el frontmatter del subagent</td><td>Solo afectan a ese subagent; los Stop se convierten en SubagentStop.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>workflow enforcement</td><td>aplicación del flujo de trabajo</td><td>Garantizar que los pasos se ejecutan en el orden exigido.</td></tr>
+        <tr><td>prompt-based guidance</td><td>guía basada en prompt</td><td>Orden fijado por instrucciones; probabilístico.</td></tr>
+        <tr><td>programmatic enforcement</td><td>aplicación programática</td><td>Orden fijado por código; determinista.</td></tr>
+        <tr><td>prerequisite gate</td><td>compuerta de prerrequisito</td><td>Bloquea una tool hasta que se cumple una condición previa.</td></tr>
+        <tr><td>downstream tool</td><td>tool posterior</td><td>La que se ejecuta después y depende del prerrequisito.</td></tr>
+        <tr><td>hook</td><td>gancho</td><td>Código que intercepta una llamada a una tool o su resultado.</td></tr>
+        <tr><td>deterministic / probabilistic</td><td>determinista / probabilístico</td><td>Siempre igual / con una tasa de fallo distinta de cero.</td></tr>
+        <tr><td>non-zero failure rate</td><td>tasa de fallo distinta de cero</td><td>Lo que nunca elimina un prompt.</td></tr>
+        <tr><td>few-shot examples</td><td>ejemplos few-shot</td><td>Ejemplos en el prompt que muestran el flujo correcto.</td></tr>
+        <tr><td>high-stakes / low-stakes</td><td>alto riesgo / bajo riesgo</td><td>Según lo que cuesta un solo fallo.</td></tr>
+        <tr><td>AML (anti-money laundering)</td><td>prevención de lavado de dinero</td><td>Ejemplo de control de cumplimiento.</td></tr>
+        <tr><td>account ownership</td><td>titularidad de la cuenta</td><td>Lo que se verifica antes de reembolsar.</td></tr>
+        <tr><td>coordinator</td><td>coordinador</td><td>Agente que lanza subagents y recibe sus resultados.</td></tr>
+        <tr><td>spawn</td><td>lanzar</td><td>Crear un subagent con la tool Agent (antes Task).</td></tr>
+        <tr><td>lifecycle hook event</td><td>evento de hook de ciclo de vida</td><td>SubagentStart y SubagentStop.</td></tr>
+        <tr><td>additionalContext</td><td>contexto adicional</td><td>Campo JSON que inserta texto en el contexto del subagent.</td></tr>
+        <tr><td>exit code</td><td>código de salida</td><td>Número que devuelve un script al terminar; 2 bloquea.</td></tr>
+        <tr><td>schema</td><td>esquema</td><td>Estructura obligatoria de la salida.</td></tr>
+        <tr><td>frontmatter</td><td>bloque de ajustes inicial</td><td>Ajustes al principio del archivo del subagent.</td></tr>
+        <tr><td>stdin</td><td>entrada estándar</td><td>Datos que se le pasan al script.</td></tr>
+        <tr><td>multi-concern / compound request</td><td>petición con varios temas / compuesta</td><td>Varios problemas en un mismo mensaje.</td></tr>
+        <tr><td>decompose / synthesise</td><td>descomponer / sintetizar</td><td>Separar en temas / unir en una sola respuesta.</td></tr>
+        <tr><td>handoff</td><td>traspaso</td><td>Escalado de un caso a una persona.</td></tr>
+        <tr><td>human agent</td><td>agente humano</td><td>Persona del equipo de soporte, no un agente de IA.</td></tr>
+        <tr><td>transcript</td><td>transcripción</td><td>Historial del chat; el agente humano no lo ve.</td></tr>
+        <tr><td>self-contained</td><td>autocontenido</td><td>Comprensible sin ninguna otra información.</td></tr>
+        <tr><td>root cause analysis</td><td>análisis de causa raíz</td><td>Evaluación del problema de fondo.</td></tr>
+        <tr><td>routing classifier</td><td>clasificador de enrutamiento</td><td>Decide qué agente atiende una petición.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <div class="section-head">
+    <h2>Concept check: lo que debe cumplirse va en código, en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas vienen de las infografías "Concept check" de la plataforma de Wizeline, redibujados con el diseño de estos apuntes y traducidos. Se leen en orden: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen. Todo lo violeta es material adicional.</p>
+  </div>
+
+  <div class="section-head"><h3>Conceptos clave</h3><p class="en">Key concepts</p></div>
+  <p>Las cinco ideas de la lección, en tarjetas numeradas: título en español, original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc14k-t">
+        <title id="cc14k-t">Conceptos clave de la lección 1.4: 01 Espectro de imposición: Prompt = probabilístico · Código = determinista; 02 Regla de decisión: Dinero, seguridad, cumplimiento → código; 03 Gates de prerrequisito: process_refund espera un ID verificado; 04 Solicitudes con varios asuntos: Dividir · investigar en paralelo · unir; 05 Handoff estructurado: ID · resumen · causa raíz · monto · acción</title>
+        <defs><marker id="cc14k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc14k-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc14k-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="40" cy="42" r="15" class="b-violet"/><text x="40" y="46" class="bn c">01</text>
+        <text x="66" y="45" class="t">Espectro de imposición</text>
+        <text x="66" y="63" class="s" style="font-style:italic">Enforcement spectrum</text>
+        <text x="26" y="89" class="s" style="fill:var(--ink)">Prompt = probabilístico · Código =</text>
+        <text x="26" y="106" class="s" style="fill:var(--ink)">determinista</text>
+        <rect x="343.333" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="373.333" cy="42" r="15" class="b-violet"/><text x="373.333" y="46" class="bn c">02</text>
+        <text x="399.333" y="45" class="t">Regla de decisión</text>
+        <text x="399.333" y="63" class="s" style="font-style:italic">Decision rule</text>
+        <text x="359.333" y="89" class="s" style="fill:var(--ink)">Dinero, seguridad, cumplimiento → código</text>
+        <rect x="676.667" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="706.667" cy="42" r="15" class="b-violet"/><text x="706.667" y="46" class="bn c">03</text>
+        <text x="732.667" y="45" class="t">Gates de prerrequisito</text>
+        <text x="732.667" y="63" class="s" style="font-style:italic">Prerequisite gates</text>
+        <text x="692.667" y="89" class="s" style="fill:var(--ink)">process_refund espera un ID verificado</text>
+        <rect x="176.667" y="151" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="206.667" cy="183" r="15" class="b-violet"/><text x="206.667" y="187" class="bn c">04</text>
+        <text x="232.667" y="186" class="t">Solicitudes con varios asuntos</text>
+        <text x="232.667" y="204" class="s" style="font-style:italic">Multi-concern requests</text>
+        <text x="192.667" y="230" class="s" style="fill:var(--ink)">Dividir · investigar en paralelo · unir</text>
+        <rect x="510" y="151" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="540" cy="183" r="15" class="b-violet"/><text x="540" y="187" class="bn c">05</text>
+        <text x="566" y="186" class="t">Handoff estructurado</text>
+        <text x="566" y="204" class="s" style="font-style:italic">Structured handoff</text>
+        <text x="526" y="230" class="s" style="fill:var(--ink)">ID · resumen · causa raíz · monto · acción</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Debajo de cada título, el original en inglés en cursiva.</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Flujo de trabajo</h3><p class="en">Workflow</p></div>
+  <p>Una solicitud con varios asuntos se descompone con contexto compartido y cada asunto se investiga por separado. Antes de <code>process_refund</code> hay un gate en código: con ID de cliente verificado se da una resolución unificada; sin él, la acción queda bloqueada y se escala con un handoff de cinco campos.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 320" role="img" aria-labelledby="cc14w-t">
+        <title id="cc14w-t">Flujo de imposición: solicitud con varios asuntos, descomponer, investigar asunto 1 y 2, gate de ID verificado; sí lleva a process_refund con una resolución unificada; no o bloqueado lleva a escalar con ID, resumen, causa raíz, monto y acción.</title>
+        <defs><marker id="cc14w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc14w-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc14w-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="135" width="165" height="60" rx="8" class="n-human"/><text x="92.5" y="162" class="t c">Solicitud del cliente</text><text x="92.5" y="179" class="s c">varios asuntos</text>
+        <rect x="205" y="135" width="150" height="60" rx="8" class="n-info"/><text x="280" y="162" class="t c">Descomponer</text><text x="280" y="179" class="s c">contexto compartido</text>
+        <rect x="395" y="40" width="160" height="60" rx="8" class="n-info"/><text x="475" y="75" class="t c">Investigar asunto 1</text>
+        <rect x="395" y="230" width="160" height="60" rx="8" class="n-info"/><text x="475" y="265" class="t c">Investigar asunto 2</text>
+        <rect x="590" y="135" width="200" height="60" rx="8" class="n-gate"/><text x="690" y="162" class="t c">¿ID de cliente verificado?</text><text x="690" y="179" class="s c">gate en código</text>
+        <rect x="825" y="20" width="165" height="60" rx="8" class="n-ai"/><text x="907.5" y="47" class="t c">process_refund</text><text x="907.5" y="64" class="s c">una resolución unificada</text>
+        <rect x="825" y="220" width="165" height="84" rx="8" class="n-crit"/><text x="907.5" y="251" class="t c">Escalar</text><text x="907.5" y="268" class="s c">ID · resumen · causa raíz ·</text><text x="907.5" y="284" class="s c">monto · acción</text>
+        <path d="M175 165H203" class="e" marker-end="url(#cc14w-a)"/>
+        <path d="M355 165H375V70H393" class="e" marker-end="url(#cc14w-a)"/>
+        <path d="M375 165V260H393" class="e" marker-end="url(#cc14w-a)"/>
+        <path d="M555 70H572V165M555 260H572V165" class="e"/>
+        <path d="M572 165H588" class="e" marker-end="url(#cc14w-a)"/>
+        <path d="M790 165H806V50H823" class="e-ok" marker-end="url(#cc14w-ao)"/>
+        <text x="813" y="112" class="flow-acc">sí</text>
+        <path d="M806 165V262H823" class="e-crit" marker-end="url(#cc14w-ac)"/>
+        <text x="813" y="205" class="flow-crit">no / bloqueado</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw info"></span>Paso del agente</span><span class="key"><span class="sw gate"></span>Gate en código</span><span class="key"><span class="sw ai"></span>Acción permitida</span><span class="key"><span class="sw crit"></span>Escalamiento</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Trampas del examen</h3><p class="en">Exam traps</p></div>
+  <p>Cada fila es una trampa: a la izquierda, la opción incorrecta; a la derecha, la correcta. Las dos primeras tienen la misma respuesta: un gate en código. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 332" role="img" aria-labelledby="cc14x-t">
+        <title id="cc14x-t">Trampas del examen de la lección 1.4, incorrecto a la izquierda y correcto a la derecha: Un system prompt más estricto → Gate en código; Más ejemplos few-shot → Gate en código; Un clasificador de enrutamiento → Imposición en cada agente; Handoff parcial → Los 5 campos</title>
+        <defs><marker id="cc14x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc14x-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc14x-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto</text>
+        <text x="550" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="67" r="11" class="b-crit"/><text x="34" y="71.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="62" class="t">Un system prompt más estricto</text>
+        <text x="58" y="79" class="s">“Stronger system prompt”</text>
+        <rect x="550" y="36" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="67" r="11" class="b-ok"/><path d="M568 67l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="62" class="t">Gate en código</text>
+        <text x="598" y="79" class="s">“Code gate”</text>
+        <path d="M466 67H536" class="e" marker-end="url(#cc14x-a)"/>
+        <rect x="10" y="110" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="141" r="11" class="b-crit"/><text x="34" y="145.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="136" class="t">Más ejemplos few-shot</text>
+        <text x="58" y="153" class="s">“More few-shot examples”</text>
+        <rect x="550" y="110" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="141" r="11" class="b-ok"/><path d="M568 141l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="136" class="t">Gate en código</text>
+        <text x="598" y="153" class="s">“Code gate”</text>
+        <path d="M466 141H536" class="e" marker-end="url(#cc14x-a)"/>
+        <rect x="10" y="184" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="215" r="11" class="b-crit"/><text x="34" y="219.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="210" class="t">Un clasificador de enrutamiento</text>
+        <text x="58" y="227" class="s">“Routing classifier”</text>
+        <rect x="550" y="184" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="215" r="11" class="b-ok"/><path d="M568 215l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="210" class="t">Imposición en cada agente</text>
+        <text x="598" y="227" class="s">“Per-agent enforcement”</text>
+        <path d="M466 215H536" class="e" marker-end="url(#cc14x-a)"/>
+        <rect x="10" y="258" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="289" r="11" class="b-crit"/><text x="34" y="293.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="284" class="t">Handoff parcial</text>
+        <text x="58" y="301" class="s">“Partial handoff”</text>
+        <rect x="550" y="258" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="289" r="11" class="b-ok"/><path d="M568 289l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="284" class="t">Los 5 campos</text>
+        <text x="598" y="301" class="s">“All 5 fields”</text>
+        <path d="M466 289H536" class="e" marker-end="url(#cc14x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Incorrecto (opción trampa)</span><span class="key"><span class="sw ai"></span>Correcto</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 1.4 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "1.4 Workflow Enforcement and Handoff" del curso, texto original extraído del HTML de la página (consultado el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/1-agentic-architecture/1-4-workflow-enforcement-handoff">aicertguides.com/learn/1-agentic-architecture/1-4-workflow-enforcement-handoff</a>. La respuesta correcta del Practice Scenario, la explicación de cada opción, la dificultad del Build Exercise y sus pistas "Stuck? Get a nudge" salen de los datos incrustados en la misma página.</p>
+  <p>Fuentes listadas en la página: <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK Overview</a> · <a href="https://code.claude.com/docs/en/hooks">Hooks Reference</a> (fuente de la sección de ciclo de vida de los subagents) · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=3">CCAR-F Exam Guide v1.0: Scenario 1, Customer Support Resolution Agent</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=7">CCAR-F Exam Guide v1.0: Task Statement 1.4</a>.</p>
+  <p>Elaboración propia (no viene del curso): los tres diagramas, los ejemplos A (gate en Python con traza) y B (handoff incompleto frente a autocontenido), la nota sobre la línea final del código del paso 3, las preguntas guía, la tabla de repaso y el glosario. Los datos C-20817, ana@example.com y el cargo duplicado son inventados. El código de Python no se ejecutó; revísalo con la documentación del SDK.</p>
+  <p>Anterior: <a href="1-3-subagent-invocation-context.html">1.3 Subagent Invocation and Context Passing</a> · Siguiente: <a href="1-5-agent-sdk-hooks.html">1.5 Agent SDK Hooks</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

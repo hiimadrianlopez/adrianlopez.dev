@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.3 Invocación de subagents y paso de contexto (Subagent Invocation and Context Passing) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas "Stuck? Get a nudge" del Build Exercise: desplegables */
+  details.hint { border: 1px solid var(--line); border-left: 3px solid var(--info); border-radius: 6px; background: var(--info-bg); padding: 10px 14px; }
+  details.hint > summary { cursor: pointer; font-size: .78rem; letter-spacing: .09em; text-transform: uppercase; color: var(--info); font-weight: 600; }
+  details.hint { min-width: 0; }
+  details.hint[open] { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  details.hint[open] > summary { margin-bottom: 2px; }
+  .hints { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  dl.step-meta { margin: 0; display: grid; gap: 8px; }
+  dl.step-meta dt { font-size: .78rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  dl.step-meta dd { margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">1.3 Subagent Invocation</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#task-tool">Task tool</a>
+  <a href="#contexto">Contexto</a>
+  <a href="#atribucion">Atribución</a>
+  <a href="#paralelo">Paralelo</a>
+  <a href="#fork">fork_session</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-2-orchestration-patterns.html">Anterior: 1.2</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="1-4-workflow-enforcement-handoff.html">Siguiente: 1.4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 1 · Lección 1.3 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Un subagent solo sabe lo que el coordinador escribe en su prompt</h1>
+  <p class="en">Subagent Invocation and Context Passing</p>
+  <p class="lede">El coordinador lanza subagents con el Task tool y les pasa por escrito todo lo que necesitan: los hallazgos completos de los agentes anteriores, con sus metadatos de fuente, y un objetivo en lugar de un procedimiento. Si las tareas son independientes, las lanza en paralelo en una sola respuesta; para explorar alternativas desde un mismo análisis, usa <code>fork_session</code>. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada, el ejercicio con sus pistas y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Sin <code>"Task"</code> no hay subagents</b><span>El coordinador necesita <code>"Task"</code> (o <code>"Agent"</code>) en su <code>allowedTools</code>. Es un requisito de sí o no.</span></div>
+    <div class="verdict"><b>El contexto está aislado</b><span>El subagent no ve el historial del coordinador ni a otros subagents: hay que pasarle hallazgos completos, con metadatos.</span></div>
+    <div class="verdict warn"><b>Sin citas: la falla es del coordinador</b><span>Si la síntesis sale sin fuentes, el coordinador quitó los metadatos. Cambiar el prompt de síntesis no lo arregla.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>35 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Un <strong>coordinador</strong> (<em>coordinator</em>) es el agente que ejecuta una tarea multiagente y entrega partes de ella a <strong>subagents</strong> (subagentes). La <strong>invocación</strong> (<em>invocation</em>) es la forma en que el coordinador arranca un subagent. El <strong>paso de contexto</strong> (<em>context passing</em>) es la forma en que el coordinador le da a ese subagent la información que necesita. El Task Statement 1.3 cubre esta mecánica. Si la 1.2 te enseñó la arquitectura, la 1.3 te enseña cómo se conectan las piezas.</p>
+  <p>Esta lección usa un solo ejemplo de principio a fin, basado en el sistema de investigación multiagente de la guía del examen. Una consultora usa el sistema para escribir informes de investigación para sus clientes. El informe actual trata sobre la industria solar. El coordinador del sistema lanza (<em>spawns</em>) tres subagents. Un subagent de búsqueda web (<em>web search</em>) encuentra información en línea y devuelve resultados con URLs y títulos. Un subagent de análisis de documentos (<em>document analysis</em>) lee documentos y devuelve análisis con referencias de página. Un subagent de síntesis (<em>synthesis</em>) escribe el informe a partir de los resultados de ambos, y cada afirmación del informe debe nombrar su fuente.</p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 490" role="img" aria-labelledby="sa-t">
+        <title id="sa-t">El coordinador, con Task en allowedTools, lanza en una sola respuesta los subagents de búsqueda web y de análisis de documentos, cada uno con contexto aislado; recibe solo su mensaje final y pasa los hallazgos completos con metadatos al subagent de síntesis, que produce un informe con citas</title>
+        <defs>
+          <marker id="sa-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="sa-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="sa-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+
+        <!-- Coordinador -->
+        <rect x="10" y="30" width="1060" height="80" rx="10" class="n-violet"/>
+        <text x="30" y="58" class="t">Coordinador</text>
+        <text x="30" y="78" class="s">Paso 1: emite dos llamadas Task en una sola respuesta (en paralelo).</text>
+        <text x="30" y="96" class="s">Paso 2: pasa los hallazgos completos, con sus metadatos, al subagent de síntesis.</text>
+        <text x="1050" y="58" class="m" style="text-anchor:end">allowedTools: ["Task", ...]</text>
+        <text x="1050" y="78" class="s" style="text-anchor:end">"Agent" en Claude Code desde v2.1.63</text>
+        <text x="1050" y="96" class="s" style="text-anchor:end">Cada subagent: un AgentDefinition</text>
+
+        <!-- Zonas de contexto aislado -->
+        <rect x="10" y="190" width="330" height="180" rx="10" class="z-sub"/>
+        <rect x="370" y="190" width="330" height="180" rx="10" class="z-sub"/>
+        <rect x="740" y="190" width="330" height="180" rx="10" class="z-sub"/>
+
+        <!-- Web search -->
+        <rect x="30" y="226" width="290" height="86" rx="8" class="n-ai"/>
+        <text x="46" y="252" class="t">Búsqueda web</text>
+        <text x="46" y="272" class="s">tools: solo búsqueda (WebSearch)</text>
+        <text x="46" y="290" class="s">devuelve claim + URL + título</text>
+        <text x="26" y="336" class="s">sus tool calls se quedan aquí dentro</text>
+        <text x="26" y="358" class="zone-label">Contexto aislado: solo su prompt</text>
+
+        <!-- Doc analysis -->
+        <rect x="390" y="226" width="290" height="86" rx="8" class="n-ai"/>
+        <text x="406" y="252" class="t">Análisis de documentos</text>
+        <text x="406" y="272" class="s">tools: lectura de archivos (Read, Grep)</text>
+        <text x="406" y="290" class="s">devuelve claim + documento + página</text>
+        <text x="386" y="336" class="s">sus tool calls se quedan aquí dentro</text>
+        <text x="386" y="358" class="zone-label">Contexto aislado: solo su prompt</text>
+
+        <!-- Synthesis -->
+        <rect x="760" y="226" width="290" height="86" rx="8" class="n-ai"/>
+        <text x="776" y="252" class="t">Síntesis</text>
+        <text x="776" y="272" class="s">recibe ambos resultados en su prompt</text>
+        <text x="776" y="290" class="s">cada afirmación con su fuente</text>
+        <text x="756" y="358" class="zone-label">Contexto aislado: solo su prompt</text>
+
+        <!-- Informe -->
+        <rect x="760" y="410" width="310" height="62" rx="8" class="n-art"/>
+        <text x="776" y="436" class="t">Informe sobre la industria solar</text>
+        <text x="776" y="455" class="s">afirmaciones con URL, documento y página</text>
+
+        <!-- Flechas web -->
+        <path d="M100 112 V224" class="e-acc" marker-end="url(#sa-aa)"/>
+        <circle cx="100" cy="132" r="12" class="b-acc"/><text x="100" y="136" class="bn c">1</text>
+        <text x="110" y="162" class="flow-acc">Task: objetivo</text>
+        <text x="110" y="177" class="flow-acc">+ campos a devolver</text>
+        <path d="M260 224 V112" class="e-ok" marker-end="url(#sa-ao)"/>
+        <text x="268" y="162" class="flow">solo el</text>
+        <text x="268" y="177" class="flow">mensaje final</text>
+
+        <!-- Flechas doc -->
+        <path d="M460 112 V224" class="e-acc" marker-end="url(#sa-aa)"/>
+        <circle cx="460" cy="132" r="12" class="b-acc"/><text x="460" y="136" class="bn c">1</text>
+        <text x="470" y="162" class="flow-acc">Task: objetivo</text>
+        <text x="470" y="177" class="flow-acc">+ campos a devolver</text>
+        <path d="M620 224 V112" class="e-ok" marker-end="url(#sa-ao)"/>
+        <text x="628" y="162" class="flow">solo el</text>
+        <text x="628" y="177" class="flow">mensaje final</text>
+
+        <!-- Flecha síntesis -->
+        <path d="M820 112 V224" class="e-acc" marker-end="url(#sa-aa)"/>
+        <circle cx="820" cy="132" r="12" class="b-acc"/><text x="820" y="136" class="bn c">2</text>
+        <text x="830" y="162" class="flow-acc">Task: hallazgos completos</text>
+        <text x="830" y="177" class="flow-acc">+ URL, documento, página</text>
+        <path d="M1030 312 V408" class="e" marker-end="url(#sa-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Coordinador</span>
+      <span class="key"><span class="sw ai"></span>Subagent (AgentDefinition)</span>
+      <span class="key"><span class="sw dash"></span>Contexto aislado</span>
+      <span class="key"><span class="sw art"></span>Salida</span>
+      <span>Flecha terracota: invocación con Task y su prompt. Flecha verde: lo único que vuelve al coordinador. Los números son los dos pasos del coordinador. Diagrama de elaboración propia sobre el ejemplo del curso.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= THE TASK TOOL ================= -->
+<section id="task-tool">
+  <div class="section-head">
+    <h2>El Task tool</h2>
+    <p class="en">The Task Tool</p>
+  </div>
+  <p>El <strong>Task tool</strong> es la forma en que un coordinador lanza subagents. Es el mecanismo de la API que hace funcionar la orquestación multiagente en el Claude Agent SDK, la biblioteca para construir agentes en código, así que es más que una convención de nombres. Estado actual (verificado el 6 de octubre de 2026): Claude Code lo renombró <code>Agent</code> en la v2.1.63. El nombre <code>Task</code> sigue funcionando como alias, un segundo nombre para la misma tool. El Agent SDK emite <code>Agent</code> en los bloques tool-use (<em>tool-use blocks</em>), las partes de una respuesta donde el modelo pide llamar a una tool.</p>
+  <p><code>allowedTools</code> es una lista de nombres de tools en las opciones de un agente. El <code>allowedTools</code> del coordinador debe incluir <code>"Task"</code> (o <code>"Agent"</code>, su nombre en Claude Code desde la v2.1.63). Es un requisito de sí o no. Si la lista no tiene ninguno de los dos nombres, el coordinador no tiene forma alguna de invocar subagents. El coordinador de la consultora podría tener tres subagents bien definidos y no invocar ninguno.</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Sin <code>"Task"</code> (o <code>"Agent"</code>) en su <code>allowedTools</code>, el coordinador no puede invocar ningún subagent, sin importar cómo estén definidos los subagents.</p></div>
+
+  <p>Un <strong>AgentDefinition</strong> (definición de agente) define cada subagent. Especifica tres cosas:</p>
+  <ol class="steps">
+    <li><strong>Description</strong> (descripción): qué hace el subagent. El coordinador la lee para decidir cuándo invocar al subagent.</li>
+    <li><strong>System prompt</strong> (instrucciones de sistema): las instrucciones que sigue el subagent.</li>
+    <li><strong>Tool restrictions</strong> (restricciones de tools): a qué tools puede acceder el subagent, acotadas a su rol.</li>
+  </ol>
+  <p>En el sistema de investigación, la descripción del subagent de búsqueda web dice que busca en la web información actual. Sus tools se limitan a la búsqueda, que es todo su rol.</p>
+</section>
+
+<!-- ================= CONTEXT PASSING ================= -->
+<section id="contexto">
+  <div class="section-head">
+    <h2>Paso de contexto</h2>
+    <p class="en">Context Passing</p>
+  </div>
+  <p>Los subagents tienen contexto aislado (<em>isolated context</em>), el principio de la 1.2. Un subagent recibe solo lo que el coordinador escribe en el prompt del subagent. No ve el historial del coordinador ni la salida de otro subagent. La mayoría de los sistemas multiagente fallan en este punto, y de ahí salen tres reglas.</p>
+  <p>Claude Code y el Agent SDK actuales tienen una excepción, el <em>subagent fork</em> (bifurcación de subagent), que empieza con una copia de la conversación del coordinador. No es <code>fork_session</code>. La nota de <a href="#estado-actual">Dónde difieren los docs actuales</a> lo explica. Las tres reglas se aplican a todos los demás subagents.</p>
+
+  <article class="entry tone-accent" id="regla1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Regla 1</p><h3>Incluye los hallazgos completos de los agentes anteriores</h3><p class="en">Include complete findings from prior agents</p></div>
+    <p>Un subagent de síntesis no puede encontrar resultados anteriores, porque su prompt es su única entrada. Si necesita los resultados de la búsqueda web y la salida del análisis de documentos, el coordinador debe pasar ambos completos. El coordinador de investigación pone ambos en el prompt del subagent de síntesis.</p>
+  </article>
+
+  <article class="entry tone-accent" id="regla2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Regla 2</p><h3>Usa datos estructurados que separen el contenido de los metadatos</h3><p class="en">Use structured data that separates content from metadata</p></div>
+    <p>El <strong>contenido</strong> (<em>content</em>) es la afirmación (<em>claim</em>), el dato o el análisis. Los <strong>metadatos</strong> (<em>metadata</em>) dicen de dónde salió el contenido: URL de la fuente, nombre del documento, número de página. Un agente posterior (<em>downstream agent</em>) puede atribuir una afirmación a una fuente solo si el coordinador pasa esos metadatos junto con la afirmación. Cuando un coordinador comprime los hallazgos para el siguiente agente y elimina el vínculo entre cada afirmación y su fuente, la atribución (<em>attribution</em>) se pierde.</p>
+  </article>
+
+  <article class="entry tone-accent" id="regla3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Regla 3</p><h3>Especifica objetivos, no procedimientos</h3><p class="en">Specify goals, not procedures</p></div>
+    <p>El prompt de un coordinador debe decirle al subagent qué lograr y qué criterios de calidad cumplir, no darle instrucciones paso a paso. Un procedimiento fijo no le deja al subagent forma de ajustar su enfoque cuando encuentra algo inesperado. Un objetivo sí le permite ajustarlo. El coordinador de investigación le pide al subagent de búsqueda web fuentes sobre el tema del informe, cada una con su URL. El coordinador no nombra sitios, así que el subagent puede buscar en otros sitios cuando uno no tiene nada útil.</p>
+    <div class="cols">
+      <div class="box before"><p class="eyebrow">Procedimiento · procedure (ilustración propia)</p><p>"Entra a sitio-solar-a.com, abre la sección de informes, copia las tres primeras cifras y luego haz lo mismo en sitio-solar-b.com." Si el primer sitio no tiene nada útil, el subagent no tiene permiso para buscar en otro.</p></div>
+      <div class="box ex"><p class="eyebrow">Objetivo · goal (ilustración propia)</p><p>"Encuentra fuentes recientes sobre la eficiencia de los paneles solares. Criterios: cada hallazgo con su URL y título; prefiere informes de la industria y fuentes primarias." El subagent elige dónde buscar.</p></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= STRUCTURED METADATA FORMAT ================= -->
+<section id="metadatos">
+  <div class="section-head">
+    <h2>Formato de metadatos estructurados</h2>
+    <p class="en">Structured Metadata Format</p>
+  </div>
+  <p>Un formato práctico mantiene el contenido y los metadatos en campos separados, como en este hallazgo para el informe sobre la industria solar:</p>
+<pre>{
+  "findings": [
+    {
+      "claim": "Solar panel efficiency has increased 25% in the last decade",
+      "source_url": "https://example.com/solar-report",
+      "document_name": "Annual Solar Industry Report 2024",
+      "page_number": 14,
+      "confidence": "high",
+      "retrieved_by": "web_search_agent"
+    }
+  ]
+}</pre>
+  <p class="muted">Lectura del ejemplo (elaboración propia): <code>claim</code> es el contenido ("la eficiencia de los paneles solares aumentó un 25 % en la última década"); <code>source_url</code>, <code>document_name</code>, <code>page_number</code>, <code>confidence</code> (confianza) y <code>retrieved_by</code> (qué agente lo obtuvo) son metadatos.</p>
+  <p>Cada hallazgo (<em>finding</em>) contiene su atribución de fuente como metadatos. Un subagent de síntesis que recibe hallazgos en este formato tiene todo lo que necesita para producir un informe con citas correctas.</p>
+  <p>El coordinador solo puede pasar los metadatos que recibe. Cuando un subagent termina, solo su mensaje final vuelve al coordinador. Sus tool calls (llamadas a tools) y sus resultados se quedan dentro del subagent. Por eso el prompt de cada subagent de investigación debe nombrar los campos que hay que devolver. Si el prompt no los nombra, el mensaje final puede ser prosa que no incluya la URL de la fuente ni el número de página. En el sistema de investigación, el prompt del subagent de búsqueda web pide cada hallazgo con su afirmación, URL de la fuente y título. El prompt del subagent de análisis de documentos pide cada hallazgo con su afirmación, nombre del documento y número de página.</p>
+</section>
+
+<!-- ================= WHEN ATTRIBUTION FAILS ================= -->
+<section id="atribucion">
+  <div class="section-head">
+    <h2>Cuando falla la atribución</h2>
+    <p class="en">When Attribution Fails</p>
+    <p>El diagrama compara dos recorridos con los mismos subagents y el mismo prompt de síntesis. Lo único que cambia es lo que hace el coordinador en la segunda columna.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 250" role="img" aria-labelledby="at-t">
+        <title id="at-t">Dos recorridos: si el coordinador pasa contenido y metadatos, el informe sale citado; si pasa solo el contenido, el mismo subagent de síntesis produce un informe sin citas</title>
+        <defs>
+          <marker id="at-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="at-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="at-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="140" y="24" class="lane">Subagents de investigación</text>
+        <text x="400" y="24" class="lane">Coordinador</text>
+        <text x="660" y="24" class="lane">Síntesis</text>
+        <text x="870" y="24" class="lane">Resultado</text>
+
+        <text x="10" y="76" class="t">Correcto</text>
+        <text x="10" y="94" class="s">contenido + metadatos</text>
+        <rect x="140" y="44" width="220" height="62" rx="8" class="n-ai"/>
+        <text x="156" y="70" class="t">Resultados con fuente</text>
+        <text x="156" y="89" class="s">claim + URL, título, página</text>
+        <rect x="400" y="44" width="220" height="62" rx="8" class="n-violet"/>
+        <text x="416" y="70" class="t">Pasa todo</text>
+        <text x="416" y="89" class="s">findings completos en JSON</text>
+        <rect x="660" y="44" width="170" height="62" rx="8" class="n-ai"/>
+        <text x="676" y="70" class="t">Mismo prompt</text>
+        <text x="676" y="89" class="s">tiene las fuentes</text>
+        <rect x="870" y="44" width="200" height="62" rx="8" class="n-art"/>
+        <text x="886" y="70" class="t">Informe citado</text>
+        <text x="886" y="89" class="s">cada claim con su fuente</text>
+        <path d="M360 75 H398" class="e" marker-end="url(#at-a)"/>
+        <path d="M620 75 H658" class="e-ok" marker-end="url(#at-ao)"/>
+        <path d="M830 75 H868" class="e-ok" marker-end="url(#at-ao)"/>
+
+        <text x="10" y="176" class="t">Falla</text>
+        <text x="10" y="194" class="s">solo contenido</text>
+        <rect x="140" y="144" width="220" height="62" rx="8" class="n-ai"/>
+        <text x="156" y="170" class="t">Resultados con fuente</text>
+        <text x="156" y="189" class="s">claim + URL, título, página</text>
+        <rect x="400" y="144" width="220" height="62" rx="8" class="n-crit"/>
+        <text x="416" y="170" class="t">Quita los metadatos</text>
+        <text x="416" y="189" class="s">pasa solo el texto de los claims</text>
+        <rect x="660" y="144" width="170" height="62" rx="8" class="n-ai"/>
+        <text x="676" y="170" class="t">Mismo prompt</text>
+        <text x="676" y="189" class="s">no tiene qué citar</text>
+        <rect x="870" y="144" width="200" height="62" rx="8" class="n-crit"/>
+        <text x="886" y="170" class="t">Informe sin citas</text>
+        <text x="886" y="189" class="s">excelente, pero sin fuentes</text>
+        <path d="M360 175 H398" class="e" marker-end="url(#at-a)"/>
+        <path d="M620 175 H658" class="e-crit" marker-end="url(#at-ac)"/>
+        <path d="M830 175 H868" class="e-crit" marker-end="url(#at-ac)"/>
+
+        <text x="510" y="236" class="flow-crit c">La falla está aquí: arreglar el prompt de síntesis no cambia nada</text>
+        <path d="M510 222 V209" class="e-crit" marker-end="url(#at-ac)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Subagent que funciona bien</span>
+      <span class="key"><span class="sw violet"></span>Coordinador que pasa todo</span>
+      <span class="key"><span class="sw crit"></span>Dónde se pierde la atribución</span>
+      <span class="key"><span class="sw art"></span>Informe citado</span>
+      <span>Diagrama de elaboración propia sobre el ejemplo del curso.</span>
+    </figcaption>
+  </figure>
+  <p>En el sistema de investigación, ambos subagents de investigación devuelven trabajo con buenas fuentes: URLs y títulos de la búsqueda web, referencias de página del análisis de documentos. El coordinador le pasa al subagent de síntesis el contenido de ambos, pero quita los metadatos: sin URLs de fuente, sin nombres de documento, sin números de página. El subagent de síntesis escribe un informe excelente sin atribución de fuentes.</p>
+  <p>Un cambio en el prompt del subagent de síntesis no arregla este problema, porque el subagent no puede citar fuentes que no tiene. El coordinador debe pasar metadatos estructurados junto con el contenido, y conservar la URL de la fuente, el nombre del documento y el número de página de cada hallazgo.</p>
+
+  <article class="entry tone-ok" id="ej-prompt">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El mismo coordinador, dos formas de armar el prompt de síntesis</h3><p class="en">TypeScript ilustrativo, en la línea del Build Exercise; no probado contra el SDK</p></div>
+    <p>La falla suele nacer de una línea "para ahorrar tokens" que extrae solo el texto de cada hallazgo. El subagent de síntesis recibe frases sueltas y ya no hay forma de saber que la cifra del 25 % viene de la página 14 del <em>Annual Solar Industry Report 2024</em>.</p>
+<pre><span class="cm">// VERSIÓN CON FALLA: el coordinador comprime y corta el vínculo claim-fuente</span>
+<span class="bad">const claimsOnly = webSearchResults.findings.map(f =&gt; f.claim).join("\n");</span>
+const synthesisPrompt = `Write a cited report from these findings:\n${claimsOnly}`;
+<span class="cm">// La síntesis recibe: "Solar panel efficiency has increased 25% in the last decade"</span>
+<span class="cm">// sin source_url, document_name ni page_number: no puede citar nada.</span></pre>
+    <p>La versión correcta pasa el arreglo completo, con cada campo de metadatos, de los dos subagents de investigación.</p>
+<pre><span class="cm">// VERSIÓN CORRECTA: los hallazgos viajan completos, contenido y metadatos separados</span>
+<span class="ok">const synthesisPrompt = `Goal: a report on the solar industry where every claim cites its source.</span>
+<span class="ok">Web search findings:</span>
+<span class="ok">${JSON.stringify(webSearchResults.findings, null, 2)}</span>
+<span class="ok">Document analysis findings:</span>
+<span class="ok">${JSON.stringify(docAnalysisResults.findings, null, 2)}`;</span>
+<span class="cm">// Ahora el claim del 25 % llega con source_url, document_name y page_number: 14.</span></pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Las dos versiones usan el mismo subagent de síntesis. Si ves un informe sin citas, revisa primero qué texto armó el coordinador antes de tocar el prompt de síntesis. Y si el subagent de búsqueda devolvió prosa sin URLs, el problema está aún antes: su prompt no nombró los campos a devolver.</p></div>
+    <p class="question">¿Por qué agregar "cita siempre tus fuentes" al prompt de síntesis no arregla la primera versión?</p>
+  </article>
+</section>
+
+<!-- ================= PARALLEL VS SEQUENTIAL ================= -->
+<section id="paralelo">
+  <div class="section-head">
+    <h2>Lanzamiento en paralelo frente a secuencial</h2>
+    <p class="en">Parallel vs Sequential Spawning</p>
+  </div>
+  <p>Cuando un coordinador necesita varios subagents para tareas independientes, debe <strong>emitir varias llamadas al Task tool en una sola respuesta</strong> (<em>emit multiple Task tool calls in a single response</em>). El lanzamiento secuencial (<em>sequential spawning</em>) significa un subagent por turno del coordinador. El segundo subagent no puede empezar hasta que el primero haya vuelto y el coordinador tome otro turno. Cuando las tareas son independientes, esa espera agrega latencia (<em>latency</em>, tiempo de espera) sin ningún beneficio. Las tareas de búsqueda web y de análisis de documentos no dependen una de la otra, así que el coordinador de investigación lanza ambos subagents en una sola respuesta.</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Lanza en paralelo los subagents independientes emitiendo varias llamadas al Task tool en una sola respuesta del coordinador. El lanzamiento en paralelo reduce la latencia frente a la invocación secuencial en turnos separados.</p></div>
+
+  <article class="entry tone-ok" id="ej-latencia">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Cuánto tiempo se pierde lanzando en secuencia</h3><p class="en">Duraciones ilustrativas: 40 s búsqueda web, 50 s análisis de documentos, 30 s síntesis, 5 s por turno del coordinador</p></div>
+    <p>Cada fila es un agente y el eje horizontal es el tiempo. En secuencia, el análisis de documentos espera a que termine la búsqueda web aunque no la necesita. En paralelo, ambos arrancan con la misma respuesta del coordinador y la síntesis empieza en cuanto termina el más lento.</p>
+    <figure>
+      <div class="diagram-scroll">
+        <svg viewBox="0 0 1080 340" role="img" aria-labelledby="lt-t">
+          <title id="lt-t">Línea de tiempo ilustrativa: en secuencia el trabajo termina a los 135 segundos; en paralelo, con las dos llamadas Task en una sola respuesta, termina a los 90 segundos</title>
+          <!-- rejilla cada 15 s: 6 px por segundo desde x=230 -->
+          <line x1="230" y1="36" x2="230" y2="325" class="grid-line"/>
+          <line x1="320" y1="36" x2="320" y2="325" class="grid-line"/>
+          <line x1="410" y1="36" x2="410" y2="325" class="grid-line"/>
+          <line x1="500" y1="36" x2="500" y2="325" class="grid-line"/>
+          <line x1="590" y1="36" x2="590" y2="325" class="grid-line"/>
+          <line x1="680" y1="36" x2="680" y2="325" class="grid-line"/>
+          <line x1="770" y1="36" x2="770" y2="325" class="grid-line"/>
+          <line x1="860" y1="36" x2="860" y2="325" class="grid-line"/>
+          <line x1="950" y1="36" x2="950" y2="325" class="grid-line"/>
+          <line x1="1040" y1="36" x2="1040" y2="325" class="grid-line"/>
+          <text x="230" y="26" class="s c">0 s</text>
+          <text x="410" y="26" class="s c">30 s</text>
+          <text x="590" y="26" class="s c">60 s</text>
+          <text x="770" y="26" class="s c">90 s</text>
+          <text x="950" y="26" class="s c">120 s</text>
+          <text x="1040" y="26" class="s c">135 s</text>
+
+          <!-- Secuencial -->
+          <text x="10" y="54" class="lane">Secuencial · 135 s</text>
+          <text x="10" y="80" class="s">Coordinador (3 turnos)</text>
+          <text x="10" y="110" class="s">Búsqueda web</text>
+          <text x="10" y="140" class="s">Análisis de documentos</text>
+          <text x="10" y="170" class="s">Síntesis</text>
+          <rect x="230" y="66" width="30" height="20" rx="3" class="n-violet"/>
+          <rect x="500" y="66" width="30" height="20" rx="3" class="n-violet"/>
+          <rect x="830" y="66" width="30" height="20" rx="3" class="n-violet"/>
+          <rect x="260" y="96" width="240" height="20" rx="3" class="n-ai"/>
+          <text x="380" y="110" class="s c" style="fill:var(--ink)">40 s</text>
+          <rect x="530" y="126" width="300" height="20" rx="3" class="n-ai"/>
+          <text x="680" y="140" class="s c" style="fill:var(--ink)">50 s, esperó sin motivo</text>
+          <rect x="860" y="156" width="180" height="20" rx="3" class="n-art"/>
+          <text x="950" y="170" class="s c" style="fill:var(--ink)">30 s</text>
+
+          <!-- Paralelo -->
+          <text x="10" y="214" class="lane">Paralelo · 90 s</text>
+          <text x="10" y="240" class="s">Coordinador (2 turnos)</text>
+          <text x="10" y="270" class="s">Búsqueda web</text>
+          <text x="10" y="300" class="s">Análisis de documentos</text>
+          <text x="10" y="330" class="s">Síntesis</text>
+          <rect x="230" y="226" width="30" height="20" rx="3" class="n-violet"/>
+          <rect x="560" y="226" width="30" height="20" rx="3" class="n-violet"/>
+          <rect x="260" y="256" width="240" height="20" rx="3" class="n-ai"/>
+          <text x="380" y="270" class="s c" style="fill:var(--ink)">40 s</text>
+          <rect x="260" y="286" width="300" height="20" rx="3" class="n-ai"/>
+          <text x="410" y="300" class="s c" style="fill:var(--ink)">50 s, empezó a la vez</text>
+          <rect x="590" y="316" width="180" height="20" rx="3" class="n-art"/>
+          <text x="680" y="330" class="s c" style="fill:var(--ink)">30 s</text>
+          <text x="272" y="241" class="flow-acc">turno 1: una respuesta, dos llamadas Task</text>
+          <text x="905" y="330" class="flow-acc c">45 s menos</text>
+        </svg>
+      </div>
+      <figcaption>
+        <span class="key"><span class="sw violet"></span>Turno del coordinador</span>
+        <span class="key"><span class="sw ai"></span>Subagent de investigación</span>
+        <span class="key"><span class="sw art"></span>Subagent de síntesis</span>
+        <span>Duraciones inventadas para ilustrar; la forma del ahorro (el tiempo del subagent más corto) es lo que importa.</span>
+      </figcaption>
+    </figure>
+    <p>La síntesis nunca se paraleliza con la investigación: depende de sus resultados. Paralelo solo aplica a tareas independientes; la secuencia sigue siendo correcta cuando un subagent necesita lo que devolvió otro.</p>
+    <p class="question">Si el análisis de documentos necesitara las URLs que encontró la búsqueda web, ¿seguiría siendo correcto lanzarlos en la misma respuesta?</p>
+  </article>
+</section>
+
+<!-- ================= FORK SESSION ================= -->
+<section id="fork">
+  <div class="section-head">
+    <h2>fork_session</h2>
+    <p class="en">fork_session</p>
+  </div>
+  <p>Una <strong>sesión</strong> (<em>session</em>) es una conversación con un agente a la que puedes volver. <code>fork_session</code> crea <strong>ramas independientes a partir de una base de análisis compartida</strong> (<em>independent branches from a shared analysis baseline</em>). Después de un análisis inicial, como leer una base de código o entender un problema, un coordinador puede bifurcar (<em>fork</em>) la sesión para explorar enfoques divergentes. Después del punto de bifurcación, cada fork trabaja de forma independiente. Ninguno ve los resultados del otro, y los cambios en uno no afectan al otro. Un coordinador podría bifurcar después de analizar una base de código para comparar dos estrategias de pruebas.</p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 310" role="img" aria-labelledby="fk-t">
+        <title id="fk-t">Desde una sesión base con el análisis del código: resume continúa la misma sesión agregando al historial; fork_session crea dos ramas nuevas e independientes que comparan dos estrategias de pruebas</title>
+        <defs>
+          <marker id="fk-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="fk-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="10" y="130" width="240" height="62" rx="8" class="n-violet"/>
+        <text x="26" y="156" class="t">Sesión base</text>
+        <text x="26" y="175" class="s">análisis del código ya hecho</text>
+
+        <!-- resume -->
+        <path d="M250 150 H330 V61 H518" class="e" marker-end="url(#fk-a)"/>
+        <text x="345" y="37" class="flow">--resume (CLI)</text>
+        <text x="345" y="53" class="m">resume=session_id</text>
+        <rect x="520" y="30" width="300" height="62" rx="8" class="n-info"/>
+        <text x="536" y="56" class="t">La misma sesión continúa</text>
+        <text x="536" y="75" class="s">agrega al historial original (append)</text>
+        <text x="850" y="56" class="t">Misma línea de investigación</text>
+        <text x="850" y="75" class="s">continúa una sesión concreta</text>
+
+        <!-- fork -->
+        <path d="M250 172 H370" class="e-ok"/>
+        <path d="M370 172 V171 H518" class="e-ok" marker-end="url(#fk-ao)"/>
+        <path d="M370 172 V261 H518" class="e-ok" marker-end="url(#fk-ao)"/>
+        <text x="385" y="147" class="flow">--fork-session (CLI)</text>
+        <text x="385" y="163" class="m">fork_session=True</text>
+        <text x="385" y="253" class="m">fork_session=True</text>
+        <rect x="520" y="140" width="300" height="62" rx="8" class="n-ai"/>
+        <text x="536" y="166" class="t">Rama 1 (sesión nueva)</text>
+        <text x="536" y="185" class="s">estrategia de pruebas A</text>
+        <rect x="520" y="230" width="300" height="62" rx="8" class="n-ai"/>
+        <text x="536" y="256" class="t">Rama 2 (sesión nueva)</text>
+        <text x="536" y="275" class="s">estrategia de pruebas B</text>
+        <path d="M826 171 H840 V261 H826" class="e-dash"/>
+        <text x="850" y="196" class="t">Ramas independientes</text>
+        <text x="850" y="215" class="s">ninguna ve los resultados de la otra;</text>
+        <text x="850" y="232" class="s">los cambios en una no afectan</text>
+        <text x="850" y="249" class="s">a la otra</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Base compartida</span>
+      <span class="key"><span class="sw info"></span>Resume: continúa (append)</span>
+      <span class="key"><span class="sw ai"></span>Fork: rama nueva (branch)</span>
+      <span>Las etiquetas en monoespaciado son las opciones del Agent SDK en Python según el estado actual: el fork lleva también <code>resume=session_id</code> (ver <a href="#estado-actual">Estado actual</a>). Diagrama de elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <p><code>--resume</code> y <code>fork_session</code> son ambos controles de sesión de Claude Code. <code>--resume</code> es un flag del CLI (la línea de comandos), con una opción <code>resume</code> equivalente en el Agent SDK. <code>fork_session</code> es la opción del SDK (<code>forkSession</code> en TypeScript). También está en el CLI como <code>--fork-session</code>, junto a <code>--resume</code>.</p>
+  <div class="box note"><p class="eyebrow">fork_session no es lo mismo que --resume</p><p><strong>Resume</strong> continúa una sesión concreta con nombre. <strong>Fork</strong> crea una rama nueva e independiente. Usa fork para explorar enfoques divergentes desde un punto de partida compartido. Usa resume para continuar la misma línea de investigación.</p><blockquote class="orig">"fork_session is not the same as --resume."</blockquote></div>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>La guía del examen v1.0 usa el nombre Task tool, así que responde "Task tool" aunque el código actual muestre <code>Agent</code>. La guía del examen v1.0 enuncia la regla de <code>allowedTools</code> como arriba, y esa es la respuesta correcta.</p>
+  <p>Una pregunta: el informe de un agente de síntesis tiene afirmaciones sin fuente, mientras que los subagents de búsqueda web y de análisis de documentos funcionan correctamente. El coordinador pasó el contenido sin metadatos estructurados, así que el agente de síntesis no tenía información de fuentes que incluir.</p>
+  <div class="box anti">
+    <p class="eyebrow">Trampa del examen · Exam Trap</p>
+    <p>Cuando un agente de síntesis produce afirmaciones sin fuente, el examen espera que identifiques la falla de paso de contexto: faltan los metadatos estructurados. No culpes al prompt del agente de síntesis ni propongas darle acceso directo a tools.</p>
+    <blockquote class="orig">"When a synthesis agent produces unsourced claims, the exam expects you to identify the context passing failure: missing structured metadata. Do not blame the synthesis agent's prompt or propose giving it direct tool access."</blockquote>
+  </div>
+  <p>El examen evalúa si tienes en cuenta la latencia. Para tareas independientes de subagents, la respuesta correcta implica lanzamiento en paralelo. Las opciones que mencionan <em>"in a single response"</em> ("en una sola respuesta") o <em>"simultaneously"</em> ("simultáneamente") señalan lanzamiento en paralelo.</p>
+  <p>El examen también evalúa la diferencia entre fork y resume. La guía del examen v1.0 presenta <code>--resume</code> y <code>fork_session</code> como dos controles de sesión, y así los plantea el examen. Responde de esa forma: resume para continuar una sesión, fork para bifurcarla.</p>
+</section>
+
+<!-- ================= WHERE CURRENT DOCS DIFFER ================= -->
+<section id="estado-actual">
+  <div class="section-head">
+    <h2>Dónde difieren los docs actuales</h2>
+    <p class="en">Where Current Docs Differ</p>
+    <p>Tres notas de estado actual. Ninguna cambia la respuesta del examen; explican qué pasa hoy en producción.</p>
+  </div>
+  <div class="box note">
+    <p class="eyebrow">Estado actual · Current state · allowedTools</p>
+    <p>Estado actual (verificado el 6 de octubre de 2026): los docs del Agent SDK describen <code>allowedTools</code> como una lista de aprobación automática (<em>auto-approve list</em>). Omitir <code>Agent</code> de esa lista no elimina la tool. En cambio, cada lanzamiento pasa por el callback de permisos (<em>permission callback</em>), que lo aprueba o lo rechaza. En una ejecución desatendida (<em>unattended run</em>, sin una persona que apruebe), ese callback rechaza el lanzamiento. El resultado en el examen es el mismo, pero el mecanismo en producción es distinto.</p>
+  </div>
+  <div class="box note">
+    <p class="eyebrow">Estado actual · Current state · subagent fork</p>
+    <p>Estado actual (verificado el 29 de octubre de 2026): un subagent fork es la excepción al contexto aislado. No es <code>fork_session</code>, que esta lección cubre arriba. Un subagent fork copia la conversación del coordinador cuando arranca, así que también tiene el historial y cualquier resultado que tenga el coordinador. Los subagent forks están activados por defecto desde Claude Code v2.1.302. La 1.2 cubre cómo funciona un subagent fork y lo que cuesta. Todos los demás subagents, incluido uno personalizado (<em>custom</em>) como cada uno de los tres del sistema de investigación, siguen recibiendo solo su prompt. Ese es el caso que evalúa el examen.</p>
+  </div>
+  <div class="box note">
+    <p class="eyebrow">Estado actual · Current state · fork y resume</p>
+    <p>Estado actual (verificado el 6 de octubre de 2026): en el Agent SDK (<a href="https://code.claude.com/docs/en/agent-sdk/sessions">guía de sesiones</a>), fork es un modificador de resume, no una alternativa a él. Se pasan ambos: <code>ClaudeAgentOptions(resume=session_id, fork_session=True)</code>. <code>resume</code> nombra la sesión desde la que se parte, y <code>fork_session</code> indica que se bifurque desde ella en lugar de agregar a ella. Si omites <code>fork_session</code>, la misma llamada agrega a la sesión original. El CLI los combina de la misma forma: <code>--fork-session</code> solo tiene efecto junto con <code>--resume</code> o <code>--continue</code>. Así que la distinción es agregar (<em>append</em>) frente a bifurcar (<em>branch</em>), no un flag frente al otro.</p>
+  </div>
+  <p>Resumen de las tres notas (elaboración propia):</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tema</th><th>Cómo lo plantea el examen v1.0</th><th>Qué pasa hoy</th></tr></thead>
+      <tbody>
+        <tr><td>Nombre de la tool</td><td><span class="pill tone-accent">Examen</span> Task tool</td><td><span class="pill open">Estado actual</span> <code>Agent</code> desde Claude Code v2.1.63; <code>Task</code> sigue como alias.</td></tr>
+        <tr><td><code>allowedTools</code> sin Task</td><td><span class="pill tone-accent">Examen</span> El coordinador no puede invocar subagents.</td><td><span class="pill open">Estado actual</span> La tool sigue ahí; cada lanzamiento pasa por el callback de permisos, que lo rechaza en una ejecución desatendida.</td></tr>
+        <tr><td>Contexto del subagent</td><td><span class="pill tone-accent">Examen</span> Aislado: solo su prompt.</td><td><span class="pill open">Estado actual</span> Igual, salvo el subagent fork (copia la conversación del coordinador; por defecto desde v2.1.302).</td></tr>
+        <tr><td>Fork y resume</td><td><span class="pill tone-accent">Examen</span> Dos controles de sesión: resume continúa, fork bifurca.</td><td><span class="pill open">Estado actual</span> Fork es un modificador de resume: <code>resume=session_id, fork_session=True</code>. Agregar frente a bifurcar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Assuming subagents automatically have access to the coordinator's conversation history or other subagents' outputs"</blockquote>
+    <p><strong>Suponer que los subagents tienen acceso automático al historial de la conversación del coordinador o a las salidas de otros subagents.</strong> Los subagents tienen contexto aislado. Cada dato que necesitan debe incluirlo el coordinador de forma explícita en su prompt. No hay herencia automática de contexto.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Blaming the synthesis agent's prompt when claims in its report lose their source citations"</blockquote>
+    <p><strong>Culpar al prompt del agente de síntesis cuando las afirmaciones de su informe pierden sus citas de fuente.</strong> El agente de síntesis no puede citar una fuente que no recibió. Si el coordinador pasa los hallazgos sin URLs de fuente, nombres de documento y números de página, la atribución se pierde. Haz que el coordinador pase los hallazgos como datos estructurados que mantengan esos metadatos separados del contenido.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Proposing sequential subagent invocation for tasks that can run independently"</blockquote>
+    <p><strong>Proponer invocación secuencial de subagents para tareas que pueden ejecutarse de forma independiente.</strong> La invocación secuencial introduce latencia innecesaria. Las tareas independientes deben lanzarse en paralelo usando varias llamadas al Task tool en una sola respuesta del coordinador.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Writing a subagent's prompt as an exact step-by-step procedure so it cannot deviate from the plan"</blockquote>
+    <p><strong>Escribir el prompt de un subagent como un procedimiento exacto paso a paso para que no pueda desviarse del plan.</strong> Un procedimiento fijo se rompe cuando la entrada difiere de lo que esperaba su autor, y el subagent no puede adaptarse. Enuncia el objetivo y los criterios de calidad de un buen resultado, y deja que el subagent elija cómo llegar.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas de la página (vienen de los datos del botón "Check Answer"; no son elaboración propia). Las letras siguen el orden en que la página muestra las opciones.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un agente de síntesis produce un informe en el que varias afirmaciones no tienen atribución de fuente. ¿Cuál es la causa raíz más probable?</h3><p class="en">A synthesis agent produces a report where several claims have no source attribution. [...] What is the most likely root cause?</p></div>
+    <p>El prompt y el conjunto de tools del agente de síntesis no cambiaron desde que sus informes salían con todas las citas. Los subagents de búsqueda web y de análisis de documentos funcionan correctamente y devuelven resultados con buenas fuentes en el mismo formato de siempre.</p>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>El system prompt del agente de síntesis no le indica incluir citas, así que descarta la atribución de fuentes incluso cuando recibe entradas con buenas fuentes.</p><p class="muted">Cuando los subagents están bien y solo el informe final carece de citas, el prompt de síntesis parece el sospechoso obvio. Sin embargo, es el mismo prompt que producía informes con todas las citas, y ninguna instrucción de citar puede atribuir afirmaciones a fuentes que nunca llegaron al agente. Los metadatos se pierden donde el coordinador pasa el contenido.</p></div>
+      <div class="box tip"><p class="eyebrow">B · correcta</p><p>El contenido llega al agente de síntesis a través del coordinador, despojado de sus metadatos estructurados, como las URLs de las fuentes y los nombres de los documentos.</p><p class="muted">El paso de contexto debe incluir datos estructurados que separen el contenido de los metadatos. Sin URLs de fuente ni nombres de documento, el agente de síntesis no tiene información de atribución que incluir.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>El subagent de búsqueda web devuelve resúmenes en prosa en lugar de un formato de citas estructurado que el agente de síntesis pueda convertir en atribuciones.</p><p class="muted">El subagent de búsqueda web funciona correctamente y devuelve resultados con buenas fuentes en el mismo formato de siempre, así que la forma de lo que emite no puede explicar el cambio. El problema es cómo el coordinador pasa esos resultados al agente de síntesis.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>El agente de síntesis no tiene acceso directo a la búsqueda web, así que no puede volver a consultar las fuentes de las afirmaciones que se le pidió redactar.</p><p class="muted">El conjunto de tools del agente de síntesis no cambió desde que sus informes salían con todas las citas, así que su falta de búsqueda web no puede explicar el cambio, y volver a consultar no es la solución. El coordinador está descartando metadatos de atribución que ya tiene.</p></div>
+    </div>
+    <p class="question">¿Qué datos del enunciado descartan, uno por uno, el prompt de síntesis, el formato de la búsqueda web y la falta de tools?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: implementa el paso de contexto con metadatos estructurados</h2>
+    <p class="en">Build Exercise: Implement Context Passing with Structured Metadata · Intermedio (Intermediate) · 50 minutos</p>
+    <p>Traducido de la página, incluidas las pistas "Stuck? Get a nudge" ("¿Atascado? Recibe un empujón"), que aquí se despliegan con un clic. En el código se tradujeron los comentarios; los textos de los prompts quedan en inglés, como en el original.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Por qué el <code>allowedTools</code> del coordinador debe incluir Task (o Agent, su nombre desde Claude Code v2.1.63) para lanzar subagents.</li>
+    <li>Cómo diseñar metadatos estructurados que separen el contenido de la atribución de fuentes.</li>
+    <li>Por qué las fallas de paso de contexto causan errores de atribución en los agentes posteriores.</li>
+    <li>Cómo lanzar subagents independientes en paralelo para reducir la latencia.</li>
+    <li>La diferencia entre <code>fork_session</code> y la invocación en paralelo con el Task tool.</li>
+  </ul></article>
+
+  <!-- Paso 1 -->
+  <article class="entry tone-info" id="paso1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un agente coordinador con Task (o Agent) en su <code>allowedTools</code></h3><p class="en">Create a coordinator agent with Task (or Agent) in its allowedTools</p></div>
+    <dl class="step-meta">
+      <dt>Por qué</dt><dd>Task es un requisito estricto para lanzar subagents. Estado actual (verificado el 6 de octubre de 2026): Claude Code v2.1.63 lo renombró Agent, y Task sigue funcionando como alias. Sin él en <code>allowedTools</code>, el coordinador no puede invocar ningún subagent. El examen lo evalúa como un requisito binario: no es opcional ni configurable en tiempo de ejecución.</dd>
+      <dt>Deberías ver</dt><dd>Una llamada a <code>query()</code> cuyas opciones incluyen <code>allowedTools</code> con <code>Agent</code> (o <code>Task</code>) de forma explícita, junto con cualquier otra tool que el coordinador necesite directamente, más las definiciones de los subagents bajo <code>options.agents</code>.</dd>
+    </dl>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>¿Qué pasa si omites Task (o Agent) de <code>allowedTools</code>? El coordinador simplemente no puede lanzar subagents: no hay alternativa de respaldo.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>No hay ninguna clase Agent que instanciar. El coordinador es una llamada a <code>query()</code> de <code>@anthropic-ai/claude-agent-sdk</code>: pon Agent (o Task) en <code>options.allowedTools</code> y define los subagents bajo <code>options.agents</code>.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre>import { query } from "@anthropic-ai/claude-agent-sdk";
+
+const result = query({
+  prompt: "Research the topic and produce a fully cited report.",
+  options: {
+    systemPrompt: "You coordinate research by delegating to specialist subagents and synthesising their findings.",
+    <span class="cm">// "Task" en la guía del examen; renombrado "Agent" en Claude Code v2.1.63</span>
+    allowedTools: ["Agent", "Read"],
+    agents: {
+      "web-search": webSearchAgent,
+      "doc-analysis": docAnalysisAgent,
+      "synthesis": synthesisAgent
+    }
+  }
+});</pre></details>
+    </div>
+  </article>
+
+  <!-- Paso 2 -->
+  <article class="entry tone-info" id="paso2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Define dos subagents: uno de búsqueda web que devuelva resultados con URLs y títulos de las fuentes, y uno de análisis de documentos que devuelva análisis con referencias de página</h3><p class="en">Define two subagents: a web search agent that returns results with source URLs and titles, and a document analysis agent that returns analysis with page references</p></div>
+    <dl class="step-meta">
+      <dt>Por qué</dt><dd>Cada subagent necesita un acceso a tools acotado que corresponda a su rol. El examen evalúa si defines los subagents con los campos correctos de AgentDefinition: description, system prompt y tool restrictions.</dd>
+      <dt>Deberías ver</dt><dd>Dos objetos AgentDefinition, cada uno con una descripción, un system prompt y un conjunto restringido de tools. El agente de búsqueda web solo tiene tools de búsqueda; el de análisis de documentos solo tiene tools de lectura de archivos.</dd>
+    </dl>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>¿Qué tres cosas especifica un AgentDefinition? Piensa en cómo usa el coordinador cada campo.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Cada AgentDefinition necesita: <code>description</code> (que el coordinador usa para elegir), <code>prompt</code> (el system prompt del subagent; el campo del SDK es <code>prompt</code>, no <code>systemPrompt</code>) y <code>tools</code> (acotadas al rol del subagent). El nombre del agente es su clave en <code>options.agents</code>, no un campo.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre><span class="cm">// Registrados en options.agents como "web-search" y "doc-analysis"</span>
+const webSearchAgent = {
+  description: "Searches the web for current information and returns results with source URLs and titles",
+  prompt: "Search for information on the given topic. Return each finding as JSON with fields: claim, source_url, source_title, retrieved_date.",
+  tools: ["WebSearch"]
+};
+const docAnalysisAgent = {
+  description: "Analyses documents and returns findings with page references",
+  prompt: "Analyse the provided documents. Return each finding as JSON with fields: claim, document_name, page_number, section.",
+  tools: ["Read", "Grep"]
+};</pre></details>
+    </div>
+  </article>
+
+  <!-- Paso 3 -->
+  <article class="entry tone-info" id="paso3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Diseña un formato de salida estructurado que separe el contenido de los metadatos: cada hallazgo incluye <code>claim</code>, <code>source_url</code>, <code>document_name</code>, <code>page_number</code> y <code>confidence</code></h3><p class="en">Design a structured output format that separates content from metadata: each finding includes claim, source_url, document_name, page_number, and confidence</p></div>
+    <dl class="step-meta">
+      <dt>Por qué</dt><dd>El examen evalúa específicamente el patrón de falla de atribución: cuando un agente de síntesis produce afirmaciones sin fuente, la causa raíz es que el coordinador pasó el contenido sin metadatos estructurados. Separar el contenido de los metadatos es la solución.</dd>
+      <dt>Deberías ver</dt><dd>Una interfaz de TypeScript o un JSON schema que defina el tipo Finding con campos de contenido (<code>claim</code>, análisis) y campos de metadatos (<code>source_url</code>, <code>document_name</code>, <code>page_number</code>, <code>confidence</code>, <code>retrieved_by</code>).</dd>
+    </dl>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>¿Qué campos necesita el agente de síntesis para producir un informe con citas correctas? Piensa en lo que hace falta para una atribución completa.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>El hallazgo debe llevar metadatos suficientes para que cualquier agente posterior pueda producir una cita. Como mínimo: <code>source_url</code>, <code>document_name</code>, <code>page_number</code>, <code>confidence</code> y <code>retrieved_by</code> (qué agente lo produjo).</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre>interface Finding {
+  claim: string;
+  source_url: string;
+  document_name: string;
+  page_number: number | null;
+  confidence: "high" | "medium" | "low";
+  retrieved_by: string;
+}
+
+interface ResearchOutput {
+  findings: Finding[];
+  query: string;
+  timestamp: string;
+}</pre></details>
+    </div>
+  </article>
+
+  <!-- Paso 4 -->
+  <article class="entry tone-info" id="paso4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Pasa los resultados estructurados completos de ambos subagents a un subagent de síntesis, conservando todos los metadatos</h3><p class="en">Pass complete structured results from both subagents to a synthesis subagent, preserving all metadata</p></div>
+    <dl class="step-meta">
+      <dt>Por qué</dt><dd>Este es el paso crítico al que apunta el examen. Quitar los metadatos antes de pasarlos al agente de síntesis es la causa raíz de las fallas de atribución. El coordinador debe pasar la salida estructurada completa, no solo el texto de las afirmaciones.</dd>
+      <dt>Deberías ver</dt><dd>El coordinador pasa el arreglo <code>findings</code> completo (con todos los metadatos intactos) al prompt del agente de síntesis. Ningún campo de metadatos se quita ni se pierde al resumir.</dd>
+    </dl>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Comprueba que pasas el objeto estructurado entero, no que extraes solo las cadenas de las afirmaciones. ¿Qué pasaría si solo pasaras las afirmaciones?</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>El prompt del agente de síntesis debe incluir el JSON completo de todos los hallazgos de ambos subagents. Inclúyelos textualmente: no resumas ni extraigas subconjuntos de campos.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre><span class="cm">// El prompt que el coordinador inserta al invocar el subagent de síntesis;</span>
+<span class="cm">// webSearchResults / docAnalysisResults son los hallazgos estructurados que devolvieron los subagents de investigación</span>
+const synthesisPrompt = `Synthesise the following research findings into a coherent report. Every claim MUST include a citation with source URL and page number.
+
+Web search findings:
+${JSON.stringify(webSearchResults.findings, null, 2)}
+
+Document analysis findings:
+${JSON.stringify(docAnalysisResults.findings, null, 2)}
+
+Output a report where every factual claim links to its source.`;</pre></details>
+    </div>
+  </article>
+
+  <!-- Paso 5 -->
+  <article class="entry tone-info" id="paso5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Verifica que el agente de síntesis puede atribuir cada afirmación de su salida a una fuente concreta con URL y número de página</h3><p class="en">Verify that the synthesis agent can attribute every claim in its output to a specific source with URL and page number</p></div>
+    <dl class="step-meta">
+      <dt>Por qué</dt><dd>Este paso de verificación confirma que el paso de contexto funcionó. Si alguna afirmación no tiene atribución, rastrea hacia atrás si los metadatos realmente se pasaron: no culpes al prompt del agente de síntesis.</dd>
+      <dt>Deberías ver</dt><dd>Un informe de síntesis en el que cada afirmación factual incluye una cita con URL de la fuente y número de página. Ninguna afirmación sin atribución.</dd>
+    </dl>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>¿Cómo puedes verificar por código que cada afirmación tiene una cita? Busca un patrón en la salida.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Analiza la salida de la síntesis y comprueba que cada sección o afirmación hace referencia al menos a un <code>source_url</code>. Marca las afirmaciones sin atribución y rastrea hacia atrás si los metadatos estaban presentes en la entrada.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre>function verifyCitations(report: string, findings: Finding[]): string[] {
+  const uncited: string[] = [];
+  const claims = extractClaims(report);
+  for (const claim of claims) {
+    const hasCitation = findings.some(f =&gt;
+      report.includes(f.source_url) &amp;&amp; report.includes(claim)
+    );
+    if (!hasCitation) uncited.push(claim);
+  }
+  return uncited;
+}</pre></details>
+    </div>
+  </article>
+
+  <!-- Paso 6 -->
+  <article class="entry tone-info" id="paso6">
+    <div class="head"><div class="big">6</div><p class="eyebrow">Paso 6</p><h3>Refactoriza el coordinador para lanzar ambos subagents de investigación en paralelo usando varias llamadas al Task tool en una sola respuesta</h3><p class="en">Refactor the coordinator to spawn both research subagents in parallel using multiple Task tool calls in a single response</p></div>
+    <dl class="step-meta">
+      <dt>Por qué</dt><dd>El examen evalúa la conciencia sobre la latencia. Lanzar en secuencia subagents independientes desperdicia tiempo. El lanzamiento en paralelo mediante varias llamadas al Task tool en una sola respuesta del coordinador es el patrón correcto para tareas independientes.</dd>
+      <dt>Deberías ver</dt><dd>Los subagents de búsqueda web y de análisis de documentos invocados a la vez mediante llamadas paralelas al Task tool, con el coordinador esperando a que ambos terminen antes de pasar a la síntesis.</dd>
+    </dl>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>¿Qué hace que estas dos tareas sean adecuadas para ejecución en paralelo? Son independientes: ninguna necesita el resultado de la otra.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Emite ambas llamadas al tool Agent (Task) en una sola respuesta del coordinador en lugar de esperar a que una termine antes de empezar la otra. El paralelismo ocurre dentro de un solo turno del modelo: el SDK ejecuta las llamadas de forma concurrente. No hay ningún <code>Promise.all</code> sobre subagents en tu código; instruye al coordinador a través de su prompt.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre>const result = query({
+  prompt: "Research the topic. Invoke the web-search and doc-analysis subagents in parallel — emit both Agent tool calls in a single response — then pass their complete structured findings to the synthesis subagent.",
+  options: {
+    allowedTools: ["Agent"],
+    agents: { "web-search": webSearchAgent, "doc-analysis": docAnalysisAgent, "synthesis": synthesisAgent }
+  }
+});
+
+for await (const message of result) {
+  <span class="cm">// Los dos bloques tool_use de Agent llegan en un solo mensaje del assistant;</span>
+  <span class="cm">// el SDK ejecuta los dos subagents de forma concurrente</span>
+}</pre></details>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Coordinador / invocación / paso de contexto</td><td>El coordinador reparte la tarea; invocar es arrancar un subagent; pasar contexto es darle por escrito lo que necesita.</td></tr>
+        <tr><td>Task tool</td><td>El mecanismo de la API para lanzar subagents. En el examen se llama Task tool, aunque hoy Claude Code lo llame <code>Agent</code>.</td></tr>
+        <tr><td><code>allowedTools</code></td><td>Debe incluir <code>"Task"</code> (o <code>"Agent"</code>). Requisito binario: sin él, ningún subagent se invoca, por bien definido que esté.</td></tr>
+        <tr><td>AgentDefinition</td><td>Tres cosas: description (el coordinador la usa para elegir), system prompt, tool restrictions acotadas al rol.</td></tr>
+        <tr><td>Contexto aislado</td><td>El subagent solo recibe su prompt. No ve el historial del coordinador ni las salidas de otros subagents. No hay herencia automática.</td></tr>
+        <tr><td>Regla 1</td><td>Pasar los hallazgos completos de los agentes anteriores.</td></tr>
+        <tr><td>Regla 2</td><td>Datos estructurados: contenido (claim) separado de metadatos (URL, documento, página, confidence, retrieved_by).</td></tr>
+        <tr><td>Regla 3</td><td>Objetivos y criterios de calidad, no procedimientos paso a paso.</td></tr>
+        <tr><td>Solo vuelve el mensaje final</td><td>Las tool calls del subagent se quedan dentro; su prompt debe nombrar los campos a devolver.</td></tr>
+        <tr><td>Informe sin citas</td><td>Causa: el coordinador quitó los metadatos. No culpar al prompt de síntesis ni darle tools a la síntesis.</td></tr>
+        <tr><td>Paralelo</td><td>Tareas independientes: varias llamadas Task en una sola respuesta. Pistas: "in a single response", "simultaneously".</td></tr>
+        <tr><td><code>fork_session</code> frente a <code>--resume</code></td><td>Resume continúa la misma sesión; fork crea ramas independientes desde una base compartida. En el SDK actual, fork = resume + <code>fork_session=True</code>.</td></tr>
+        <tr><td>Subagent fork</td><td>Excepción actual al contexto aislado (copia la conversación del coordinador). No es <code>fork_session</code> y no es el caso que evalúa el examen.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>coordinator</td><td>coordinador</td><td>Agente que ejecuta la tarea multiagente y la reparte.</td></tr>
+        <tr><td>subagent</td><td>subagente</td><td>Agente que recibe una parte de la tarea.</td></tr>
+        <tr><td>invocation / spawn</td><td>invocación / lanzar</td><td>Arrancar un subagent.</td></tr>
+        <tr><td>context passing</td><td>paso de contexto</td><td>Darle al subagent la información que necesita, en su prompt.</td></tr>
+        <tr><td>Task tool / Agent tool</td><td>tool Task / tool Agent</td><td>Mecanismo para lanzar subagents; Agent desde Claude Code v2.1.63.</td></tr>
+        <tr><td>alias</td><td>alias</td><td>Segundo nombre para la misma tool.</td></tr>
+        <tr><td>tool-use block</td><td>bloque tool-use</td><td>Parte de la respuesta donde el modelo pide llamar a una tool.</td></tr>
+        <tr><td>allowedTools</td><td>tools permitidas</td><td>Lista de nombres de tools en las opciones de un agente.</td></tr>
+        <tr><td>AgentDefinition</td><td>definición de agente</td><td>description, prompt y tools de un subagent.</td></tr>
+        <tr><td>tool restrictions</td><td>restricciones de tools</td><td>Tools acotadas al rol del subagent.</td></tr>
+        <tr><td>isolated context</td><td>contexto aislado</td><td>El subagent solo ve su prompt.</td></tr>
+        <tr><td>finding</td><td>hallazgo</td><td>Unidad de resultado: claim + metadatos.</td></tr>
+        <tr><td>claim</td><td>afirmación</td><td>El contenido de un hallazgo.</td></tr>
+        <tr><td>metadata</td><td>metadatos</td><td>De dónde salió el contenido: URL, documento, página.</td></tr>
+        <tr><td>source attribution / citation</td><td>atribución de fuente / cita</td><td>Vincular cada afirmación con su fuente.</td></tr>
+        <tr><td>downstream agent</td><td>agente posterior</td><td>El que recibe la salida de otro agente.</td></tr>
+        <tr><td>goals, not procedures</td><td>objetivos, no procedimientos</td><td>Qué lograr y con qué criterios de calidad, no los pasos.</td></tr>
+        <tr><td>parallel / sequential spawning</td><td>lanzamiento en paralelo / secuencial</td><td>Varias llamadas en una respuesta / una por turno.</td></tr>
+        <tr><td>latency</td><td>latencia</td><td>Tiempo de espera.</td></tr>
+        <tr><td>session</td><td>sesión</td><td>Conversación con un agente a la que se puede volver.</td></tr>
+        <tr><td>fork / branch</td><td>bifurcar / rama</td><td>Crear una copia independiente desde un punto.</td></tr>
+        <tr><td>resume / append</td><td>reanudar / agregar al final</td><td>Continuar la misma sesión.</td></tr>
+        <tr><td>shared analysis baseline</td><td>base de análisis compartida</td><td>El punto común desde el que salen los forks.</td></tr>
+        <tr><td>subagent fork</td><td>bifurcación de subagent</td><td>Subagent que arranca con una copia de la conversación del coordinador.</td></tr>
+        <tr><td>permission callback</td><td>callback de permisos</td><td>Función que aprueba o rechaza el uso de una tool.</td></tr>
+        <tr><td>auto-approve list</td><td>lista de aprobación automática</td><td>Cómo describen hoy los docs a <code>allowedTools</code>.</td></tr>
+        <tr><td>unattended run</td><td>ejecución desatendida</td><td>Sin una persona que apruebe permisos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <div class="section-head">
+    <h2>Concept check: el subagent solo sabe lo que le pasas, en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas vienen de las infografías "Concept check" de la plataforma de Wizeline, redibujados con el diseño de estos apuntes y traducidos. Se leen en orden: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen. Todo lo violeta es material adicional.</p>
+  </div>
+
+  <div class="section-head"><h3>Conceptos clave</h3><p class="en">Key concepts</p></div>
+  <p>Las seis ideas de la lección, en tarjetas numeradas: título en español, original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 282" role="img" aria-labelledby="cc13k-t">
+        <title id="cc13k-t">Conceptos clave de la lección 1.3: 01 Task tool: Debe estar en allowedTools; 02 Pasar los hallazgos completos: Los subagents no pueden buscar las cosas por su cuenta; 03 Contenido + metadatos: afirmación · fuente · página · confianza; 04 Prompts orientados a objetivos: Objetivos y criterios, no pasos; 05 Lanzamiento en paralelo: Varias llamadas a Task en un mismo turno; 06 fork_session: Bifurcar ≠ --resume</title>
+        <defs><marker id="cc13k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc13k-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc13k-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="40" cy="42" r="15" class="b-violet"/><text x="40" y="46" class="bn c">01</text>
+        <text x="66" y="45" class="t">Task tool</text>
+        <text x="26" y="89" class="s" style="fill:var(--ink)">Debe estar en allowedTools</text>
+        <rect x="343.333" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="373.333" cy="42" r="15" class="b-violet"/><text x="373.333" y="46" class="bn c">02</text>
+        <text x="399.333" y="45" class="t">Pasar los hallazgos completos</text>
+        <text x="399.333" y="63" class="s" style="font-style:italic">Pass full findings</text>
+        <text x="359.333" y="89" class="s" style="fill:var(--ink)">Los subagents no pueden buscar las cosas por</text>
+        <text x="359.333" y="106" class="s" style="fill:var(--ink)">su cuenta</text>
+        <rect x="676.667" y="10" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="706.667" cy="42" r="15" class="b-violet"/><text x="706.667" y="46" class="bn c">03</text>
+        <text x="732.667" y="45" class="t">Contenido + metadatos</text>
+        <text x="732.667" y="63" class="s" style="font-style:italic">Content + metadata</text>
+        <text x="692.667" y="89" class="s" style="fill:var(--ink)">afirmación · fuente · página · confianza</text>
+        <rect x="10" y="151" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="40" cy="183" r="15" class="b-violet"/><text x="40" y="187" class="bn c">04</text>
+        <text x="66" y="186" class="t">Prompts orientados a objetivos</text>
+        <text x="66" y="204" class="s" style="font-style:italic">Goal-oriented prompts</text>
+        <text x="26" y="230" class="s" style="fill:var(--ink)">Objetivos y criterios, no pasos</text>
+        <rect x="343.333" y="151" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="373.333" cy="183" r="15" class="b-violet"/><text x="373.333" y="187" class="bn c">05</text>
+        <text x="399.333" y="186" class="t">Lanzamiento en paralelo</text>
+        <text x="399.333" y="204" class="s" style="font-style:italic">Parallel spawning</text>
+        <text x="359.333" y="230" class="s" style="fill:var(--ink)">Varias llamadas a Task en un mismo turno</text>
+        <rect x="676.667" y="151" width="313.333" height="121" rx="10" class="n-violet"/>
+        <circle cx="706.667" cy="183" r="15" class="b-violet"/><text x="706.667" y="187" class="bn c">06</text>
+        <text x="732.667" y="186" class="t">fork_session</text>
+        <text x="692.667" y="230" class="s" style="fill:var(--ink)">Bifurcar ≠ --resume</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Debajo de cada título, el original en inglés en cursiva.</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Flujo de trabajo</h3><p class="en">Workflow</p></div>
+  <p>Los hallazgos previos llegan al coordinador, que lanza tres subagents con tres llamadas a Task en el mismo turno, dándoles objetivos y criterios de calidad. Cada subagent devuelve contenido con metadatos, y el agente de síntesis cita cada afirmación en un informe con fuentes.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 345" role="img" aria-labelledby="cc13w-t">
+        <title id="cc13w-t">Flujo de invocación de subagents: hallazgos previos, coordinador con objetivos y criterios, tres subagents en paralelo con Task que devuelven contenido y metadatos, agente de síntesis que cita cada afirmación, informe con fuentes.</title>
+        <defs><marker id="cc13w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc13w-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc13w-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="150" width="135" height="60" rx="8" class="n-human"/><text x="77.5" y="185" class="t c">Hallazgos previos</text>
+        <rect x="170" y="150" width="200" height="60" rx="8" class="n-info"/><text x="270" y="177" class="t c">Coordinador</text><text x="270" y="194" class="s c">objetivos + criterios de calidad</text>
+        <rect x="420" y="30" width="175" height="60" rx="8" class="n-info"/><text x="507.5" y="57" class="t c">Subagent</text><text x="507.5" y="74" class="s c">contenido + metadatos</text>
+        <rect x="420" y="150" width="175" height="60" rx="8" class="n-info"/><text x="507.5" y="177" class="t c">Subagent</text><text x="507.5" y="194" class="s c">contenido + metadatos</text>
+        <rect x="420" y="270" width="175" height="60" rx="8" class="n-info"/><text x="507.5" y="297" class="t c">Subagent</text><text x="507.5" y="314" class="s c">contenido + metadatos</text>
+        <rect x="640" y="150" width="170" height="60" rx="8" class="n-info"/><text x="725" y="177" class="t c">Agente de síntesis</text><text x="725" y="194" class="s c">cita cada afirmación</text>
+        <rect x="840" y="150" width="150" height="60" rx="8" class="n-ai"/><text x="915" y="185" class="t c">Informe con fuentes</text>
+        <path d="M145 180H168" class="e" marker-end="url(#cc13w-a)"/>
+        <path d="M370 180H395V60H418" class="e" marker-end="url(#cc13w-a)"/>
+        <path d="M395 180H418" class="e" marker-end="url(#cc13w-a)"/>
+        <path d="M395 180V300H418" class="e" marker-end="url(#cc13w-a)"/>
+        <text x="403" y="124" class="flow-acc">Task ×3</text>
+        <path d="M595 60H617V180M595 300H617V180" class="e"/>
+        <path d="M617 180H638" class="e" marker-end="url(#cc13w-a)"/>
+        <path d="M595 180H617" class="e" marker-end="url(#cc13w-a)"/>
+        <path d="M810 180H838" class="e-ok" marker-end="url(#cc13w-ao)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw info"></span>Agente</span><span class="key"><span class="sw ai"></span>Resultado</span><span><em>Task ×3</em>: tres llamadas al Task tool en paralelo.</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Trampas del examen</h3><p class="en">Exam traps</p></div>
+  <p>Cada fila es una trampa: a la izquierda, la opción incorrecta; a la derecha, la correcta. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 406" role="img" aria-labelledby="cc13x-t">
+        <title id="cc13x-t">Trampas del examen de la lección 1.3, incorrecto a la izquierda y correcto a la derecha: Task no está en allowedTools → Agregar “Task”; Contenido sin metadatos → Datos estructurados afirmación-fuente; Prompts procedimentales para el coordinador → Objetivos + criterios de calidad; Lanzar los subagents en secuencia → Llamadas a Task en paralelo; fork_session = --resume → fork bifurca, resume continúa</title>
+        <defs><marker id="cc13x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc13x-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc13x-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto</text>
+        <text x="550" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="67" r="11" class="b-crit"/><text x="34" y="71.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="62" class="t">Task no está en allowedTools</text>
+        <text x="58" y="79" class="s">“Task missing from allowedTools”</text>
+        <rect x="550" y="36" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="67" r="11" class="b-ok"/><path d="M568 67l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="62" class="t">Agregar “Task”</text>
+        <text x="598" y="79" class="s">“Add "Task"”</text>
+        <path d="M466 67H536" class="e" marker-end="url(#cc13x-a)"/>
+        <rect x="10" y="110" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="141" r="11" class="b-crit"/><text x="34" y="145.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="136" class="t">Contenido sin metadatos</text>
+        <text x="58" y="153" class="s">“Content without metadata”</text>
+        <rect x="550" y="110" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="141" r="11" class="b-ok"/><path d="M568 141l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="136" class="t">Datos estructurados afirmación-fuente</text>
+        <text x="598" y="153" class="s">“Structured claim-source data”</text>
+        <path d="M466 141H536" class="e" marker-end="url(#cc13x-a)"/>
+        <rect x="10" y="184" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="215" r="11" class="b-crit"/><text x="34" y="219.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="210" class="t">Prompts procedimentales para el coordinador</text>
+        <text x="58" y="227" class="s">“Procedural coordinator prompts”</text>
+        <rect x="550" y="184" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="215" r="11" class="b-ok"/><path d="M568 215l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="210" class="t">Objetivos + criterios de calidad</text>
+        <text x="598" y="227" class="s">“Goals + quality criteria”</text>
+        <path d="M466 215H536" class="e" marker-end="url(#cc13x-a)"/>
+        <rect x="10" y="258" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="289" r="11" class="b-crit"/><text x="34" y="293.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="284" class="t">Lanzar los subagents en secuencia</text>
+        <text x="58" y="301" class="s">“Sequential spawning”</text>
+        <rect x="550" y="258" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="289" r="11" class="b-ok"/><path d="M568 289l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="284" class="t">Llamadas a Task en paralelo</text>
+        <text x="598" y="301" class="s">“Parallel Task calls”</text>
+        <path d="M466 289H536" class="e" marker-end="url(#cc13x-a)"/>
+        <rect x="10" y="332" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="363" r="11" class="b-crit"/><text x="34" y="367.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="358" class="t">fork_session = --resume</text>
+        <text x="58" y="375" class="s">“fork_session = --resume”</text>
+        <rect x="550" y="332" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="363" r="11" class="b-ok"/><path d="M568 363l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="358" class="t">fork bifurca, resume continúa</text>
+        <text x="598" y="375" class="s">“Fork diverges, resume continues”</text>
+        <path d="M466 363H536" class="e" marker-end="url(#cc13x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Incorrecto (opción trampa)</span><span class="key"><span class="sw ai"></span>Correcto</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 1.3 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "1.3 Subagent Invocation and Context Passing" de aicertguides.com, traducción del texto original de la página (consultado el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/1-agentic-architecture/1-3-subagent-invocation-context">aicertguides.com/learn/1-agentic-architecture/1-3-subagent-invocation-context</a>. El Practice Scenario (respuesta y explicaciones) y las pistas del Build Exercise se tomaron de los datos incluidos en la misma página.</p>
+  <p>Fuentes listadas en la página: <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK Overview</a> · <a href="https://code.claude.com/docs/en/agent-sdk/sessions">Agent SDK: Work with sessions</a> · <a href="https://code.claude.com/docs/en/agent-sdk/subagents">Agent SDK: Subagents in the SDK</a> · <a href="https://code.claude.com/docs/en/sub-agents">Claude Code: Create custom subagents</a> · <a href="https://github.com/modelcontextprotocol">MCP Specification</a> · <a href="https://academy.claude.com/courses/introduction-to-subagents/what-are-subagents">Introduction to Subagents: What are subagents? (Claude Academy)</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=6">CCAR-F Exam Guide v1.0, Task Statement 1.3</a>.</p>
+  <p>Elaboración propia (no viene del curso): los cuatro diagramas, los ejemplos adicionales A (prompt de síntesis con y sin metadatos) y B (línea de tiempo con duraciones inventadas), las ilustraciones de procedimiento frente a objetivo, la lectura del JSON de ejemplo, la tabla resumen de "Dónde difieren los docs actuales", las preguntas guía, la tabla de repaso y el glosario. El código no se ejecutó contra el SDK; revísalo con la documentación.</p>
+  <p>Anterior: <a href="1-2-orchestration-patterns.html">1.2 Multi-Agent Orchestration</a> · Siguiente: <a href="1-4-workflow-enforcement-handoff.html">1.4 Workflow Enforcement and Handoff</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

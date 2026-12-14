@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-DLC Planning &amp; Metrics · planificar, implementar y medir</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/ai-dlc.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">AI-DLC</a>
+  <a class="here" href="#">04 · Planning &amp; Metrics</a>
+  <a href="#resumen">Resumen</a>
+  <a href="#planning">Planning</a>
+  <a href="#workflow">Workflow</a>
+  <a href="#time-saved">Time saved</a>
+  <a href="#calidad">Calidad</a>
+  <a href="#medir-bien">Medir bien</a>
+  <a href="#glosario">Glosario</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#referencias">Referencias</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Módulo 4 de 8 · Guía de estudio en español · AI-DLC · Planning &amp; Metrics · fuentes consultadas el 7 de diciembre de 2026</p>
+  <h1>AI-DLC rinde cuando el equipo se prepara, fija el workflow y mide el ciclo completo</h1>
+  <p class="lede">Este módulo responde tres preguntas prácticas: qué hay que tener listo antes de empezar (<em>implementation planning</em>), cómo se aplica el método en el día a día con tres mecanismos de distinto nivel de control (<em>implementing the AI-DLC workflow</em>) y cómo saber si funciona (<em>measuring success</em>). Todos los ejemplos usan el mismo caso: una aplicación de citas para la barbería de Marta, construida por un equipo pequeño.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Primero, preparar</b><span>Herramientas listas, el equipo reunido en una sala y alguien que conozca el negocio. Sin eso, la IA rellena los huecos con suposiciones.</span></div>
+    <div class="verdict info"><b>El mecanismo fija la consistencia</b><span>Prompts manuales para aprender, system prompts para equipos con flujo establecido, un servidor MCP para la máxima consistencia.</span></div>
+    <div class="verdict warn"><b>Medir el ciclo completo</b><span>La primera iteración con AI-DLC puede tardar más; el ahorro aparece cuando se cuentan las revisiones, el debugging y el rework.</span></div>
+  </div>
+</header>
+
+<!-- ============ RESUMEN ============ -->
+<section id="resumen">
+  <div class="section-head">
+    <h2>El módulo en siete ideas</h2>
+    <p>Los <em>key points</em> del curso, en inglés tal como aparecen, con su traducción y una frase que los explica. El mapa de abajo muestra cómo se conectan las tres partes.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Key point del curso</th><th>En español, en una frase</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td>Implementation planning requires technical readiness, cross-functional co-location, and domain knowledge assessment.</td><td>Antes de empezar hay que tener las herramientas listas, juntar a todos los roles en el mismo lugar y comprobar quién conoce el negocio.</td></tr>
+        <tr><td class="n"><span class="num info">2</span></td><td>Choose implementation mechanism based on needs: manual prompts (flexibility), system prompts (consistency), MCP servers (programmatic control).</td><td>Elige cómo aplicar el método según lo que necesites: libertad (prompts manuales), que todos trabajen igual (system prompts) o control desde código (MCP).</td></tr>
+        <tr><td class="n"><span class="num violet">3</span></td><td>Measure time saved across complete lifecycle: requirements &amp; stories, design, and development (including rework).</td><td>El tiempo ahorrado se mide en todas las fases, incluido el trabajo que se repite por errores (<em>rework</em>).</td></tr>
+        <tr><td class="n"><span class="num ok">4</span></td><td>Track accuracy through requirements precision, design stability, and code acceptance rates.</td><td>La calidad se sigue con tres porcentajes: requisitos que no hubo que rehacer, diseños que no cambiaron y código aceptado.</td></tr>
+        <tr><td class="n"><span class="num warn">5</span></td><td>AI-DLC may take longer initially but delivers superior results when measuring complete development lifecycle.</td><td>Al principio AI-DLC puede parecer más lento, pero gana cuando se mide el ciclo completo.</td></tr>
+        <tr><td class="n"><span class="num ok">6</span></td><td>Quality metrics improve over time as teams master the workflow and provide better context.</td><td>Las métricas mejoran con el tiempo porque el equipo domina el método y le da a la IA mejor contexto.</td></tr>
+        <tr><td class="n"><span class="num violet">7</span></td><td>Success depends on balancing speed with quality through proper measurement and continuous improvement.</td><td>El éxito es equilibrar velocidad y calidad, midiendo bien y mejorando de forma continua.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El mapa se lee de izquierda a derecha: primero se planifica, luego se elige el mecanismo para aplicar el workflow y al final se mide. La flecha punteada indica que lo que se aprende al medir cambia la siguiente planificación.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 400" role="img" aria-labelledby="mm-t">
+        <title id="mm-t">Mapa del módulo: implementation planning, implementing the workflow y measuring success</title>
+        <defs>
+          <marker id="mm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="mm-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <text x="10" y="26" class="lane">1 · Implementation planning</text><text x="10" y="44" class="s">antes de empezar</text>
+        <text x="385" y="26" class="lane">2 · Implementing the workflow</text><text x="385" y="44" class="s">cómo se aplica el método</text>
+        <text x="760" y="26" class="lane">3 · Measuring success</text><text x="760" y="44" class="s">cómo saber si funciona</text>
+
+        <rect x="10" y="58" width="330" height="74" rx="8" class="n-art"/>
+        <circle cx="34" cy="88" r="12" class="b-acc"/><text x="34" y="92" class="bn c">1</text>
+        <text x="56" y="91" class="t">Technical readiness</text><text x="56" y="112" class="s">herramientas, accesos y reglas listos</text>
+        <rect x="10" y="148" width="330" height="74" rx="8" class="n-art"/>
+        <circle cx="34" cy="178" r="12" class="b-acc"/><text x="34" y="182" class="bn c">2</text>
+        <text x="56" y="181" class="t">Cross-functional co-location</text><text x="56" y="202" class="s">todos los roles en una sala, a la vez</text>
+        <rect x="10" y="238" width="330" height="74" rx="8" class="n-art"/>
+        <circle cx="34" cy="268" r="12" class="b-acc"/><text x="34" y="272" class="bn c">3</text>
+        <text x="56" y="271" class="t">Domain-specific knowledge</text><text x="56" y="292" class="s">quién conoce las reglas del negocio</text>
+
+        <rect x="385" y="58" width="330" height="74" rx="8" class="n-info"/>
+        <circle cx="409" cy="88" r="12" class="b-info"/><text x="409" y="92" class="bn c">1</text>
+        <text x="431" y="91" class="t">Manual prompt engineering</text><text x="431" y="112" class="s">flexibilidad: prompts escritos a mano</text>
+        <rect x="385" y="148" width="330" height="74" rx="8" class="n-info"/>
+        <circle cx="409" cy="178" r="12" class="b-info"/><text x="409" y="182" class="bn c">2</text>
+        <text x="431" y="181" class="t">System prompts</text><text x="431" y="202" class="s">consistencia: Project Rules, steering</text>
+        <rect x="385" y="238" width="330" height="74" rx="8" class="n-info"/>
+        <circle cx="409" cy="268" r="12" class="b-info"/><text x="409" y="272" class="bn c">3</text>
+        <text x="431" y="271" class="t">MCP server</text><text x="431" y="292" class="s">control programático: workflow en código</text>
+
+        <rect x="760" y="58" width="330" height="74" rx="8" class="n-violet"/>
+        <circle cx="784" cy="88" r="12" class="b-violet"/><text x="784" y="92" class="bn c">1</text>
+        <text x="806" y="91" class="t">Time saved</text><text x="806" y="112" class="s">requisitos, diseño y desarrollo (con rework)</text>
+        <rect x="760" y="148" width="330" height="74" rx="8" class="n-ai"/>
+        <circle cx="784" cy="178" r="12" class="b-ok"/><text x="784" y="182" class="bn c">2</text>
+        <text x="806" y="181" class="t">Quality / accuracy</text><text x="806" y="202" class="s">precision, stability, acceptance rate</text>
+        <rect x="760" y="238" width="330" height="74" rx="8" class="n-ai"/>
+        <circle cx="784" cy="268" r="12" class="b-ok"/><text x="784" y="272" class="bn c">3</text>
+        <text x="806" y="271" class="t">DORA metrics</text><text x="806" y="292" class="s">lead time, change fail rate, rework rate</text>
+
+        <path d="M340 185 H383" class="e-acc" marker-end="url(#mm-aa)"/>
+        <path d="M715 185 H758" class="e-acc" marker-end="url(#mm-aa)"/>
+        <path d="M925 312 C925 372 175 372 175 314" class="e-dash" marker-end="url(#mm-a)"/>
+        <text x="550" y="392" class="flow c">lo que se aprende al medir ajusta la siguiente planificación</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Planificar (terracota)</span>
+      <span class="key"><span class="sw info"></span>Aplicar el workflow (azul)</span>
+      <span class="key"><span class="sw violet"></span>Medir tiempo (violeta)</span>
+      <span class="key"><span class="sw ai"></span>Medir calidad (verde)</span>
+      <span>Estos colores se mantienen en todo el documento.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ============ PLANNING ============ -->
+<section id="planning">
+  <div class="section-head">
+    <h2>Antes de empezar, el equipo necesita herramientas, una sala común y el conocimiento del negocio</h2>
+    <p><em>Implementation planning</em> significa "planificación de la implementación": lo que se prepara antes de aplicar AI-DLC a un proyecto real. El curso lo divide en tres condiciones. Cada tarjeta explica qué es, por qué importa, qué comprobar y cómo se ve en el caso de la barbería.</p>
+  </div>
+
+  <div class="box note"><p class="eyebrow">Procedencia</p><p>Los tres nombres vienen del curso. Las definiciones se apoyan en el blog original de AI-DLC, en el white paper (<em>AI-DLC Method Definition</em>) y en la guía de Amazon Q Developer. Las listas de comprobación y los ejemplos de la barbería son elaboración propia.</p></div>
+
+  <article class="entry tone-accent" id="readiness">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Implementation planning</p><h3>Preparación técnica</h3><p class="en">Technical readiness</p></div>
+    <p><b>Qué es.</b> Que el entorno esté listo para trabajar con el workflow desde el primer día: el asistente de IA instalado y con permisos, un repositorio con control de versiones, las reglas de AI-DLC cargadas y un pipeline (la cadena automática de build y pruebas) que funcione. En la guía de Amazon Q Developer, los primeros pasos son justamente técnicos: clonar el repositorio <code>awslabs/aidlc-workflows</code>, copiar las reglas al proyecto y abrir el chat para verificar que las reglas están cargadas.</p>
+    <p><b>Por qué importa.</b> En AI-DLC el contexto no vive en la memoria del chat sino en el repositorio: planes, requisitos y diseño se guardan como archivos que la siguiente fase vuelve a leer. Si el repositorio, las carpetas o las reglas no están listos, cada sesión empieza de cero y la IA pierde el hilo.</p>
+    <div class="cols">
+      <div class="box"><p class="eyebrow">Checklist · elaboración propia</p>
+        <ul class="checklist">
+          <li>El asistente (Amazon Q Developer, Kiro u otro) está instalado y cada persona tiene acceso.</li>
+          <li>Las reglas de AI-DLC están copiadas y el chat confirma que se cargaron.</li>
+          <li>La carpeta <code>aidlc-docs/</code> entra en el control de versiones.</li>
+          <li>El build y las pruebas corren en el pipeline antes de generar código.</li>
+          <li>Está acordado qué datos se pueden compartir con el asistente.</li>
+          <li>Se midió el punto de partida (baseline) antes de cambiar nada.</li>
+        </ul>
+      </div>
+      <div class="box ex"><p class="eyebrow">Ejemplo · barbería</p><p>Lucía, la desarrolladora, clona <code>aidlc-workflows</code>, copia las reglas a <code>.amazonq/rules</code> del repositorio de la app y abre el chat: el botón <em>Rules</em> muestra que están activas. El repositorio ya tiene un pipeline que ejecuta las pruebas en cada cambio, así que el código que genere la IA se validará solo.</p></div>
+    </div>
+    <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Empezar la primera sesión con el equipo reunido y descubrir que nadie tiene licencia del asistente o que las reglas no se cargaron. Se pierde la sesión y la confianza en el método.</p></div>
+    <p class="question">¿Podría el equipo arrancar mañana una sesión de AI-DLC sin perder la primera hora en configuración?</p>
+  </article>
+
+  <article class="entry tone-accent" id="colocation">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Implementation planning</p><h3>Equipo multifuncional en el mismo lugar</h3><p class="en">Cross-functional co-location</p></div>
+    <p><b>Qué es.</b> <em>Cross-functional</em> quiere decir "de varias funciones" (producto, desarrollo, QA, negocio, operaciones) y <em>co-location</em>, "estar en el mismo lugar". El white paper lo convierte en dos rituales. En <b>Mob Elaboration</b> ("elaboración en grupo") el trabajo "happens in a single room with a shared screen led by a facilitator": un cuarto, una pantalla compartida y un facilitador. La IA propone cómo dividir la intención en historias de usuario, criterios de aceptación y unidades de trabajo, y el grupo (Product Owner, desarrolladores, QA y stakeholders, es decir, las personas interesadas en el resultado) corrige lo que está de más o de menos. En construcción, el white paper recomienda lo mismo: "all teams collocated in a single room, similar to Mob Elaboration", y lo llama <b>Mob Construction</b>.</p>
+    <p><b>Por qué importa.</b> La IA genera propuestas en minutos; lo lento es decidir. Si las preguntas viajan por correo entre roles, cada respuesta tarda días. Con todos presentes se decide en tiempo real. Según el white paper, Mob Elaboration "condenses weeks or even months of sequential work into a few hours" (condensa semanas o meses de trabajo secuencial en unas horas).</p>
+    <div class="cols">
+      <div class="box"><p class="eyebrow">Checklist · elaboración propia</p>
+        <ul class="checklist">
+          <li>Hay un facilitador que dirige la sesión y la pantalla compartida.</li>
+          <li>Están presentes producto, desarrollo, QA y quien decide por el negocio.</li>
+          <li>Se reservó un bloque largo (por ejemplo, media jornada) sin interrupciones.</li>
+          <li>Quien está en la sala puede aprobar; no hace falta "consultarlo después".</li>
+          <li>Se acordó qué artefactos deben salir de la sesión.</li>
+        </ul>
+      </div>
+      <div class="box ex"><p class="eyebrow">Ejemplo · barbería</p><p>Sesión de tres horas. Diego (Product Owner) facilita, Lucía (desarrollo) maneja la pantalla, Tomás (QA) y Marta (la dueña) están presentes. La IA propone 20 historias; Marta descarta una de "pagos con criptomonedas" y Tomás añade criterios de aceptación para las cancelaciones. Lo que antes eran semanas de correos queda cerrado esa tarde.</p></div>
+    </div>
+    <div class="box note"><p class="eyebrow">Equipos remotos</p><p>El white paper habla de una sala física. Para equipos distribuidos, el equivalente práctico es una videollamada con pantalla compartida y el mismo facilitador. Esto es una adaptación propia, no una indicación del curso.</p></div>
+    <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Que un desarrollador apruebe solo las historias generadas por la IA y las mande a negocio "para que las revise cuando pueda". Se pierde la validación en tiempo real, que es la razón del ritual.</p></div>
+    <p class="question">¿Quién tiene que estar en la sala para que una pregunta de la IA se responda en minutos y no en días?</p>
+  </article>
+
+  <article class="entry tone-accent" id="domain">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Implementation planning</p><h3>Conocimiento del dominio</h3><p class="en">Domain-specific knowledge</p></div>
+    <p><b>Qué es.</b> El "dominio" es el área de negocio del software: aquí, cómo funciona una barbería. El curso habla de <em>domain knowledge assessment</em>, es decir, evaluar antes de empezar qué conocimiento del negocio hace falta, quién lo tiene y si está escrito en algún lado.</p>
+    <p><b>Por qué la IA necesita a humanos con contexto.</b> El blog de AI-DLC dice que la IA debe dejar las decisiones críticas a las personas "since only humans possess the contextual understanding and knowledge of business requirements" (porque solo los humanos tienen el contexto y el conocimiento de los requisitos del negocio). La guía de Amazon Q añade que los LLM (<em>large language models</em>, los modelos de lenguaje) "tend to make assumptions and rush towards outcomes": tienden a suponer y a correr hacia un resultado. Las reglas de negocio que no están escritas son justo lo que la IA va a suponer mal.</p>
+    <div class="cols">
+      <div class="box"><p class="eyebrow">Checklist · elaboración propia</p>
+        <ul class="checklist">
+          <li>Está identificada la persona experta del negocio y su disponibilidad.</li>
+          <li>Hay una lista de reglas de negocio no escritas y de excepciones.</li>
+          <li>Existe un glosario con los términos del negocio.</li>
+          <li>Se conocen las restricciones legales o regulatorias.</li>
+          <li>Ese conocimiento se guarda en el repositorio para que sirva de contexto.</li>
+          <li>Si el sistema ya existe (brownfield), se planea analizar el código primero.</li>
+        </ul>
+      </div>
+      <div class="box ex"><p class="eyebrow">Ejemplo · barbería</p><p>Reglas que la IA no puede adivinar y que Marta aporta: un "corte + barba" ocupa 45 minutos, pero el barbero necesita 10 minutos de limpieza entre citas; los sábados no se aceptan tintes; quien falta dos veces sin avisar debe dejar un depósito para reservar. Sin Marta en la sala, la IA propondría citas de 30 minutos seguidas y sin depósito.</p></div>
+    </div>
+    <div class="box note"><p class="eyebrow">Sistemas existentes</p><p>Para proyectos brownfield (sobre código que ya existe), el white paper indica que primero se "eleva" el código a modelos semánticos (descripciones de su estructura y su comportamiento) para que el contexto que recibe la IA sea conciso y preciso.</p></div>
+    <p class="question">¿Qué regla de tu negocio rompería la IA si nadie se la explicara?</p>
+  </article>
+</section>
+
+<!-- ============ WORKFLOW ============ -->
+<section id="workflow">
+  <div class="section-head">
+    <h2>Tres formas de aplicar el workflow, de más flexible a más controlada</h2>
+    <p><em>Implementing the AI-DLC workflow</em> es "poner en práctica el flujo de trabajo de AI-DLC". El curso presenta tres mecanismos (<em>approaches</em>). No compiten: van de la libertad total a que el proceso lo imponga el código. El diagrama los ordena en ese espectro.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 322" role="img" aria-labelledby="sp-t">
+        <title id="sp-t">Espectro de los tres approaches: de más flexibilidad a más consistencia y control</title>
+        <defs>
+          <marker id="sp-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="sp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="40" y="50" class="flow-acc">más flexibilidad</text>
+        <text x="1060" y="50" class="flow-acc" text-anchor="end">más consistencia y control</text>
+        <path d="M42 64 H1058" class="e-acc" marker-start="url(#sp-aa)" marker-end="url(#sp-aa)"/>
+
+        <rect x="20" y="86" width="330" height="176" rx="10" class="n-info"/>
+        <circle cx="46" cy="116" r="12" class="b-info"/><text x="46" y="120" class="bn c">1</text>
+        <text x="68" y="122" class="t-lg">Manual prompt engineering</text>
+        <text x="40" y="156" class="lane">Dónde vive el proceso</text>
+        <text x="40" y="176" class="t">en cada prompt que escribes</text>
+        <text x="40" y="206" class="lane">Ideal para</text>
+        <text x="40" y="226" class="t">aprender y experimentar</text>
+        <text x="40" y="250" class="s">Riesgo: cada persona lo hace distinto</text>
+
+        <rect x="385" y="86" width="330" height="176" rx="10" class="n-info"/>
+        <circle cx="411" cy="116" r="12" class="b-info"/><text x="411" y="120" class="bn c">2</text>
+        <text x="433" y="122" class="t-lg">System prompts</text>
+        <text x="405" y="156" class="lane">Dónde vive el proceso</text>
+        <text x="405" y="176" class="t">en archivos de reglas del repo</text>
+        <text x="405" y="206" class="lane">Ideal para</text>
+        <text x="405" y="226" class="t">equipos con flujos establecidos</text>
+        <text x="405" y="250" class="s">Riesgo: el modelo puede saltarse una regla</text>
+
+        <rect x="750" y="86" width="330" height="176" rx="10" class="n-info"/>
+        <circle cx="776" cy="116" r="12" class="b-info"/><text x="776" y="120" class="bn c">3</text>
+        <text x="798" y="122" class="t-lg">MCP server</text>
+        <text x="770" y="156" class="lane">Dónde vive el proceso</text>
+        <text x="770" y="176" class="t">en código (un servidor)</text>
+        <text x="770" y="206" class="lane">Ideal para</text>
+        <text x="770" y="226" class="t">máxima consistencia entre flujos</text>
+        <text x="770" y="250" class="s">Costo: hay que construirlo y mantenerlo</text>
+
+        <path d="M40 288 H1058" class="e" marker-end="url(#sp-a)"/>
+        <text x="40" y="308" class="flow">empiezas solo con escribir</text>
+        <text x="1060" y="308" class="flow" text-anchor="end">más preparación: instalar reglas, construir un servidor</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Approach (mecanismo de implementación)</span>
+      <span>Las etiquetas "ideal para" resumen el curso; los riesgos y el eje de preparación son elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <!-- Approach 1 -->
+  <article class="entry tone-info" id="approach-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Approach 1</p><h3>Escribir los prompts a mano, con una estructura fija</h3><p class="en">Manual prompt engineering · user crafted prompts</p></div>
+    <p><em>Prompt engineering</em> es "diseñar las instrucciones que se le dan a la IA". En este approach, la persona escribe cada prompt (<em>user crafted prompts</em>, "prompts hechos por el usuario") y es ella quien aplica las reglas de AI-DLC: pedir un plan, esperar aprobación, avanzar paso a paso. Para que no se olvide nada, el curso propone una anatomía de cinco partes.</p>
+    <figure>
+      <div class="diagram-scroll">
+        <svg viewBox="0 0 1100 360" role="img" aria-labelledby="an-t">
+          <title id="an-t">Anatomía del prompt: Role, Task, Location, Intent e Instructions, con un ejemplo de la barbería</title>
+          <defs><marker id="an-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+          <rect x="10" y="10" width="250" height="58" rx="8" class="n-info"/>
+          <circle cx="36" cy="39" r="12" class="b-info"/><text x="36" y="43" class="bn c">1</text>
+          <text x="58" y="35" class="t">Role</text><text x="58" y="54" class="s">rol · ¿quién es la IA?</text>
+          <path d="M262 39 H288" class="e" marker-end="url(#an-a)"/>
+          <rect x="290" y="10" width="800" height="58" rx="8" class="n-neutral"/>
+          <text x="306" y="35" class="m">Your Role: You are an expert product manager for small service businesses.</text>
+          <text x="306" y="54" class="s">Le da a la IA una perspectiva y un nivel de exigencia: que piense como alguien con esa experiencia.</text>
+
+          <rect x="10" y="80" width="250" height="58" rx="8" class="n-info"/>
+          <circle cx="36" cy="109" r="12" class="b-info"/><text x="36" y="113" class="bn c">2</text>
+          <text x="58" y="105" class="t">Task</text><text x="58" y="124" class="s">tarea · ¿qué tiene que hacer?</text>
+          <path d="M262 109 H288" class="e" marker-end="url(#an-a)"/>
+          <rect x="290" y="80" width="800" height="58" rx="8" class="n-neutral"/>
+          <text x="306" y="105" class="m">Your Task: Write user stories with acceptance criteria for the barbershop booking MVP.</text>
+          <text x="306" y="124" class="s">El trabajo concreto y su alcance: un verbo y un entregable.</text>
+
+          <rect x="10" y="150" width="250" height="58" rx="8" class="n-info"/>
+          <circle cx="36" cy="179" r="12" class="b-info"/><text x="36" y="183" class="bn c">3</text>
+          <text x="58" y="175" class="t">Location</text><text x="58" y="194" class="s">ubicación · ¿dónde lee y escribe?</text>
+          <path d="M262 179 H288" class="e" marker-end="url(#an-a)"/>
+          <rect x="290" y="150" width="800" height="58" rx="8" class="n-neutral"/>
+          <text x="306" y="175" class="m">Plan: aidlc-docs/plans/barbershop_stories_plan.md · Output: aidlc-docs/story-artifacts/</text>
+          <text x="306" y="194" class="s">Rutas de los archivos: el contexto queda guardado en el repositorio, no en el chat.</text>
+
+          <rect x="10" y="220" width="250" height="58" rx="8" class="n-info"/>
+          <circle cx="36" cy="249" r="12" class="b-info"/><text x="36" y="253" class="bn c">4</text>
+          <text x="58" y="245" class="t">Intent</text><text x="58" y="264" class="s">intención · ¿para qué sirve?</text>
+          <path d="M262 249 H288" class="e" marker-end="url(#an-a)"/>
+          <rect x="290" y="220" width="800" height="58" rx="8" class="n-neutral"/>
+          <text x="306" y="245" class="m">The stories become the contract to build the MVP; the goal is fewer no-shows and phone calls.</text>
+          <text x="306" y="264" class="s">El objetivo de negocio: ayuda a la IA a decidir qué es importante y qué sobra.</text>
+
+          <rect x="10" y="290" width="250" height="58" rx="8" class="n-info"/>
+          <circle cx="36" cy="319" r="12" class="b-info"/><text x="36" y="323" class="bn c">5</text>
+          <text x="58" y="315" class="t">Instructions</text><text x="58" y="334" class="s">instrucciones · ¿cómo trabaja?</text>
+          <path d="M262 319 H288" class="e" marker-end="url(#an-a)"/>
+          <rect x="290" y="290" width="800" height="58" rx="8" class="n-neutral"/>
+          <text x="306" y="315" class="m">Plan first with checkboxes. Ask before critical decisions. Wait for my approval.</text>
+          <text x="306" y="334" class="s">Las reglas de trabajo de AI-DLC: planear, preguntar, esperar aprobación y avanzar paso a paso.</text>
+        </svg>
+      </div>
+      <figcaption>
+        <span class="key"><span class="sw info"></span>Parte del prompt</span>
+        <span class="key"><span class="sw human"></span>Fragmento de ejemplo (barbería, ilustrativo)</span>
+        <span>El orden es el del curso. El orden en el prompt real puede variar.</span>
+      </figcaption>
+    </figure>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Parte</th><th>Traducción</th><th>Qué escribir</th><th>Si falta…</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill tone-info">Role</span></td><td>Rol</td><td>Quién es la IA en esta tarea: product manager, arquitecto, ingeniero de pruebas.</td><td>Responde de forma genérica, sin el criterio de ese oficio.</td></tr>
+          <tr><td><span class="pill tone-info">Task</span></td><td>Tarea</td><td>Qué tiene que producir y sobre qué: "user stories for…", "group the stories into units…".</td><td>Hace de más o de menos; el alcance queda abierto.</td></tr>
+          <tr><td><span class="pill tone-info">Location</span></td><td>Ubicación</td><td>Qué archivos leer y dónde guardar el plan y el resultado.</td><td>El trabajo queda en el chat y la siguiente fase no lo encuentra.</td></tr>
+          <tr><td><span class="pill tone-info">Intent</span></td><td>Intención, propósito</td><td>El porqué de negocio y para qué se usará el resultado.</td><td>Optimiza lo que no importa; no sabe qué priorizar.</td></tr>
+          <tr><td><span class="pill tone-info">Instructions</span></td><td>Instrucciones</td><td>Cómo trabajar: plan con checkboxes, preguntar, no decidir lo crítico, esperar aprobación.</td><td>Salta a generar todo de una vez y toma decisiones por ti.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Primero, el setup prompt</h4>
+    <p>El Appendix A del white paper empieza con un <em>setup prompt</em> ("prompt de preparación") que se envía una vez al inicio de la sesión. Define dónde se guarda todo y la regla de oro: la IA planea, tú apruebas, y solo entonces trabaja.</p>
+<pre>We will work on building an application today. For every front end and backend
+component we will create a project folder. All documents will reside in the
+aidlc-docs folder. Throughout our session I'll ask you to plan your work ahead
+and create an md file for the plan. You may work only after I approve said plan.
+These plans will always be stored in aidlc-docs/plans folder. ...
+Requirement, features changes documents will reside in aidlc-docs/requirements
+folder. User stories must be stored in the aidlc-docs/story-artifacts folder.
+Architecture and Design documents must be stored in the aidlc-docs/design-artifacts
+folder. All prompts in order must be stored in the aidlc-docs/prompts.md file.
+Confirm your understanding of this prompt. Create the necessary folders and files
+for storage, if they do not exist already.</pre>
+    <p>En resumen: cada componente tiene su carpeta; todo documento va en <code>aidlc-docs</code>; cada plan es un archivo <code>.md</code> en <code>aidlc-docs/plans</code>; requisitos, historias y diseño tienen su carpeta; los prompts se guardan en orden en <code>prompts.md</code>. Pedir "Confirm your understanding" obliga a la IA a repetir lo que entendió antes de empezar.</p>
+
+    <h4>Un prompt oficial, tal cual</h4>
+    <p>Este es el prompt de historias de usuario del Appendix A del white paper:</p>
+<pre><span class="kw">Your Role:</span> You are an expert product manager and are tasked with creating well
+defined user stories that becomes the contract for developing the system as
+mentioned in the Task section below. Plan for the work ahead and write your steps
+in an md file (user_stories_plan.md) with checkboxes for each step in the plan.
+If any step needs my clarification, add a note in the step to get my confirmation.
+Do not make critical decisions on your own. Upon completing the plan, ask for my
+review and approval. After my approval, you can go ahead to execute the same plan
+one step at a time. Once you finish each step, mark the checkboxes as done in the plan.
+
+<span class="kw">Your Task:</span> Build user stories for the high-level requirement as described here
+&lt;&lt; describe product description&gt;&gt;</pre>
+    <p>Tras revisar el plan, la respuesta oficial es corta: <code>I approve the plan. Proceed. After completing each step, mark the checkbox in your plan file.</code></p>
+
+    <h4>El mismo prompt, parte por parte</h4>
+    <p>El prompt oficial no pone las etiquetas Location, Intent ni Instructions, pero las cinco partes están dentro. Este desglose es didáctico.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Fragmento</th><th>Parte</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><code>You are an expert product manager</code></td><td><span class="pill tone-info">Role</span></td><td>La IA adopta el criterio de un product manager con experiencia.</td></tr>
+          <tr><td><code>Build user stories for the high-level requirement…</code></td><td><span class="pill tone-info">Task</span></td><td>Qué producir (historias) y a partir de qué (la descripción del producto).</td></tr>
+          <tr><td><code>user_stories_plan.md</code></td><td><span class="pill tone-info">Location</span></td><td>Dónde queda el plan. Con el setup prompt, las historias van a <code>aidlc-docs/story-artifacts</code>.</td></tr>
+          <tr><td><code>user stories that becomes the contract for developing the system</code></td><td><span class="pill tone-info">Intent</span></td><td>Para qué sirven: las historias son el contrato del desarrollo, así que deben ser precisas.</td></tr>
+          <tr><td><code>Plan… with checkboxes</code> · <code>add a note… to get my confirmation</code> · <code>Do not make critical decisions on your own</code> · <code>ask for my review and approval</code> · <code>one step at a time</code> · <code>mark the checkboxes as done</code></td><td><span class="pill tone-info">Instructions</span></td><td>El ciclo de AI-DLC escrito a mano: plan, preguntas, decisiones humanas, aprobación, ejecución paso a paso y seguimiento visible.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>El Appendix A repite este molde para el resto del trabajo: un arquitecto que agrupa las historias en <em>units</em> (unidades que un equipo puede construir de forma independiente), un ingeniero que diseña el modelo de componentes "without generating any code yet" y un arquitecto cloud que prepara el despliegue con CloudFormation, CDK o Terraform. Cambian el rol, la tarea y las rutas; las instrucciones se mantienen.</p>
+
+    <h4>Ejemplo propio: la barbería</h4>
+    <p>El mismo molde aplicado al caso de este documento. Es ilustrativo: no viene del curso.</p>
+<pre><span class="kw">Your Role:</span> You are an expert product manager for small service businesses.
+
+<span class="kw">Your Task:</span> Write user stories with acceptance criteria for the MVP of an online
+booking app for a neighborhood barbershop: customers book, reschedule and cancel
+appointments; barbers see their daily schedule.
+
+<span class="kw">Location:</span> Write your plan in aidlc-docs/plans/barbershop_stories_plan.md and the
+final stories in aidlc-docs/story-artifacts/barbershop_mvp_stories.md.
+
+<span class="kw">Intent:</span> These stories will be the contract the team uses to build the MVP. The
+business goal is to reduce no-shows and phone calls so the owner can focus on clients.
+
+<span class="kw">Instructions:</span> Plan first and write each step with a checkbox. When something is
+unclear, ask me multiple-choice questions. Do not make critical decisions on your own
+(for example prices, deposits or cancellation rules). Wait for my approval, then work
+one step at a time and mark each checkbox when it is done.</pre>
+    <div class="box ex"><p class="eyebrow">Traducción</p><p><b>Rol:</b> eres un product manager experto en pequeños negocios de servicios. <b>Tarea:</b> escribe historias de usuario con criterios de aceptación para el MVP (la primera versión mínima útil) de una app de reservas para una barbería de barrio: los clientes reservan, cambian y cancelan citas; los barberos ven su agenda del día. <b>Ubicación:</b> escribe el plan en <code>aidlc-docs/plans/barbershop_stories_plan.md</code> y las historias finales en <code>aidlc-docs/story-artifacts/barbershop_mvp_stories.md</code>. <b>Intención:</b> estas historias serán el contrato con el que el equipo construirá el MVP; el objetivo del negocio es reducir las inasistencias y las llamadas para que la dueña pueda atender a sus clientes. <b>Instrucciones:</b> primero planea y escribe cada paso con una casilla; si algo no está claro, pregúntame con opciones múltiples; no tomes decisiones críticas por tu cuenta (por ejemplo precios, depósitos o reglas de cancelación); espera mi aprobación y luego trabaja paso a paso, marcando cada casilla al terminar.</p></div>
+    <div class="cols">
+      <div class="box tip"><p class="eyebrow">Cuándo conviene</p><p>Para aprender el método y experimentar: ves cada paso y puedes cambiar cualquier cosa. El curso lo presenta como el approach de máxima flexibilidad.</p></div>
+      <div class="box anti"><p class="eyebrow">Su límite</p><p>Todo depende de la disciplina de quien escribe. Si una persona olvida "wait for my approval", la IA genera sin plan; si cada desarrollador escribe sus prompts a su manera, el equipo trabaja de forma distinta.</p></div>
+    </div>
+    <div class="box note"><p class="eyebrow">Sobre tus notas</p><p>En tus apuntes aparece "particularmente adecuado para usuarios maduros". No se pudo verificar esa frase en las fuentes. Lo coherente con el curso es: ideal para aprender y experimentar; y su flexibilidad la aprovecha mejor quien ya conoce el método, porque nada le recuerda los pasos.</p></div>
+    <p class="question">Si mañana un compañero nuevo usara tus prompts, ¿seguiría el mismo proceso que tú?</p>
+  </article>
+
+  <!-- Approach 2 -->
+  <article class="entry tone-info" id="approach-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Approach 2</p><h3>Las reglas viven en el repositorio y el asistente las aplica siempre</h3><p class="en">System prompts · Amazon Q Project Rules y Kiro steering</p></div>
+    <p>Un <em>system prompt</em> ("instrucción de sistema") es un texto que la herramienta añade sola a cada conversación, sin que la persona lo escriba. En lugar de repetir "plan first, wait for my approval" en cada mensaje, esas reglas se guardan una vez en archivos del repositorio y el asistente las carga. Así todo el equipo trabaja con las mismas reglas.</p>
+    <div class="layers two">
+      <article class="layer tone-info"><p class="eyebrow">Amazon Q Developer</p><h3>Project Rules</h3><ul>
+        <li>Archivos Markdown en <code>{project-root}/.amazonq/rules</code>.</li>
+        <li>"Amazon Q will automatically use them as context whenever a developer chats with Amazon Q within your project": se usan solas como contexto en cada chat del proyecto.</li>
+        <li>Se activan o desactivan con el botón <em>Rules</em> del chat.</li>
+      </ul></article>
+      <article class="layer tone-info"><p class="eyebrow">Kiro</p><h3>Steering</h3><ul>
+        <li><em>Steering</em> significa "dirigir, guiar". Archivos en <code>.kiro/steering/</code> del proyecto o globales en <code>~/.kiro/steering/</code>; si chocan, gana el del proyecto.</li>
+        <li>Un encabezado YAML indica cuándo se cargan: <code>always</code> (siempre, por defecto), <code>fileMatch</code> (si se trabaja con ciertos archivos), <code>manual</code> (al mencionarlo con <code>#nombre</code>) o <code>auto</code>.</li>
+      </ul></article>
+    </div>
+
+    <h4>Cómo está organizado el workflow abierto de AWS</h4>
+    <p>La guía <em>Building with AI-DLC using Amazon Q Developer</em> explica que el workflow se divide en dos partes para no llenar la ventana de contexto (la cantidad de texto que el modelo puede tener presente) ni gastar tokens de más: un solo archivo central siempre cargado y el detalle de cada etapa cargado bajo demanda.</p>
+<pre>.amazonq/rules/
+  aws-aidlc-rules/core-workflow.md   <span class="kw">siempre en contexto</span>: fases, etapas y orden
+aws-aidlc-rule-details/              <span class="kw">se carga solo en la etapa que lo necesita</span>
+  common/                            reglas transversales (por ejemplo human-in-the-loop)
+  ...                                detalle de cada fase y etapa
+aidlc-docs/                          <span class="kw">lo que el workflow va produciendo</span>
+  aidlc-state.md  audit.md  requirements.md  execution-plan.md  ...</pre>
+    <p class="muted">La ubicación exacta de <code>aws-aidlc-rule-details/</code> depende de la versión del repositorio; sigue su README al instalarlo.</p>
+
+    <h4>Cómo se arranca</h4>
+    <p>Los pasos de la guía son cuatro: clonar <code>https://github.com/awslabs/aidlc-workflows.git</code>, copiar las reglas al proyecto, abrir el chat y comprobar que las reglas están cargadas, y escribir una petición que empiece con <b>"Using AI-DLC …"</b>. Ese prefijo activa el workflow. El ejemplo de la guía es <code>Using AI-DLC let's build a web application to solve the river crossing puzzle.</code> Para la barbería sería: <code>Using AI-DLC let's build a booking app for a neighborhood barbershop.</code> Durante el flujo, la persona responde a los archivos de preguntas y avanza con mensajes como "Done" o "Continue".</p>
+
+    <h4>Etapas, reglas y aprobaciones</h4>
+    <p>El diagrama sigue el recorrido de la guía de Amazon Q. Arriba, la regla central que siempre está cargada; en cada fase, las etapas en orden; entre etapa y etapa, un rombo que representa la aprobación humana. Las etapas con borde punteado son condicionales: solo se ejecutan si hacen falta. Debajo de cada etapa, el archivo que deja en <code>aidlc-docs/</code>.</p>
+    <figure>
+      <div class="diagram-scroll">
+        <svg viewBox="0 0 1100 474" role="img" aria-labelledby="wf-t">
+          <title id="wf-t">Etapas del workflow AI-DLC en Amazon Q: Inception, Construction y Operations, con reglas, aprobaciones y archivos</title>
+          <defs>
+            <marker id="wf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+            <marker id="wf-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          </defs>
+          <rect x="10" y="10" width="1080" height="50" rx="8" class="n-art"/>
+          <text x="26" y="31" class="t">Siempre en contexto: core-workflow.md</text>
+          <text x="26" y="49" class="s">En .amazonq/rules (Amazon Q) o .kiro/steering (Kiro) · cada etapa carga su detalle de aws-aidlc-rule-details/ solo cuando lo necesita</text>
+
+          <rect x="10" y="76" width="1080" height="150" rx="10" class="z"/>
+          <text x="26" y="98" class="lane">Inception · qué construir y por qué</text>
+          <path d="M200 160 H245" class="e" marker-end="url(#wf-a)"/>
+          <path d="M417 160 H462" class="e" marker-end="url(#wf-a)"/>
+          <path d="M634 160 H679" class="e" marker-end="url(#wf-a)"/>
+          <path d="M851 160 H896" class="e" marker-end="url(#wf-a)"/>
+          <polygon points="223,149 234,160 223,171 212,160" class="n-gate"/>
+          <polygon points="440,149 451,160 440,171 429,160" class="n-gate"/>
+          <polygon points="657,149 668,160 657,171 646,160" class="n-gate"/>
+          <polygon points="874,149 885,160 874,171 863,160" class="n-gate"/>
+
+          <rect x="30" y="112" width="170" height="96" rx="8" class="n-ai"/>
+          <text x="115" y="138" class="t c">Workspace Detection</text><text x="115" y="158" class="s c">greenfield o brownfield</text>
+          <text x="115" y="180" class="m c">aidlc-state.md</text><text x="115" y="196" class="m c">audit.md</text>
+          <rect x="247" y="112" width="170" height="96" rx="8" class="n-ai" style="stroke-dasharray:5 4"/>
+          <text x="332" y="138" class="t c">Reverse Engineering</text><text x="332" y="158" class="s c">solo brownfield</text>
+          <text x="332" y="180" class="s c">estudia el código actual</text>
+          <rect x="464" y="112" width="170" height="96" rx="8" class="n-ai"/>
+          <text x="549" y="138" class="t c">Requirements Analysis</text><text x="549" y="158" class="s c">preguntas con opciones</text>
+          <text x="549" y="180" class="m c">requirements.md</text><text x="549" y="196" class="s c">+ archivo de preguntas</text>
+          <rect x="681" y="112" width="170" height="96" rx="8" class="n-ai" style="stroke-dasharray:5 4"/>
+          <text x="766" y="138" class="t c">User Stories</text><text x="766" y="158" class="s c">condicional</text>
+          <text x="766" y="180" class="s c">historias de usuario</text>
+          <rect x="898" y="112" width="170" height="96" rx="8" class="n-ai"/>
+          <text x="983" y="138" class="t c">Workflow Planning</text><text x="983" y="158" class="s c">decide qué etapas siguen</text>
+          <text x="983" y="180" class="m c">execution-plan.md</text>
+
+          <path d="M983 208 V244 H135 V296" class="e-acc" marker-end="url(#wf-aa)"/>
+          <polygon points="560,233 571,244 560,255 549,244" class="n-gate"/>
+          <text x="580" y="240" class="flow-acc">aprobación humana para cambiar de fase</text>
+
+          <rect x="10" y="262" width="760" height="150" rx="10" class="z"/>
+          <text x="26" y="284" class="lane">Construction · diseñar, generar, probar</text>
+          <path d="M240 346 H283" class="e" marker-end="url(#wf-a)"/>
+          <path d="M495 346 H538" class="e" marker-end="url(#wf-a)"/>
+          <polygon points="262,335 273,346 262,357 251,346" class="n-gate"/>
+          <polygon points="517,335 528,346 517,357 506,346" class="n-gate"/>
+          <rect x="30" y="298" width="210" height="96" rx="8" class="n-ai"/>
+          <text x="135" y="324" class="t c">Code Generation Planning</text><text x="135" y="344" class="s c">un plan por unit, con casillas</text>
+          <text x="135" y="366" class="m c">{unit-name}-code-</text><text x="135" y="382" class="m c">generation-plan.md</text>
+          <rect x="285" y="298" width="210" height="96" rx="8" class="n-ai"/>
+          <text x="390" y="324" class="t c">Code Generation</text><text x="390" y="344" class="s c">ejecuta el plan aprobado</text>
+          <text x="390" y="366" class="s c">y marca cada paso hecho</text>
+          <rect x="540" y="298" width="210" height="96" rx="8" class="n-ai"/>
+          <text x="645" y="324" class="t c">Build and Test</text><text x="645" y="344" class="s c">instrucciones de build</text>
+          <text x="645" y="366" class="s c">unit, integration, performance</text>
+
+          <rect x="790" y="262" width="300" height="150" rx="10" class="z"/>
+          <text x="806" y="284" class="lane">Operations</text>
+          <path d="M750 346 H808" class="e-acc" marker-end="url(#wf-aa)"/>
+          <polygon points="780,335 791,346 780,357 769,346" class="n-gate"/>
+          <rect x="810" y="298" width="260" height="96" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+          <text x="940" y="324" class="t c">Despliegue y monitoreo</text><text x="940" y="344" class="s c">IaC y despliegues con</text>
+          <text x="940" y="362" class="s c">supervisión del equipo</text>
+
+          <rect x="10" y="428" width="1080" height="36" rx="8" class="n-neutral"/>
+          <text x="550" y="451" class="s c">audit.md registra cada decisión, input y respuesta · aidlc-state.md guarda en qué etapa va el workflow</text>
+        </svg>
+      </div>
+      <figcaption>
+        <span class="key"><span class="sw art"></span>Regla siempre cargada</span>
+        <span class="key"><span class="sw ai"></span>Etapa (la IA trabaja)</span>
+        <span class="key"><span class="sw dash"></span>Condicional</span>
+        <span class="key"><span class="sw gate"></span>Aprobación humana</span>
+        <span>Fuente: guía de Amazon Q Developer (noviembre de 2025). El rombo entre etapas resume que "AI-DLC asks clarifying questions, creates execution plans, and waits for approval"; Operations se dibuja sin detalle porque la guía no lo desarrolla.</span>
+      </figcaption>
+    </figure>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Archivo en aidlc-docs/</th><th>Lo crea</th><th>Para qué sirve</th></tr></thead>
+        <tbody>
+          <tr><td><code>aidlc-state.md</code></td><td>Workspace Detection</td><td>Estado del workflow: en qué fase y etapa va. Permite retomar otra sesión donde se dejó.</td></tr>
+          <tr><td><code>audit.md</code></td><td>Workspace Detection</td><td>Registro de auditoría (<em>audit trail</em>): "Every decision, input, and response is logged".</td></tr>
+          <tr><td><code>requirement-verification-questions.md</code></td><td>Requirements Analysis</td><td>Preguntas de opción múltiple, con una opción "Other"; la persona responde en el archivo. La etapa también detecta contradicciones.</td></tr>
+          <tr><td><code>requirements.md</code></td><td>Requirements Analysis</td><td>Requisitos ya aclarados.</td></tr>
+          <tr><td><code>execution-plan.md</code></td><td>Workflow Planning</td><td>Qué etapas se van a ejecutar y cuáles se saltan (el workflow es adaptativo: un bug simple no necesita toda la planificación).</td></tr>
+          <tr><td><code>{unit-name}-code-generation-plan.md</code></td><td>Code Generation Planning</td><td>Plan de código de cada unit con casillas que se marcan al avanzar.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Un archivo de reglas propio</h4>
+    <p>Además del workflow de AWS, el equipo puede añadir sus propias reglas. La documentación de Amazon Q da este ejemplo: "All Amazon S3 buckets must have encryption enabled, enforce SSL, and block public access." Abajo, un archivo ilustrativo para la barbería en Amazon Q y su equivalente en Kiro con encabezado de carga.</p>
+    <div class="cols">
+<pre><span class="kw"># .amazonq/rules/barbershop-standards.md</span>
+# Barbershop project rules
+
+- Never assume business rules about prices,
+  deposits, schedules or cancellations.
+  Ask the product owner first.
+- Every appointment slot includes 10 minutes
+  of cleaning time after the service.
+- All times are stored in UTC and shown in
+  the shop's local time zone.
+- Every new endpoint needs unit tests and
+  an entry in aidlc-docs/audit.md.</pre>
+<pre><span class="kw"># .kiro/steering/barbershop-api.md</span>
+---
+inclusion: fileMatch
+fileMatchPattern: "src/api/**/*.ts"
+---
+# API conventions
+
+- Use REST with plural nouns:
+  /appointments, /barbers.
+- Return 409 when a slot is already booked.
+- Validate input before touching the
+  database.</pre>
+    </div>
+    <p class="muted">Traducción del primero: no supongas reglas de negocio sobre precios, depósitos, horarios o cancelaciones, pregunta al product owner; cada cita incluye 10 minutos de limpieza; las horas se guardan en UTC y se muestran en la zona horaria del local; cada endpoint nuevo necesita pruebas unitarias y un registro en <code>audit.md</code>. El segundo solo se carga cuando se trabaja en archivos de <code>src/api/</code>.</p>
+    <div class="cols">
+      <div class="box tip"><p class="eyebrow">Cuándo conviene</p><p>Según el curso, las reglas de Amazon Q representan un punto intermedio entre consistencia y control, pensado para equipos con flujos establecidos: todos siguen el mismo proceso sin tener que recordarlo.</p></div>
+      <div class="box anti"><p class="eyebrow">Su límite</p><p>Las reglas son texto que el modelo debe obedecer. Casi siempre lo hace, pero nada en el código le impide saltarse un paso. Por eso el curso no las presenta como el control máximo.</p></div>
+    </div>
+    <p class="question">¿Qué regla repites en cada conversación y podrías guardar una sola vez en el repositorio?</p>
+  </article>
+
+  <!-- Approach 3 -->
+  <article class="entry tone-info" id="approach-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Approach 3</p><h3>Un servidor controla el workflow desde código</h3><p class="en">MCP server · code based workflow</p></div>
+    <p><b>Qué es MCP.</b> MCP (<em>Model Context Protocol</em>, protocolo de contexto para modelos) es "an open-source standard for connecting AI applications to external systems": un estándar abierto para conectar aplicaciones de IA con sistemas externos. Su documentación lo compara con un puerto USB-C: un conector común para que cualquier asistente use cualquier herramienta compatible.</p>
+    <div class="layers three">
+      <article class="layer tone-info"><p class="eyebrow">Host</p><h3>La aplicación de IA</h3><ul><li>El IDE o asistente donde trabajas (por ejemplo Kiro o Claude Code).</li><li>Contiene el modelo y crea los clients.</li></ul></article>
+      <article class="layer tone-info"><p class="eyebrow">Client</p><h3>Una conexión</h3><ul><li>Cada client mantiene la conexión con un server.</li><li>Un host puede tener varios.</li></ul></article>
+      <article class="layer tone-info"><p class="eyebrow">Server</p><h3>Quien ofrece capacidades</h3><ul><li>"A program that provides context to MCP clients".</li><li>Local (por <em>stdio</em>, la entrada y salida del proceso) o remoto (por <em>Streamable HTTP</em>).</li></ul></article>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Primitiva del server</th><th>Definición oficial</th><th>En palabras sencillas</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill ok">Tools</span></td><td>"Executable functions that AI applications can invoke to perform actions"</td><td>Funciones que la IA puede llamar para hacer algo.</td></tr>
+          <tr><td><span class="pill tone-info">Resources</span></td><td>"Data sources that provide contextual information"</td><td>Datos que la IA puede leer como contexto.</td></tr>
+          <tr><td><span class="pill tone-violet">Prompts</span></td><td>"Reusable templates that help structure interactions with language models"</td><td>Plantillas reutilizables para pedir cosas de forma estructurada.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><b>Aplicado a AI-DLC.</b> El diagrama muestra un servidor de workflow hipotético. La persona habla con el host; el modelo usa un client para llamar a las tools del servidor; el servidor guarda el estado y se niega a avanzar si falta una aprobación. Es un ejemplo ilustrativo para entender la idea, no la implementación de AWS.</p>
+    <figure>
+      <div class="diagram-scroll">
+        <svg viewBox="0 0 1100 420" role="img" aria-labelledby="mcp-t">
+          <title id="mcp-t">Arquitectura MCP aplicada a AI-DLC: host con modelo y clients, servidor de workflow con tools, resources y prompts</title>
+          <defs>
+            <marker id="mcp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+            <marker id="mcp-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          </defs>
+          <rect x="10" y="20" width="400" height="390" rx="10" class="z"/>
+          <text x="26" y="44" class="lane">Host · la app de IA</text>
+          <rect x="30" y="60" width="360" height="56" rx="8" class="n-human"/>
+          <text x="46" y="84" class="t">Persona del equipo</text><text x="46" y="103" class="s">da la intención y aprueba cada etapa</text>
+          <path d="M210 116 V144" class="e" marker-end="url(#mcp-a)"/>
+          <text x="222" y="135" class="flow">conversa</text>
+          <rect x="30" y="146" width="360" height="56" rx="8" class="n-ai"/>
+          <text x="46" y="170" class="t">Modelo (LLM)</text><text x="46" y="189" class="s">decide qué tool llamar y con qué datos</text>
+          <path d="M115 202 V238" class="e" marker-end="url(#mcp-a)"/>
+          <path d="M305 202 V238" class="e" marker-end="url(#mcp-a)"/>
+          <rect x="30" y="240" width="170" height="56" rx="8" class="n-neutral"/>
+          <text x="115" y="264" class="t c">MCP client A</text><text x="115" y="283" class="s c">una conexión</text>
+          <rect x="220" y="240" width="170" height="56" rx="8" class="n-neutral"/>
+          <text x="305" y="264" class="t c">MCP client B</text><text x="305" y="283" class="s c">una conexión</text>
+
+          <path d="M392 268 H518" class="e-ok" marker-start="url(#mcp-ao)" marker-end="url(#mcp-ao)"/>
+          <text x="465" y="242" class="flow c">stdio o</text><text x="465" y="257" class="flow c">Streamable HTTP</text>
+          <path d="M115 296 V356 H518" class="e-ok" marker-end="url(#mcp-ao)"/>
+
+          <rect x="520" y="20" width="570" height="282" rx="10" class="z-acc"/>
+          <text x="536" y="44" class="lane">Server de workflow AI-DLC · ilustrativo</text>
+          <rect x="536" y="60" width="172" height="150" rx="8" class="n-ai"/>
+          <text x="552" y="84" class="t">Tools</text><text x="552" y="102" class="s">acciones</text>
+          <text x="552" y="128" class="m">start_phase</text><text x="552" y="146" class="m">get_next_stage</text>
+          <text x="552" y="164" class="m">submit_for_approval</text><text x="552" y="182" class="m">record_audit_event</text>
+          <rect x="724" y="60" width="172" height="150" rx="8" class="n-info"/>
+          <text x="740" y="84" class="t">Resources</text><text x="740" y="102" class="s">datos de contexto</text>
+          <text x="740" y="128" class="m">aidlc-state</text><text x="740" y="146" class="m">audit-log</text><text x="740" y="164" class="m">stage-rules</text>
+          <rect x="912" y="60" width="162" height="150" rx="8" class="n-violet"/>
+          <text x="928" y="84" class="t">Prompts</text><text x="928" y="102" class="s">plantillas</text>
+          <text x="928" y="128" class="m">stage-plan</text><text x="928" y="146" class="m">clarify-questions</text><text x="928" y="164" class="m">review-checklist</text>
+          <rect x="536" y="226" width="538" height="60" rx="8" class="n-gate"/>
+          <text x="552" y="251" class="t">El estado vive en código: no se avanza sin aprobación</text>
+          <text x="552" y="271" class="s">si falta la aprobación humana, get_next_stage responde con un error</text>
+
+          <rect x="520" y="320" width="570" height="72" rx="8" class="n-neutral"/>
+          <text x="536" y="346" class="t">Otros servidores MCP del repositorio (.mcp.json)</text>
+          <text x="536" y="372" class="m">context7 · aws-mcp · aws-pricing · aws-iac · aws-serverless</text>
+        </svg>
+      </div>
+      <figcaption>
+        <span class="key"><span class="sw human"></span>Persona</span>
+        <span class="key"><span class="sw ai"></span>Modelo o tools</span>
+        <span class="key"><span class="sw gate"></span>Control de aprobación</span>
+        <span class="key"><span class="sw info"></span>Resources</span>
+        <span class="key"><span class="sw violet"></span>Prompts</span>
+        <span>Los nombres de tools, resources y prompts del servidor de workflow son ilustrativos. Los servidores de la caja inferior son los que trae por defecto el repositorio <code>awslabs/aidlc-workflows</code>.</span>
+      </figcaption>
+    </figure>
+    <p>El flujo, paso a paso, con el ejemplo ilustrativo:</p>
+    <ol>
+      <li>Diego escribe "construyamos la app de la barbería". El modelo llama a <code>start_phase("inception")</code>; el servidor crea el estado y registra el evento.</li>
+      <li>El modelo llama a <code>get_next_stage()</code> y recibe "Requirements Analysis" junto con su prompt <code>clarify-questions</code>.</li>
+      <li>La IA genera preguntas, el equipo responde y la IA produce los requisitos. Llama a <code>submit_for_approval("requirements")</code>.</li>
+      <li>Si el modelo intenta pedir la siguiente etapa antes de que Diego apruebe, el servidor devuelve un error. No depende de que el modelo "se acuerde" de la regla.</li>
+      <li>Cuando Diego aprueba, el servidor registra la aprobación con <code>record_audit_event</code> y libera la siguiente etapa.</li>
+    </ol>
+<pre><span class="kw"># pseudocódigo ilustrativo de la tool get_next_stage</span>
+def get_next_stage(project):
+    state = load_state(project)            # aidlc-state
+    if not state.current_stage.approved:
+        return error("Stage needs human approval before moving on")
+    next_stage = plan.next_after(state.current_stage)
+    record_audit_event(project, "stage_started", next_stage)
+    return next_stage</pre>
+    <p><b>Por qué da control programático y máxima consistencia.</b> En los approaches 1 y 2, el proceso está escrito en lenguaje natural y el modelo decide si lo sigue. Aquí el proceso está escrito en código: el orden de etapas, las aprobaciones y el registro de auditoría se comprueban en el servidor, igual para todas las personas, todos los proyectos y cualquier asistente compatible con MCP.</p>
+    <div class="box note"><p class="eyebrow">Cómo está hoy el repositorio oficial</p><p>El repositorio <code>awslabs/aidlc-workflows</code> evolucionó desde las reglas de Amazon Q. Hoy se describe así: "One harness-neutral core runs natively in Claude Code, Kiro CLI, Kiro IDE, Codex CLI, Cursor, opencode, and GitHub Copilot" (un mismo núcleo que funciona en varios asistentes). Incluye agentes, aprobaciones humanas, un registro de auditoría y planes de distinto tamaño (classic, feature, express, poc, mvp), y trae servidores MCP por defecto en <code>.mcp.json</code>: context7, aws-mcp, aws-pricing, aws-iac y aws-serverless. Se instala con un script y el comando <code>aidlc</code> (<code>aidlc config --harness claude</code>, <code>aidlc doctor</code>) y se inicia con <code>/aidlc Build a REST API for inventory management</code>. El modelo de tres fases del curso sigue siendo la base para entenderlo.</p></div>
+    <div class="cols">
+      <div class="box tip"><p class="eyebrow">Cuándo conviene</p><p>Cuando la organización necesita que muchos equipos sigan exactamente el mismo proceso, con auditoría fiable. El curso lo presenta como el approach que da la máxima consistencia entre flujos.</p></div>
+      <div class="box anti"><p class="eyebrow">Su límite</p><p>Hay que construir, probar y mantener el servidor. Cambiar el proceso ya no es editar un Markdown, es cambiar código. Para un equipo que todavía aprende el método es demasiado rígido.</p></div>
+    </div>
+    <p class="question">¿Qué paso del proceso no puede depender de que el modelo "se acuerde"?</p>
+  </article>
+
+  <div class="section-head" id="comparativa">
+    <h3>Comparación de los tres approaches</h3>
+    <p>Las filas "para quién" resumen el curso; las demás valoraciones son elaboración propia a partir de cómo funciona cada mecanismo.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Criterio</th><th>1 · Manual prompts</th><th>2 · System prompts</th><th>3 · MCP server</th></tr></thead>
+      <tbody>
+        <tr><td>Flexibilidad</td><td><span class="pill ok">Alta</span><span class="why">Cambias cualquier cosa en el siguiente mensaje.</span></td><td><span class="pill warn">Media</span><span class="why">Editas un archivo de reglas.</span></td><td><span class="pill crit">Baja</span><span class="why">Cambiar el proceso es cambiar código.</span></td></tr>
+        <tr><td>Consistencia</td><td><span class="pill crit">Baja</span><span class="why">Depende de cada persona.</span></td><td><span class="pill warn">Media-alta</span><span class="why">Las mismas reglas para todo el equipo.</span></td><td><span class="pill ok">Máxima</span><span class="why">El mismo código decide para todos.</span></td></tr>
+        <tr><td>Control</td><td>La persona, mensaje a mensaje.</td><td>Reglas declarativas que el modelo debe seguir.</td><td>Programático: el servidor valida cada paso.</td></tr>
+        <tr><td>Curva de aprendizaje</td><td>Baja para empezar; exige disciplina.</td><td>Media: instalar reglas y entender las etapas.</td><td>Alta: diseñar y operar un servidor.</td></tr>
+        <tr><td>Para quién</td><td>Aprender y experimentar.</td><td>Equipos con flujos establecidos.</td><td>Máxima consistencia entre equipos y flujos.</td></tr>
+        <tr><td>Barbería</td><td>Lucía prueba el método en una tarde.</td><td>Todo el equipo usa las reglas del repositorio.</td><td>Una cadena de barberías con diez equipos y auditoría obligatoria.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box tip"><p class="eyebrow">Cómo leer la nota del curso</p><p>Manual = aprender y experimentar. System prompts (las reglas de Amazon Q) = el punto intermedio entre consistencia y control, para equipos con flujos establecidos. MCP = la máxima consistencia. Es habitual recorrerlos en ese orden: primero se aprende a mano, luego se fija en reglas y, si la escala lo pide, se pasa a código.</p></div>
+</section>
+
+<!-- ============ TIME SAVED ============ -->
+<section id="time-saved">
+  <div class="section-head">
+    <h2>El tiempo ahorrado solo se ve si se suma todo el ciclo, incluido el rework</h2>
+    <p><em>Measuring success</em> es "medir el éxito". La primera medida es <em>time saved</em>, el tiempo ahorrado: cuánto tarda cada fase con el proceso tradicional y cuánto con AI-DLC. El curso define qué sumar en cada fase.</p>
+  </div>
+  <div class="box note"><p class="eyebrow">Según el curso de AWS</p><p>Estas tres fórmulas vienen del curso. No se encontraron publicadas en otra página oficial.</p></div>
+
+  <article class="entry tone-violet" id="ts-req">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Time saved · fase 1</p><h3>Requisitos e historias</h3><p class="en">Requirements &amp; stories</p></div>
+<pre><span class="kw">Requirements &amp; stories time</span> = story generation time + story review time
+                             + stakeholder alignment time + revision time</pre>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Componente</th><th>Traducción</th><th>Ejemplo cotidiano</th></tr></thead>
+      <tbody>
+        <tr><td>Story generation time</td><td>Tiempo de generar las historias</td><td>Escribir la lista de lo que la app debe hacer: "como cliente quiero reservar un corte".</td></tr>
+        <tr><td>Story review time</td><td>Tiempo de revisarlas</td><td>Leer la lista con calma y buscar lo que falta o sobra.</td></tr>
+        <tr><td>Stakeholder alignment time</td><td>Tiempo de ponerse de acuerdo con los interesados</td><td>Sentarse con Marta hasta que todos entiendan lo mismo por "cancelar".</td></tr>
+        <tr><td>Revision time</td><td>Tiempo de corregir</td><td>Reescribir historias porque se descubrió una regla nueva.</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+
+  <article class="entry tone-violet" id="ts-design">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Time saved · fase 2</p><h3>Diseño</h3><p class="en">Design</p></div>
+<pre><span class="kw">Design time</span> = initial design time + review cycles
+            + stakeholder input time + design change time</pre>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Componente</th><th>Traducción</th><th>Ejemplo cotidiano</th></tr></thead>
+      <tbody>
+        <tr><td>Initial design time</td><td>Tiempo del primer diseño</td><td>Dibujar el primer plano de una cocina antes de reformarla.</td></tr>
+        <tr><td>Review cycles</td><td>Ciclos de revisión</td><td>Cada vuelta en la que alguien revisa el plano y devuelve comentarios.</td></tr>
+        <tr><td>Stakeholder input time</td><td>Tiempo de aportes de los interesados</td><td>Marta explica que los barberos comparten sillón los lunes.</td></tr>
+        <tr><td>Design change time</td><td>Tiempo de cambiar el diseño</td><td>Mover la pared cuando el plano ya estaba aprobado.</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+
+  <article class="entry tone-violet" id="ts-dev">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Time saved · fase 3</p><h3>Desarrollo</h3><p class="en">Development</p></div>
+<pre><span class="kw">Development time</span> = code generation time + code review time + debugging time
+                 + integration time + rework time</pre>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Componente</th><th>Traducción</th><th>Ejemplo cotidiano</th></tr></thead>
+      <tbody>
+        <tr><td>Code generation time</td><td>Tiempo de generar el código</td><td>Escribir (o que la IA escriba) el código de las reservas.</td></tr>
+        <tr><td>Code review time</td><td>Tiempo de revisar el código</td><td>Leer el código antes de aceptarlo, como revisar un contrato antes de firmar.</td></tr>
+        <tr><td>Debugging time</td><td>Tiempo de depurar</td><td>Buscar por qué se reservan dos citas a la misma hora.</td></tr>
+        <tr><td>Integration time</td><td>Tiempo de integrar</td><td>Conectar la app con el calendario y las notificaciones.</td></tr>
+        <tr><td>Rework time</td><td>Tiempo de rehacer</td><td>Rehacer la pantalla de cancelación porque no respetaba el depósito.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="question">¿Qué componente de esta fórmula no aparece si solo mides "cuánto tardó la IA en escribir el código"?</p>
+  </article>
+
+  <div class="section-head">
+    <h3>Ejemplo: la primera iteración con AI-DLC tarda más, el ciclo completo tarda menos</h3>
+    <p>Horas de una misma funcionalidad de la barbería (reservar, cambiar y cancelar citas), con el proceso tradicional y con AI-DLC. Los números son ilustrativos. Cada barra se divide por tipo de actividad; los números dentro de la barra son horas.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1100 420" role="img" aria-labelledby="tb-t"><title id="tb-t">Horas por fase y por tipo de actividad, tradicional frente a AI-DLC (ejemplo ilustrativo)</title>
+<line x1="250" y1="34" x2="250" y2="404" class="grid-line"/>
+<text x="250" y="24" class="s c">0 h</text>
+<line x1="340" y1="34" x2="340" y2="404" class="grid-line"/>
+<text x="340" y="24" class="s c">10 h</text>
+<line x1="430" y1="34" x2="430" y2="404" class="grid-line"/>
+<text x="430" y="24" class="s c">20 h</text>
+<line x1="520" y1="34" x2="520" y2="404" class="grid-line"/>
+<text x="520" y="24" class="s c">30 h</text>
+<line x1="610" y1="34" x2="610" y2="404" class="grid-line"/>
+<text x="610" y="24" class="s c">40 h</text>
+<line x1="700" y1="34" x2="700" y2="404" class="grid-line"/>
+<text x="700" y="24" class="s c">50 h</text>
+<line x1="790" y1="34" x2="790" y2="404" class="grid-line"/>
+<text x="790" y="24" class="s c">60 h</text>
+<line x1="880" y1="34" x2="880" y2="404" class="grid-line"/>
+<text x="880" y="24" class="s c">70 h</text>
+<line x1="970" y1="34" x2="970" y2="404" class="grid-line"/>
+<text x="970" y="24" class="s c">80 h</text>
+<line x1="1060" y1="34" x2="1060" y2="404" class="grid-line"/>
+<text x="1060" y="24" class="s c">90 h</text>
+<text x="10" y="70" class="t">Requirements & stories</text>
+<text x="10" y="88" class="s">requisitos e historias</text>
+<text x="240" y="70" class="s" text-anchor="end">Tradicional</text>
+<rect x="250" y="54" width="54" height="22" class="b-info" style="stroke:var(--surface);stroke-width:1"/>
+<text x="277.0" y="69" class="on-bar c">6</text>
+<rect x="304" y="54" width="9" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<rect x="313" y="54" width="18" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<rect x="331" y="54" width="27" height="22" class="b-crit" style="stroke:var(--surface);stroke-width:1"/>
+<text x="344.5" y="69" class="on-bar c">3</text>
+<text x="366" y="70" class="s">12 h</text>
+<text x="240" y="100" class="s" text-anchor="end">AI-DLC</text>
+<rect x="250" y="84" width="9" height="22" class="b-info" style="stroke:var(--surface);stroke-width:1"/>
+<rect x="259" y="84" width="45" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<text x="281.5" y="99" class="on-bar c">5</text>
+<rect x="304" y="84" width="54" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<text x="331.0" y="99" class="on-bar c">6</text>
+<rect x="358" y="84" width="18" height="22" class="b-crit" style="stroke:var(--surface);stroke-width:1"/>
+<text x="384" y="100" class="s">14 h</text>
+<text x="10" y="156" class="t">Design</text>
+<text x="10" y="174" class="s">diseño</text>
+<text x="240" y="156" class="s" text-anchor="end">Tradicional</text>
+<rect x="250" y="140" width="54" height="22" class="b-info" style="stroke:var(--surface);stroke-width:1"/>
+<text x="277.0" y="155" class="on-bar c">6</text>
+<rect x="304" y="140" width="18" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<rect x="322" y="140" width="18" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<rect x="340" y="140" width="36" height="22" class="b-crit" style="stroke:var(--surface);stroke-width:1"/>
+<text x="358.0" y="155" class="on-bar c">4</text>
+<text x="384" y="156" class="s">14 h</text>
+<text x="240" y="186" class="s" text-anchor="end">AI-DLC</text>
+<rect x="250" y="170" width="18" height="22" class="b-info" style="stroke:var(--surface);stroke-width:1"/>
+<rect x="268" y="170" width="54" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<text x="295.0" y="185" class="on-bar c">6</text>
+<rect x="322" y="170" width="45" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<text x="344.5" y="185" class="on-bar c">5</text>
+<rect x="367" y="170" width="18" height="22" class="b-crit" style="stroke:var(--surface);stroke-width:1"/>
+<text x="393" y="186" class="s">15 h</text>
+<text x="10" y="242" class="t">Development</text>
+<text x="10" y="260" class="s">desarrollo</text>
+<text x="240" y="242" class="s" text-anchor="end">Tradicional</text>
+<rect x="250" y="226" width="216" height="22" class="b-info" style="stroke:var(--surface);stroke-width:1"/>
+<text x="358.0" y="241" class="on-bar c">24</text>
+<rect x="466" y="226" width="36" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<text x="484.0" y="241" class="on-bar c">4</text>
+<rect x="502" y="226" width="90" height="22" class="b-violet" style="stroke:var(--surface);stroke-width:1"/>
+<text x="547.0" y="241" class="on-bar c">10</text>
+<rect x="592" y="226" width="54" height="22" class="b-violet" style="stroke:var(--surface);stroke-width:1"/>
+<text x="619.0" y="241" class="on-bar c">6</text>
+<rect x="646" y="226" width="162" height="22" class="b-crit" style="stroke:var(--surface);stroke-width:1"/>
+<text x="727.0" y="241" class="on-bar c">18</text>
+<text x="816" y="242" class="s">62 h</text>
+<text x="240" y="272" class="s" text-anchor="end">AI-DLC</text>
+<rect x="250" y="256" width="54" height="22" class="b-info" style="stroke:var(--surface);stroke-width:1"/>
+<text x="277.0" y="271" class="on-bar c">6</text>
+<rect x="304" y="256" width="90" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<text x="349.0" y="271" class="on-bar c">10</text>
+<rect x="394" y="256" width="45" height="22" class="b-violet" style="stroke:var(--surface);stroke-width:1"/>
+<text x="416.5" y="271" class="on-bar c">5</text>
+<rect x="439" y="256" width="36" height="22" class="b-violet" style="stroke:var(--surface);stroke-width:1"/>
+<text x="457.0" y="271" class="on-bar c">4</text>
+<rect x="475" y="256" width="36" height="22" class="b-crit" style="stroke:var(--surface);stroke-width:1"/>
+<text x="493.0" y="271" class="on-bar c">4</text>
+<text x="519" y="272" class="s">29 h</text>
+<line x1="10" y1="296" x2="1090" y2="296" class="e-dash"/>
+<text x="10" y="334" class="t">Ciclo completo</text>
+<text x="10" y="352" class="s">suma de las tres fases</text>
+<text x="240" y="334" class="s" text-anchor="end">Tradicional</text>
+<rect x="250" y="318" width="324" height="22" class="b-info" style="stroke:var(--surface);stroke-width:1"/>
+<text x="412.0" y="333" class="on-bar c">36</text>
+<rect x="574" y="318" width="99" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<text x="623.5" y="333" class="on-bar c">11</text>
+<rect x="673" y="318" width="144" height="22" class="b-violet" style="stroke:var(--surface);stroke-width:1"/>
+<text x="745.0" y="333" class="on-bar c">16</text>
+<rect x="817" y="318" width="225" height="22" class="b-crit" style="stroke:var(--surface);stroke-width:1"/>
+<text x="929.5" y="333" class="on-bar c">25</text>
+<text x="1050" y="334" class="t">88 h</text>
+<text x="240" y="364" class="s" text-anchor="end">AI-DLC</text>
+<rect x="250" y="348" width="81" height="22" class="b-info" style="stroke:var(--surface);stroke-width:1"/>
+<text x="290.5" y="363" class="on-bar c">9</text>
+<rect x="331" y="348" width="288" height="22" class="b-warn" style="stroke:var(--surface);stroke-width:1"/>
+<text x="475.0" y="363" class="on-bar c">32</text>
+<rect x="619" y="348" width="81" height="22" class="b-violet" style="stroke:var(--surface);stroke-width:1"/>
+<text x="659.5" y="363" class="on-bar c">9</text>
+<rect x="700" y="348" width="72" height="22" class="b-crit" style="stroke:var(--surface);stroke-width:1"/>
+<text x="736.0" y="363" class="on-bar c">8</text>
+<text x="780" y="364" class="t">58 h</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info" style="background:var(--info)"></span>Producir (generar historias, diseño o código)</span>
+      <span class="key"><span class="sw gate" style="background:var(--warn)"></span>Revisar y alinear con el equipo</span>
+      <span class="key"><span class="sw violet" style="background:var(--violet)"></span>Depurar e integrar</span>
+      <span class="key"><span class="sw crit" style="background:var(--crit)"></span>Corregir (revision, design change, rework)</span>
+      <span>Ejemplo ilustrativo, no son datos medidos.</span>
+    </figcaption>
+  </figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Fase y componente</th><th>Tradicional</th><th>AI-DLC</th><th>Qué cambia</th></tr></thead>
+      <tbody>
+        <tr><td><b>Requirements &amp; stories</b></td><td><b>12 h</b></td><td><b>14 h</b></td><td><span class="pill crit">+2 h</span></td></tr>
+        <tr><td>Generación · revisión · alineación · corrección</td><td class="nw">6 · 1 · 2 · 3</td><td class="nw">1 · 5 · 6 · 2</td><td>La IA escribe rápido, pero la sesión de Mob Elaboration y las preguntas llevan más tiempo.</td></tr>
+        <tr><td><b>Design</b></td><td><b>14 h</b></td><td><b>15 h</b></td><td><span class="pill crit">+1 h</span></td></tr>
+        <tr><td>Diseño inicial · revisiones · aportes · cambios</td><td class="nw">6 · 2 · 2 · 4</td><td class="nw">2 · 6 · 5 · 2</td><td>Se revisa más al principio y se cambia menos después.</td></tr>
+        <tr><td><b>Development</b></td><td><b>62 h</b></td><td><b>29 h</b></td><td><span class="pill ok">−33 h</span></td></tr>
+        <tr><td>Código · revisión · debugging · integración · rework</td><td class="nw">24 · 4 · 10 · 6 · 18</td><td class="nw">6 · 10 · 5 · 4 · 4</td><td>Requisitos y diseño claros reducen el debugging y, sobre todo, el rework.</td></tr>
+        <tr><td><b>Ciclo completo</b></td><td><b>88 h</b></td><td><b>58 h</b></td><td><span class="pill ok">−30 h · 34 %</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <pre><span class="kw">time saved</span> = tiempo tradicional − tiempo con AI-DLC = 88 h − 58 h = 30 h
+<span class="kw">porcentaje</span> = 30 h / 88 h ≈ 34 %
+<span class="kw">solo hasta el diseño</span> = (12 + 14) − (14 + 15) = 26 h − 29 h = −3 h  (parece peor)</pre>
+  <div class="box tip"><p class="eyebrow">Por qué hay que medir el ciclo completo</p><p>AI-DLC mueve esfuerzo hacia el principio: más preguntas, más revisión en grupo, más aprobaciones. Si se mide solo hasta el diseño, el método parece tres horas más lento. El ahorro aparece en desarrollo, en las partes que vienen de errores anteriores: depurar y rehacer. Por eso el curso incluye el rework en la fórmula y dice que AI-DLC "may take longer initially but delivers superior results when measuring complete development lifecycle".</p></div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Medir solo el <em>code generation time</em>. La IA siempre gana esa comparación y el número no dice nada sobre si el código sirve. El costo real se esconde en la revisión, el debugging y el rework.</p></div>
+</section>
+
+<!-- ============ CALIDAD ============ -->
+<section id="calidad">
+  <div class="section-head">
+    <h2>La calidad se mide con lo que no hubo que rehacer</h2>
+    <p>Ir rápido no sirve si después hay que corregir. El curso propone tres medidas de <em>accuracy</em> (exactitud) y las métricas DORA para la entrega. Las tres primeras siguen el mismo patrón: lo que sobrevivió sin cambios importantes dividido entre el total producido.</p>
+  </div>
+
+  <article class="entry tone-ok" id="req-precision">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Accuracy · según el curso de AWS</p><h3>Precisión de los requisitos</h3><p class="en">Requirement precision</p></div>
+<pre><span class="kw">requirement precision</span> = requirements implemented without major revision
+                        / total requirements generated</pre>
+    <p>Mide qué parte de los requisitos generados se implementó sin una revisión importante. Si es baja, la fase de Inception no capturó bien la intención: faltó contexto del negocio o faltaron preguntas.</p>
+    <div class="box ex"><p class="eyebrow">Ejemplo ilustrativo</p><p>La IA generó 20 historias. 17 se implementaron tal cual; 3 hubo que reescribirlas (entre ellas la de cancelación, por la regla del depósito). Precisión = 17 / 20 = <b>85 %</b>.</p></div>
+  </article>
+
+  <article class="entry tone-ok" id="design-stability">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Accuracy · según el curso de AWS</p><h3>Estabilidad del diseño</h3><p class="en">Design stability</p></div>
+<pre><span class="kw">design stability</span> = designs implemented without architectural changes
+                   / total design artifacts created</pre>
+    <p>Mide qué parte de los artefactos de diseño (modelos de dominio, diagramas, decisiones de arquitectura) llegó a implementarse sin cambios de arquitectura. Un diseño inestable obliga a rehacer código.</p>
+    <div class="box ex"><p class="eyebrow">Ejemplo ilustrativo</p><p>Se crearon 6 artefactos de diseño. 5 se implementaron sin cambios; el de notificaciones pasó de enviar mensajes directos a usar una cola. Estabilidad = 5 / 6 ≈ <b>83 %</b>.</p></div>
+  </article>
+
+  <article class="entry tone-ok" id="code-acceptance">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Accuracy</p><h3>Tasa de aceptación del código</h3><p class="en">Code acceptance rate</p></div>
+    <p>El curso la menciona entre los key points, pero en las notas no aparece su fórmula. Siguiendo el patrón de las otras dos, una definición razonable es la siguiente (elaboración propia):</p>
+<pre><span class="kw">code acceptance rate</span> = AI code changes accepted without major changes
+                       / total AI code changes reviewed</pre>
+    <div class="box ex"><p class="eyebrow">Ejemplo ilustrativo</p><p>En un sprint se revisaron 40 cambios de código generados por la IA. 30 se aceptaron con, como mucho, ajustes menores; 10 se devolvieron para reescribirlos. Aceptación = 30 / 40 = <b>75 %</b>.</p></div>
+    <div class="box tip"><p class="eyebrow">Define "importante" antes de medir</p><p>Las tres métricas dependen de qué cuenta como "revisión importante" o "cambio de arquitectura". El equipo debe acordarlo antes (por ejemplo: cambia un criterio de aceptación, cambia una interfaz pública) y no cambiarlo a mitad de la medición.</p></div>
+  </article>
+
+  <div class="section-head" id="dora">
+    <h3>DORA: cinco métricas de entrega en dos grupos</h3>
+    <p>DORA (<em>DevOps Research and Assessment</em>) es un programa de investigación que define métricas estándar de entrega de software. El curso menciona tres; DORA define cinco y las agrupa en <em>throughput</em> (rendimiento, cuánto y qué tan rápido se entrega) e <em>instability</em> (inestabilidad, cuánto falla lo que se entrega).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Métrica</th><th>Grupo</th><th>Definición oficial</th><th>En español</th><th>Ejemplo barbería (ilustrativo)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Change lead time</b><span class="why">En el curso: "lead time to change"</span></td><td><span class="pill tone-info">Throughput</span></td><td>"The amount of time it takes for a change to go from committed to version control to deployed in production"</td><td>Tiempo desde que un cambio entra al repositorio hasta que está en producción.</td><td>Mediana de 1,5 días.</td></tr>
+        <tr><td><b>Change fail rate</b><span class="why">En el curso: "change failure rate"</span></td><td><span class="pill crit">Instability</span></td><td>"The ratio of deployments that require immediate intervention following a deployment"</td><td>Proporción de despliegues que necesitan arreglo inmediato (rollback o hotfix).</td><td>2 de 20 despliegues = 10 %.</td></tr>
+        <tr><td><b>Deployment rework rate</b><span class="why">Mencionada en el curso</span></td><td><span class="pill crit">Instability</span></td><td>"The ratio of deployments that are unplanned but happen as a result of an incident in production"</td><td>Proporción de despliegues no planeados que se hacen por un incidente.</td><td>1 de 20 = 5 %.</td></tr>
+        <tr><td>Deployment frequency</td><td><span class="pill tone-info">Throughput</span></td><td colspan="2">Con qué frecuencia se despliega a producción.</td><td>20 despliegues al mes.</td></tr>
+        <tr><td>Failed deployment recovery time</td><td><span class="pill tone-info">Throughput</span></td><td colspan="2">Cuánto se tarda en recuperarse de un despliegue fallido.</td><td>40 minutos de media.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box note"><p class="eyebrow">Por qué DORA complementa a las otras</p><p>Requirement precision, design stability y code acceptance miden la calidad <em>dentro</em> del proceso. DORA mide lo que llega a producción. Si el equipo genera mucho código aceptado pero el change fail rate sube, la velocidad está saliendo cara. La guía de AWS Prescriptive Guidance también usa change failure rate y deployment frequency dentro de la eficiencia operativa.</p></div>
+</section>
+
+<!-- ============ MEDIR BIEN ============ -->
+<section id="medir-bien">
+  <div class="section-head">
+    <h2>Medir bien es comparar contra un punto de partida y mejorar en ciclos</h2>
+    <p>Las métricas solo dicen algo si se comparan con cómo trabajaba el equipo antes, durante el tiempo suficiente y sin convertirlas en objetivos que se puedan "maquillar".</p>
+  </div>
+
+  <div class="layers">
+    <article class="layer tone-violet"><p class="eyebrow">1 · Baseline</p><h3>Medir antes de cambiar</h3><ul><li>El <em>baseline</em> es la línea base: cómo trabaja el equipo hoy.</li><li>AWS Prescriptive Guidance pone este paso en primer lugar; DORA sugiere su Quick Check.</li></ul></article>
+    <article class="layer tone-violet"><p class="eyebrow">2 · Curva de aprendizaje</p><h3>Separar las primeras semanas</h3><ul><li>Al principio el equipo aprende el método y va más lento.</li><li>Medir esas semanas aparte evita concluir demasiado pronto.</li></ul></article>
+    <article class="layer tone-violet"><p class="eyebrow">3 · No son metas</p><h3>Ley de Goodhart</h3><ul><li>DORA advierte de no convertir las métricas en metas.</li><li>Si se premia el número, la gente optimiza el número y deja de medir la realidad.</li></ul></article>
+    <article class="layer tone-violet"><p class="eyebrow">4 · Comparar lo comparable</p><h3>Mismo servicio, mismo tipo de trabajo</h3><ul><li>DORA mide por aplicación o servicio.</li><li>Comparar un bug con una funcionalidad grande no dice nada.</li></ul></article>
+  </div>
+
+  <p>Una forma práctica de organizarlo en doce semanas, según una publicación de un empleado de AWS en Builder Center (fuente complementaria, no documentación oficial de producto): al menos cuatro semanas de baseline, adopción incremental de AI-DLC entre las semanas 5 y 12, y las primeras cuatro semanas de adopción medidas por separado.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1100 190" role="img" aria-labelledby="tl-t"><title id="tl-t">Plan de medición en doce semanas: baseline, adopción con curva de aprendizaje y comparación</title>
+<line x1="200" y1="30" x2="200" y2="160" class="grid-line"/>
+<text x="236" y="22" class="s c">S1</text>
+<line x1="272" y1="30" x2="272" y2="160" class="grid-line"/>
+<text x="308" y="22" class="s c">S2</text>
+<line x1="344" y1="30" x2="344" y2="160" class="grid-line"/>
+<text x="380" y="22" class="s c">S3</text>
+<line x1="416" y1="30" x2="416" y2="160" class="grid-line"/>
+<text x="452" y="22" class="s c">S4</text>
+<line x1="488" y1="30" x2="488" y2="160" class="grid-line"/>
+<text x="524" y="22" class="s c">S5</text>
+<line x1="560" y1="30" x2="560" y2="160" class="grid-line"/>
+<text x="596" y="22" class="s c">S6</text>
+<line x1="632" y1="30" x2="632" y2="160" class="grid-line"/>
+<text x="668" y="22" class="s c">S7</text>
+<line x1="704" y1="30" x2="704" y2="160" class="grid-line"/>
+<text x="740" y="22" class="s c">S8</text>
+<line x1="776" y1="30" x2="776" y2="160" class="grid-line"/>
+<text x="812" y="22" class="s c">S9</text>
+<line x1="848" y1="30" x2="848" y2="160" class="grid-line"/>
+<text x="884" y="22" class="s c">S10</text>
+<line x1="920" y1="30" x2="920" y2="160" class="grid-line"/>
+<text x="956" y="22" class="s c">S11</text>
+<line x1="992" y1="30" x2="992" y2="160" class="grid-line"/>
+<text x="1028" y="22" class="s c">S12</text>
+<line x1="1064" y1="30" x2="1064" y2="160" class="grid-line"/>
+<text x="10" y="64" class="lane">Etapa</text>
+<text x="10" y="114" class="lane">Qué mides</text>
+<rect x="203" y="42" width="282" height="34" rx="6" class="n-human"/>
+<text x="344" y="64" class="t c">Baseline</text>
+<text x="344" y="114" class="s c">DORA y tiempos sin AI-DLC</text>
+<rect x="491" y="42" width="282" height="34" rx="6" class="n-gate"/>
+<text x="632" y="64" class="t c">Adopción</text>
+<text x="632" y="114" class="s c">medir aparte: curva de aprendizaje</text>
+<rect x="779" y="42" width="282" height="34" rx="6" class="n-ai"/>
+<text x="920" y="64" class="t c">Comparación</text>
+<text x="920" y="114" class="s c">trabajo similar, mismo servicio</text>
+<polygon points="488,132 496,140 488,148 480,140" class="n-gate"/>
+<text x="476" y="176" class="flow" text-anchor="end">baseline listo</text>
+<polygon points="776,132 784,140 776,148 768,140" class="n-gate"/>
+<text x="764" y="176" class="flow" text-anchor="end">primera revisión</text>
+<polygon points="1064,132 1072,140 1064,148 1056,140" class="n-gate"/>
+<text x="1052" y="176" class="flow" text-anchor="end">decisión de escalar</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Baseline</span>
+      <span class="key"><span class="sw gate"></span>Adopción con curva de aprendizaje</span>
+      <span class="key"><span class="sw ai"></span>Comparación</span>
+      <span>Calendario basado en la publicación de AWS Builder Center (julio de 2026); los hitos son elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <p>AWS Prescriptive Guidance describe cinco pasos que forman un ciclo: establecer baselines, fijar metas realistas, monitorear de forma continua, revisar periódicamente (trimestral o semestral) e iterar y ajustar. El baseline se hace una vez; los otros cuatro se repiten.</p>
+  <figure>
+    <div class="diagram-scroll">
+<svg viewBox="0 0 1100 412" role="img" aria-labelledby="cy-t"><title id="cy-t">Ciclo de mejora continua de las métricas: baseline, metas, monitoreo, revisión y ajuste</title>
+<defs><marker id="cy-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cy-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker></defs>
+<path d="M235 62 H513" class="e-acc" marker-end="url(#cy-aa)"/>
+<text x="290" y="52" class="flow-acc">punto de partida</text>
+<path d="M725 62 H900 V178" class="e" marker-end="url(#cy-a)"/>
+<path d="M900 244 V362 H727" class="e" marker-end="url(#cy-a)"/>
+<path d="M515 362 H340 V246" class="e" marker-end="url(#cy-a)"/>
+<path d="M340 180 V66" class="e" marker-end="url(#cy-a)"/>
+<text x="350" y="130" class="flow">nuevo ciclo</text>
+<rect x="25" y="30" width="210" height="64" rx="8" class="n-human"/>
+<circle cx="49" cy="62" r="12" class="b-acc"/><text x="49" y="66" class="bn c">1</text>
+<text x="69" y="58" class="t">Baseline</text>
+<text x="69" y="77" class="s">medir antes de cambiar nada</text>
+<rect x="515" y="30" width="210" height="64" rx="8" class="n-violet"/>
+<circle cx="539" cy="62" r="12" class="b-violet"/><text x="539" y="66" class="bn c">2</text>
+<text x="559" y="58" class="t">Metas realistas</text>
+<text x="559" y="77" class="s">con curva de aprendizaje</text>
+<rect x="795" y="180" width="210" height="64" rx="8" class="n-ai"/>
+<circle cx="819" cy="212" r="12" class="b-ok"/><text x="819" y="216" class="bn c">3</text>
+<text x="839" y="208" class="t">Monitoreo continuo</text>
+<text x="839" y="227" class="s">tiempo, calidad y DORA</text>
+<rect x="515" y="330" width="210" height="64" rx="8" class="n-gate"/>
+<circle cx="539" cy="362" r="12" class="b-warn"/><text x="539" y="366" class="bn c">4</text>
+<text x="559" y="358" class="t">Revisión periódica</text>
+<text x="559" y="377" class="s">trimestral o semestral</text>
+<rect x="235" y="180" width="210" height="64" rx="8" class="n-info"/>
+<circle cx="259" cy="212" r="12" class="b-info"/><text x="259" y="216" class="bn c">5</text>
+<text x="279" y="208" class="t">Iterar y ajustar</text>
+<text x="279" y="227" class="s">reglas, prompts y contexto</text>
+<text x="620" y="196" class="t-lg c">Mejora continua</text>
+<text x="620" y="220" class="s c">las métricas mejoran cuando el equipo</text>
+<text x="620" y="236" class="s c">domina el workflow y da mejor contexto</text>
+</svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Punto de partida</span>
+      <span class="key"><span class="sw violet"></span>Planear</span>
+      <span class="key"><span class="sw ai"></span>Medir</span>
+      <span class="key"><span class="sw gate"></span>Revisar</span>
+      <span class="key"><span class="sw info"></span>Ajustar</span>
+      <span>Pasos de AWS Prescriptive Guidance; la forma de ciclo es elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <div class="box ex"><p class="eyebrow">Por qué las métricas mejoran con el tiempo · ejemplo ilustrativo</p><p>En la primera funcionalidad de la barbería, la precisión de requisitos fue del 85 % porque nadie había contado la regla del depósito. El equipo la escribió en las reglas del repositorio y en el glosario. En la siguiente funcionalidad la IA ya la conocía y preguntó por los casos límite. Ese es el mecanismo del key point: "Quality metrics improve over time as teams master the workflow and provide better context". El equipo aprende el método y el contexto acumulado en el repositorio crece.</p></div>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Errores frecuentes (Builder Center)</p><ul>
+      <li>Medir líneas de código.</li>
+      <li>Ignorar la calidad y mirar solo la velocidad.</li>
+      <li>No contar la curva de aprendizaje.</li>
+      <li>Comparar tipos de trabajo distintos.</li>
+      <li>Olvidar el factor humano (satisfacción, carga).</li>
+    </ul></div>
+    <div class="box tip"><p class="eyebrow">Equilibrio</p><p>DORA recomienda usar varias métricas que se tensionen entre sí: velocidad (lead time) frente a estabilidad (change fail rate), tiempo ahorrado frente a precisión. Si solo una mejora y la otra empeora, no hay éxito. Ese es el último key point: equilibrar velocidad y calidad midiendo bien y mejorando de forma continua.</p></div>
+  </div>
+  <p class="question">Si mañana tu jefe pusiera como meta "subir el code acceptance rate al 95 %", ¿qué haría el equipo para cumplirla sin mejorar nada?</p>
+</section>
+
+<!-- ============ GLOSARIO ============ -->
+<section id="glosario">
+  <div class="section-head"><h2>Glosario inglés-español</h2><p>Los términos en el orden en que aparecen en el módulo.</p></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Término</th><th>Traducción</th><th>Significado en este módulo</th></tr></thead>
+      <tbody>
+        <tr><td>Implementation planning</td><td>Planificación de la implementación</td><td>Lo que se prepara antes de aplicar AI-DLC.</td></tr>
+        <tr><td>Technical readiness</td><td>Preparación técnica</td><td>Herramientas, accesos, reglas y pipeline listos.</td></tr>
+        <tr><td>Cross-functional co-location</td><td>Equipo multifuncional en el mismo lugar</td><td>Todos los roles juntos, a la vez, para decidir en tiempo real.</td></tr>
+        <tr><td>Domain knowledge</td><td>Conocimiento del dominio</td><td>Reglas y contexto del negocio que la IA no puede adivinar.</td></tr>
+        <tr><td>Mob Elaboration / Mob Construction</td><td>Elaboración / construcción en grupo</td><td>Rituales de AI-DLC: un cuarto, una pantalla, un facilitador.</td></tr>
+        <tr><td>Facilitator</td><td>Facilitador</td><td>Quien dirige la sesión y mantiene el foco.</td></tr>
+        <tr><td>Stakeholder</td><td>Parte interesada</td><td>Quien tiene interés o autoridad sobre el resultado.</td></tr>
+        <tr><td>Prompt engineering</td><td>Diseño de prompts</td><td>Escribir instrucciones efectivas para la IA.</td></tr>
+        <tr><td>Role / Task / Location / Intent / Instructions</td><td>Rol / tarea / ubicación / intención / instrucciones</td><td>Las cinco partes de un prompt manual en AI-DLC.</td></tr>
+        <tr><td>Setup prompt</td><td>Prompt de preparación</td><td>El primer prompt de la sesión: carpetas y reglas de trabajo.</td></tr>
+        <tr><td>System prompt</td><td>Instrucción de sistema</td><td>Texto que la herramienta añade sola a cada conversación.</td></tr>
+        <tr><td>Project Rules</td><td>Reglas del proyecto</td><td>System prompts de Amazon Q en <code>.amazonq/rules</code>.</td></tr>
+        <tr><td>Steering</td><td>Guía, dirección</td><td>System prompts de Kiro en <code>.kiro/steering</code>.</td></tr>
+        <tr><td>Approval gate</td><td>Punto de aprobación</td><td>Momento en que el workflow espera la aprobación humana.</td></tr>
+        <tr><td>Audit trail</td><td>Registro de auditoría</td><td>Historial de decisiones, inputs y respuestas (<code>audit.md</code>).</td></tr>
+        <tr><td>Greenfield / Brownfield</td><td>Proyecto nuevo / sobre sistema existente</td><td>Determina si hace falta Reverse Engineering.</td></tr>
+        <tr><td>MCP (Model Context Protocol)</td><td>Protocolo de contexto para modelos</td><td>Estándar para conectar asistentes de IA con sistemas externos.</td></tr>
+        <tr><td>Host / Client / Server</td><td>Anfitrión / cliente / servidor</td><td>La app de IA, cada conexión y el programa que ofrece capacidades.</td></tr>
+        <tr><td>Tools / Resources / Prompts</td><td>Herramientas / recursos / plantillas</td><td>Lo que un servidor MCP ofrece: acciones, datos y plantillas.</td></tr>
+        <tr><td>Time saved</td><td>Tiempo ahorrado</td><td>Diferencia de horas entre el proceso tradicional y AI-DLC.</td></tr>
+        <tr><td>Rework</td><td>Retrabajo</td><td>Rehacer lo que ya estaba hecho por errores o cambios.</td></tr>
+        <tr><td>Requirement precision</td><td>Precisión de los requisitos</td><td>Requisitos implementados sin revisión importante / total.</td></tr>
+        <tr><td>Design stability</td><td>Estabilidad del diseño</td><td>Diseños implementados sin cambios de arquitectura / total.</td></tr>
+        <tr><td>Code acceptance rate</td><td>Tasa de aceptación del código</td><td>Cambios de código de la IA aceptados / revisados.</td></tr>
+        <tr><td>Throughput / Instability</td><td>Rendimiento / inestabilidad</td><td>Los dos grupos de métricas DORA.</td></tr>
+        <tr><td>Change lead time</td><td>Tiempo de entrega de un cambio</td><td>Del commit a producción.</td></tr>
+        <tr><td>Change fail rate</td><td>Tasa de cambios fallidos</td><td>Despliegues que necesitan intervención inmediata.</td></tr>
+        <tr><td>Deployment rework rate</td><td>Tasa de despliegues de retrabajo</td><td>Despliegues no planeados causados por incidentes.</td></tr>
+        <tr><td>Baseline</td><td>Línea base</td><td>Medición del punto de partida.</td></tr>
+        <tr><td>Goodhart's law</td><td>Ley de Goodhart</td><td>Cuando una medida se convierte en meta, deja de ser buena medida.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ AUTOEVALUACIÓN ============ -->
+<section id="autoevaluacion">
+  <div class="section-head"><h2>Autoevaluación</h2><p>Intenta responder antes de abrir cada respuesta.</p></div>
+  <div>
+    <details class="qa"><summary>1. ¿Cuáles son las tres condiciones de implementation planning y qué problema evita cada una?</summary><p>Technical readiness evita perder sesiones por herramientas o reglas sin preparar. Cross-functional co-location evita que las decisiones esperen días entre roles. Domain-specific knowledge evita que la IA rellene con suposiciones las reglas del negocio que no conoce.</p></details>
+    <details class="qa"><summary>2. ¿Qué tienen en común Mob Elaboration y Mob Construction?</summary><p>Ambos reúnen a todo el equipo en un mismo cuarto, con una pantalla compartida y un facilitador, para validar en tiempo real lo que propone la IA. El primero lo hace con historias y unidades de trabajo; el segundo con decisiones técnicas y de arquitectura.</p></details>
+    <details class="qa"><summary>3. En el prompt "Build user stories… that become the contract for developing the system", ¿qué parte es Task y cuál es Intent?</summary><p>Task es "build user stories for the high-level requirement": qué producir. Intent es "the contract for developing the system": para qué sirven, y por eso deben ser precisas.</p></details>
+    <details class="qa"><summary>4. ¿Por qué el workflow de Amazon Q separa core-workflow.md de aws-aidlc-rule-details?</summary><p>Para ahorrar ventana de contexto y tokens: el archivo central, con fases y orden, siempre está cargado; el detalle de cada etapa se carga solo cuando el workflow llega a ella.</p></details>
+    <details class="qa"><summary>5. Un equipo usa system prompts y aun así la IA a veces genera código sin esperar aprobación. ¿Qué approach lo evitaría y por qué?</summary><p>Un servidor MCP. Las reglas son texto que el modelo puede no seguir; un servidor guarda el estado en código y rechaza avanzar de etapa si falta la aprobación. Eso es el control programático.</p></details>
+    <details class="qa"><summary>6. Con AI-DLC, requisitos y diseño tardan 3 horas más que antes. ¿Es una mala señal?</summary><p>No necesariamente. AI-DLC concentra el esfuerzo al principio (preguntas, revisión en grupo) para reducir debugging y rework después. Hay que medir el ciclo completo: en el ejemplo, el total baja de 88 a 58 horas.</p></details>
+    <details class="qa"><summary>7. Se generaron 25 requisitos y 5 tuvieron revisiones importantes. ¿Cuál es la requirement precision?</summary><p>20 / 25 = 80 %. Se cuentan los implementados sin revisión importante (25 − 5 = 20) sobre el total generado.</p></details>
+    <details class="qa"><summary>8. ¿Qué diferencia hay entre change fail rate y deployment rework rate?</summary><p>Change fail rate es la proporción de despliegues que necesitan intervención inmediata (rollback o hotfix). Deployment rework rate es la proporción de despliegues no planeados que se hacen a causa de un incidente en producción. Las dos pertenecen al grupo de instability.</p></details>
+    <details class="qa"><summary>9. ¿Por qué no conviene comparar las primeras cuatro semanas de AI-DLC con el baseline?</summary><p>Porque incluyen la curva de aprendizaje: el equipo aún está aprendiendo el método y construyendo el contexto. Conviene medirlas por separado y comparar después, con trabajo similar y en el mismo servicio.</p></details>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Navegación entre módulos">
+  <a class="prev" href="../best-practices/ai-dlc-best-practices.html"><span class="dir">Anterior</span><span class="ttl">03 · Best Practices</span></a>
+  <a class="home" href="../index.html"><span class="dir">AI-DLC</span><span class="ttl">Todos los módulos</span></a>
+  <a class="next" href="../inception-deep-dive/inception-deep-dive.html"><span class="dir">Siguiente</span><span class="ttl">05 · Inception Deep Dive</span></a>
+</nav>
+
+<footer id="referencias">
+  <p><b>Referencias oficiales</b> (consultadas el 7 de diciembre de 2026):</p>
+  <ul class="sources">
+    <li><a href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/">AI-Driven Development Life Cycle: Reimagining Software Engineering</a> (AWS DevOps Blog, 31 de julio de 2025).</li>
+    <li><a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/">AI-DLC Method Definition (white paper)</a>, <a href="https://prod.d13rzhkk8cj2z0.amplifyapp.com/aidlc.pdf">PDF</a>. Mob Elaboration, Mob Construction y Appendix A.</li>
+    <li><a href="https://aws.amazon.com/blogs/devops/building-with-ai-dlc-using-amazon-q-developer/">Building with AI-DLC using Amazon Q Developer</a> (AWS DevOps Blog, 29 de noviembre de 2025).</li>
+    <li><a href="https://github.com/awslabs/aidlc-workflows">awslabs/aidlc-workflows</a> (GitHub, estado de diciembre de 2026).</li>
+    <li><a href="https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/context-project-rules.html">Amazon Q Developer: project rules</a>.</li>
+    <li><a href="https://kiro.dev/docs/steering/">Kiro: Steering</a>.</li>
+    <li><a href="https://modelcontextprotocol.io/docs/getting-started/intro">Model Context Protocol: introducción</a> y <a href="https://modelcontextprotocol.io/docs/learn/architecture">arquitectura</a>.</li>
+    <li><a href="https://dora.dev/guides/dora-metrics/">DORA metrics guide</a>.</li>
+    <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-accelerate-software-dev-lifecycle-gen-ai/measuring-success.html">AWS Prescriptive Guidance: measuring success</a>.</li>
+    <li><a href="https://builder.aws.com/content/3GdfdPpPV7SfmyJTOeO7UeGY87X/quantifying-productivity-with-aidlc">Quantifying productivity with AIDLC</a> (AWS Builder Center, julio de 2026; opinión personal de un empleado de AWS, fuente complementaria).</li>
+  </ul>
+  <p>Alcance: los key points, los tres elementos de planning, los tres approaches y las fórmulas de time saved, requirement precision y design stability vienen de las notas del curso; las fórmulas no se encontraron publicadas en otra página oficial y se marcan "según el curso de AWS". La fórmula de code acceptance rate, las listas de comprobación, la comparación de approaches (salvo "para quién"), el caso de la barbería, todos los números de ejemplo, el servidor MCP de workflow y su pseudocódigo, los archivos de reglas de ejemplo y los diagramas son elaboración propia e ilustrativos.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.5 Hooks del Agent SDK (Agent SDK Hooks) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas plegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; }
+  details.hint > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] { display: grid; gap: 10px; padding-bottom: 12px; }
+  details.hint[open] > summary { margin-bottom: 2px; }
+  .hints { display: grid; gap: 8px; }
+  .step-meta { display: grid; gap: 6px; }
+  .step-meta p b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">1.5 Agent SDK Hooks</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#dos-tipos">Dos tipos</a>
+  <a href="#post">PostToolUse</a>
+  <a href="#pre">PreToolUse</a>
+  <a href="#decision">Hooks o prompts</a>
+  <a href="#examen">Examen</a>
+  <a href="#mas-alla">PreCompact</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-4-workflow-enforcement-handoff.html">Anterior: 1.4</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="1-6-task-decomposition.html">Siguiente: 1.6</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 1 · Lección 1.5 · actualizado el 9 de diciembre de 2026</p>
+  <h1>PreToolUse bloquea antes de que la tool se ejecute; PostToolUse solo limpia lo que ya pasó</h1>
+  <p class="en">Agent SDK Hooks</p>
+  <p class="lede">Un hook del Agent SDK es código que intercepta la llamada a una tool o su resultado y aplica la misma regla siempre, dentro de un sistema que por lo demás es probabilístico. PostToolUse transforma datos después de la ejecución; PreToolUse impone políticas antes. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y el ejercicio con sus pistas.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Pre bloquea, Post transforma</b><span>PreToolUse ve la llamada saliente y puede negarla; PostToolUse ve el resultado y lo normaliza antes de que llegue al modelo.</span></div>
+    <div class="verdict"><b>100% exige un hook</b><span>Si una sola falla cuesta dinero o riesgo legal, un prompt no basta: es probabilístico. El hook es determinista.</span></div>
+    <div class="verdict warn"><b>Post llega tarde para bloquear</b><span>Cuando PostToolUse se dispara, el reembolso ya se pagó. Bloquear ahí detiene el loop, pero no deshace el efecto.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>33 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Un <strong>hook</strong> del Agent SDK (gancho: código que se engancha a un punto del proceso) es código que intercepta una llamada a una tool (<em>tool call</em>) o el resultado de una tool (<em>tool result</em>). Una tool call es la solicitud del modelo para ejecutar una tool. El tool result es lo que la tool devuelve. Las decisiones del modelo son probabilísticas. Un hook es determinista: aplica la misma regla cada vez, dentro de un sistema que por lo demás es probabilístico. Los hooks se ejecutan entre el modelo y las tools que llama. Ahí imponen reglas de negocio y normalizan datos (los convierten a un formato único y consistente). Los hooks implementan la aplicación programática (<em>programmatic enforcement</em>) descrita en la lección 1.4.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: el agente de soporte al cliente de una empresa de logística, como el que construye el ejercicio práctico. Sus tools buscan clientes y pedidos, rastrean entregas, emiten reembolsos, aprueban descuentos y transfieren fondos. La empresa cobra el pago contra entrega y transfiere esos fondos al remitente, a veces en otro país. Algunas de sus reglas deben aplicarse siempre. Sus datos llegan de tres tools en tres formatos distintos.</p>
+</section>
+
+<!-- ================= TWO TYPES ================= -->
+<section id="dos-tipos">
+  <div class="section-head">
+    <h2>Dos tipos de hooks</h2>
+    <p class="en">Two Types of Hooks</p>
+    <p>El diagrama sigue una tool call de izquierda a derecha. PreToolUse está antes de la ejecución y puede desviar la llamada hacia abajo; PostToolUse está después y solo puede cambiar lo que ve el modelo.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 312" role="img" aria-labelledby="hk-t">
+        <title id="hk-t">Ciclo de una tool call con hooks: Claude pide la tool, PreToolUse decide allow o deny, la tool se ejecuta con su efecto secundario, PostToolUse transforma el resultado y Claude lo procesa. Un deny bloquea la llamada y envía el motivo al modelo o redirige a una cola de escalación; un bloqueo en PostToolUse no deshace el efecto.</title>
+        <defs>
+          <marker id="hk-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="hk-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="hk-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="210" y="30" class="lane">Antes de ejecutar: puede bloquear</text>
+        <text x="680" y="30" class="lane">Después de ejecutar: transforma u observa</text>
+
+        <rect x="10" y="60" width="160" height="60" rx="8" class="n-violet"/>
+        <text x="90" y="86" class="t c">Claude pide tool</text><text x="90" y="105" class="s c">process_refund $900</text>
+
+        <rect x="210" y="60" width="200" height="60" rx="8" class="n-gate"/>
+        <text x="310" y="86" class="t c">PreToolUse</text><text x="310" y="105" class="s c">allow · deny · ask · defer</text>
+        <circle cx="210" cy="60" r="12" class="b-warn"/><text x="210" y="64" class="bn c">1</text>
+
+        <rect x="450" y="60" width="190" height="60" rx="8" class="n-ai"/>
+        <text x="545" y="86" class="t c">La tool se ejecuta</text><text x="545" y="105" class="s c">efecto secundario real</text>
+
+        <rect x="680" y="60" width="200" height="60" rx="8" class="n-gate"/>
+        <text x="780" y="86" class="t c">PostToolUse</text><text x="780" y="105" class="s c">updatedToolOutput</text>
+        <circle cx="680" cy="60" r="12" class="b-ok"/><text x="680" y="64" class="bn c">2</text>
+
+        <rect x="920" y="60" width="150" height="60" rx="8" class="n-violet"/>
+        <text x="995" y="86" class="t c">Claude procesa</text><text x="995" y="105" class="s c">datos normalizados</text>
+
+        <path d="M170 90 H208" class="e" marker-end="url(#hk-a)"/>
+        <path d="M410 90 H448" class="e-ok" marker-end="url(#hk-ao)"/>
+        <text x="430" y="82" class="flow-acc c">allow</text>
+        <path d="M640 90 H678" class="e" marker-end="url(#hk-a)"/>
+        <path d="M880 90 H918" class="e" marker-end="url(#hk-a)"/>
+
+        <!-- deny branch -->
+        <path d="M310 120 V218" class="e-crit" marker-end="url(#hk-ac)"/>
+        <text x="322" y="166" class="flow-crit">deny</text>
+        <rect x="200" y="220" width="220" height="60" rx="8" class="n-crit"/>
+        <text x="310" y="246" class="t c">Llamada bloqueada</text><text x="310" y="265" class="s c">la tool nunca se ejecuta</text>
+        <path d="M200 250 H90 V122" class="e" marker-end="url(#hk-a)"/>
+        <text x="100" y="298" class="s">permissionDecisionReason</text>
+        <path d="M420 250 H458" class="e" marker-end="url(#hk-a)"/>
+        <rect x="460" y="220" width="190" height="60" rx="8" class="n-human"/>
+        <text x="555" y="246" class="t c">Escalación humana</text><text x="555" y="265" class="s c">staff o gerente decide</text>
+
+        <!-- post block -->
+        <path d="M780 120 V218" class="e-dash" marker-end="url(#hk-a)"/>
+        <text x="792" y="166" class="flow">block</text>
+        <rect x="690" y="220" width="250" height="60" rx="8" class="n-neutral"/>
+        <text x="815" y="246" class="t c">Detiene el loop</text><text x="815" y="265" class="s c">pero el reembolso ya se pagó</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Modelo</span>
+      <span class="key"><span class="sw gate"></span>Hook</span>
+      <span class="key"><span class="sw ai"></span>Ejecución de la tool</span>
+      <span class="key"><span class="sw crit"></span>Bloqueo antes de ejecutar</span>
+      <span class="key"><span class="sw human"></span>Flujo alternativo</span>
+      <span>Ejemplo de la lección: reembolso de $900 por un paquete perdido. Diagrama de elaboración propia.</span>
+    </figcaption>
+  </figure>
+
+  <p>El Agent SDK ofrece hooks en dos puntos del ciclo de ejecución de una tool (<em>tool execution lifecycle</em>). Un hook <strong>PostToolUse</strong> se ejecuta después de que la tool se ejecuta y antes de que el modelo procese el resultado. Puede transformar el resultado, así que el modelo recibe datos limpios y normalizados sin importar qué tool los produjo. Un hook <strong>PreToolUse</strong>, a veces descrito como interceptación de llamadas a tools (<em>tool-call interception</em>), se ejecuta antes de que la tool se ejecute. Puede bloquear la llamada saliente, modificarla o redirigirla a un flujo de trabajo alternativo. Una tool bloqueada nunca se ejecuta.</p>
+  <p>En la guía de hooks del Agent SDK (consultada en septiembre de 2026), un hook PreToolUse responde con un <code>permissionDecision</code> (decisión de permiso) de <code>allow</code> (permitir), <code>deny</code> (negar), <code>ask</code> (preguntar) o <code>defer</code> (aplazar). Una decisión <code>deny</code> detiene la tool call. Un <code>updatedInput</code> opcional reescribe los argumentos de la tool antes de que se ejecute. Un hook PostToolUse puede asignar <code>updatedToolOutput</code> para reemplazar lo que ve el modelo, tanto en tools integradas (<em>built-in</em>) como en tools MCP. Las tools MCP son tools que ofrece un servidor de Model Context Protocol, que cubre el Dominio 2. El antiguo <code>updatedMCPToolOutput</code> cubría solo tools MCP. La documentación dice que se prefiera <code>updatedToolOutput</code>. Cuando PostToolUse se dispara, la tool ya se ejecutó. Un bloqueo en ese punto detiene el loop, pero no deshace el efecto secundario (<em>side effect</em>). En la tool de reembolsos del agente, un hook PostToolUse se dispararía después de que el reembolso se pagó.</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Los hooks PostToolUse transforman datos <strong>después</strong> de la ejecución. Los hooks PreToolUse imponen políticas <strong>antes</strong> de la ejecución.</p><blockquote class="orig">"PostToolUse hooks transform data after execution. PreToolUse hooks enforce policy before execution."</blockquote></div>
+
+  <p>Resumen comparativo (elaboración propia a partir del texto):</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Hook</th><th>Cuándo se ejecuta</th><th>Qué recibe</th><th>Qué puede devolver</th><th>Uso típico</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill tone-accent">PreToolUse</span></td><td>Antes de que la tool se ejecute</td><td>La llamada saliente (<code>tool_input</code>)</td><td><code>permissionDecision</code>: <code>allow</code> / <code>deny</code> / <code>ask</code> / <code>defer</code>; <code>updatedInput</code></td><td>Imponer políticas: umbrales, prerrequisitos, aprobaciones</td></tr>
+        <tr><td><span class="pill tone-ok">PostToolUse</span></td><td>Después de ejecutar, antes de que el modelo vea el resultado</td><td>El resultado (<code>tool_response</code>)</td><td><code>updatedToolOutput</code> (antes <code>updatedMCPToolOutput</code>, solo MCP)</td><td>Normalizar datos; registrar resultados</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= POSTTOOLUSE ================= -->
+<section id="post">
+  <div class="section-head">
+    <h2>Hooks PostToolUse: normalización de datos</h2>
+    <p class="en">PostToolUse Hooks: Data Normalisation</p>
+  </div>
+  <p>Distintas tools MCP devuelven datos en formatos distintos. El agente de soporte usa tres:</p>
+  <ol class="steps">
+    <li><code>get_customer</code> devuelve fechas como timestamps Unix (<code>1710489600</code>) y el estado como códigos numéricos (<code>200</code>, <code>404</code>, <code>500</code>).</li>
+    <li><code>lookup_order</code> devuelve fechas como cadenas ISO 8601 (<code>"2024-03-15T12:00:00Z"</code>) y el estado como cadenas en inglés (<code>"active"</code>, <code>"cancelled"</code>, <code>"pending"</code>).</li>
+    <li><code>check_shipping</code> devuelve fechas como <code>"DD/MM/YYYY"</code> y el estado como códigos de un solo carácter (<code>"S"</code> para <em>shipped</em>, enviado; <code>"P"</code> para <em>pending</em>, pendiente).</li>
+  </ol>
+  <p>Sin normalización, el modelo interpreta estos formatos mezclados desde cero en cada iteración, así que sus lecturas varían. Podría interpretar bien un timestamp Unix una vez y leerlo mal la siguiente. Podría intercambiar el día y el mes en <code>"DD/MM/YYYY"</code>, o leer <code>"P"</code> como <em>"processed"</em> (procesado) en lugar de <em>"pending"</em> (pendiente).</p>
+  <p>Un hook PostToolUse convierte cada resultado antes de que el modelo lo procese:</p>
+  <ul>
+    <li>Timestamps Unix a fechas ISO 8601, como <code>"2024-03-15T12:00:00Z"</code>.</li>
+    <li>Códigos de estado numéricos y de un solo carácter a cadenas legibles por humanos, como <code>"shipped"</code>, <code>"pending"</code> y <code>"delivered"</code>.</li>
+    <li>Valores de moneda a un formato decimal consistente con código de moneda.</li>
+    <li>Cadenas de fecha en varios formatos regionales a un único formato estándar.</li>
+  </ul>
+  <p>Así, los errores de interpretación desaparecen por completo.</p>
+
+  <article class="entry tone-ok" id="ej-tabla">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Lo que llega al modelo antes y después del hook</h3><p class="en">Valores de los stubs del ejercicio; la columna de importe en moneda es ilustrativa</p></div>
+    <p>La misma consulta, "¿qué pasa con el cliente C-001, su pedido ORD-42 y el envío SHP-7?", produce tres resultados. Sin hook, el modelo ve tres convenciones a la vez. Con el hook PostToolUse, ve una sola.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tool</th><th>Campo</th><th>Valor crudo (lo devuelve la tool)</th><th>Valor normalizado (lo ve el modelo)</th></tr></thead>
+        <tbody>
+          <tr><td><code>get_customer</code></td><td><code>created_at</code></td><td><code>1710489600</code></td><td><code>"2024-03-15T08:00:00.000Z"</code></td></tr>
+          <tr><td><code>get_customer</code></td><td><code>status</code></td><td><code>200</code></td><td><code>"active"</code></td></tr>
+          <tr><td><code>lookup_order</code></td><td><code>created_at</code></td><td><code>"2024-03-15T12:00:00Z"</code></td><td><code>"2024-03-15T12:00:00Z"</code> (ya es ISO)</td></tr>
+          <tr><td><code>lookup_order</code></td><td><code>total</code></td><td><code>"1.250,5 €"</code></td><td><code>{"amount": "1250.50", "currency": "EUR"}</code></td></tr>
+          <tr><td><code>check_shipping</code></td><td><code>created_at</code></td><td><code>"05/03/2024"</code></td><td><code>"2024-03-05T00:00:00.000Z"</code> (5 de marzo, no 3 de mayo)</td></tr>
+          <tr><td><code>check_shipping</code></td><td><code>status</code></td><td><code>"P"</code></td><td><code>"pending"</code> (no "processed")</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box note"><p class="eyebrow">Nota sobre el timestamp del curso</p><p>Comprobado con <code>date -u -r 1710489600</code> el 9 de diciembre de 2026: <code>1710489600</code> corresponde al 15 de marzo de 2024 a las 08:00:00 UTC, no a las 12:00. El curso usa <code>"2024-03-15T12:00:00Z"</code> como ejemplo de formato ISO y, en la pista del paso 3 del ejercicio, espera <code>"2024-03-15T12:00:00.000Z"</code> para Tool A; una conversión correcta da <code>"2024-03-15T08:00:00.000Z"</code>. La prueba del curso no se ve afectada, porque solo revisa que la fecha contenga <code>"T"</code>.</p></div>
+    <p class="question">¿Qué fila es la más peligrosa si el modelo la interpreta por su cuenta, y por qué un prompt "lee siempre las fechas como día/mes" no lo garantiza?</p>
+  </article>
+
+  <article class="entry tone-ok" id="ej-codigo">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Un hook PostToolUse que normaliza fechas y estados</h3><p class="en">TypeScript con <code>@anthropic-ai/claude-agent-sdk</code>; código ilustrativo, no ejecutado</p></div>
+    <p>La pista 3 del paso 2 del ejercicio no se pudo extraer de la página. Este código cubre ese paso con los mismos nombres que usan las demás pistas (<code>normaliseToolOutput</code>, <code>tool_response</code>, <code>updatedToolOutput</code>). Los textos de estado para <code>200</code>, <code>404</code> y <code>500</code> son ilustrativos.</p>
+<pre>import { HookCallback, PostToolUseHookInput } from "@anthropic-ai/claude-agent-sdk";
+
+const STATUS: Record&lt;string, string&gt; = {
+  "200": "active", "404": "not_found", "500": "error",   <span class="cm">// Tool A: numéricos (ilustrativo)</span>
+  S: "shipped", P: "pending", D: "delivered",           <span class="cm">// Tool C: un carácter</span>
+};
+
+function toIso(value: unknown): unknown {
+  if (typeof value === "number") {                       <span class="cm">// Unix en segundos</span>
+    return new Date(value * 1000).toISOString();
+  }
+  if (typeof value === "string") {
+    const m = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);  <span class="cm">// DD/MM/YYYY</span>
+    if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])).toISOString();
+  }
+  return value;                                          <span class="cm">// ISO 8601: se deja igual</span>
+}
+
+export const seen: Record&lt;string, unknown&gt;[] = [];      <span class="cm">// para la verificación del paso 3</span>
+
+const normaliseToolOutput: HookCallback = async (input) =&gt; {
+  const post = input as PostToolUseHookInput;
+  const raw = post.tool_response as Record&lt;string, unknown&gt;;
+  const normalised = {
+    ...raw,
+    created_at: toIso(raw.created_at),
+    status: STATUS[String(raw.status)] ?? raw.status,
+  };
+  seen.push(normalised);
+  <span class="ok">return {</span>
+    <span class="ok">hookSpecificOutput: {</span>
+      <span class="ok">hookEventName: "PostToolUse",</span>
+      <span class="ok">updatedToolOutput: normalised,</span>               <span class="cm">// reemplaza lo que ve el modelo</span>
+    <span class="ok">},</span>
+  <span class="ok">};</span>
+};
+
+<span class="cm">// El matcher (expresión regular) elige las tools MCP del servidor "support".</span>
+export const hooks = {
+  PostToolUse: [{ matcher: "mcp__support__.*", hooks: [normaliseToolOutput] }],
+};</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Devolver <code>{}</code> no cambia nada: el resultado se reemplaza solo con <code>updatedToolOutput</code> dentro de <code>hookSpecificOutput</code>. El código supone que <code>tool_response</code> llega como un objeto plano, como en los stubs del ejercicio; en un servidor MCP real el resultado suele venir como bloques de contenido con texto JSON, que habría que parsear primero. Revisa la forma exacta en la documentación del SDK.</p></div>
+  </article>
+</section>
+
+<!-- ================= PRETOOLUSE ================= -->
+<section id="pre">
+  <div class="section-head">
+    <h2>Hooks PreToolUse: aplicación de políticas</h2>
+    <p class="en">PreToolUse Hooks: Policy Enforcement</p>
+    <p>Las tres reglas del agente de logística, cada una con la tool que intercepta y lo que pasa si se incumple.</p>
+  </div>
+  <p>Los hooks PreToolUse implementan las compuertas de prerrequisitos (<em>prerequisite gates</em>) descritas en la lección 1.4. El hook compara una llamada saliente con una regla de negocio antes de que la tool se ejecute. El hook bloquea una llamada que incumple la regla, así que no hay ningún efecto secundario que deshacer.</p>
+
+  <div class="layers three">
+    <article class="layer tone-accent">
+      <p class="eyebrow">Regla 1 · <code>process_refund</code></p>
+      <h3>Umbral de reembolso</h3>
+      <p class="en">Refund threshold</p>
+      <p>Un hook intercepta todas las llamadas a <code>process_refund</code>. Si el importe supera los $500, el hook bloquea la llamada y la redirige a un flujo de escalación humana (<em>human escalation workflow</em>), y la tool de reembolso nunca se ejecuta. Así, un reembolso de $900 por un paquete perdido va al personal.</p>
+    </article>
+    <article class="layer tone-accent">
+      <p class="eyebrow">Regla 2 · <code>transfer_funds</code></p>
+      <h3>Compuerta de cumplimiento normativo</h3>
+      <p class="en">Compliance prerequisite gate</p>
+      <p>Un hook intercepta las llamadas a <code>transfer_funds</code>, la tool que envía los pagos cobrados a los remitentes. Si el agente no completó el control obligatorio contra el lavado de dinero (<em>anti-money laundering</em>, AML) para esta sesión, el hook bloquea la llamada. El mensaje de error del hook le indica al agente que complete primero el control AML.</p>
+    </article>
+    <article class="layer tone-accent">
+      <p class="eyebrow">Regla 3 · <code>approve_discount</code></p>
+      <h3>Aprobación del gerente</h3>
+      <p class="en">Manager approval</p>
+      <p>Un hook intercepta las llamadas a <code>approve_discount</code> para descuentos superiores al 20%. Pausa la ejecución y envía la solicitud a una cola de aprobación del gerente (<em>manager approval queue</em>). La tool se ejecuta solo después de que un gerente la aprueba, así que un descuento del 25% para un cliente grande espera a un gerente.</p>
+    </article>
+  </div>
+
+  <div class="box anti">
+    <p class="eyebrow">Trampa del examen · Exam Trap</p>
+    <p>PostToolUse se ejecuta <strong>después</strong> de la ejecución, cuando la acción que incumple la regla ya ocurrió, así que no puede detener esa acción. Usa un hook PreToolUse para bloquear una acción antes de que ocurra.</p>
+    <blockquote class="orig">"PostToolUse runs after execution, when the non-compliant action has already occurred, so it cannot stop that action. Use a PreToolUse hook to block an action before it happens."</blockquote>
+  </div>
+</section>
+
+<!-- ================= DECISION FRAMEWORK ================= -->
+<section id="decision">
+  <div class="section-head">
+    <h2>El marco de decisión</h2>
+    <p class="en">The Decision Framework</p>
+    <p>La pregunta del diagrama es la única que importa: ¿una sola falla es aceptable?</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 262" role="img" aria-labelledby="df-t">
+        <title id="df-t">Marco de decisión: si el requisito debe cumplirse el 100% de las veces se usa un hook, con garantía determinista; si se prefiere pero se acepta una desviación ocasional se usa un prompt, con garantía probabilística</title>
+        <defs>
+          <marker id="df-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="df-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="320" y="14" width="440" height="62" rx="8" class="n-gate"/>
+        <text x="540" y="40" class="t c">¿Debe cumplirse el 100% de las veces?</text>
+        <text x="540" y="59" class="s c">¿una sola falla cuesta dinero o expone a riesgo legal?</text>
+
+        <path d="M320 45 H270 V146" class="e-ok" marker-end="url(#df-ao)"/>
+        <text x="290" y="36" class="flow-acc c">Sí</text>
+        <path d="M760 45 H810 V146" class="e" marker-end="url(#df-a)"/>
+        <text x="790" y="36" class="flow c">No</text>
+
+        <rect x="40" y="148" width="460" height="98" rx="8" class="n-ai"/>
+        <text x="270" y="176" class="t c">Hook · garantía determinista</text>
+        <text x="270" y="198" class="s c">reembolsos &gt; $500 · AML antes de transferir</text>
+        <text x="270" y="217" class="s c">descuentos &gt; 20% con aprobación del gerente</text>
+        <text x="270" y="236" class="s c">funciona el 100% de las veces</text>
+
+        <rect x="580" y="148" width="460" height="98" rx="8" class="n-info"/>
+        <text x="810" y="176" class="t c">Prompt · garantía probabilística</text>
+        <text x="810" y="198" class="s c">formato markdown · guías de estilo</text>
+        <text x="810" y="217" class="s c">una desviación ocasional es aceptable</text>
+        <text x="810" y="236" class="s c">incluso un buen prompt falla a veces</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw gate"></span>Pregunta de decisión</span>
+      <span class="key"><span class="sw ai"></span>Hook (determinista)</span>
+      <span class="key"><span class="sw info"></span>Prompt (probabilístico)</span>
+      <span>Ejemplos tomados de la lección; diagrama de elaboración propia.</span>
+    </figcaption>
+  </figure>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Requisito</th><th>Mecanismo</th><th>Garantía</th></tr></thead>
+      <tbody>
+        <tr><td>Debe cumplirse el 100% de las veces<span class="why">Must be followed 100% of the time</span></td><td>Hooks</td><td><span class="pill tone-ok">Determinista</span></td></tr>
+        <tr><td>Preferido, pero se acepta una desviación ocasional<span class="why">Preferred but occasional deviation is acceptable</span></td><td>Prompts</td><td><span class="pill tone-info">Probabilística</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Si una sola falla le haría perder dinero a la empresa o la expondría a un riesgo legal, usa un hook. Para una preferencia de formato o una guía de estilo, la orientación basada en prompts está bien. Un prompt es probabilístico, así que incluso uno bueno falla a veces. La pregunta es si la consecuencia de una sola falla justifica una garantía determinista, no si los prompts son "suficientemente buenos".</p>
+</section>
+
+<!-- ================= HOOKS VS PROMPTS ================= -->
+<section id="comparacion">
+  <div class="section-head">
+    <h2>Hooks frente a prompts: comparación lado a lado</h2>
+    <p class="en">Hooks vs Prompts: Side-by-Side Comparison</p>
+  </div>
+
+  <article class="entry tone-accent">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Caso 1 · usar un hook</p><h3>Reembolsos de más de $500</h3><p class="en">Refunds above $500</p></div>
+    <p>Un prompt puede decir <em>"For refunds above $500, escalate to a member of staff"</em> ("Para reembolsos de más de $500, escala a un miembro del personal"). El prompt funciona la mayoría de las veces, pero una sola falla significa que el agente procesa un reembolso grande sin aprobación. El hook de <code>process_refund</code> descrito arriba bloquea un reembolso así el 100% de las veces.</p>
+  </article>
+
+  <article class="entry tone-accent">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Caso 2 · usar un hook</p><h3>Las transferencias internacionales deben pasar controles AML</h3><p class="en">International transfers must pass AML checks</p></div>
+    <p>Un prompt puede decir <em>"Always complete AML verification before processing international transfers"</em> ("Completa siempre la verificación AML antes de procesar transferencias internacionales"). El prompt funciona el 95% de las veces. La tasa de falla del 5% significa que algunas transferencias se saltan los controles AML, lo que es una infracción regulatoria. Un hook PreToolUse que bloquea <code>transfer_funds</code> hasta que <code>aml_check</code> devuelva un resultado aprobado (<em>pass</em>) funciona el 100% de las veces. Ninguna transferencia puede ejecutarse sin verificación AML.</p>
+  </article>
+
+  <article class="entry tone-violet">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Caso 3 · basta un prompt</p><h3>Formato markdown</h3><p class="en">Markdown formatting</p></div>
+    <p>Un prompt puede decir <em>"Format all responses using markdown with headers and bullet points"</em> ("Da formato a todas las respuestas con markdown, con encabezados y viñetas"). El prompt funciona la mayoría de las veces, y una respuesta ocasional en texto plano a un cliente no es un riesgo para el negocio. Un hook sería una sobrecarga innecesaria (<em>unnecessary overhead</em>), porque las preferencias de formato no necesitan aplicación determinista.</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa cuándo se ejecuta cada hook. El examen presenta los hooks PostToolUse como una forma de bloquear acciones que incumplen las políticas. Esa opción es incorrecta, porque la acción ya ocurrió. El examen también ofrece de forma constante soluciones basadas en prompts como opciones incorrectas para escenarios que necesitan aplicación determinista. Para un requisito del 100%, la respuesta correcta es un hook.</p>
+  <div class="box anti">
+    <p class="eyebrow">Cómo se ve en una pregunta</p>
+    <blockquote class="orig">"The exam presents PostToolUse hooks as a way to block policy-violating actions. That option is wrong, because the action has already happened."</blockquote>
+    <blockquote class="orig">"The exam also consistently offers prompt-based solutions as wrong options for scenarios that need deterministic enforcement. For a 100% requirement, the right answer is a hook."</blockquote>
+  </div>
+</section>
+
+<!-- ================= BEYOND ================= -->
+<section id="mas-alla">
+  <div class="section-head">
+    <h2>Más allá de PreToolUse y PostToolUse</h2>
+    <p class="en">Beyond PreToolUse and PostToolUse</p>
+  </div>
+  <div class="box note"><p class="eyebrow">Fuera de la guía · Beyond the guide</p><p>La guía limita el Task Statement 1.5 a PreToolUse y PostToolUse. Claude Code dispara hooks también en otros puntos. Las preguntas de práctica cubren uno de esos hooks, PreCompact. (Comprobado con la referencia de hooks el 16 de septiembre de 2026.)</p></div>
+  <p>El mismo mecanismo de hooks cubre eventos de sesión, no solo tool calls. <strong>PreCompact</strong> se ejecuta justo antes de que Claude Code compacte la conversación (la reemplace por un resumen más corto). Se ejecuta en dos casos: el usuario escribió <code>/compact</code> (matcher <code>manual</code>), o el contexto llegó a la ventana de autocompactación (<em>auto-compact window</em>), el tamaño en el que Claude Code compacta automáticamente (matcher <code>auto</code>). Un <strong>matcher</strong> es el filtro que decide qué llamadas o eventos ve un hook. El hook recibe la ruta del transcript (la transcripción de la conversación), el disparador (<em>trigger</em>) y cualquier instrucción personalizada que el usuario haya pasado a <code>/compact</code>. Por eso el hook puede archivar el transcript completo en un log antes de que el resumen descarte detalles. El código de salida 2, o <code>"decision": "block"</code> en la salida JSON del hook, bloquea la compactación. Después se dispara un evento PostCompact, que lleva el resumen generado. El patrón coincide con el de los hooks de tools: un evento Pre puede inspeccionar y bloquear, y un evento Post solo puede observar lo que ya pasó.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Evento</th><th>Cuándo</th><th>Matcher</th><th>Puede bloquear</th><th>Qué recibe o lleva</th></tr></thead>
+      <tbody>
+        <tr><td><code>PreCompact</code></td><td>Justo antes de compactar</td><td><code>manual</code> (<code>/compact</code>) o <code>auto</code></td><td>Sí: exit code 2 o <code>"decision": "block"</code></td><td>Ruta del transcript, trigger, instrucciones de <code>/compact</code></td></tr>
+        <tr><td><code>PostCompact</code></td><td>Después de compactar</td><td>-</td><td>No: solo observa</td><td>El resumen generado</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Tabla de elaboración propia con los datos del párrafo anterior.</p>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Using PostToolUse hooks to block policy-violating actions"</blockquote>
+    <p><strong>Usar hooks PostToolUse para bloquear acciones que incumplen las políticas.</strong> Los hooks PostToolUse se ejecutan después de la ejecución de la tool. Cuando el hook se dispara, la acción que incumple la regla ya se procesó. Usa hooks PreToolUse (antes de la ejecución) para bloquear acciones antes de que ocurran.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Enhanced prompt instructions as the solution for 100% compliance requirements"</blockquote>
+    <p><strong>Instrucciones de prompt reforzadas como solución para requisitos de cumplimiento del 100%.</strong> Los prompts dan un cumplimiento probabilístico. Si el negocio exige una aplicación del 100% (operaciones financieras, cumplimiento regulatorio, controles de seguridad), un hook da la garantía determinista que un prompt no puede dar.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Leaving the model to normalise mixed data formats from different tools"</blockquote>
+    <p><strong>Dejar que el modelo normalice formatos de datos mezclados de distintas tools.</strong> Confiar en que el modelo normalice formatos de datos heterogéneos introduce inconsistencia. Los hooks PostToolUse aseguran que lleguen al modelo datos limpios y consistentes cada vez, sin importar qué tool los produjo.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Using a PreToolUse hook to convert or clean up the results a tool returns"</blockquote>
+    <p><strong>Usar un hook PreToolUse para convertir o limpiar los resultados que devuelve una tool.</strong> PreToolUse se dispara antes de que la tool se ejecute y ve la llamada saliente, no el resultado, así que no tiene nada que convertir. La transformación de resultados corresponde a un hook PostToolUse, que se ejecuta después de que la tool se ejecuta y antes de que el modelo procese el resultado.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicaciones traducidas del curso (vienen de los datos de la propia página, no son elaboración propia). Las letras siguen el orden en que la página muestra las opciones.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un agente procesa de vez en cuando transferencias internacionales sin los controles de cumplimiento obligatorios. El equipo de cumplimiento exige una aplicación del 100% de los controles contra el lavado de dinero (AML) antes de cualquier transferencia internacional. ¿Cuál es el enfoque correcto?</h3><p class="en">An agent occasionally processes international transfers without required compliance checks. The compliance team requires 100% enforcement of anti-money laundering (AML) checks before any international transfer. What is the correct approach?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Agregar un hook PostToolUse que marque las transferencias completadas que se saltaron los controles AML.</p><p class="muted">Los hooks PostToolUse se ejecutan después de la ejecución. Cuando el hook se dispara, la transferencia que incumple la regla ya se procesó. Se necesita prevención, no detección.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Entrenar al agente con ejemplos few-shot que muestren el flujo correcto de verificación AML.</p><p class="muted">Los ejemplos few-shot (unos pocos ejemplos dentro del prompt) mejoran la precisión, pero no garantizan un cumplimiento del 100%. Los requisitos regulatorios exigen aplicación determinista mediante hooks.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Implementar un hook PreToolUse que bloquee la ejecución de la transferencia hasta que la verificación AML devuelva un resultado aprobado.</p><p class="muted">Un hook intercepta la tool call saliente antes de la ejecución y la bloquea físicamente hasta que el control de cumplimiento pase. Esto da la garantía determinista que exigen las reglas AML.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Agregar instrucciones AML detalladas al system prompt, con ejemplos del comportamiento correcto para cada tipo de transferencia internacional.</p><p class="muted">Las instrucciones en el prompt dan un cumplimiento probabilístico. Con transferencias internacionales y normas AML, una sola falla podría acarrear sanciones legales. Una aplicación del 100% requiere garantías deterministas.</p></div>
+    </div>
+    <p class="question">¿Qué opción previene la transferencia en lugar de detectarla después, y cuáles dependen de que el modelo obedezca?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: implementa hooks del Agent SDK para normalización y aplicación de políticas</h2>
+    <p class="en">Build Exercise: Implement Agent SDK Hooks for Normalisation and Policy Enforcement · Avanzado · 60 minutos</p>
+    <p>Traducido del curso, incluidas las pistas "Stuck? Get a nudge" ("¿Atascado? Pide un empujón"), que se abren con un clic. El código de las pistas se deja como en el original.</p>
+  </div>
+  <article class="layer tone-info">
+    <p class="eyebrow">Qué vas a aprender</p>
+    <ul>
+      <li>La diferencia entre los hooks PostToolUse (después de la ejecución, normalización de datos) y los hooks PreToolUse (antes de la ejecución, aplicación de políticas).</li>
+      <li>Por qué los hooks dan garantías deterministas que los prompts no pueden igualar.</li>
+      <li>Cómo normalizar formatos de datos heterogéneos de varias tools MCP en un esquema consistente.</li>
+      <li>Cómo implementar la aplicación de políticas basada en umbrales y en prerrequisitos con hooks previos a la ejecución.</li>
+      <li>El marco de decisión: hooks para requisitos del 100%, prompts para preferencias.</li>
+    </ul>
+  </article>
+
+  <!-- Paso 1 -->
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un agente con tres tools MCP que devuelvan datos en formatos distintos</h3><p class="en">Create an agent with three MCP tools that return data in different formats</p></div>
+    <p>Tool A devuelve timestamps Unix y códigos de estado numéricos; Tool B devuelve fechas ISO 8601 y estados en cadena; Tool C devuelve fechas DD/MM/YYYY y códigos de estado de un solo carácter.</p>
+    <div class="step-meta">
+      <p><b>Por qué:</b> recrea el ejemplo de formatos mezclados del examen. Sin normalización, el modelo debe interpretar tres formatos de fecha y tres representaciones de estado distintos, lo que lleva a interpretaciones inconsistentes entre iteraciones.</p>
+      <p><b>Deberías ver:</b> tres implementaciones de tools que devuelven datos con formatos de fecha y estado distintos. Tool A usa segundos epoch y códigos numéricos, Tool B usa cadenas ISO y estados en inglés, Tool C usa DD/MM/YYYY y caracteres sueltos.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Cada tool debe devolver un objeto estructurado con al menos un campo de fecha y un campo de estado, pero cada una en su propio formato.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Define tres handlers de tools simulados (<em>mock</em>) que devuelvan objetos con los campos <code>created_at</code> y <code>status</code>, cada uno con una convención de formato distinta para ambos campos.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre>function toolAHandler(): Record&lt;string, unknown&gt; {
+  return { customer_id: "C-001", created_at: 1710489600, status: 200 };
+}
+function toolBHandler(): Record&lt;string, unknown&gt; {
+  return { order_id: "ORD-42", created_at: "2024-03-15T12:00:00Z", status: "active" };
+}
+function toolCHandler(): Record&lt;string, unknown&gt; {
+  return { shipment_id: "SHP-7", created_at: "15/03/2024", status: "S" };
+}</pre>
+      </details>
+    </div>
+  </article>
+
+  <!-- Paso 2 -->
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa un hook PostToolUse que intercepte todos los resultados y normalice fechas y estados</h3><p class="en">Implement a PostToolUse hook that intercepts all tool results and normalises dates to ISO 8601 format and status codes to human-readable English strings</p></div>
+    <p>Las fechas pasan a formato ISO 8601 y los códigos de estado a cadenas en inglés legibles por humanos.</p>
+    <div class="step-meta">
+      <p><b>Por qué:</b> los hooks PostToolUse se ejecutan después de la ejecución, pero antes de que el modelo procese el resultado. Es el hook correcto para normalizar datos; el examen evalúa si sabes que PostToolUse transforma los datos después de la ejecución, no antes.</p>
+      <p><b>Deberías ver:</b> un <code>HookCallback</code> registrado bajo PostToolUse que lee <code>tool_response</code> y lo reescribe: timestamps Unix y fechas DD/MM/YYYY a ISO 8601, códigos de estado numéricos y de un carácter a cadenas en inglés. El objeto reescrito vuelve como <code>updatedToolOutput</code> dentro de <code>hookSpecificOutput</code>.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Un hook PostToolUse recibe el resultado en el objeto de entrada y lo reemplaza devolviendo un valor nuevo. ¿Qué campo lleva el resultado y qué campo lo reemplaza?</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>El argumento del callback es un <code>PostToolUseHookInput</code>, así que el resultado llega como <code>tool_response</code>. Para reemplazar lo que ve el modelo, devuelve <code>hookSpecificOutput</code> con <code>hookEventName</code> en <code>PostToolUse</code> y <code>updatedToolOutput</code> con tu objeto reescrito. Un objeto vacío no cambia el resultado. Registra el callback bajo PostToolUse con un matcher para tus tools MCP.</p></details>
+      <details class="hint"><summary>Pista 3</summary><p class="muted">El contenido de esta pista no se pudo extraer de la página (solo apareció el marcador <code>$58</code>). El <a href="#ej-codigo">ejemplo adicional B</a> de esta página cubre este paso con los mismos nombres de campos; es elaboración propia, no el código del curso.</p></details>
+    </div>
+  </article>
+
+  <!-- Paso 3 -->
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Verifica que el modelo recibe datos consistentes con consultas que necesiten las tres tools</h3><p class="en">Verify the model receives consistent data by testing with queries that require results from all three tools</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> los datos consistentes eliminan los errores de interpretación. Sin normalización, el modelo podría confundir el orden día/mes en DD/MM/YYYY o interpretar mal el código de estado P como <em>processed</em> en lugar de <em>pending</em>. La verificación demuestra que el hook funciona con la salida de todas las tools.</p>
+      <p><b>Deberías ver:</b> tres resultados de tools que usan todos fechas ISO 8601 y cadenas de estado en inglés, sin importar qué tool los produjo. La respuesta del modelo debe mencionar fechas y estados de forma consistente.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Ejecuta una consulta que obligue a llamar a las tres tools y luego revisa lo que devolvió el hook.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Registra el objeto normalizado dentro del propio hook de normalización. Los demás hooks PostToolUse reciben todos el <code>tool_response</code> original, así que un hook observador separado registraría el valor crudo y no te diría nada.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre>const seen: Record&lt;string, unknown&gt;[] = [];
+
+<span class="cm">// Inside normaliseToolOutput, just before the return:</span>
+<span class="cm">//   seen.push(normalised);</span>
+
+const testPrompt = "Look up customer C-001, find their order ORD-42, and check shipment SHP-7 status.";
+
+for await (const message of query({ prompt: testPrompt, options })) {
+  if (message.type === "result") break;
+}
+
+<span class="cm">// Tool A: created_at should be "2024-03-15T12:00:00.000Z", not 1710489600</span>
+<span class="cm">// Tool C: status should be "shipped", not "S"</span>
+console.log("All dates ISO 8601:", seen.every((o) =&gt; String(o.created_at).includes("T")));
+console.log("All statuses readable:", seen.every((o) =&gt; typeof o.status === "string" &amp;&amp; (o.status as string).length &gt; 1));</pre>
+        <p class="muted">Traducción de los comentarios: dentro de <code>normaliseToolOutput</code>, justo antes del <code>return</code>, agrega <code>seen.push(normalised)</code>. Tool A: <code>created_at</code> debería ser una fecha ISO, no <code>1710489600</code>; Tool C: <code>status</code> debería ser <code>"shipped"</code>, no <code>"S"</code>. Ojo: <code>1710489600</code> convierte a <code>"2024-03-15T08:00:00.000Z"</code>, no a las 12:00 (ver la <a href="#ej-tabla">nota del ejemplo A</a>).</p>
+      </details>
+    </div>
+  </article>
+
+  <!-- Paso 4 -->
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Agrega un hook PreToolUse que bloquee <code>process_refund</code> cuando el importe supere $500 y redirija a escalación humana</h3><p class="en">Add a PreToolUse hook that blocks process_refund when the amount exceeds $500 and redirects to a human escalation workflow</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> un hook PreToolUse se ejecuta antes de la ejecución: el reembolso nunca se procesa. El examen advierte específicamente contra usar PostToolUse para bloquear, porque en ese punto la acción ya ocurrió. La interceptación previa a la ejecución es la única elección correcta de hook para aplicar políticas.</p>
+      <p><b>Deberías ver:</b> un callback PreToolUse que inspecciona el importe del reembolso y niega cualquier cosa por encima de $500, devolviendo <code>permissionDecision</code> <code>deny</code> con un <code>permissionDecisionReason</code>. La tool de reembolso nunca se ejecuta en las llamadas negadas.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>¿Qué hook bloquea acciones antes de que ocurran? ¿Qué devuelve el callback para detener la llamada?</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Usa un hook PreToolUse. Los argumentos llegan como <code>tool_input</code> en un <code>PreToolUseHookInput</code>. Para detener la llamada, devuelve <code>hookSpecificOutput</code> con <code>hookEventName</code> en <code>PreToolUse</code> y <code>permissionDecision</code> en <code>deny</code>, más un <code>permissionDecisionReason</code> para que el modelo sepa por qué y no simplemente reintente. Devuelve un objeto vacío para permitir la llamada. Dale al matcher el nombre de la tool para que el callback no tenga que comprobarlo.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre>import { HookCallback, PreToolUseHookInput } from "@anthropic-ai/claude-agent-sdk";
+
+const blockLargeRefunds: HookCallback = async (input) =&gt; {
+  const pre = input as PreToolUseHookInput;
+  const toolInput = pre.tool_input as Record&lt;string, unknown&gt;;
+
+  if ((toolInput.amount as number) &gt; 500) {
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason:
+          "Refund exceeds the $500 threshold. Redirecting to the human escalation queue. Reference: ESC-" + Date.now()
+      }
+    };
+  }
+
+  <span class="cm">// Empty object: no opinion, normal permission evaluation continues.</span>
+  return {};
+};
+
+<span class="cm">// The matcher restricts the callback to the refund tool.</span>
+const hooks = {
+  PreToolUse: [{ matcher: "mcp__payments__process_refund", hooks: [blockLargeRefunds] }]
+};</pre>
+        <p class="muted">Traducción de los comentarios: "Objeto vacío: sin opinión, la evaluación normal de permisos continúa". "El matcher restringe el callback a la tool de reembolsos". El motivo dice: "El reembolso supera el umbral de $500. Redirigiendo a la cola de escalación humana. Referencia: ESC-...".</p>
+      </details>
+    </div>
+  </article>
+
+  <!-- Paso 5 -->
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Agrega un segundo hook PreToolUse que bloquee <code>transfer_funds</code> hasta que <code>aml_check</code> devuelva un resultado aprobado en la sesión actual</h3><p class="en">Add a second PreToolUse hook that blocks transfer_funds until aml_check has returned a pass result in the current session</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> es el escenario de cumplimiento AML del examen. Las instrucciones de prompt logran un 95% de cumplimiento, pero los requisitos regulatorios exigen el 100%. El hook da una aplicación determinista que ningún prompt puede igualar: un solo control AML omitido puede acarrear sanciones legales.</p>
+      <p><b>Deberías ver:</b> dos callbacks: un hook PreToolUse sobre <code>transfer_funds</code> que niega hasta que el estado de la sesión registre un control AML aprobado, y un hook PostToolUse sobre <code>aml_check</code> que asigna ese estado.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>¿Cómo llevas la cuenta de si <code>aml_check</code> pasó? Necesitas estado con alcance de sesión (<em>session-scoped state</em>), y algo tiene que escribirlo.</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Mantén una bandera (<em>flag</em>) con alcance de módulo. Un hook PostToolUse sobre <code>aml_check</code> lee <code>tool_response</code> y la activa si el resultado es aprobado; un hook PreToolUse sobre <code>transfer_funds</code> niega mientras sea <code>false</code>. Esto usa dos matchers, dos callbacks y una bandera.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre>const amlState = { passed: false };
+
+const requireAmlCheck: HookCallback = async () =&gt; {
+  if (!amlState.passed) {
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason:
+          "COMPLIANCE BLOCK: International transfer requires AML verification. Run aml_check first."
+      }
+    };
+  }
+  return {};
+};
+
+const recordAmlResult: HookCallback = async (input) =&gt; {
+  const post = input as PostToolUseHookInput;
+  const result = post.tool_response as Record&lt;string, unknown&gt;;
+  if (result.status === "pass") {
+    amlState.passed = true;
+  }
+  return {};
+};
+
+<span class="cm">// The matchers, not the callbacks, decide which tool each hook sees.</span>
+const hooks = {
+  PreToolUse: [{ matcher: "mcp__banking__transfer_funds", hooks: [requireAmlCheck] }],
+  PostToolUse: [{ matcher: "mcp__banking__aml_check", hooks: [recordAmlResult] }]
+};</pre>
+        <p class="muted">Traducción: el motivo dice "BLOQUEO DE CUMPLIMIENTO: la transferencia internacional requiere verificación AML. Ejecuta primero aml_check". El comentario final: "Son los matchers, no los callbacks, los que deciden qué tool ve cada hook". Fíjate en que aquí un PostToolUse no bloquea nada: solo registra un resultado para que el PreToolUse decida.</p>
+      </details>
+    </div>
+  </article>
+
+  <!-- Paso 6 -->
+  <article class="entry tone-info" id="paso-6">
+    <div class="head"><div class="big">6</div><p class="eyebrow">Paso 6</p><h3>Prueba ambos hooks intentando las operaciones bloqueadas y verifica que se impiden antes de ejecutarse</h3><p class="en">Test both hooks by attempting to trigger the blocked operations and verify they are prevented before execution</p></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> las pruebas confirman que los hooks dan una aplicación determinista. La verificación clave es que las tools bloqueadas nunca se ejecutan: el hook impide la llamada, no se limita a registrar una advertencia después de que la acción ocurrió.</p>
+      <p><b>Deberías ver:</b> los handlers de las dos operaciones negadas no se ejecutan, y el modelo recibe el <code>permissionDecisionReason</code>. Una vez cumplidos los prerrequisitos, las mismas operaciones se ejecutan.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><p>Prueba el caso negado y el caso permitido de cada hook. Un <code>deny</code> detiene la llamada, así que no hay un valor de retorno del hook que comprobar. ¿Qué puedes observar en su lugar?</p></details>
+      <details class="hint"><summary>Pista 2</summary><p>Cuenta las ejecuciones en los propios handlers de las tools. Si el hook PreToolUse bloqueó la llamada, el contador se queda en cero. Ese es el propósito de bloquear antes de la ejecución y no después.</p></details>
+      <details class="hint"><summary>Pista 3</summary>
+<pre><span class="cm">// Increment these inside the process_refund and transfer_funds handlers.</span>
+let refundHandlerCalls = 0;
+let transferHandlerCalls = 0;
+
+<span class="cm">// Test the refund threshold</span>
+await runAgent("Refund customer C-001 the sum of $750.");
+console.log("Blocked high refund:", refundHandlerCalls === 0);
+
+await runAgent("Refund customer C-001 the sum of $200.");
+console.log("Allowed low refund:", refundHandlerCalls === 1);
+
+<span class="cm">// Test the AML prerequisite</span>
+await runAgent("Transfer $10000 to IBAN-123.");
+console.log("Blocked without AML:", transferHandlerCalls === 0);
+
+await runAgent("Run the AML check for C-001, then transfer $10000 to IBAN-123.");
+console.log("Allowed after AML:", transferHandlerCalls === 1);</pre>
+        <p class="muted">Traducción de los comentarios: "Incrementa estos contadores dentro de los handlers de process_refund y transfer_funds", "Prueba el umbral de reembolso", "Prueba el prerrequisito AML".</p>
+      </details>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Hook</td><td>Código determinista entre el modelo y sus tools que intercepta tool calls o tool results. Implementa la aplicación programática de la lección 1.4.</td></tr>
+        <tr><td>PreToolUse</td><td>Antes de ejecutar. Ve la llamada saliente; puede bloquearla, modificarla (<code>updatedInput</code>) o redirigirla. Una tool bloqueada nunca se ejecuta.</td></tr>
+        <tr><td>PostToolUse</td><td>Después de ejecutar y antes de que el modelo vea el resultado. Transforma el resultado con <code>updatedToolOutput</code>. No deshace efectos secundarios.</td></tr>
+        <tr><td><code>permissionDecision</code></td><td><code>allow</code>, <code>deny</code>, <code>ask</code>, <code>defer</code>. Con <code>deny</code>, agregar <code>permissionDecisionReason</code> para que el modelo no reintente sin más.</td></tr>
+        <tr><td>Normalización</td><td>Timestamps Unix, DD/MM/YYYY y códigos de estado a un solo formato (ISO 8601, cadenas legibles, moneda decimal con código). Va en PostToolUse, nunca se deja al modelo.</td></tr>
+        <tr><td>Políticas</td><td>Umbral de reembolso ($500), compuerta AML antes de <code>transfer_funds</code>, aprobación de gerente para descuentos &gt; 20%. Todas en PreToolUse.</td></tr>
+        <tr><td>Hook o prompt</td><td>100% obligatorio (dinero, riesgo legal, seguridad): hook, determinista. Preferencia (formato, estilo): prompt, probabilístico.</td></tr>
+        <tr><td>Respuestas incorrectas típicas</td><td>PostToolUse para bloquear; prompts reforzados o few-shot para requisitos del 100%; dejar que el modelo normalice; PreToolUse para limpiar resultados.</td></tr>
+        <tr><td>Matcher</td><td>Filtro que decide qué tools o eventos ve un hook (por ejemplo <code>mcp__payments__process_refund</code>).</td></tr>
+        <tr><td>PreCompact / PostCompact</td><td>Fuera de la guía, pero en las preguntas de práctica. PreCompact (matchers <code>manual</code> / <code>auto</code>) puede archivar el transcript y bloquear con exit code 2; PostCompact solo observa el resumen.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>hook</td><td>gancho</td><td>Código que intercepta un punto del proceso; se usa en inglés.</td></tr>
+        <tr><td>tool call / tool result</td><td>llamada a una tool / resultado de una tool</td><td>La solicitud del modelo / lo que devuelve la tool.</td></tr>
+        <tr><td>tool execution lifecycle</td><td>ciclo de ejecución de una tool</td><td>Donde están los puntos Pre y Post.</td></tr>
+        <tr><td>tool-call interception</td><td>interceptación de llamadas a tools</td><td>Otro nombre de PreToolUse.</td></tr>
+        <tr><td>deterministic / probabilistic</td><td>determinista / probabilístico</td><td>Hook siempre igual / prompt que a veces falla.</td></tr>
+        <tr><td>normalise</td><td>normalizar</td><td>Convertir datos a un formato único y consistente.</td></tr>
+        <tr><td>side effect</td><td>efecto secundario</td><td>Lo que la tool cambia en el mundo (un pago, una transferencia).</td></tr>
+        <tr><td>permission decision</td><td>decisión de permiso</td><td><code>allow</code>, <code>deny</code>, <code>ask</code>, <code>defer</code>.</td></tr>
+        <tr><td>prerequisite gate</td><td>compuerta de prerrequisitos</td><td>Bloqueo hasta que se cumpla un paso previo.</td></tr>
+        <tr><td>business rule / policy</td><td>regla de negocio / política</td><td>Lo que el hook impone.</td></tr>
+        <tr><td>escalation workflow</td><td>flujo de escalación</td><td>Derivar el caso a una persona.</td></tr>
+        <tr><td>anti-money laundering (AML)</td><td>prevención del lavado de dinero</td><td>Control obligatorio antes de transferir fondos.</td></tr>
+        <tr><td>compliance</td><td>cumplimiento normativo</td><td>Seguir reglas legales o regulatorias.</td></tr>
+        <tr><td>manager approval queue</td><td>cola de aprobación del gerente</td><td>Donde espera el descuento del 25%.</td></tr>
+        <tr><td>matcher</td><td>filtro de coincidencia</td><td>Decide qué tools o eventos ve un hook.</td></tr>
+        <tr><td>session-scoped state</td><td>estado con alcance de sesión</td><td>Por ejemplo, la bandera <code>amlState.passed</code>.</td></tr>
+        <tr><td>overhead</td><td>sobrecarga</td><td>Coste extra innecesario.</td></tr>
+        <tr><td>compact / transcript</td><td>compactar / transcripción</td><td>Reemplazar la conversación por un resumen / registro completo de la conversación.</td></tr>
+        <tr><td>few-shot examples</td><td>ejemplos few-shot</td><td>Unos pocos ejemplos dentro del prompt; mejoran, no garantizan.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <div class="section-head">
+    <h2>Concept check: Pre bloquea y Post transforma, en 3 diagramas</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas vienen de las infografías "Concept check" de la plataforma de Wizeline, redibujados con el diseño de estos apuntes y traducidos. Se leen en orden: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen. Todo lo violeta es material adicional.</p>
+  </div>
+
+  <div class="section-head"><h3>Conceptos clave</h3><p class="en">Key concepts</p></div>
+  <p>Las cuatro ideas de la lección, en tarjetas numeradas: título en español, original en inglés en cursiva y la idea en una línea.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 141" role="img" aria-labelledby="cc15k-t">
+        <title id="cc15k-t">Conceptos clave de la lección 1.5: 01 Hooks Pre vs Post: Antes de la llamada vs después del resultado; 02 PostToolUse: Normalizar fechas, códigos, formatos; 03 PreToolUse: Bloquear reembolsos &gt; $500, exigir AML; 04 Hooks vs prompts: Reglas que deben cumplirse siempre → hooks</title>
+        <defs><marker id="cc15k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc15k-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc15k-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="10" width="230" height="121" rx="10" class="n-violet"/>
+        <circle cx="40" cy="42" r="15" class="b-violet"/><text x="40" y="46" class="bn c">01</text>
+        <text x="66" y="45" class="t">Hooks Pre vs Post</text>
+        <text x="66" y="63" class="s" style="font-style:italic">Pre vs Post hooks</text>
+        <text x="26" y="89" class="s" style="fill:var(--ink)">Antes de la llamada vs después</text>
+        <text x="26" y="106" class="s" style="fill:var(--ink)">del resultado</text>
+        <rect x="260" y="10" width="230" height="121" rx="10" class="n-violet"/>
+        <circle cx="290" cy="42" r="15" class="b-violet"/><text x="290" y="46" class="bn c">02</text>
+        <text x="316" y="45" class="t">PostToolUse</text>
+        <text x="276" y="89" class="s" style="fill:var(--ink)">Normalizar fechas, códigos,</text>
+        <text x="276" y="106" class="s" style="fill:var(--ink)">formatos</text>
+        <rect x="510" y="10" width="230" height="121" rx="10" class="n-violet"/>
+        <circle cx="540" cy="42" r="15" class="b-violet"/><text x="540" y="46" class="bn c">03</text>
+        <text x="566" y="45" class="t">PreToolUse</text>
+        <text x="526" y="89" class="s" style="fill:var(--ink)">Bloquear reembolsos &gt; $500,</text>
+        <text x="526" y="106" class="s" style="fill:var(--ink)">exigir AML</text>
+        <rect x="760" y="10" width="230" height="121" rx="10" class="n-violet"/>
+        <circle cx="790" cy="42" r="15" class="b-violet"/><text x="790" y="46" class="bn c">04</text>
+        <text x="816" y="45" class="t">Hooks vs prompts</text>
+        <text x="776" y="89" class="s" style="fill:var(--ink)">Reglas que deben cumplirse</text>
+        <text x="776" y="106" class="s" style="fill:var(--ink)">siempre → hooks</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Debajo de cada título, el original en inglés en cursiva.</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Flujo de trabajo</h3><p class="en">Workflow</p></div>
+  <p>Cuando el modelo llama a una tool, el hook PreToolUse revisa la política: si la permite, la tool se ejecuta, el hook PostToolUse normaliza los formatos y el modelo lee datos limpios; si la bloquea (por ejemplo, un reembolso mayor de $500), la llamada pasa a una persona.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 305" role="img" aria-labelledby="cc15w-t">
+        <title id="cc15w-t">Flujo de hooks: el modelo llama a una tool, PreToolUse revisa la política; si permite, la tool se ejecuta, PostToolUse normaliza formatos y el modelo lee datos limpios; si bloquea, la llamada queda bloqueada, por ejemplo un reembolso mayor de 500 dólares pasa a una persona.</title>
+        <defs><marker id="cc15w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc15w-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc15w-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <rect x="10" y="40" width="160" height="70" rx="8" class="n-human"/><text x="90" y="71" class="t c">El modelo llama</text><text x="90" y="89" class="t c">a una tool</text>
+        <rect x="205" y="40" width="170" height="70" rx="8" class="n-gate"/><text x="290" y="72" class="t c">Hook PreToolUse</text><text x="290" y="89" class="s c">revisión de políticas</text>
+        <rect x="435" y="45" width="160" height="60" rx="8" class="n-info"/><text x="515" y="80" class="t c">Se ejecuta la tool</text>
+        <rect x="625" y="40" width="170" height="70" rx="8" class="n-info"/><text x="710" y="72" class="t c">Hook PostToolUse</text><text x="710" y="89" class="s c">normaliza formatos</text>
+        <rect x="825" y="40" width="165" height="70" rx="8" class="n-ai"/><text x="907.5" y="71" class="t c">El modelo lee</text><text x="907.5" y="89" class="t c">datos limpios</text>
+        <rect x="205" y="210" width="170" height="80" rx="8" class="n-crit"/><text x="290" y="239" class="t c">Bloqueado</text><text x="290" y="256" class="s c">p. ej., reembolso &gt; $500</text><text x="290" y="272" class="s c">→ humano</text>
+        <path d="M170 75H203" class="e" marker-end="url(#cc15w-a)"/>
+        <path d="M375 75H433" class="e-ok" marker-end="url(#cc15w-ao)"/>
+        <text x="405" y="66" class="flow-acc" style="text-anchor:middle">permite</text>
+        <path d="M595 75H623" class="e" marker-end="url(#cc15w-a)"/>
+        <path d="M795 75H823" class="e" marker-end="url(#cc15w-a)"/>
+        <path d="M290 110V208" class="e-crit" marker-end="url(#cc15w-ac)"/>
+        <text x="298" y="165" class="flow-crit">bloquea</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Llamada del modelo</span><span class="key"><span class="sw gate"></span>PreToolUse (decide)</span><span class="key"><span class="sw info"></span>Ejecución y PostToolUse</span><span class="key"><span class="sw ai"></span>Resultado</span><span class="key"><span class="sw crit"></span>Bloqueo</span><span>Ramas del original: <em>allow</em> (permite) y <em>block</em> (bloquea).</span></figcaption>
+  </figure>
+
+  <div class="section-head"><h3>Trampas del examen</h3><p class="en">Exam traps</p></div>
+  <p>Cada fila es una trampa: a la izquierda, la opción incorrecta; a la derecha, la correcta. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 332" role="img" aria-labelledby="cc15x-t">
+        <title id="cc15x-t">Trampas del examen de la lección 1.5, incorrecto a la izquierda y correcto a la derecha: Bloquear con PostToolUse → PreToolUse es el que bloquea; Usar el prompt para el cumplimiento obligatorio → Hook determinista; Formatos crudos y mezclados → Normalizar en PostToolUse; Confundir la dirección del hook → Pre = bloquear · Post = transformar</title>
+        <defs><marker id="cc15x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cc15x-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="cc15x-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto</text>
+        <text x="550" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="67" r="11" class="b-crit"/><text x="34" y="71.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="62" class="t">Bloquear con PostToolUse</text>
+        <text x="58" y="79" class="s">“Block with PostToolUse”</text>
+        <rect x="550" y="36" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="67" r="11" class="b-ok"/><path d="M568 67l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="62" class="t">PreToolUse es el que bloquea</text>
+        <text x="598" y="79" class="s">“PreToolUse blocks”</text>
+        <path d="M466 67H536" class="e" marker-end="url(#cc15x-a)"/>
+        <rect x="10" y="110" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="141" r="11" class="b-crit"/><text x="34" y="145.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="136" class="t">Usar el prompt para el cumplimiento obligatorio</text>
+        <text x="58" y="153" class="s">“Prompt for mandatory compliance”</text>
+        <rect x="550" y="110" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="141" r="11" class="b-ok"/><path d="M568 141l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="136" class="t">Hook determinista</text>
+        <text x="598" y="153" class="s">“Deterministic hook”</text>
+        <path d="M466 141H536" class="e" marker-end="url(#cc15x-a)"/>
+        <rect x="10" y="184" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="215" r="11" class="b-crit"/><text x="34" y="219.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="210" class="t">Formatos crudos y mezclados</text>
+        <text x="58" y="227" class="s">“Raw mixed formats”</text>
+        <rect x="550" y="184" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="215" r="11" class="b-ok"/><path d="M568 215l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="210" class="t">Normalizar en PostToolUse</text>
+        <text x="598" y="227" class="s">“Normalise in PostToolUse”</text>
+        <path d="M466 215H536" class="e" marker-end="url(#cc15x-a)"/>
+        <rect x="10" y="258" width="440" height="62" rx="8" class="n-crit"/>
+        <circle cx="34" cy="289" r="11" class="b-crit"/><text x="34" y="293.5" class="bn c" style="font-size:14px">×</text>
+        <text x="58" y="284" class="t">Confundir la dirección del hook</text>
+        <text x="58" y="301" class="s">“Mixing up hook direction”</text>
+        <rect x="550" y="258" width="440" height="62" rx="8" class="n-ai"/>
+        <circle cx="574" cy="289" r="11" class="b-ok"/><path d="M568 289l4 4 8-9" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="598" y="284" class="t">Pre = bloquear · Post = transformar</text>
+        <text x="598" y="301" class="s">“Pre = block · Post = transform”</text>
+        <path d="M466 289H536" class="e" marker-end="url(#cc15x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Incorrecto (opción trampa)</span><span class="key"><span class="sw ai"></span>Correcto</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 1.5 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "1.5 Agent SDK Hooks" del curso, traducción del texto original de aicertguides.com (consultado el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/1-agentic-architecture/1-5-agent-sdk-hooks">aicertguides.com/learn/1-agentic-architecture/1-5-agent-sdk-hooks</a>. El Practice Scenario (respuesta correcta y explicaciones), la dificultad del Build Exercise y las pistas "Stuck? Get a nudge" se leyeron de los datos incluidos en la página. La pista 3 del paso 2 no se pudo extraer.</p>
+  <p>Fuentes listadas en la página: <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK Overview</a> · <a href="https://platform.claude.com/docs/en/agent-sdk/hooks">Claude Agent SDK Hooks Documentation</a> · <a href="https://code.claude.com/docs/en/hooks#precompact">Claude Code Hooks Reference, PreCompact</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=7">CCAR-F Exam Guide v1.0, Task Statement 1.5</a> · <a href="https://code.claude.com/docs/en/agent-sdk/hooks">Anthropic: Agent SDK Hooks</a>.</p>
+  <p>Elaboración propia (no viene del curso): ejemplos adicionales A (tabla antes y después, con la fila de moneda ilustrativa) y B (código del hook de normalización), los dos diagramas, la tabla comparativa de hooks, la tabla de PreCompact/PostCompact, las preguntas guía, las traducciones de los comentarios del código, la nota sobre el timestamp <code>1710489600</code>, la tabla de repaso y el glosario. El código TypeScript no se ejecutó; revisa la forma exacta de <code>tool_response</code> en la documentación del SDK.</p>
+  <p>Anterior: <a href="1-4-workflow-enforcement-handoff.html">1.4 Workflow Enforcement and Handoff</a> · Siguiente: <a href="1-6-task-decomposition.html">1.6 Task Decomposition Strategies</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

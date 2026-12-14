@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5.4 Exploración de código y degradación del contexto (Codebase Exploration &amp; Context Degradation) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pistas desplegables del Build Exercise ("Stuck? Get a nudge") */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 14px; }
+  details.hint + details.hint { margin-top: 8px; }
+  details.hint summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.hint[open] summary { margin-bottom: 8px; }
+  details.hint pre { margin: 8px 0 0; }
+  .step-meta { display: grid; gap: 10px; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a href="5-3-error-propagation.html">Anterior: 5.3</a>
+  <a class="here" href="#">5.4 Codebase Exploration</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#degradacion">Degradación</a>
+  <a href="#scratchpad">Scratchpad</a>
+  <a href="#subagentes">Subagents</a>
+  <a href="#fases">Fases</a>
+  <a href="#compact">/compact</a>
+  <a href="#manifiestos">Manifiestos</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="5-5-human-review-calibration.html">Siguiente: 5.5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 5 · Lección 5.4 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Cuando el agente habla de "patrones típicos", no le falta espacio: perdió sus hallazgos, y se guardan fuera del contexto</h1>
+  <p class="en">Codebase Exploration &amp; Context Degradation</p>
+  <p class="lede">Explorar una base de código grande llena el contexto del agente de salida verbosa: archivos, búsquedas, listados. Con el tiempo, el modelo deja de usar los hallazgos precisos del principio y responde con generalidades. Eso es la degradación del contexto, y no se arregla con una ventana más grande. Se previene escribiendo los hallazgos en un archivo scratchpad, delegando la exploración a subagents, inyectando resúmenes entre fases, usando <code>/compact</code> a tiempo y guardando el estado en un manifiesto. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Scratchpad, la respuesta del examen</b><span>Los hallazgos clave van a un archivo fuera del contexto y se releen para las preguntas posteriores.</span></div>
+    <div class="verdict"><b>Subagents para aislar, no solo para paralelizar</b><span>La exploración verbosa ocurre en su contexto; el coordinador recibe solo un resumen estructurado.</span></div>
+    <div class="verdict warn"><b>No es un problema de tokens</b><span>Una ventana más grande se llena con la misma salida verbosa. Reiniciar sin guardar estado pierde todo.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>33 min</b></span><span>Tiempo para completar la lección: <b>80 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>El contexto (<em>context</em>) de un agente es la conversación desde la que trabaja, incluida cada salida de sus tools (<em>tool output</em>). Explorar una base de código (<em>codebase</em>) grande es una de las tareas que más contexto consumen de todas las que hace un agente basado en Claude. Esta tarea abarca explorar un repositorio desconocido, rastrear cadenas de dependencias (<em>dependency chains</em>: qué clase llama a cuál, hasta la base de datos o la API externa) y entender sistemas heredados (<em>legacy systems</em>). Las sesiones largas causan <strong>degradación del contexto</strong> (<em>context degradation</em>). El modelo pierde el control de sus hallazgos anteriores a medida que el contexto se llena con salida verbosa de descubrimiento (<em>verbose discovery output</em>). La degradación del contexto no tiene que ver con agotar los tokens disponibles.</p>
+  <p>Esta lección usa un único ejemplo inventado de principio a fin: una tienda en línea que quiere que sus reembolsos sean más confiables. Antes de cambiar nada, un desarrollador pone a un agente basado en Claude a explorar durante varias horas el servicio de pedidos (<em>order service</em>) de la tienda.</p>
+</section>
+
+<!-- ================= CONTEXT DEGRADATION ================= -->
+<section id="degradacion">
+  <div class="section-head">
+    <h2>La degradación del contexto se nota en el lenguaje: de clases concretas a "patrones típicos"</h2>
+    <p class="en">Context Degradation</p>
+    <p>El diagrama (elaboración propia) muestra el contexto de izquierda a derecha, de lo más antiguo a lo más reciente: el hallazgo preciso queda al fondo, enterrado bajo salida verbosa, mientras el archivo scratchpad lo conserva fuera de la conversación.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 338" role="img" aria-labelledby="dg-t">
+        <title id="dg-t">El contexto del agente acumula salida verbosa; el hallazgo preciso sobre OrderRepository queda al fondo y la atención se va a lo reciente. Sin scratchpad la respuesta es genérica; con el hallazgo escrito en un archivo fuera del contexto y releído, la respuesta es precisa.</title>
+        <defs>
+          <marker id="dg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="dg-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="dg-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="dg-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Contexto del agente (la conversación)</text>
+        <text x="840" y="24" class="lane">Fuera del contexto</text>
+
+        <rect x="10" y="36" width="780" height="194" rx="10" class="z"/>
+
+        <!-- hallazgo preciso -->
+        <rect x="24" y="96" width="160" height="60" rx="8" class="n-art"/>
+        <text x="104" y="122" class="t c">Hallazgo preciso</text><text x="104" y="141" class="s c">OrderRepository</text>
+        <text x="104" y="176" class="flow c">queda al fondo</text>
+
+        <!-- salida verbosa -->
+        <rect x="192" y="96" width="108" height="60" rx="8" class="n-neutral"/>
+        <text x="246" y="122" class="t c">Archivo</text><text x="246" y="141" class="s c">contenido</text>
+        <rect x="308" y="96" width="108" height="60" rx="8" class="n-neutral"/>
+        <text x="362" y="122" class="t c">Búsqueda</text><text x="362" y="141" class="s c">resultados</text>
+        <rect x="424" y="96" width="108" height="60" rx="8" class="n-neutral"/>
+        <text x="478" y="122" class="t c">Directorio</text><text x="478" y="141" class="s c">listado</text>
+        <rect x="540" y="96" width="108" height="60" rx="8" class="n-neutral"/>
+        <text x="594" y="122" class="t c">Archivo</text><text x="594" y="141" class="s c">contenido</text>
+        <rect x="656" y="96" width="108" height="60" rx="8" class="n-neutral"/>
+        <text x="710" y="122" class="t c">Búsqueda</text><text x="710" y="141" class="s c">resultados</text>
+
+        <!-- atencion -->
+        <path d="M424 86 V80 H764 V86" class="e-acc"/>
+        <text x="594" y="72" class="flow-acc c">la atención se va a lo reciente</text>
+
+        <!-- eje temporal -->
+        <path d="M24 196 H762" class="e" marker-end="url(#dg-a)"/>
+        <text x="393" y="218" class="flow c">avanza la sesión: cada paso agrega salida verbosa</text>
+
+        <!-- scratchpad -->
+        <rect x="840" y="96" width="230" height="60" rx="8" class="n-ai"/>
+        <text x="955" y="122" class="t c">scratchpad.md</text><text x="955" y="141" class="s c">los hallazgos no se degradan</text>
+
+        <path d="M104 94 V52 H955 V94" class="e-ok" marker-end="url(#dg-ao)"/>
+        <text x="963" y="76" class="flow-acc" style="fill:var(--ok)">se escribe</text>
+
+        <!-- respuestas -->
+        <rect x="10" y="262" width="500" height="60" rx="8" class="n-crit"/>
+        <text x="260" y="288" class="t c">Sin scratchpad</text><text x="260" y="307" class="s c">"esto sigue el patrón típico de repositorio"</text>
+        <rect x="530" y="262" width="540" height="60" rx="8" class="n-art"/>
+        <text x="800" y="288" class="t c">Con scratchpad</text><text x="800" y="307" class="s c">"OrderRepository (src/repos/order.ts) implementa Repository&lt;T&gt;"</text>
+
+        <path d="M260 232 V260" class="e-crit" marker-end="url(#dg-ac)"/>
+        <text x="270" y="252" class="flow-crit">responde desde el contexto</text>
+        <path d="M955 158 V260" class="e-ok" marker-end="url(#dg-ao)"/>
+        <text x="965" y="200" class="flow-acc" style="fill:var(--ok)">se relee</text>
+        <text x="965" y="216" class="flow-acc" style="fill:var(--ok)">en cada pregunta</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Hallazgo o respuesta precisa</span>
+      <span class="key"><span class="sw"></span>Salida verbosa de descubrimiento</span>
+      <span class="key"><span class="sw ai"></span>Archivo scratchpad</span>
+      <span class="key"><span class="sw crit"></span>Síntoma de degradación</span>
+      <span>Elaboración propia a partir del texto de la lección.</span>
+    </figcaption>
+  </figure>
+
+  <p>El síntoma observable es que el modelo empieza a referirse a "patrones típicos" (<em>"typical patterns"</em>) en lugar de las clases, métodos y cadenas de dependencias específicas que encontró antes. Al principio de la sesión, el agente de la tienda informa que la clase <code>OrderRepository</code> en <code>src/repos/order.ts</code> implementa <code>Repository&lt;T&gt;</code> y usa caché en <code>findById</code>. Varios módulos después, el agente dice "esto sigue el patrón típico de repositorio" (<em>"this follows the typical repository pattern"</em>).</p>
+  <p>Esto ocurre porque:</p>
+  <ul>
+    <li>Cada paso de exploración produce salida verbosa: contenido de archivos, resultados de búsqueda, listados de directorios.</li>
+    <li>Esa salida se acumula en el contexto de la conversación.</li>
+    <li>Los hallazgos precisos anteriores quedan más atrás en el contexto, mientras la salida verbosa más nueva domina.</li>
+    <li>La atención del modelo se desplaza a la salida reciente, y pierde las referencias específicas a los hallazgos anteriores.</li>
+  </ul>
+  <p>Así que una ventana de contexto (<em>context window</em>) más grande no arregla la degradación del contexto. El modelo ya no usa los detalles que vienen antes de la salida verbosa más nueva. No se le acabó el espacio.</p>
+
+  <article class="entry tone-ok" id="ej-a">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>La misma pregunta a la tercera hora, con y sin scratchpad</h3><p class="en">Conversación ilustrativa; los hallazgos son los del scratchpad de la lección</p></div>
+    <p>El desarrollador pregunta: "Si un reembolso cambia el estado de un pedido, ¿la siguiente lectura del pedido ve el estado nuevo?". La respuesta correcta necesita unir dos hallazgos del principio de la sesión: que <code>OrderRepository</code> usa caché en <code>findById</code> y que esa caché no se invalida al cambiar el estado.</p>
+    <div class="cols">
+      <div class="box before"><p class="eyebrow">Sin scratchpad · contexto degradado</p><p>"El servicio sigue el patrón típico de repositorio. Normalmente la caché se invalida al actualizar la entidad, así que la siguiente lectura debería ver el estado nuevo."</p><p class="muted">Suena razonable y es falso para este código: responde con lo "típico", no con lo que encontró.</p></div>
+      <div class="box ex"><p class="eyebrow">Con scratchpad · relee el archivo antes de responder</p><p>"No necesariamente. <code>OrderRepository</code> (<code>src/repos/order.ts</code>) cachea por <code>orderId</code> en <code>findById</code>, pero falta invalidar la caché al cambiar el estado. <code>RefundProcessor</code> puede leer el pedido con el estado anterior."</p><p class="muted">Clase, archivo y método concretos: los hallazgos sobrevivieron a horas de salida verbosa.</p></div>
+    </div>
+    <p class="question">¿Qué palabra de la primera respuesta delata la degradación aunque el resto suene convincente?</p>
+  </article>
+</section>
+
+<!-- ================= SCRATCHPAD ================= -->
+<section id="scratchpad">
+  <div class="section-head">
+    <h2>Los archivos scratchpad son la defensa principal</h2>
+    <p class="en">Scratchpad Files</p>
+  </div>
+  <p>Los <strong>archivos scratchpad</strong> (<em>scratchpad files</em>, archivos de apuntes de trabajo) son la forma principal de limitar la degradación del contexto. El agente escribe los hallazgos importantes en un archivo y vuelve a leer ese archivo para las preguntas posteriores. El archivo está fuera del contexto de la conversación, así que la degradación del contexto no afecta a su contenido. Cuando el agente de la tienda necesita de nuevo los detalles de <code>OrderRepository</code>, lee el scratchpad, no su contexto. Este ejemplo muestra un archivo scratchpad.</p>
+<pre><span class="cm"># Exploration Scratchpad — Order Service</span>
+
+<span class="cm">## Key Classes</span>
+- `OrderRepository` (src/repos/order.ts) — implements Repository&lt;T&gt;, custom findById caching
+- `OrderService` (src/services/order.ts) — orchestrates OrderRepository + PaymentGateway
+- `RefundProcessor` (src/services/refund.ts) — depends on OrderService.getOrderWithItems()
+
+<span class="cm">## Dependency Chain</span>
+RefundProcessor → OrderService → OrderRepository → PostgreSQL
+RefundProcessor → PaymentGateway → Stripe API
+
+<span class="cm">## Critical Findings</span>
+- RefundProcessor has no retry logic for Stripe API failures
+- OrderRepository caches by orderId but cache invalidation on status change is missing
+- Test coverage: OrderService has 87% coverage, RefundProcessor has 12%</pre>
+  <p class="muted">Traducción del contenido: Clases clave: <code>OrderRepository</code> implementa <code>Repository&lt;T&gt;</code> con caché propia en <code>findById</code>; <code>OrderService</code> orquesta <code>OrderRepository</code> y <code>PaymentGateway</code>; <code>RefundProcessor</code> depende de <code>OrderService.getOrderWithItems()</code>. Cadena de dependencias: las dos líneas con flechas. Hallazgos críticos: <code>RefundProcessor</code> no tiene lógica de reintentos (<em>retry logic</em>) ante fallos de la API de Stripe; <code>OrderRepository</code> cachea por <code>orderId</code> pero falta invalidar la caché cuando cambia el estado; cobertura de pruebas (<em>test coverage</em>): 87 % en <code>OrderService</code>, 12 % en <code>RefundProcessor</code>.</p>
+  <p>Indica a los agentes que mantengan archivos scratchpad desde el inicio de cualquier sesión de exploración extensa. Los archivos scratchpad son una estrategia deliberada. No son un arreglo de emergencia para usar cuando las respuestas ya se vuelven vagas.</p>
+</section>
+
+<!-- ================= SUBAGENT DELEGATION ================= -->
+<section id="subagentes">
+  <div class="section-head">
+    <h2>Los subagents sirven sobre todo para aislar el contexto</h2>
+    <p class="en">Subagent Delegation</p>
+    <p>El diagrama (elaboración propia) se lee de arriba abajo: el coordinador delega una tarea concreta a cada subagent, la exploración verbosa se queda en el contexto de cada uno y al coordinador solo sube un resumen estructurado.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 396" role="img" aria-labelledby="sa-t">
+        <title id="sa-t">Un coordinador delega tres tareas a tres subagents: cobertura de pruebas, flujo de reembolso y APIs externas. Cada subagent lee archivos y hace búsquedas en su propio contexto aislado y devuelve solo un resumen estructurado al coordinador.</title>
+        <defs>
+          <marker id="sa-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="sa-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+
+        <rect x="340" y="20" width="400" height="62" rx="8" class="n-info"/>
+        <text x="540" y="46" class="t c">Coordinador (agente principal)</text>
+        <text x="540" y="65" class="s c">contexto limpio: solo hallazgos principales</text>
+
+        <!-- columna 1 -->
+        <rect x="10" y="150" width="340" height="230" rx="10" class="z-sub"/>
+        <rect x="30" y="166" width="300" height="56" rx="8" class="n-ai"/>
+        <text x="180" y="190" class="t c">Subagent · cobertura de pruebas</text><text x="180" y="209" class="s c">test-coverage · contexto propio</text>
+        <rect x="30" y="238" width="145" height="34" rx="6" class="n-neutral"/><text x="102" y="259" class="s c">archivo leído</text>
+        <rect x="185" y="238" width="145" height="34" rx="6" class="n-neutral"/><text x="257" y="259" class="s c">búsqueda</text>
+        <rect x="30" y="280" width="145" height="34" rx="6" class="n-neutral"/><text x="102" y="301" class="s c">listado</text>
+        <rect x="185" y="280" width="145" height="34" rx="6" class="n-neutral"/><text x="257" y="301" class="s c">archivo leído</text>
+        <text x="180" y="356" class="flow c">la salida verbosa se queda aquí</text>
+
+        <!-- columna 2 -->
+        <rect x="370" y="150" width="340" height="230" rx="10" class="z-sub"/>
+        <rect x="390" y="166" width="300" height="56" rx="8" class="n-ai"/>
+        <text x="540" y="190" class="t c">Subagent · flujo de reembolso</text><text x="540" y="209" class="s c">refund-flow · contexto propio</text>
+        <rect x="390" y="238" width="145" height="34" rx="6" class="n-neutral"/><text x="462" y="259" class="s c">archivo leído</text>
+        <rect x="545" y="238" width="145" height="34" rx="6" class="n-neutral"/><text x="617" y="259" class="s c">búsqueda</text>
+        <rect x="390" y="280" width="145" height="34" rx="6" class="n-neutral"/><text x="462" y="301" class="s c">archivo leído</text>
+        <rect x="545" y="280" width="145" height="34" rx="6" class="n-neutral"/><text x="617" y="301" class="s c">listado</text>
+        <text x="540" y="356" class="flow c">la salida verbosa se queda aquí</text>
+
+        <!-- columna 3 -->
+        <rect x="730" y="150" width="340" height="230" rx="10" class="z-sub"/>
+        <rect x="750" y="166" width="300" height="56" rx="8" class="n-ai"/>
+        <text x="900" y="190" class="t c">Subagent · APIs externas</text><text x="900" y="209" class="s c">external-apis · contexto propio</text>
+        <rect x="750" y="238" width="145" height="34" rx="6" class="n-neutral"/><text x="822" y="259" class="s c">búsqueda</text>
+        <rect x="905" y="238" width="145" height="34" rx="6" class="n-neutral"/><text x="977" y="259" class="s c">archivo leído</text>
+        <rect x="750" y="280" width="145" height="34" rx="6" class="n-neutral"/><text x="822" y="301" class="s c">archivo leído</text>
+        <rect x="905" y="280" width="145" height="34" rx="6" class="n-neutral"/><text x="977" y="301" class="s c">búsqueda</text>
+        <text x="900" y="356" class="flow c">la salida verbosa se queda aquí</text>
+
+        <!-- flechas: delegacion (acc) y resumen (ok) -->
+        <path d="M338 40 H140 V164" class="e-acc" marker-end="url(#sa-aa)"/>
+        <path d="M200 164 V64 H338" class="e-ok" marker-end="url(#sa-ao)"/>
+        <path d="M525 84 V164" class="e-acc" marker-end="url(#sa-aa)"/>
+        <path d="M555 164 V86" class="e-ok" marker-end="url(#sa-ao)"/>
+        <path d="M742 40 H940 V164" class="e-acc" marker-end="url(#sa-aa)"/>
+        <path d="M880 164 V64 H742" class="e-ok" marker-end="url(#sa-ao)"/>
+        <text x="517" y="128" class="flow-acc" text-anchor="end">tarea concreta</text>
+        <text x="563" y="128" class="flow-acc" style="fill:var(--ok)">resumen estructurado</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Coordinador</span>
+      <span class="key"><span class="sw ai"></span>Subagent con contexto aislado</span>
+      <span class="key"><span class="sw"></span>Salida verbosa (no sube)</span>
+      <span>Flecha terracota: tarea delegada. Flecha verde: resumen estructurado que vuelve. Los nombres de los subagents vienen del ejercicio de la lección.</span>
+    </figcaption>
+  </figure>
+  <p>Un <strong>subagent</strong> (subagente) es un agente separado que el agente principal, el <strong>coordinador</strong> (<em>coordinator</em>), crea (<em>spawns</em>) para una sola tarea. Crear subagents para tareas de investigación específicas es la segunda forma principal de limitar la degradación del contexto. Sin subagents, el coordinador hace toda la exploración él mismo. Cada archivo que lee y cada búsqueda que ejecuta agregan salida verbosa a su contexto. El coordinador de la tienda podría delegar:</p>
+  <ul>
+    <li>"Encuentra todos los archivos de prueba del servicio de pedidos e informa su estado de cobertura" (<em>"Find all test files for the order service and report their coverage status"</em>).</li>
+    <li>"Rastrea el flujo de reembolso desde el endpoint de la API hasta la base de datos y lista todos los servicios intermedios" (<em>"Trace the refund flow from API endpoint to database and list all intermediate services"</em>).</li>
+    <li>"Identifica todas las integraciones con APIs externas y sus patrones de manejo de errores" (<em>"Identify all external API integrations and their error handling patterns"</em>).</li>
+  </ul>
+  <p>Cada subagent explora de forma verbosa en su propio contexto aislado y después devuelve un resumen estructurado (<em>structured summary</em>). El coordinador se queda solo con los hallazgos principales, así que su contexto queda libre de salida verbosa para la coordinación de alto nivel. La interpretación obvia es que los subagents sirven para paralelizar (<em>parallelisation</em>), pero su valor principal es el <strong>aislamiento del contexto</strong> (<em>context isolation</em>).</p>
+</section>
+
+<!-- ================= SUMMARY INJECTION ================= -->
+<section id="fases">
+  <div class="section-head">
+    <h2>Entre fases se inyecta un resumen, o la fase 2 vuelve a explorar todo</h2>
+    <p class="en">Summary Injection Between Phases</p>
+    <p>El diagrama (elaboración propia) junta esta sección y la de manifiestos: arriba, el resumen de la fase 1 entra en el prompt inicial de cada subagent de la fase 2; abajo, cada agente exporta su estado a un manifiesto del que se reanuda tras una caída.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 276" role="img" aria-labelledby="ph-t">
+        <title id="ph-t">La fase 1 explora la arquitectura; su resumen se inyecta en el prompt inicial de los subagents de la fase 2 (RefundProcessor y PaymentGateway). Cada agente exporta su estado a manifest.json; tras una caída, la reanudación carga el manifiesto y lo inyecta para continuar sin repetir.</title>
+        <defs>
+          <marker id="ph-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ph-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="ph-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Fase 1 · arquitectura</text>
+        <text x="300" y="24" class="lane">Inyección</text>
+        <text x="580" y="24" class="lane">Fase 2 · componentes</text>
+
+        <rect x="10" y="50" width="240" height="60" rx="8" class="n-info"/>
+        <text x="130" y="76" class="t c">Explorar la arquitectura</text><text x="130" y="95" class="s c">Controllers → Services → Repos</text>
+
+        <rect x="300" y="50" width="220" height="60" rx="8" class="n-art"/>
+        <text x="410" y="76" class="t c">Resumen de la fase 1</text><text x="410" y="95" class="s c">hallazgos principales</text>
+        <text x="410" y="132" class="flow-acc c">va al prompt inicial</text>
+
+        <rect x="580" y="36" width="270" height="50" rx="8" class="n-ai"/>
+        <text x="715" y="66" class="t c">Subagent: RefundProcessor</text>
+        <rect x="580" y="96" width="270" height="50" rx="8" class="n-ai"/>
+        <text x="715" y="126" class="t c">Subagent: PaymentGateway</text>
+
+        <path d="M250 80 H298" class="e" marker-end="url(#ph-a)"/>
+        <path d="M520 80 C550 80, 550 61, 578 61" class="e-acc" marker-end="url(#ph-aa)"/>
+        <path d="M520 80 C550 80, 550 121, 578 121" class="e-acc" marker-end="url(#ph-aa)"/>
+
+        <!-- manifiesto -->
+        <rect x="10" y="200" width="240" height="60" rx="8" class="n-crit"/>
+        <text x="130" y="226" class="t c">Caída de la sesión</text><text x="130" y="245" class="s c">solo sobrevive el manifiesto</text>
+
+        <rect x="300" y="200" width="220" height="60" rx="8" class="n-gate"/>
+        <text x="410" y="226" class="t c">manifest.json</text><text x="410" y="245" class="s c">en una ubicación conocida</text>
+
+        <rect x="620" y="200" width="230" height="60" rx="8" class="n-info"/>
+        <text x="735" y="226" class="t c">Reanudar</text><text x="735" y="245" class="s c">el coordinador carga el estado</text>
+
+        <path d="M130 112 V182 H410 V198" class="e-dash" marker-end="url(#ph-a)"/>
+        <path d="M715 148 V182 H412" class="e-dash"/>
+        <text x="560" y="172" class="flow c">cada agente exporta su estado</text>
+
+        <path d="M250 230 H298" class="e-crit" marker-end="url(#ph-ac)"/>
+        <path d="M520 230 H618" class="e-acc" marker-end="url(#ph-aa)"/>
+        <text x="570" y="222" class="flow-acc c">carga e inyecta</text>
+        <path d="M800 198 V148" class="e-acc" marker-end="url(#ph-aa)"/>
+        <text x="810" y="180" class="flow-acc">sigue desde nextSteps</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Fase 1 y reanudación (coordinador)</span>
+      <span class="key"><span class="sw art"></span>Resumen inyectado</span>
+      <span class="key"><span class="sw ai"></span>Subagents de la fase 2</span>
+      <span class="key"><span class="sw gate"></span>Manifiesto de estado</span>
+      <span class="key"><span class="sw crit"></span>Fallo</span>
+      <span class="key"><span class="sw dash"></span>Exportación de estado</span>
+    </figcaption>
+  </figure>
+  <p>La exploración puede ir por fases (<em>phases</em>): la fase 1 para entender la arquitectura, la fase 2 para investigar componentes específicos. Antes de crear los subagents de la fase 2, resume los hallazgos principales de la fase 1 e inyéctalos (<em>inject</em>) en el contexto inicial de esos subagents. Sin este resumen, los subagents de la fase 2 duplican la exploración de la fase 1, porque nadie les dio los hallazgos. Este es el problema del <strong>arranque en frío</strong> (<em>"cold start" problem</em>). El resumen también da a los subagents la comprensión de la arquitectura que necesitan para hacer las preguntas correctas. El subagent de la fase 2 de la tienda que investiga los reembolsos empieza sabiendo cómo se conectan las capas del servicio de pedidos. Por ejemplo:</p>
+<pre>Phase 1 Summary (injected into Phase 2 subagent prompts):
+- The system follows a layered architecture: Controllers → Services → Repositories → Database
+- The refund flow passes through: RefundController → RefundProcessor → OrderService → PaymentGateway
+- Key concern: RefundProcessor has no retry logic for external API failures
+- Phase 2 objective: Investigate error handling in RefundProcessor and PaymentGateway</pre>
+  <p class="muted">Traducción: Resumen de la fase 1 (inyectado en los prompts de los subagents de la fase 2). El sistema sigue una arquitectura en capas (<em>layered architecture</em>): Controllers → Services → Repositories → Database. El flujo de reembolso pasa por RefundController → RefundProcessor → OrderService → PaymentGateway. Preocupación clave: <code>RefundProcessor</code> no tiene lógica de reintentos ante fallos de APIs externas. Objetivo de la fase 2: investigar el manejo de errores en <code>RefundProcessor</code> y <code>PaymentGateway</code>.</p>
+</section>
+
+<!-- ================= /COMPACT ================= -->
+<section id="compact">
+  <div class="section-head">
+    <h2><code>/compact</code> se usa de forma proactiva, y lo que importa va además al scratchpad</h2>
+    <p class="en">The /compact Command</p>
+  </div>
+  <p>Claude Code ofrece el comando <code>/compact</code> específicamente para reducir el uso de contexto durante sesiones extensas. Cuando la salida verbosa de descubrimiento llena el contexto, <code>/compact</code> resume la conversación para liberar espacio. Úsalo de forma <strong>proactiva</strong>, no solo cuando llegues a los límites del contexto. Protege la calidad del contexto, no solo su cantidad. El desarrollador de la tienda lo ejecuta a mitad de la sesión.</p>
+  <p>El resumen reemplaza a la conversación, así que cualquier detalle que el resumen no incluya ya no está en el contexto. El texto que se escribe después del comando le dice a Claude Code qué conservar en el resumen. El desarrollador de la tienda escribe <code>/compact keep the OrderRepository findings and the refund call chain</code> ("conserva los hallazgos de OrderRepository y la cadena de llamadas del reembolso"). El resumen aún puede descartar detalles que las instrucciones no nombraron, así que los hallazgos que el agente necesitará después van al archivo scratchpad.</p>
+</section>
+
+<!-- ================= STATE MANIFESTS ================= -->
+<section id="manifiestos">
+  <div class="section-head">
+    <h2>Un manifiesto de estado evita perder el progreso si la sesión se cae</h2>
+    <p class="en">Crash Recovery via Structured State Manifests</p>
+  </div>
+  <p>Las sesiones extensas pueden fallar por caídas de la sesión (<em>session crashes</em>), interrupciones de red o agotamiento del contexto (<em>context exhaustion</em>). Sin un mecanismo de recuperación, se pierde todo el progreso de la exploración. La solución es la <strong>persistencia estructurada del estado</strong> (<em>structured state persistence</em>). Cada agente exporta su estado actual a un <strong>manifiesto</strong> (<em>manifest</em>) en una ubicación de archivo conocida. El manifiesto incluye:</p>
+  <ul>
+    <li>Qué se ha explorado (archivos leídos, búsquedas realizadas).</li>
+    <li>Los hallazgos descubiertos hasta ahora.</li>
+    <li>La fase actual y los siguientes pasos.</li>
+    <li>Cualquier pregunta pendiente o asunto sin resolver.</li>
+  </ul>
+<pre>{
+  "sessionId": "explore-order-service-001",
+  "phase": 2,
+  "exploredPaths": [
+    "src/repos/order.ts",
+    "src/services/order.ts",
+    "src/services/refund.ts"
+  ],
+  "keyFindings": {
+    "architecture": "Layered: Controllers → Services → Repositories → DB",
+    "criticalIssue": "RefundProcessor has no retry logic for Stripe API failures",
+    "testCoverage": {"OrderService": "87%", "RefundProcessor": "12%"}
+  },
+  "nextSteps": [
+    "Investigate PaymentGateway error handling",
+    "Review RefundProcessor test files",
+    "Check cache invalidation logic in OrderRepository"
+  ]
+}</pre>
+  <p class="muted">Traducción de los valores: <code>exploredPaths</code>, rutas ya exploradas; <code>keyFindings</code>, hallazgos clave (arquitectura en capas; problema crítico: <code>RefundProcessor</code> no reintenta ante fallos de la API de Stripe; cobertura de pruebas 87 % y 12 %); <code>nextSteps</code>, siguientes pasos: investigar el manejo de errores de <code>PaymentGateway</code>, revisar los archivos de prueba de <code>RefundProcessor</code>, comprobar la lógica de invalidación de caché en <code>OrderRepository</code>.</p>
+  <p>Cuando se reanuda el trabajo, el coordinador carga el manifiesto y lo inyecta en los prompts de los agentes. El agente continúa desde el punto donde se detuvo, sin repetir la exploración anterior. Cuando ocurre una caída en la fase 2 de la tienda, el trabajo se reanuda desde los siguientes pasos (<code>nextSteps</code>) del manifiesto.</p>
+
+  <article class="entry tone-ok" id="ej-b">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Cinco técnicas, cinco problemas distintos</h3><p class="en">Resumen comparativo para reconocer la opción correcta según el síntoma</p></div>
+    <p>Las cinco técnicas de la lección no son intercambiables: cada una ataca un fallo distinto y guarda la información en un lugar distinto. En el examen, el síntoma de la pregunta indica cuál toca.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Técnica</th><th>Problema que evita</th><th>Dónde vive la información</th><th>Cuándo se usa</th></tr></thead>
+        <tbody>
+          <tr><td>Scratchpad file</td><td>"Patrones típicos" en lugar de clases y rutas concretas</td><td>Archivo fuera del contexto</td><td>Desde el inicio de toda exploración extensa</td></tr>
+          <tr><td>Subagent delegation</td><td>El contexto del coordinador se llena de salida verbosa</td><td>Contexto aislado de cada subagent; al coordinador sube un resumen</td><td>Para cada investigación concreta (pruebas, flujo de reembolso, APIs externas)</td></tr>
+          <tr><td>Summary injection</td><td>Arranque en frío: la fase 2 repite la fase 1</td><td>Prompt inicial de los subagents de la fase 2</td><td>Al pasar de una fase a la siguiente</td></tr>
+          <tr><td><code>/compact</code></td><td>Contexto saturado que baja la calidad</td><td>Resumen que reemplaza la conversación</td><td>De forma proactiva a mitad de sesión, con instrucciones de qué conservar</td></tr>
+          <tr><td>State manifest</td><td>Perder todo el progreso por una caída</td><td>Archivo JSON en una ubicación conocida</td><td>Actualizado tras cada paso importante; se carga al reanudar</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">El agente da respuestas vagas después de cinco módulos. ¿Cuál de las cinco técnicas responde directamente a ese síntoma, y cuál serviría solo si la sesión se hubiera caído?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>Las preguntas del examen suelen describir el síntoma: el agente se refiere a "patrones típicos" en lugar de las clases que encontró antes. La respuesta correcta son los archivos scratchpad. Las opciones incorrectas agrandan la ventana de contexto, pero la degradación no es un problema de tokens. O reinician sin guardar el estado, y entonces se pierden los hallazgos. Los subagents sirven principalmente para aislar el contexto, no solo para paralelizar. <code>/compact</code> es para uso proactivo.</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>La degradación del contexto significa que el modelo deja de usar hallazgos específicos que hizo antes. No es un problema de límite de tokens. Los archivos scratchpad mantienen los hallazgos fuera del contexto. Los subagents aíslan la exploración verbosa. Los manifiestos evitan perder el progreso entre sesiones.</p></div>
+
+  <div class="box note" id="estado-actual">
+    <p class="eyebrow">Estado actual · Current state</p>
+    <p>La guía del examen v1.0 enseña la recuperación ante caídas mediante manifiestos de estado "que el coordinador carga al reanudar e inyecta en los prompts de los agentes" (<em>"that the coordinator loads on resume and injects into agent prompts"</em>). Estado actual (verificado por el curso el 14 de octubre de 2026): la <a href="https://code.claude.com/docs/en/sub-agents#resume-subagents">documentación de subagents</a> dice "puedes reanudar un subagent después de reiniciar Claude Code reanudando la misma sesión" (<em>"You can resume a subagent after restarting Claude Code by resuming the same session"</em>), y un subagent reanudado conserva su "historial completo de la conversación, incluidas todas las tool calls, resultados y razonamiento anteriores" (<em>"full conversation history, including all previous tool calls, results, and reasoning."</em>). En Claude Code, un reinicio no tiene por qué perder el trabajo de un subagent. <strong>En el examen, responde con el manifiesto de estado.</strong></p>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Increasing the context window to solve context degradation"</blockquote>
+    <p><strong>Aumentar la ventana de contexto para resolver la degradación del contexto.</strong> La degradación viene de que la salida verbosa empuja los hallazgos anteriores más atrás en el contexto, no de quedarse sin tokens, así que una ventana más grande igual se llena con esa salida. Registra los hallazgos clave en un archivo scratchpad fuera del contexto y consúltalo.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Expecting next-phase subagents to inherit phase-one history, or handing each the full transcript"</blockquote>
+    <p><strong>Esperar que los subagents de la siguiente fase hereden el historial de la fase uno, o darle a cada uno la transcripción completa.</strong> Un subagent empieza con su propio contexto aislado. No ve el historial de conversación del agente padre. Una transcripción completa copiada en cada subagent puede superar su presupuesto (<em>budget</em>) de contexto. Resume los hallazgos clave e inyecta el resumen en el contexto inicial de cada subagent.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Restarting a session to fix context degradation without saving state"</blockquote>
+    <p><strong>Reiniciar una sesión para arreglar la degradación del contexto sin guardar el estado.</strong> Reiniciar pierde todo el conocimiento acumulado. Usa archivos scratchpad y manifiestos de estado para persistir los hallazgos antes de reiniciar, y después inyéctalos en la sesión nueva.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Using /compact only when hitting context limits"</blockquote>
+    <p><strong>Usar <code>/compact</code> solo al llegar a los límites del contexto.</strong> <code>/compact</code> debe usarse de forma proactiva durante las sesiones extensas para mantener la calidad del contexto, no solo como último recurso cuando el contexto se agotó.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas de los datos de la propia página (no son elaboración propia). Las letras siguen el orden en que la página mostró las opciones; la página las baraja, así que reconoce cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un agente de Claude Code está explorando una base de código desconocida. Después de investigar varios módulos, empieza a hablar de "patrones típicos de repositorio" en lugar de los nombres de clase y las cadenas de dependencias específicas que descubrió antes. ¿Cuál es la mitigación más eficaz?</h3><p class="en">A Claude Code agent is exploring an unfamiliar codebase. After investigating several modules, it starts referencing 'typical repository patterns' instead of the specific class names and dependency chains it discovered earlier. What is the most effective mitigation?</p></div>
+    <div class="option-grid">
+      <div class="box tip"><p class="eyebrow">A · correcta</p><p>Hacer que el agente mantenga archivos scratchpad que registren los hallazgos clave y los consulte para las preguntas posteriores.</p><p class="muted">Los archivos scratchpad conservan el conocimiento a través de los límites del contexto, y contrarrestan directamente la degradación del contexto al mantener accesibles los descubrimientos críticos.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Precargar toda la estructura de la base de código en el contexto inicial antes de que empiece la exploración.</p><p class="muted">Esto consumiría presupuesto de contexto antes incluso de empezar la exploración, y no aborda la degradación durante la sesión.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Reiniciar la sesión y pedirle al agente que explore de forma más eficiente.</p><p class="muted">Reiniciar pierde todo el conocimiento acumulado sin abordar el problema de fondo de la degradación del contexto.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Aumentar la ventana de contexto del modelo para que quepa más salida de descubrimiento.</p><p class="muted">La degradación del contexto no consiste en quedarse sin tokens. Consiste en que el modelo pierde el control de los hallazgos anteriores a medida que se acumula la salida verbosa.</p></div>
+    </div>
+    <p class="question">B, C y D tratan el contexto como un recurso que hay que agrandar, llenar antes o vaciar. ¿Por qué ninguna mantiene los hallazgos fuera del contexto, que es justo lo que hace A?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un explorador de código resistente a la degradación del contexto</h2>
+    <p class="en">Build Exercise: Build a Context-Resilient Codebase Explorer · Avanzado · 60 minutos</p>
+    <p>Traducido del curso, incluidas las pistas "Stuck? Get a nudge" ("¿Atascado? Un empujón"), que vienen de los datos de la página. Despliega cada pista solo si la necesitas. Los comentarios del código se dejan como en el original.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Reconocer la degradación del contexto como un problema de calidad de la atención, no de límite de tokens.</li>
+    <li>Implementar archivos scratchpad para persistir los hallazgos clave fuera del contexto de la conversación.</li>
+    <li>Usar la delegación a subagents para aislar el contexto, no solo para paralelizar.</li>
+    <li>Diseñar la recuperación ante caídas con manifiestos de estado estructurados, para que las sesiones resistan fallos.</li>
+    <li>Aplicar la inyección de resúmenes entre fases de exploración para evitar la duplicación por arranque en frío.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un agente coordinador que delegue tareas concretas de exploración del código a subagents (por ejemplo, encontrar archivos de prueba, rastrear cadenas de dependencias, identificar integraciones externas)</h3><p class="en">Create a coordinator agent that delegates specific codebase exploration tasks to subagents (e.g., find test files, trace dependency chains, identify external integrations)</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> la delegación a subagents sirve principalmente para aislar el contexto, no para paralelizar. El contexto del agente principal queda libre de salida verbosa para la coordinación de alto nivel, mientras los subagents se encargan de la exploración verbosa. Esto previene directamente la degradación del contexto, porque mantiene el contenido verboso de archivos y los resultados de búsqueda fuera del contexto del coordinador.</p>
+      <p><strong>Deberías ver:</strong> una función coordinadora que crea subagents con prompts de investigación específicos y acotados. Cada subagent devuelve un resumen estructurado (hallazgos clave, rutas de archivo, nombres de clase) en lugar de salida verbosa cruda. El contexto del coordinador debe quedar libre de salida verbosa cruda.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Define 3 o 4 tareas de investigación específicas, cada una lo bastante acotada para que un solo subagent la maneje sin llenar su propio contexto.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Cada subagent debe devolver datos estructurados (nombres de clase, rutas de archivo, hallazgos), no el contenido crudo de los archivos que leyó durante la exploración.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>const investigationTasks = [
+  { task: "Find all test files for the order service and report coverage status", subagent: "test-coverage" },
+  { task: "Trace the refund flow from API endpoint to database, listing all intermediate services", subagent: "refund-flow" },
+  { task: "Identify all external API integrations and their error handling patterns", subagent: "external-apis" }
+];
+
+async function delegateToSubagent(task) {
+  const result = await spawnSubagent({
+    prompt: task.task,
+    returnFormat: "structured_summary"
+  });
+  <span class="cm">// Coordinator receives only the summary, not verbose exploration output</span>
+  return { task: task.subagent, findings: result.structuredFindings };
+}</pre>
+      <p class="muted">El comentario dice: "el coordinador recibe solo el resumen, no la salida verbosa de la exploración". <code>spawnSubagent</code> es una función de ejemplo del curso, no una API concreta.</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa la gestión de archivos scratchpad: los agentes escriben los hallazgos clave (nombres de clase, rutas de archivo, cadenas de dependencias) en un archivo conocido y lo leen antes de los siguientes pasos de exploración</h3><p class="en">Implement scratchpad file management: agents write key findings (class names, file paths, dependency chains) to a known file and read it before subsequent exploration steps</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> los archivos scratchpad son la mitigación principal de la degradación del contexto. Persisten el conocimiento fuera del contexto de la conversación. Por eso el desplazamiento de la atención no afecta a ese conocimiento. Ese desplazamiento es lo que hace que el modelo hable de patrones típicos en lugar de los nombres de clase y rutas de archivo específicos que descubrió antes.</p>
+      <p><strong>Deberías ver:</strong> un agente que escribe hallazgos estructurados en un archivo scratchpad después de cada paso de exploración y lee el scratchpad al inicio de cada paso siguiente. El scratchpad debe contener nombres de clase, rutas de archivo y cadenas de dependencias específicos, no resúmenes.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>El scratchpad debe ser un archivo Markdown con secciones claras para clases clave, cadenas de dependencias y hallazgos críticos. Escribe en él después de cada descubrimiento importante.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Es una estrategia deliberada, no un recurso de respaldo. Hay que indicar a los agentes que mantengan archivos scratchpad desde el inicio de cualquier sesión de exploración extensa.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>const SCRATCHPAD_PATH = "/tmp/exploration-scratchpad.md";
+
+async function updateScratchpad(newFindings) {
+  const existing = await readFile(SCRATCHPAD_PATH).catch(() =&gt; "");
+  const updated = existing + "\n\n" + formatFindings(newFindings);
+  await writeFile(SCRATCHPAD_PATH, updated);
+}
+
+function formatFindings(findings) {
+  return `## ${findings.module}\n` +
+    `- Class: \`${findings.className}\` (${findings.filePath})\n` +
+    `- Implements: ${findings.interfaces.join(", ")}\n` +
+    `- Dependencies: ${findings.dependencies.join(" -&gt; ")}\n` +
+    `- Critical: ${findings.criticalNote || "None"}`;
+}
+
+<span class="cm">// Before each exploration step, read the scratchpad</span>
+const context = await readFile(SCRATCHPAD_PATH);</pre>
+      <p class="muted">El último comentario dice: "antes de cada paso de exploración, lee el scratchpad".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Construye la lógica de inyección de resúmenes: después de la exploración de la fase 1, resume los hallazgos e inyecta el resumen en los prompts de los subagents de la fase 2</h3><p class="en">Build summary injection logic: after Phase 1 exploration, summarise findings and inject the summary into Phase 2 subagent prompts</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> la inyección de resúmenes evita el problema del arranque en frío, en el que los subagents de la fase 2 duplican la exploración de la fase 1 porque no recibieron los hallazgos anteriores. Garantiza que los agentes de la fase 2 tengan la comprensión de la arquitectura necesaria para hacer las preguntas correctas sin redescubrir la estructura del sistema.</p>
+      <p><strong>Deberías ver:</strong> un documento de resumen de la fase 1 que recoja la arquitectura de alto nivel, las preocupaciones clave y los objetivos de investigación específicos de la fase 2. Este resumen se inyecta en el prompt inicial de cada subagent de la fase 2.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>El resumen debe incluir la visión general de la arquitectura, las cadenas de dependencias descubiertas y el objetivo concreto de la fase 2 para cada subagent.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Mantén el resumen conciso y estructurado. Los subagents de la fase 2 necesitan contexto, no toda la salida verbosa de la fase 1.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>function buildPhase2Prompt(phase1Summary, phase2Task) {
+  return `## Context from Phase 1 Exploration\n` +
+    `Architecture: ${phase1Summary.architecture}\n` +
+    `Key dependency chain: ${phase1Summary.dependencyChain}\n` +
+    `Critical concern: ${phase1Summary.criticalIssue}\n\n` +
+    `## Your Phase 2 Task\n${phase2Task}\n\n` +
+    `Use the Phase 1 context to guide your investigation. Do not re-explore already-discovered architecture.`;
+}
+
+const phase1Summary = {
+  architecture: "Layered: Controllers -&gt; Services -&gt; Repositories -&gt; DB",
+  dependencyChain: "RefundController -&gt; RefundProcessor -&gt; OrderService -&gt; PaymentGateway",
+  criticalIssue: "RefundProcessor has no retry logic for Stripe API failures"
+};</pre>
+      <p class="muted">La instrucción final del prompt dice: "Usa el contexto de la fase 1 para guiar tu investigación. No vuelvas a explorar la arquitectura ya descubierta".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Implementa la recuperación ante caídas: cada agente exporta su estado estructurado (rutas exploradas, hallazgos clave, siguientes pasos) a un archivo de manifiesto que el coordinador carga al reanudar</h3><p class="en">Implement crash recovery: each agent exports structured state (explored paths, key findings, next steps) to a manifest file that the coordinator loads on resume</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> las sesiones de exploración extensas pueden fallar por caídas, interrupciones de red o agotamiento del contexto. Sin mecanismos de recuperación, se pierde todo el progreso. Los manifiestos de estado estructurados permiten al coordinador reanudar desde el último punto de control (<em>checkpoint</em>) en lugar de empezar desde el principio.</p>
+      <p><strong>Deberías ver:</strong> un archivo de manifiesto en formato JSON que contenga el ID de sesión, la fase actual, las rutas exploradas, los hallazgos clave y los siguientes pasos. Al reanudar, el coordinador carga este manifiesto y lo inyecta en los prompts de los agentes para que la exploración continúe desde el punto donde se detuvo.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>El manifiesto debe actualizarse después de cada paso de exploración importante, no solo al final de una fase. Los puntos de control frecuentes (guardar el manifiesto) minimizan el trabajo que se pierde en una caída.</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Incluye un arreglo <code>nextSteps</code> para que la sesión reanudada sepa exactamente qué investigar a continuación sin volver a analizar los hallazgos.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre>const MANIFEST_PATH = "/tmp/exploration-manifest.json";
+
+async function saveManifest(state) {
+  await writeFile(MANIFEST_PATH, JSON.stringify({
+    sessionId: state.sessionId,
+    phase: state.phase,
+    exploredPaths: state.exploredPaths,
+    keyFindings: state.keyFindings,
+    nextSteps: state.nextSteps,
+    lastUpdated: new Date().toISOString()
+  }, null, 2));
+}
+
+async function resumeFromManifest() {
+  const manifest = JSON.parse(await readFile(MANIFEST_PATH));
+  console.log(`Resuming session ${manifest.sessionId} from phase ${manifest.phase}`);
+  console.log(`Already explored: ${manifest.exploredPaths.length} paths`);
+  console.log(`Next steps: ${manifest.nextSteps.join(", ")}`);
+  return manifest;
+}</pre>
+      <p class="muted">Los mensajes dicen: "reanudando la sesión X desde la fase N", "ya explorado: N rutas" y "siguientes pasos: ...".</p>
+    </details>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Pon a prueba la degradación del contexto con una sesión de exploración extensa por varios módulos y verifica que los archivos scratchpad conservan los nombres de clase y rutas de archivo específicos que de otro modo se degradarían a descripciones genéricas</h3><p class="en">Test context degradation by running an extended exploration session across multiple modules and verify that scratchpad files preserve specific class names and file paths that would otherwise degrade to generic descriptions</p></div>
+    <div class="step-meta">
+      <p><strong>Por qué:</strong> esto valida que la mitigación con scratchpad funciona de verdad contra la degradación del contexto. El síntoma observable es que el modelo habla de patrones típicos en lugar de clases y rutas específicas. Necesitas confirmar que los archivos scratchpad evitan esta degradación.</p>
+      <p><strong>Deberías ver:</strong> dos ejecuciones para comparar: una sin archivos scratchpad, en la que el agente se degrada a referencias genéricas después de explorar 4 o 5 módulos, y otra con archivos scratchpad, en la que el agente mantiene los nombres de clase y rutas de archivo específicos durante toda la sesión.</p>
+    </div>
+    <details class="hint"><summary>Pista 1</summary><p>Busca el síntoma específico de la degradación: que el agente diga "esto sigue el patrón típico de repositorio" (<em>this follows the typical repository pattern</em>) en lugar de "la clase <code>OrderRepository</code> en <code>src/repos/order.ts</code> implementa <code>Repository&lt;T&gt;</code>" (<em>the OrderRepository class at src/repos/order.ts implements Repository&lt;T&gt;</em>).</p></details>
+    <details class="hint"><summary>Pista 2</summary><p>Después de explorar 5 o más módulos, pídele al agente que liste todas las clases que descubrió con sus rutas de archivo. Sin archivos scratchpad, omitirá o generalizará. Con archivos scratchpad, consultará el archivo para dar detalles exactos.</p></details>
+    <details class="hint"><summary>Pista 3</summary>
+<pre><span class="cm">// Test without scratchpad</span>
+const withoutScratchpad = await exploreModules(5, { useScratchpad: false });
+<span class="cm">// Ask: "List all classes you discovered with their file paths"</span>
+<span class="cm">// Expected: generic references like "a repository class" and "the service layer"</span>
+
+<span class="cm">// Test with scratchpad</span>
+const withScratchpad = await exploreModules(5, { useScratchpad: true });
+<span class="cm">// Ask: "List all classes you discovered with their file paths"</span>
+<span class="cm">// Expected: specific references like "OrderRepository at src/repos/order.ts"</span>
+
+<span class="cm">// Measure specificity</span>
+function measureSpecificity(response) {
+  const specificRefs = (response.match(/\b\w+\.ts\b/g) || []).length;
+  const genericRefs = (response.match(/typical|standard|common pattern/gi) || []).length;
+  return { specificRefs, genericRefs, ratio: specificRefs / (genericRefs + 1) };
+}</pre>
+      <p class="muted">Los comentarios dicen: probar sin scratchpad y preguntar "lista todas las clases que descubriste con sus rutas de archivo"; resultado esperado, referencias genéricas como "una clase repositorio" y "la capa de servicios". Con scratchpad, referencias específicas como "OrderRepository en src/repos/order.ts". La función mide la especificidad: cuenta rutas <code>.ts</code> frente a palabras genéricas (<em>typical</em>, <em>standard</em>, <em>common pattern</em>).</p>
+    </details>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Context degradation</td><td>El modelo deja de usar hallazgos específicos anteriores porque la salida verbosa reciente domina su atención. No es falta de tokens.</td></tr>
+        <tr><td>Síntoma</td><td>Habla de "typical patterns" en lugar de clases, métodos y cadenas de dependencias concretas.</td></tr>
+        <tr><td>Ventana más grande</td><td>Siempre incorrecta: se llena con la misma salida verbosa.</td></tr>
+        <tr><td>Scratchpad files</td><td>La respuesta correcta al síntoma. Hallazgos en un archivo fuera del contexto que se relee. Estrategia deliberada desde el inicio, no un arreglo de emergencia.</td></tr>
+        <tr><td>Subagent delegation</td><td>Valor principal: aislamiento del contexto (no solo paralelización). El subagent explora y devuelve un resumen estructurado.</td></tr>
+        <tr><td>Summary injection</td><td>Los subagents no heredan el historial del padre. Inyectar un resumen de la fase 1 en su contexto inicial; no copiar la transcripción completa. Evita el cold start.</td></tr>
+        <tr><td><code>/compact</code></td><td>Proactivo, a mitad de sesión, no solo al llegar al límite. El resumen reemplaza la conversación: lo que no nombres se puede perder, por eso lo importante va al scratchpad.</td></tr>
+        <tr><td>State manifest</td><td>JSON en una ubicación conocida con rutas exploradas, hallazgos, fase, siguientes pasos y preguntas pendientes. El coordinador lo carga al reanudar y lo inyecta.</td></tr>
+        <tr><td>Reiniciar sin guardar</td><td>Siempre incorrecto: pierde todo lo acumulado. Primero persistir (scratchpad y manifiesto), luego reiniciar e inyectar.</td></tr>
+        <tr><td>Current state</td><td>Claude Code hoy puede reanudar subagents con su historial, pero en el examen se responde con el manifiesto de estado.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>context</td><td>contexto</td><td>La conversación desde la que trabaja el agente, con cada tool output.</td></tr>
+        <tr><td>context degradation</td><td>degradación del contexto</td><td>El modelo pierde el uso de hallazgos anteriores.</td></tr>
+        <tr><td>context window</td><td>ventana de contexto</td><td>Cantidad máxima de tokens; agrandarla no arregla la degradación.</td></tr>
+        <tr><td>context exhaustion</td><td>agotamiento del contexto</td><td>Quedarse sin espacio; una de las causas de fallo de sesión.</td></tr>
+        <tr><td>codebase</td><td>base de código</td><td>El repositorio que se explora.</td></tr>
+        <tr><td>legacy system</td><td>sistema heredado</td><td>Código antiguo que hay que entender antes de cambiar.</td></tr>
+        <tr><td>dependency chain</td><td>cadena de dependencias</td><td>RefundProcessor → OrderService → OrderRepository → PostgreSQL.</td></tr>
+        <tr><td>verbose discovery output</td><td>salida verbosa de descubrimiento</td><td>Archivos, búsquedas y listados que llenan el contexto.</td></tr>
+        <tr><td>scratchpad file</td><td>archivo de apuntes de trabajo</td><td>Hallazgos guardados fuera del contexto.</td></tr>
+        <tr><td>subagent / coordinator</td><td>subagente / coordinador</td><td>Agente creado para una tarea / agente principal que lo crea.</td></tr>
+        <tr><td>spawn</td><td>crear, lanzar</td><td>Lo que hace el coordinador con un subagent.</td></tr>
+        <tr><td>context isolation</td><td>aislamiento del contexto</td><td>Valor principal de los subagents.</td></tr>
+        <tr><td>parallelisation</td><td>paralelización</td><td>La interpretación "obvia", pero secundaria.</td></tr>
+        <tr><td>structured summary</td><td>resumen estructurado</td><td>Lo único que el subagent devuelve al coordinador.</td></tr>
+        <tr><td>summary injection</td><td>inyección de resumen</td><td>Poner el resumen de una fase en el prompt inicial de la siguiente.</td></tr>
+        <tr><td>cold start</td><td>arranque en frío</td><td>Un subagent sin hallazgos previos repite la exploración.</td></tr>
+        <tr><td>state manifest</td><td>manifiesto de estado</td><td>Archivo con el progreso para reanudar tras una caída.</td></tr>
+        <tr><td>crash recovery</td><td>recuperación ante caídas</td><td>Reanudar desde el manifiesto, no desde cero.</td></tr>
+        <tr><td>checkpoint</td><td>punto de control</td><td>Cada vez que se guarda el manifiesto.</td></tr>
+        <tr><td>proactively</td><td>de forma proactiva</td><td>Cómo se usa <code>/compact</code>: antes de llegar al límite.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -22px; } section.extra > h3 { margin-top: 8px; }</style>
+  <div class="section-head">
+    <h2>Concept check: los hallazgos viven en archivos, no en lo que el contexto recuerda</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas redibujan y traducen las infografías "Concept check" de la plataforma de Wizeline para la lección 5.4: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen, cada una con su corrección.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las seis ideas de la lección: el síntoma (la degradación) y las cinco técnicas para que una exploración larga no pierda lo que ya encontró.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 246" role="img" aria-labelledby="cc54k-t">
+        <title id="cc54k-t">Conceptos clave de la lección 5.4: 01 Degradación del contexto, Los detalles se diluyen en “patrones típicos” (“typical patterns”); 02 Archivos scratchpad, Anotar los hallazgos y releerlos; 03 Delegar en subagents, Para aislar el contexto; 04 Inyección de resumen, Resumen de la fase 1 → fase 2; 05 /compact, Usarlo de forma proactiva; 06 Manifiestos de estado, Reanudar tras una caída</title>
+        
+        <rect x="10" y="10" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="38" cy="38" r="14" class="b-violet"/><text x="38" y="42" class="bn c">01</text>
+        <text x="64" y="43" class="t">Degradación del contexto</text>
+        <text x="64" y="60" class="s" font-style="italic">(Context degradation)</text>
+        <text x="64" y="85" class="s" style="fill:var(--ink)">Los detalles se diluyen en “patrones</text>
+        <text x="64" y="101" class="s" style="fill:var(--ink)">típicos” (“typical patterns”)</text>
+        <rect x="342" y="10" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="370" cy="38" r="14" class="b-violet"/><text x="370" y="42" class="bn c">02</text>
+        <text x="396" y="43" class="t">Archivos scratchpad</text>
+        <text x="396" y="60" class="s" font-style="italic">(Scratchpad files)</text>
+        <text x="396" y="85" class="s" style="fill:var(--ink)">Anotar los hallazgos y releerlos</text>
+        <rect x="674" y="10" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="702" cy="38" r="14" class="b-violet"/><text x="702" y="42" class="bn c">03</text>
+        <text x="728" y="43" class="t">Delegar en subagents</text>
+        <text x="728" y="60" class="s" font-style="italic">(Subagent delegation)</text>
+        <text x="728" y="85" class="s" style="fill:var(--ink)">Para aislar el contexto</text>
+        <rect x="10" y="130" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="38" cy="158" r="14" class="b-violet"/><text x="38" y="162" class="bn c">04</text>
+        <text x="64" y="163" class="t">Inyección de resumen</text>
+        <text x="64" y="180" class="s" font-style="italic">(Summary injection)</text>
+        <text x="64" y="205" class="s" style="fill:var(--ink)">Resumen de la fase 1 → fase 2</text>
+        <rect x="342" y="130" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="370" cy="158" r="14" class="b-violet"/><text x="370" y="162" class="bn c">05</text>
+        <text x="396" y="163" class="t">/compact</text>
+        <text x="396" y="188" class="s" style="fill:var(--ink)">Usarlo de forma proactiva</text>
+        <rect x="674" y="130" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="702" cy="158" r="14" class="b-violet"/><text x="702" y="162" class="bn c">06</text>
+        <text x="728" y="163" class="t">Manifiestos de estado</text>
+        <text x="728" y="180" class="s" font-style="italic">(State manifests)</text>
+        <text x="728" y="205" class="s" style="fill:var(--ink)">Reanudar tras una caída</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Título en español, original en inglés entre paréntesis y la frase de la infografía traducida.</span></figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>Una exploración en dos fases: los subagents de la fase 1 escriben en el scratchpad, la fase 1 se resume y ese resumen se inyecta a la fase 2, que además relee el archivo. Los recuadros punteados son apoyos que no forman parte del flujo principal.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 334" role="img" aria-labelledby="cc54w-t">
+        <title id="cc54w-t">Flujo de la lección 5.4: explorar el codebase con subagents de la fase 1 (contexto aislado) que escriben en un archivo scratchpad (clases, rutas, dependencias); se resume la fase 1 y el resumen se inyecta a los subagents de la fase 2, que parten del resumen y releen el scratchpad. Del scratchpad sale un manifiesto de estado para reanudar tras una caída; /compact se usa de forma proactiva.</title>
+        <defs>
+        <marker id="cc54w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="130" width="150" height="66" rx="10" class="n-human"/>
+        <text x="85" y="158" class="t c">Explorar el</text>
+        <text x="85" y="176" class="t c">codebase</text>
+        <rect x="200" y="130" width="170" height="66" rx="10" class="n-violet"/>
+        <text x="285" y="150" class="t c">Subagents</text>
+        <text x="285" y="168" class="t c">de la fase 1</text>
+        <text x="285" y="186" class="s c">contexto aislado</text>
+        <rect x="425" y="130" width="170" height="66" rx="10" class="n-violet"/>
+        <text x="510" y="160" class="t c">Archivo scratchpad</text>
+        <text x="510" y="178" class="s c">clases · rutas · deps</text>
+        <rect x="635" y="130" width="150" height="66" rx="10" class="n-violet"/>
+        <text x="710" y="158" class="t c">Resumir</text>
+        <text x="710" y="176" class="t c">la fase 1</text>
+        <rect x="830" y="130" width="160" height="66" rx="10" class="n-ai"/>
+        <text x="910" y="150" class="t c">Subagents</text>
+        <text x="910" y="168" class="t c">de la fase 2</text>
+        <text x="910" y="186" class="s c">parten del resumen</text>
+        <rect x="200" y="262" width="170" height="58" rx="10" class="n-neutral" style="stroke-dasharray:6 4"/>
+        <text x="285" y="288" class="t c">/compact</text>
+        <text x="285" y="306" class="s c">usarlo de forma proactiva</text>
+        <rect x="425" y="262" width="170" height="58" rx="10" class="n-neutral" style="stroke-dasharray:6 4"/>
+        <text x="510" y="288" class="t c">Manifiesto de estado</text>
+        <text x="510" y="306" class="s c">reanudar tras una caída</text>
+        <path d="M160 163 H196" class="e" marker-end="url(#cc54w-a)"/>
+        <path d="M370 163 H421" class="e" marker-end="url(#cc54w-a)"/>
+        <text x="396" y="154" class="flow c">escribe</text>
+        <path d="M595 163 H631" class="e" marker-end="url(#cc54w-a)"/>
+        <path d="M785 163 H826" class="e" marker-end="url(#cc54w-a)"/>
+        <text x="806" y="154" class="flow c">inyecta</text>
+        <path d="M910 130 V50 H510 V126" class="e" marker-end="url(#cc54w-a)"/>
+        <text x="710" y="42" class="flow c">relee (re-read)</text>
+        <path d="M510 196 V258" class="e-dash" marker-end="url(#cc54w-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw violet"></span>Paso</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw ai"></span>Resultado correcto</span><span class="key"><span class="sw dash"></span>Apoyos opcionales</span><span>Textos originales: Explore codebase · Phase 1 subagents / isolated context · write · Scratchpad file / classes · paths · deps · Summarise phase 1 · inject · Phase 2 subagents / start from the summary · re-read · State manifest / resume after a crash · /compact / use proactively.</span></figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro respuestas tentadoras y su corrección. En la primera fila la derecha no es una solución sino el diagnóstico correcto: el problema no son los tokens, sino perder el control sobre los hallazgos.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 336" role="img" aria-labelledby="cc54x-t">
+        <title id="cc54x-t">Trampas del examen de la lección 5.4: incorrecto: Problema de límite de tokens; correcto: Perder el control sobre los hallazgos; incorrecto: Ventana de contexto más grande; correcto: Archivos scratchpad; incorrecto: Subagents para ganar velocidad; correcto: Para aislar el contexto; incorrecto: /compact como último recurso; correcto: Compactar de forma proactiva</title>
+        <defs>
+        <marker id="cc54x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="20" class="lane">Incorrecto</text>
+        <text x="550" y="20" class="lane">Correcto</text>
+        <rect x="10" y="32" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="64" r="12" class="b-crit"/>
+        <text x="36" y="69" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="59" class="t">Problema de límite de tokens</text>
+        <text x="60" y="78" class="s">"Token limit problem"</text>
+        <rect x="550" y="32" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="64" r="12" class="b-ok"/>
+        <path d="M570.5 64.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="59" class="t">Perder el control sobre los hallazgos</text>
+        <text x="600" y="78" class="s">"Losing grip on findings"</text>
+        <path d="M458 64 H540" class="e" marker-end="url(#cc54x-a)"/>
+        <rect x="10" y="108" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="140" r="12" class="b-crit"/>
+        <text x="36" y="145" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="135" class="t">Ventana de contexto más grande</text>
+        <text x="60" y="154" class="s">"Bigger context window"</text>
+        <rect x="550" y="108" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="140" r="12" class="b-ok"/>
+        <path d="M570.5 140.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="135" class="t">Archivos scratchpad</text>
+        <text x="600" y="154" class="s">"Scratchpad files"</text>
+        <path d="M458 140 H540" class="e" marker-end="url(#cc54x-a)"/>
+        <rect x="10" y="184" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="216" r="12" class="b-crit"/>
+        <text x="36" y="221" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="211" class="t">Subagents para ganar velocidad</text>
+        <text x="60" y="230" class="s">"Subagents for speed"</text>
+        <rect x="550" y="184" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="216" r="12" class="b-ok"/>
+        <path d="M570.5 216.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="211" class="t">Para aislar el contexto</text>
+        <text x="600" y="230" class="s">"For isolation"</text>
+        <path d="M458 216 H540" class="e" marker-end="url(#cc54x-a)"/>
+        <rect x="10" y="260" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="292" r="12" class="b-crit"/>
+        <text x="36" y="297" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="287" class="t">/compact como último recurso</text>
+        <text x="60" y="306" class="s">"/compact as last resort"</text>
+        <rect x="550" y="260" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="292" r="12" class="b-ok"/>
+        <path d="M570.5 292.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="287" class="t">Compactar de forma proactiva</text>
+        <text x="600" y="306" class="s">"Compact proactively"</text>
+        <path d="M458 292 H540" class="e" marker-end="url(#cc54x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Respuesta incorrecta</span><span class="key"><span class="sw ai"></span>Respuesta correcta</span><span>Debajo de cada frase, el original en inglés entre comillas.</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 5.4 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "5.4 Codebase Exploration &amp; Context Degradation" del curso, texto original de <a href="https://aicertguides.com/learn/5-context-management/5-4-codebase-exploration">aicertguides.com/learn/5-context-management/5-4-codebase-exploration</a> (consultado el 9 de diciembre de 2026), traducido completo. La respuesta correcta y las explicaciones del Practice Scenario, la dificultad del Build Exercise y las pistas "Stuck? Get a nudge" se tomaron de los datos de la propia página, no del texto visible. La nota "Current state" está verificada por el curso el 14 de octubre de 2026, no por esta traducción.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 5, Task Statement 5.4</a> · <a href="https://code.claude.com/docs/en/context-window">Claude Code Documentation, Context Management</a> · <a href="https://code.claude.com/docs/en/commands">Claude Code Documentation, Commands</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=21">CCAR-F Exam Guide v1.0: Task Statement 5.4</a> (todas de Anthropic). Citada en la nota "Current state": <a href="https://code.claude.com/docs/en/sub-agents#resume-subagents">Claude Code, Subagents: Resume subagents</a>.</p>
+  <p>Elaboración propia (no viene del curso): los tres diagramas, los ejemplos adicionales A (misma pregunta con y sin scratchpad) y B (tabla de las cinco técnicas), las traducciones bajo cada bloque de código, las preguntas guía, la tabla de repaso y el glosario. El código JavaScript es del curso y usa funciones de ejemplo (<code>spawnSubagent</code>, <code>readFile</code>, <code>writeFile</code>, <code>exploreModules</code>); no se ejecutó.</p>
+  <p>Anterior: <a href="5-3-error-propagation.html">5.3 Error Propagation in Multi-Agent Systems</a> · Siguiente: <a href="5-5-human-review-calibration.html">5.5 Human Review &amp; Confidence Calibration</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

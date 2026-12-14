@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4.4 Validación, retry y loops de feedback (Validation, Retry, and Feedback Loops) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Pasos del Build Exercise: "Por qué" y "Qué deberías ver" */
+  .entry dl.see { margin: 0; display: grid; gap: 8px; }
+  .entry dl.see dt { font-weight: 600; }
+  .entry dl.see dd { margin: 0; }
+  /* Código dentro de tarjetas de dos columnas: ajustar líneas largas */
+  .layer pre, .box pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">4.4 Validation &amp; Retry</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#tipos-error">Tipos de error</a>
+  <a href="#retry-feedback">Retry con feedback</a>
+  <a href="#limite">Límite</a>
+  <a href="#autocorreccion">Autocorrección</a>
+  <a href="#pydantic">Pydantic</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="4-3-structured-output.html">Anterior: 4.3</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="4-5-batch-processing.html">Siguiente: 4.5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 4 · Lección 4.4 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Un retry solo corrige lo que ya está en el documento, y solo si le dices al modelo qué falló</h1>
+  <p class="en">Validation, Retry, and Feedback Loops</p>
+  <p class="lede">Los pipelines de extracción fallan en producción: números que no cuadran, valores en el campo equivocado, datos que no existen en el documento. Un loop de validación y retry permite que el flujo se corrija solo, siempre que el reintento lleve el documento, la extracción fallida y el error concreto, y siempre que el dato exista en la fuente. Esta página es la traducción completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>El retry lleva tres cosas</b><span>Documento original, extracción fallida y error de validación específico. Sin el error, el modelo repite el fallo.</span></div>
+    <div class="verdict"><b>El retry no crea información</b><span>Corrige formato, estructura, valores mal ubicados y errores de cálculo. Lo ausente va a revisión humana o a <code>null</code>.</span></div>
+    <div class="verdict warn"><b><code>tool_use</code> no basta</b><span><code>strict: true</code> elimina los errores de sintaxis; las reglas semánticas (sumas, fechas) necesitan validadores como Pydantic.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés. La fuente de esta lección es un parafraseo detallado de la página, no su texto literal (el código, las opciones y los títulos de las trampas sí son literales).</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>26 min</b></span><span>Tiempo para completar la lección: <b>70 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Un <strong>pipeline de extracción</strong> (<em>extraction pipeline</em>) le pide a Claude que convierta un documento en campos estructurados; la <strong>validación</strong> (<em>validation</em>) comprueba esos campos contra unas reglas; un <strong>retry</strong> (reintento) le vuelve a hacer la petición al modelo. Los sistemas de extracción en producción sí fallan: los documentos llegan en formatos inesperados, los números no cuadran y los valores caen en el campo equivocado. Un <strong>loop de validación y retry</strong> (<em>validation-retry loop</em>) permite que el flujo de trabajo corrija esos fallos por sí mismo.</p>
+  <p>Ejemplo que recorre toda la lección (ficticio): un pipeline de extracción de facturas en una aerolínea, el mismo que aparece en los ejemplos de código. El equipo de finanzas lo usa para leer las facturas de los proveedores. Cada extracción contiene partidas (<em>line items</em>), un total declarado (<em>stated total</em>) y un departamento. En la primera factura, las partidas suman £450, pero el total declarado es £500. La segunda factura no menciona ningún departamento.</p>
+  <div class="cols">
+    <div class="box ex"><p class="eyebrow">Factura 1 · corregible</p><p>Partidas: £450. Total declarado: £500. La partida que falta está en la página; el modelo se la saltó. Un retry con el error puede encontrarla.</p></div>
+    <div class="box before"><p class="eyebrow">Factura 2 · no corregible</p><p>El documento no dice a qué departamento pertenece. Ningún retry puede sacar ese dato de donde no está: va a una persona.</p></div>
+  </div>
+</section>
+
+<!-- ================= SCHEMA VS SEMANTIC ================= -->
+<section id="tipos-error">
+  <div class="section-head">
+    <h2>Errores de sintaxis del schema frente a errores de validación semántica</h2>
+    <p class="en">Schema Syntax Errors vs Semantic Validation Errors</p>
+  </div>
+  <p>Los <strong>errores de sintaxis del schema</strong> (<em>schema syntax errors</em>) son JSON mal formado, campos obligatorios que faltan y tipos de datos incorrectos. <code>tool_use</code> con JSON schemas (el modelo devuelve los datos como entrada de una tool definida con un JSON Schema) los elimina cuando se configura <code>strict: true</code> (Task Statement 4.3). Los <strong>errores de validación semántica</strong> (<em>semantic validation errors</em>) tienen la estructura correcta pero valores incorrectos: partidas que no suman el total, fechas en el orden equivocado, valores en campos equivocados. Un schema no puede expresar que dos números deben coincidir, así que estos errores necesitan lógica de validación fuera del schema, y son justamente el objetivo de los loops de retry. La primera factura tiene un error de validación semántica.</p>
+  <p>Comparación (elaboración propia a partir del texto):</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tipo</th><th>Ejemplos</th><th>Quién lo resuelve</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill tone-info">Sintaxis del schema</span><span class="why">Schema syntax error</span></td><td>JSON mal formado, falta un campo obligatorio, <code>"amount": "150"</code> como texto en lugar de número.</td><td><code>tool_use</code> con JSON Schema y <code>strict: true</code>. No hace falta retry.</td></tr>
+        <tr><td><span class="pill tone-accent">Semántico</span><span class="why">Semantic validation error</span></td><td>Partidas que suman £450 con total de £500; fecha de vencimiento anterior a la de emisión; el importe guardado en el campo de descripción.</td><td>Lógica de validación propia (por ejemplo, validadores de Pydantic) + loop de retry con el error.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= RETRY WITH ERROR FEEDBACK ================= -->
+<section id="retry-feedback">
+  <div class="section-head">
+    <h2>Retry con feedback del error</h2>
+    <p class="en">Retry-with-Error-Feedback</p>
+  </div>
+  <p>El patrón de retry correcto le devuelve al modelo tres cosas:</p>
+  <ol class="steps">
+    <li><strong>El documento original</strong>, para que el modelo tenga la fuente que debe volver a examinar.</li>
+    <li><strong>La extracción fallida</strong>, para que el modelo vea lo que produjo.</li>
+    <li><strong>El error de validación específico</strong>, para que el modelo sepa exactamente qué salió mal.</li>
+  </ol>
+<pre><span class="cm">// Retry with error feedback</span>
+const retryMessages = [
+  {
+    role: "user",
+    content: `Original document:\n${originalDocument}\n\n` +
+      `Your extraction:\n${JSON.stringify(failedExtraction)}\n\n` +
+      `Validation error: Line items sum to £450 but stated_total is £500. ` +
+      `Please re-extract, ensuring all line items are captured.`
+  }
+];</pre>
+  <p class="muted">Traducción del mensaje: "Documento original: ... Tu extracción: ... Error de validación: las partidas suman £450 pero <code>stated_total</code> es £500. Vuelve a extraer y asegúrate de capturar todas las partidas."</p>
+  <p>Esto funciona mucho mejor que un <strong>retry ingenuo</strong> (<em>naive retry</em>), que no envía ningún error específico. Sin el error, el modelo no tiene ninguna guía y suele repetir el mismo fallo. Con él, el modelo puede revisar el documento en busca de partidas que se saltó, comprobar en qué campo puso cada valor o recalcular el total. Cuando el retry le dice que las partidas de la primera factura suman £450 y no £500, el modelo va a buscar la partida que le faltó.</p>
+  <div class="cols">
+    <div class="box anti"><p class="eyebrow">Retry ingenuo · naive retry</p><p>"Your extraction failed validation. Please try again." ("Tu extracción no pasó la validación. Inténtalo de nuevo.") El modelo no sabe qué buscar y suele devolver otra vez £450.</p></div>
+    <div class="box tip"><p class="eyebrow">Retry con feedback del error</p><p>Documento + extracción + "Line items sum to £450 but stated_total is £500". El modelo sabe que falta algo por valor de £50 y vuelve a leer la página buscándolo.</p></div>
+  </div>
+</section>
+
+<!-- ================= RETRY EFFECTIVENESS BOUNDARY ================= -->
+<section id="limite">
+  <div class="section-head">
+    <h2>El límite de efectividad del retry</h2>
+    <p class="en">The Retry Effectiveness Boundary</p>
+    <p>El diagrama (elaboración propia a partir del texto) se lee de izquierda a derecha: si la validación falla, la pregunta decisiva es si el dato está en el documento. Si está, se reintenta con el error y se vuelve a validar; si no está, la extracción va a una persona.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 350" role="img" aria-labelledby="lm-t">
+        <title id="lm-t">Loop de validación y retry: extraer con tool_use, validar reglas semánticas; si pasa, aceptar; si falla y el dato está en el documento, retry con documento, extracción y error y volver a validar; si el dato no está, revisión humana o null</title>
+        <defs>
+          <marker id="lm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="lm-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+          <marker id="lm-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="lm-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Pipeline de extracción de facturas</text>
+
+        <rect x="10" y="70" width="175" height="60" rx="8" class="n-info"/>
+        <text x="97" y="96" class="t c">Extraer con tool_use</text><text x="97" y="115" class="s c">strict: true en la tool</text>
+
+        <rect x="215" y="70" width="190" height="60" rx="8" class="n-violet"/>
+        <text x="310" y="96" class="t c">Validar reglas</text><text x="310" y="115" class="s c">sumas, fechas, enums</text>
+
+        <polygon points="540,52 620,100 540,148 460,100" class="n-gate"/>
+        <text x="540" y="97" class="t c">¿Pasa la</text><text x="540" y="115" class="t c">validación?</text>
+
+        <rect x="820" y="70" width="250" height="60" rx="8" class="n-art"/>
+        <text x="945" y="96" class="t c">Aceptar la extracción</text><text x="945" y="115" class="s c">pasa al sistema de finanzas</text>
+
+        <polygon points="540,206 645,258 540,310 435,258" class="n-gate"/>
+        <text x="540" y="254" class="t c">¿El dato está en</text><text x="540" y="272" class="t c">el documento?</text>
+
+        <rect x="110" y="222" width="230" height="74" rx="8" class="n-ai"/>
+        <text x="225" y="246" class="t c">Retry con feedback</text><text x="225" y="265" class="s c">documento + extracción + error</text><text x="225" y="284" class="m c">Factura 1: £450 ≠ £500</text>
+
+        <rect x="740" y="222" width="250" height="74" rx="8" class="n-crit"/>
+        <text x="865" y="246" class="t c">Revisión humana</text><text x="865" y="265" class="s c">o null si el schema lo permite</text><text x="865" y="284" class="m c">Factura 2: sin departamento</text>
+
+        <path d="M185 100 H213" class="e" marker-end="url(#lm-a)"/>
+        <path d="M405 100 H458" class="e" marker-end="url(#lm-a)"/>
+        <path d="M620 100 H818" class="e-acc" marker-end="url(#lm-aa)"/>
+        <text x="719" y="90" class="flow-acc c">sí</text>
+        <path d="M540 148 V204" class="e" marker-end="url(#lm-a)"/>
+        <text x="552" y="181" class="flow">no</text>
+        <path d="M435 258 H342" class="e-ok" marker-end="url(#lm-ao)"/>
+        <text x="388" y="248" class="flow-acc c">sí: corregible</text>
+        <path d="M645 258 H738" class="e-crit" marker-end="url(#lm-ac)"/>
+        <text x="691" y="248" class="flow-crit c">no: ausente</text>
+        <path d="M250 222 V132" class="e-ok" marker-end="url(#lm-ao)"/>
+        <text x="260" y="182" class="flow">vuelve a validar</text>
+
+        <text x="225" y="320" class="s c">formato · estructura · valor mal ubicado</text>
+        <text x="225" y="337" class="s c">error matemático (partida omitida)</text>
+        <text x="865" y="320" class="s c">dato ausente · documento externo no enviado</text>
+        <text x="865" y="337" class="s c">conocimiento que el modelo no tiene</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Extracción (<code>tool_use</code>)</span>
+      <span class="key"><span class="sw violet"></span>Validación semántica</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw ai"></span>Corregible: retry</span>
+      <span class="key"><span class="sw crit"></span>No corregible: persona</span>
+      <span>Si la fuente se contradice a sí misma, tampoco se reintenta: se extraen ambos valores y se marca el conflicto (ver <a href="#autocorreccion">Autocorrección</a>).</span>
+    </figcaption>
+  </figure>
+  <p>Un retry solo le permite al modelo volver a mirar lo que el pipeline le entregó. Los retries son efectivos para cuatro tipos de error:</p>
+  <ul>
+    <li><strong>Formatos que no coinciden</strong> (<em>format mismatches</em>): formato de fecha incorrecto, notación de moneda inconsistente.</li>
+    <li><strong>Errores estructurales de la salida</strong> (<em>structural output errors</em>): valores en campos equivocados, anidamiento incorrecto.</li>
+    <li><strong>Valores mal ubicados</strong> (<em>misplaced values</em>): datos que están en el documento pero se extrajeron en el campo equivocado.</li>
+    <li><strong>Errores matemáticos</strong> (<em>mathematical errors</em>): el modelo se saltó una partida que afecta al total.</li>
+  </ul>
+  <p>Los retries no son efectivos en tres casos:</p>
+  <ul>
+    <li>Información que de verdad no está en el documento fuente (<em>genuinely absent from the source document</em>).</li>
+    <li>Datos que solo existen en un documento externo que no se le dio al modelo.</li>
+    <li>Campos que requieren conocimiento que el modelo no tiene.</li>
+  </ul>
+  <p>Si un valor no está en la fuente, ningún número de retries producirá un valor correcto. Marca la extracción para revisión humana (<em>human review</em>) o devuelve <code>null</code> si el schema lo permite. La primera factura se puede corregir: la partida omitida está en la página. La segunda factura va a una persona.</p>
+</section>
+
+<!-- ================= SELF-CORRECTION ================= -->
+<section id="autocorreccion">
+  <div class="section-head">
+    <h2>Diseño del flujo de autocorrección</h2>
+    <p class="en">Self-Correction Flow Design</p>
+  </div>
+  <p>La autocorrección (<em>self-correction</em>) también se puede incorporar dentro del propio schema.</p>
+  <article class="entry tone-accent" id="calc-vs-stated">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Campo de autocorrección</p><h3><code>calculated_total</code> frente a <code>stated_total</code></h3><p class="en">calculated_total vs stated_total</p></div>
+    <p>Extrae a la vez la suma que el propio modelo hace de las partidas (<code>calculated_total</code>, total calculado) y el total que declara el documento (<code>stated_total</code>, total declarado). Cuando difieren, tienes una señal de discrepancia sin necesidad de lógica externa. La primera factura llegaría con esa señal activada.</p>
+<pre>{
+  "line_items": [
+    { "description": "Cabin cleaning", "amount": 150.00 },
+    { "description": "Catering supplies", "amount": 300.00 }
+  ],
+  "calculated_total": 450.00,
+  "stated_total": 500.00,
+  "total_discrepancy": true
+}</pre>
+    <p class="muted">"Cabin cleaning" = limpieza de cabina; "Catering supplies" = suministros de catering.</p>
+  </article>
+  <article class="entry tone-accent" id="conflict">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Campo de autocorrección</p><h3>Booleanos <code>conflict_detected</code></h3><p class="en">conflict_detected booleans</p></div>
+    <p>Agrega booleanos que señalen información contradictoria dentro de la fuente. Una sección puede decir <em>"payment due: 30 days"</em> ("pago a 30 días") y otra <em>"payment terms: net 60"</em> ("condiciones de pago: neto a 60 días"). El modelo debe extraer ambos valores y poner <code>conflict_detected: true</code>, en lugar de elegir uno en silencio.</p>
+  </article>
+</section>
+
+<!-- ================= DETECTED PATTERN ================= -->
+<section id="detected-pattern">
+  <div class="section-head">
+    <h2>Campos <code>detected_pattern</code></h2>
+    <p class="en">detected_pattern Fields</p>
+  </div>
+  <p>El equipo de software de la aerolínea también tiene un pipeline de revisión de código. En los pipelines de revisión y análisis de código, agrega campos <code>detected_pattern</code> (patrón detectado) a los hallazgos estructurados (<em>findings</em>); cada uno registra qué construcción de código concreta disparó el hallazgo.</p>
+<pre>{
+  "finding": "Potential SQL injection vulnerability",
+  "severity": "critical",
+  "detected_pattern": "string concatenation in SQL query",
+  "file": "user_service.py",
+  "line": 42
+}</pre>
+  <p class="muted">"Potential SQL injection vulnerability" = posible vulnerabilidad de inyección SQL; "string concatenation in SQL query" = concatenación de cadenas en una consulta SQL.</p>
+  <p>Después puedes analizar los hallazgos descartados (<em>dismissed findings</em>) agrupándolos por <code>detected_pattern</code>. Si los desarrolladores descartan sistemáticamente un patrón, por ejemplo <em>"variable shadowing in nested scope"</em> (una variable que oculta a otra del mismo nombre en un ámbito anidado), probablemente el prompt para ese patrón necesita refinarse. Así se obtiene un loop de mejora sistemática: extraer, validar, recoger los datos de descartes, refinar los prompts y repetir.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 170" role="img" aria-labelledby="dp-t">
+        <title id="dp-t">Loop de mejora sistemática: extraer hallazgos con detected_pattern, validar y revisar, analizar descartes por patrón, refinar el prompt del patrón más descartado y repetir</title>
+        <defs>
+          <marker id="dp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="dp-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="40" width="230" height="64" rx="8" class="n-info"/>
+        <text x="125" y="67" class="t c">Extraer</text><text x="125" y="87" class="s c">hallazgos con detected_pattern</text>
+        <circle cx="10" cy="40" r="12" class="b-info"/><text x="10" y="44" class="bn c">1</text>
+
+        <rect x="280" y="40" width="230" height="64" rx="8" class="n-violet"/>
+        <text x="395" y="67" class="t c">Validar y revisar</text><text x="395" y="87" class="s c">los desarrolladores aceptan o descartan</text>
+        <circle cx="280" cy="40" r="12" class="b-violet"/><text x="280" y="44" class="bn c">2</text>
+
+        <rect x="550" y="40" width="250" height="64" rx="8" class="n-gate"/>
+        <text x="675" y="67" class="t c">Recoger los descartes</text><text x="675" y="87" class="s c">tasa de descarte por patrón</text>
+        <circle cx="550" cy="40" r="12" class="b-warn"/><text x="550" y="44" class="bn c">3</text>
+
+        <rect x="840" y="40" width="230" height="64" rx="8" class="n-art"/>
+        <text x="955" y="67" class="t c">Refinar el prompt</text><text x="955" y="87" class="s c">del patrón más descartado</text>
+        <circle cx="840" cy="40" r="12" class="b-acc"/><text x="840" y="44" class="bn c">4</text>
+
+        <path d="M240 72 H278" class="e" marker-end="url(#dp-a)"/>
+        <path d="M510 72 H548" class="e" marker-end="url(#dp-a)"/>
+        <path d="M800 72 H838" class="e" marker-end="url(#dp-a)"/>
+        <path d="M955 104 V150 H125 V106" class="e-acc" marker-end="url(#dp-aa)"/>
+        <text x="540" y="142" class="flow-acc c">repetir con el prompt refinado</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span>Loop de mejora del pipeline de revisión de código (elaboración propia a partir del texto). El ejemplo: si "variable shadowing in nested scope" es el patrón más descartado, se refina primero su prompt.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ================= PYDANTIC ================= -->
+<section id="pydantic">
+  <div class="section-head">
+    <h2>Pydantic como capa de validación</h2>
+    <p class="en">Pydantic as the Validation Layer</p>
+  </div>
+  <p>En un pipeline de Python, <strong>Pydantic</strong> (biblioteca de validación de datos con modelos tipados) convierte un genérico "la validación falló" en los mensajes de error específicos por campo que necesita el loop de retry. Un modelo de Pydantic hace dos trabajos: el <strong>parsing</strong> (análisis de la entrada) impone la estructura (tipos, campos obligatorios, enums) y los <strong>validadores</strong> (<em>validators</em>) imponen la semántica; aquí, semántica significa las reglas que un JSON Schema no puede expresar, como la aritmética entre campos o el orden de las fechas. Los dos tipos de fallo llegan en un único <code>ValidationError</code>, cuyos errores, legibles por máquina, nombran el campo y la regla rota. El validador de abajo es la comprobación que no supera la primera factura.</p>
+<pre>import json
+from pydantic import BaseModel, ValidationError, model_validator
+
+class LineItem(BaseModel):
+    description: str
+    amount: float
+
+class Invoice(BaseModel):
+    line_items: list[LineItem]
+    stated_total: float
+
+<span class="bad">@model_validator(mode="after")</span>
+    def totals_must_match(self):
+        calculated = round(sum(i.amount for i in self.line_items), 2)
+        if abs(calculated - self.stated_total) &gt; 0.01:
+            raise ValueError(
+                f"line items sum to {calculated} but stated_total is {self.stated_total}"
+            )
+        return self
+
+try:
+    invoice = Invoice.model_validate(tool_input)  <span class="cm"># the tool_use input from the response</span>
+except ValidationError as e:
+    errors = "\n".join(
+        f"{'.'.join(map(str, err['loc'])) or 'invoice'}: {err['msg']}" for err in e.errors()
+    )
+    retry_message = (
+        f"Original document:\n{original_document}\n\n"
+        f"Your extraction:\n{json.dumps(tool_input)}\n\n"
+        f"Validation errors:\n{errors}\n\n"
+        f"Please re-extract, fixing the identified errors."
+    )</pre>
+  <div class="box note"><p class="eyebrow">Ojo con la sangría (nota de la extracción de la fuente)</p><p>Tal como se muestra en la página, la línea del decorador <code>@model_validator(mode="after")</code> (marcada en rojo) no está sangrada dentro de la clase <code>Invoice</code>, mientras que el método de debajo sí. En código que funcione, el decorador debe ir al mismo nivel que <code>def totals_must_match</code>, dentro de la clase:</p>
+<pre>class Invoice(BaseModel):
+    line_items: list[LineItem]
+    stated_total: float
+
+    @model_validator(mode="after")
+    def totals_must_match(self):
+        ...</pre>
+  </div>
+  <p>La rama <code>except</code> es el retry con feedback del error: Pydantic proporciona el error específico, listo para darle formato e insertarlo en el prompt. El límite de lo que un retry puede corregir sigue vigente: si un validador falla porque la información no está en la fuente, la extracción necesita revisión humana, no un retry.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>El retry con feedback del error envía el documento original, la extracción fallida y el error de validación específico. Los retries corrigen errores de formato y estructurales, pero no pueden crear información ausente. Identifica si un fallo es corregible antes de reintentar.</p></div>
+
+  <article class="entry tone-ok" id="ej-ruta">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Clasificar el fallo antes de reintentar</h3><p class="en">Código ilustrativo en Python, no probado contra la API</p></div>
+    <p>El concepto más evaluado es decidir si un fallo es corregible. Una forma de hacerlo sin adivinar es pedir en el schema que el modelo marque lo que no encuentra (<code>department: null</code>) y los conflictos (<code>conflict_detected</code>), y decidir la ruta con esas señales antes de gastar un retry. <code>extract()</code> y <code>validate()</code> son funciones tuyas: la primera llama a Claude con <code>tool_use</code> y la segunda devuelve la lista de errores semánticos.</p>
+<pre>MAX_RETRIES = 2   <span class="cm"># el ejercicio espera corregir en 1-2 retries</span>
+
+def route(extraction: dict, errors: list[str]) -&gt; str:
+    if extraction.get("conflict_detected"):     <span class="cm"># la fuente se contradice: no adivinar</span>
+        return "human_review"
+    if extraction.get("department") is None:    <span class="cm"># el dato no está en el documento</span>
+        return "human_review"
+    if errors:                                  <span class="cm"># suma, formato, campo mal ubicado</span>
+        return "retry"
+    return "accept"
+
+def process(document: str) -&gt; dict:
+    extraction = extract(document)                       <span class="cm"># tool_use con strict: true</span>
+    for attempt in range(MAX_RETRIES + 1):
+        errors = validate(extraction)                    <span class="cm"># Pydantic o reglas propias</span>
+        decision = route(extraction, errors)
+        if decision == "accept":
+            return {"status": "ok", "data": extraction}
+        if decision == "human_review" or attempt == MAX_RETRIES:
+            return {"status": "human_review", "data": extraction, "errors": errors}
+        <span class="ok">extraction = extract(document, feedback={           # las tres piezas del retry
+            "original_document": document,
+            "failed_extraction": extraction,
+            "validation_errors": errors,
+        })</span>
+    raise AssertionError("no se alcanza")</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>La factura 2 nunca llega a la línea del retry: <code>route</code> la manda a revisión en el primer intento. La factura 1 se reintenta con su error, y si tras dos retries sigue fallando también va a una persona, para no reintentar sin fin.</p></div>
+  </article>
+
+  <article class="entry tone-ok" id="ej-traza">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Tres facturas, tres rutas</h3><p class="en">Datos ilustrativos; la partida "Recargo de combustible" es inventada</p></div>
+    <p>El mismo pipeline de la aerolínea con las dos facturas del curso y una tercera que ilustra la trampa 3 (la fuente se contradice).</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Factura</th><th>Qué detecta la validación</th><th>¿Está el dato en el documento?</th><th>Ruta</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><code>calculated_total</code> 450 ≠ <code>stated_total</code> 500 (<code>total_discrepancy: true</code>)</td><td>Sí: en la página hay una tercera partida, "Recargo de combustible £50", que el modelo omitió.</td><td><span class="pill ok">Retry con el error</span><span class="why">El retry devuelve 3 partidas, suma 500 y pasa.</span></td></tr>
+          <tr><td>2</td><td>Falta <code>department</code></td><td>No: el documento no menciona ningún departamento.</td><td><span class="pill crit">Revisión humana</span><span class="why">O <code>null</code> si el schema lo permite.</span></td></tr>
+          <tr><td>3</td><td><code>conflict_detected: true</code>: "payment due: 30 days" y "payment terms: net 60"</td><td>Sí, pero dos veces y con valores distintos.</td><td><span class="pill crit">Revisión humana</span><span class="why">Se extraen ambos valores; ni retry ni elegir uno.</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="question">¿Por qué la factura 3 no se reintenta aunque el dato sí está en el documento?</p>
+  </article>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El límite de efectividad del retry es el concepto más evaluado de este Task Statement. El examen muestra los dos tipos de fallo y espera que digas cuál es corregible. También evalúa que <code>tool_use</code> resuelve los errores de sintaxis del schema pero no los semánticos; el solapamiento con el Task Statement 4.3 es intencionado. La guía del examen menciona Pydantic junto a JSON Schema en el ejercicio práctico de este Task Statement, con esta frase: "cuando la validación de Pydantic o de JSON Schema falla, envía una petición de seguimiento que incluya el documento, la extracción fallida y el error de validación específico".</p>
+  <blockquote class="orig">"when Pydantic or JSON schema validation fails, send a follow-up request including the document, the failed extraction, and the specific validation error"</blockquote>
+</section>
+
+<!-- ================= CURRENT STATE ================= -->
+<section id="estado-actual">
+  <div class="section-head">
+    <h2>Estado actual: parsing en el SDK y strict tool use</h2>
+    <p class="en">Current state: SDK-level parsing and strict tool use</p>
+  </div>
+  <p>Estado actual (verificado el 6 de octubre de 2026): en el SDK de Python, <code>client.messages.parse(..., output_format=Invoice)</code> devuelve instancias de Pydantic ya validadas a través de <code>parsed_output</code>. En esa misma comprobación, <code>strict: true</code> en la definición de una tool garantiza en el servidor que las entradas se ajustan al schema (<a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured Outputs</a>). Ninguna de las dos funciones elimina la necesidad de la validación semántica: la plataforma impone el schema, tus validadores imponen las reglas de negocio y el loop de retry maneja el fallo de cualquiera de los dos.</p>
+  <div class="layers three">
+    <article class="layer tone-info"><p class="eyebrow">La plataforma</p><p>Impone el schema: <code>strict: true</code>, <code>messages.parse</code>. Elimina los errores de sintaxis.</p></article>
+    <article class="layer tone-violet"><p class="eyebrow">Tus validadores</p><p>Imponen las reglas de negocio: sumas, fechas, enums válidos, campos completos.</p></article>
+    <article class="layer tone-ok"><p class="eyebrow">El loop de retry</p><p>Maneja el fallo de cualquiera de los dos, si es corregible. Si no, revisión humana.</p></article>
+  </div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Assuming retries always work for extraction failures"</blockquote>
+    <p><strong>Suponer que los retries siempre funcionan para los fallos de extracción.</strong> Los retries corrigen formatos que no coinciden, errores estructurales y valores mal ubicados, pero no pueden producir información ausente de la fuente. Reintenta el error corregible enviando su error de validación como feedback; manda los casos de información ausente a revisión humana, o devuelve <code>null</code> si el schema lo permite.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Implementing retries without including the specific validation error"</blockquote>
+    <p><strong>Implementar retries sin incluir el error de validación específico.</strong> Los retries ingenuos sin feedback del error repiten los mismos fallos. Para autocorregirse de forma efectiva, el modelo necesita ver exactamente qué salió mal (por ejemplo, "las partidas suman £450 pero el total declarado es £500").</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Retrying, or picking one value, when the source document contradicts itself"</blockquote>
+    <p><strong>Reintentar, o elegir un valor, cuando el documento fuente se contradice a sí mismo.</strong> Un retry no puede resolver una discrepancia que existe en la propia fuente, y elegir un valor es adivinar. Extrae ambos valores usando <code>calculated_total</code> y <code>stated_total</code> o un indicador <code>conflict_detected</code>, y después envía el caso a revisión.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Treating Pydantic as redundant once tool_use enforces a JSON schema"</blockquote>
+    <p><strong>Considerar Pydantic redundante una vez que <code>tool_use</code> impone un JSON Schema.</strong> Los schemas eliminan los errores de sintaxis, pero no pueden expresar reglas semánticas entre campos, como que las sumas coincidan o que las fechas estén en orden. Los validadores de Pydantic codifican esas reglas y producen los mensajes de error específicos por campo que el loop de retry le devuelve al modelo.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta y opciones traducidas del curso. La respuesta correcta y la explicación de cada opción vienen de los datos de la propia página (los que muestra el botón "Check Answer"), traducidas a partir de un parafraseo. El orden de las letras puede variar respecto a la página; identifica cada opción por su texto.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Tu pipeline de extracción comprueba que los importes de las partidas sumen el total declarado. En el documento A, la suma es £450 pero el total declarado es £500. En el documento B, el campo "department" falta por completo en el texto fuente. El tiempo del personal es escaso, así que solo deben llegar a una persona los documentos que el modelo no puede corregir por sí mismo. ¿Qué estrategia de retry es la correcta?</h3><p class="en">Your extraction pipeline checks that line-item amounts sum to the stated total. For Document A, the sum is £450 but the stated total is £500. For Document B, the 'department' field is entirely missing from the source text. Staff time is scarce, so only documents the model cannot fix on its own should reach a person. Which retry strategy is correct?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Omitir los retries en ambos y marcarlos para revisión humana.</p><p class="muted">"Skip retries for both and flag them for human review". La discrepancia del documento A probablemente se puede corregir con feedback del error, así que mandarlo a una persona gasta el tiempo del personal que la pregunta dice que hay que ahorrar; omitir el retry desperdicia la capacidad de autocorrección del modelo.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Reintentar ambos documentos con el mismo prompt, ya que la extracción no es determinista.</p><p class="muted">"Retry both documents with the same prompt since extraction is non-deterministic". El no determinismo no crea información ausente. El documento A puede beneficiarse de un retry; el documento B no.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Reintentar el documento A con el error de la discrepancia y marcar el documento B para revisión humana, ya que la información no está en la fuente.</p><p class="muted">"Retry Document A with the discrepancy error and flag Document B for human review since the information is absent from the source". El documento A tiene una discrepancia corregible (el modelo pudo saltarse una partida). El documento B tiene información realmente ausente, así que los retries son inútiles.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Reintentar ambos: enviar el error de validación para el documento A e indicarle al modelo que encuentre el departamento que falta en el documento B releyendo la fuente.</p><p class="muted">"Retry both: send the validation error for Document A and instruct the model to find the missing department for Document B by rereading the source". El departamento del documento B no está en la fuente; reintentar no puede hacer aparecer información que no existe.</p></div>
+    </div>
+    <p class="question">¿Qué frase del enunciado descarta la opción A, y cuál descarta B y D?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un loop de validación y retry para la extracción de documentos</h2>
+    <p class="en">Build Exercise: Build a Validation-Retry Loop for Document Extraction · 60 minutos</p>
+    <p>Traducido del curso (a partir de un parafraseo de la página). La página muestra una etiqueta de dificultad que no se pudo leer. Las pistas "Stuck? Get a nudge" (¿Atascado? Un empujón) de cada paso estaban ocultas y no se pudieron recuperar, así que no se incluyen. El ejemplo adicional A de esta página es una base posible para los pasos 3 y 4.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer tone-info"><p class="eyebrow">Qué aprenderás</p><ul>
+      <li>Implementar el retry con feedback del error: documento original + extracción fallida + error de validación específico.</li>
+      <li>Distinguir los errores corregibles (de formato, estructurales, matemáticos) de los no corregibles (información ausente).</li>
+      <li>Diseñar schemas de autocorrección con <code>calculated_total</code> frente a <code>stated_total</code> y booleanos <code>conflict_detected</code>.</li>
+      <li>Construir loops de mejora sistemática con campos <code>detected_pattern</code> y seguimiento de descartes.</li>
+      <li>La frontera entre los errores de sintaxis del schema (eliminados por <code>tool_use</code>) y los errores de validación semántica (que necesitan loops de retry).</li>
+    </ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Pasos</p>
+      <ol class="steps">
+        <li>Definir la tool de extracción con campos de autocorrección.</li>
+        <li>Implementar la validación semántica.</li>
+        <li>Construir el loop de retry con las tres piezas.</li>
+        <li>Probar con 5 documentos: 2 corregibles y 3 no corregibles.</li>
+        <li>Registrar <code>detected_pattern</code> y analizar los descartes.</li>
+      </ol>
+    </article>
+  </div>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Define una tool de extracción con campos <code>calculated_total</code> y <code>stated_total</code>, un booleano <code>conflict_detected</code> y campos <code>detected_pattern</code> para registrar qué construcciones disparan los hallazgos</h3></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Los campos de autocorrección como <code>calculated_total</code> frente a <code>stated_total</code> dan detección automática de discrepancias sin lógica externa; <code>conflict_detected</code> y <code>detected_pattern</code> aportan los datos necesarios para mejorar los prompts de forma sistemática.</dd>
+      <dt>Qué deberías ver</dt><dd>Un JSON Schema con campos numéricos separados <code>calculated_total</code> y <code>stated_total</code>, un booleano <code>total_discrepancy</code>, un booleano <code>conflict_detected</code> y un campo de texto <code>detected_pattern</code> en cada hallazgo del array <code>line_items</code>.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa una validación que compruebe que los campos están completos, la consistencia numérica (la suma calculada es igual al total declarado), la validez de los enums y el orden de las fechas</h3></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>La validación semántica detecta errores que <code>tool_use</code> no puede detectar; el examen separa los errores de sintaxis del schema (eliminados por <code>tool_use</code>) de los errores semánticos (sumas incorrectas, valores mal ubicados), que necesitan lógica de validación y loops de retry.</dd>
+      <dt>Qué deberías ver</dt><dd>Una función de validación que devuelve un array de mensajes de error específicos y accionables, cada uno indicando qué se esperaba frente a qué se encontró, no solo que la validación falló.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Construye el loop de retry: cuando falle la validación, arma un mensaje de seguimiento con el documento original, la extracción fallida y el error de validación específico</h3></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El retry con feedback del error es muchísimo más efectivo que los retries ingenuos; sin el error específico el modelo no tiene guía y suele reproducir el mismo fallo, mientras que con él puede dirigir su autocorrección.</dd>
+      <dt>Qué deberías ver</dt><dd>Un mensaje de retry con los tres elementos (el texto del documento original, el JSON de la extracción fallida y el texto del error de validación específico) y una extracción corregida en el retry.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Prueba con 5 documentos: 2 con errores corregibles (valores mal ubicados, totales incorrectos) y 3 con errores no corregibles (información ausente); comprueba que el loop solo reintenta los corregibles</h3></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>El límite de efectividad del retry es el concepto más evaluado de este Task Statement: los retries corrigen errores de formato y estructurales, pero no pueden crear información que falta en la fuente. El examen presenta ambos casos y espera que identifiques cuál es corregible.</dd>
+      <dt>Qué deberías ver</dt><dd>Los 2 documentos corregibles salen bien tras 1 o 2 retries, con los totales o la ubicación de los campos corregidos. Los 3 no corregibles se identifican correctamente como documentos con información ausente y se marcan para revisión humana en lugar de reintentarse.</dd>
+    </dl>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Registra los datos de <code>detected_pattern</code> de cada hallazgo y analiza qué patrones se descartan con más frecuencia, para identificar las prioridades de refinamiento del prompt</h3></div>
+    <dl class="see">
+      <dt>Por qué</dt><dd>Los campos <code>detected_pattern</code> crean un loop de mejora sistemática; cuando los desarrolladores descartan de forma consistente los hallazgos disparados por un patrón, ese patrón probablemente necesita refinar su prompt. Así los datos de descartes se convierten en prioridades accionables.</dd>
+      <dt>Qué deberías ver</dt><dd>Un log o una tabla con cada <code>detected_pattern</code>, su frecuencia, su tasa de descarte y una lista priorizada de los patrones que necesitan refinamiento, con los de mayor tasa de descarte arriba.</dd>
+    </dl>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Sintaxis frente a semántica</td><td><code>tool_use</code> con <code>strict: true</code> elimina JSON mal formado, campos faltantes y tipos incorrectos. No detecta sumas que no cuadran, fechas desordenadas ni valores en el campo equivocado.</td></tr>
+        <tr><td>Retry con feedback del error</td><td>Tres piezas: documento original + extracción fallida + error de validación específico. Sin el error, el modelo repite el fallo.</td></tr>
+        <tr><td>Retry corregible</td><td>Formato, estructura, valor mal ubicado, error matemático (partida omitida). El dato está en el documento.</td></tr>
+        <tr><td>Retry inútil</td><td>Dato ausente de la fuente, dato en un documento externo no enviado, conocimiento que el modelo no tiene. Revisión humana o <code>null</code>.</td></tr>
+        <tr><td>Concepto más evaluado</td><td>El límite de efectividad del retry: decir cuál de dos fallos es corregible. Respuesta tipo: reintentar A con su error, mandar B a una persona.</td></tr>
+        <tr><td>No determinismo</td><td>Reintentar con el mismo prompt "porque varía" no crea información ausente.</td></tr>
+        <tr><td><code>calculated_total</code> / <code>stated_total</code></td><td>El modelo extrae ambos; si difieren, hay señal de discrepancia sin lógica externa.</td></tr>
+        <tr><td><code>conflict_detected</code></td><td>La fuente se contradice: extraer ambos valores, marcar el conflicto y revisar. Ni retry ni elegir uno.</td></tr>
+        <tr><td><code>detected_pattern</code></td><td>Registra qué construcción disparó cada hallazgo; los patrones más descartados indican qué prompt refinar.</td></tr>
+        <tr><td>Pydantic</td><td>No es redundante con <code>tool_use</code>: sus validadores codifican reglas entre campos y producen errores por campo para el retry.</td></tr>
+        <tr><td>Estado actual</td><td><code>messages.parse(..., output_format=...)</code> y <code>strict: true</code> imponen el schema; las reglas de negocio siguen siendo tuyas.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>extraction pipeline</td><td>pipeline de extracción</td><td>Convierte documentos en campos estructurados.</td></tr>
+        <tr><td>validation-retry loop</td><td>loop de validación y retry</td><td>Validar, y si falla, reintentar con el error.</td></tr>
+        <tr><td>retry-with-error-feedback</td><td>retry con feedback del error</td><td>Documento + extracción fallida + error específico.</td></tr>
+        <tr><td>naive retry</td><td>retry ingenuo</td><td>Reintento sin el error; repite el fallo.</td></tr>
+        <tr><td>schema syntax error</td><td>error de sintaxis del schema</td><td>JSON mal formado, campo faltante, tipo incorrecto.</td></tr>
+        <tr><td>semantic validation error</td><td>error de validación semántica</td><td>Estructura correcta, valores incorrectos.</td></tr>
+        <tr><td>retry effectiveness boundary</td><td>límite de efectividad del retry</td><td>Qué puede y qué no puede corregir un retry.</td></tr>
+        <tr><td>line items</td><td>partidas, líneas de la factura</td><td>Cada concepto con su importe.</td></tr>
+        <tr><td>stated total / calculated total</td><td>total declarado / total calculado</td><td>El del documento / la suma que hace el modelo.</td></tr>
+        <tr><td>misplaced value</td><td>valor mal ubicado</td><td>Dato correcto en el campo equivocado.</td></tr>
+        <tr><td>format mismatch</td><td>formato que no coincide</td><td>Fecha o moneda en otro formato.</td></tr>
+        <tr><td>absent information</td><td>información ausente</td><td>No está en la fuente; no se corrige con retry.</td></tr>
+        <tr><td>human review</td><td>revisión humana</td><td>Destino de lo no corregible.</td></tr>
+        <tr><td>self-correction</td><td>autocorrección</td><td>El modelo se corrige con señales del schema o del error.</td></tr>
+        <tr><td>conflict detected</td><td>conflicto detectado</td><td>La fuente se contradice.</td></tr>
+        <tr><td>finding / dismissed finding</td><td>hallazgo / hallazgo descartado</td><td>Resultado de una revisión de código / el que el desarrollador rechaza.</td></tr>
+        <tr><td>detected pattern</td><td>patrón detectado</td><td>Construcción de código que disparó el hallazgo.</td></tr>
+        <tr><td>validator</td><td>validador</td><td>Regla de Pydantic que impone la semántica.</td></tr>
+        <tr><td>strict tool use</td><td>uso estricto de tools</td><td>El servidor garantiza entradas conformes al schema.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: reintenta con el error, y solo si el dato está en la fuente</h2>
+    <p class="en">Concept check</p>
+    <p>Estos 3 diagramas redibujan y traducen las infografías "Concept check" de la lección 4.4 en la plataforma de Wizeline. Las tarjetas resumen las ideas clave, el flujo muestra el proceso completo y la tabla final empareja cada trampa del examen con su respuesta correcta; el texto en cursiva o entre comillas es el original en inglés.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 5 ideas de la lección en tarjetas numeradas: el título y el resumen en español y, debajo, el original en inglés.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 262" role="img" aria-labelledby="cc44k-t">
+        <title id="cc44k-t">Conceptos clave de la lección 4.4: 1. Retry con el error: Documento + salida fallida + error específico; 2. Límites del retry: Corrige el formato, no la información ausente; 3. Campos de autocomprobación: calculated_total · conflict_detected; 4. detected_pattern: Registrar qué provoca los descartes; 5. Sintaxis vs semántica: Esquema vs validación (Pydantic)</title>
+        <defs><marker id="cc44k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="36" cy="44" r="13" class="b-violet"/><text x="36" y="48" class="bn c">01</text>
+        <text x="62" y="49" class="t">Retry con el error</text>
+        <text x="62" y="69" class="s" style="fill:var(--ink)">Documento + salida fallida + error específico</text>
+        <text x="62" y="88" class="s" style="font-style:italic">“Retry with error”: Doc + failed output +</text>
+        <text x="62" y="105" class="s" style="font-style:italic">specific error</text>
+        <rect x="370" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="396" cy="44" r="13" class="b-violet"/><text x="396" y="48" class="bn c">02</text>
+        <text x="422" y="49" class="t">Límites del retry</text>
+        <text x="422" y="69" class="s" style="fill:var(--ink)">Corrige el formato, no la información ausente</text>
+        <text x="422" y="88" class="s" style="font-style:italic">“Retry limits”: Fixes format, not missing info</text>
+        <rect x="730" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="756" cy="44" r="13" class="b-violet"/><text x="756" y="48" class="bn c">03</text>
+        <text x="782" y="49" class="t">Campos de autocomprobación</text>
+        <text x="782" y="69" class="s" style="fill:var(--ink)">calculated_total · conflict_detected</text>
+        <text x="782" y="88" class="s" style="font-style:italic">“Self-check fields”: calculated_total ·</text>
+        <text x="782" y="105" class="s" style="font-style:italic">conflict_detected</text>
+        <rect x="190" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="216" cy="169" r="13" class="b-violet"/><text x="216" y="173" class="bn c">04</text>
+        <text x="242" y="174" class="t">detected_pattern</text>
+        <text x="242" y="194" class="s" style="fill:var(--ink)">Registrar qué provoca los descartes</text>
+        <text x="242" y="213" class="s" style="font-style:italic">“detected_pattern”: Track what triggers</text>
+        <text x="242" y="230" class="s" style="font-style:italic">dismissals</text>
+        <rect x="550" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="576" cy="169" r="13" class="b-violet"/><text x="576" y="173" class="bn c">05</text>
+        <text x="602" y="174" class="t">Sintaxis vs semántica</text>
+        <text x="602" y="194" class="s" style="fill:var(--ink)">Esquema vs validación (Pydantic)</text>
+        <text x="602" y="213" class="s" style="font-style:italic">“Syntax vs semantics”: Schema vs validation</text>
+        <text x="602" y="230" class="s" style="font-style:italic">(Pydantic)</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Material adicional (Wizeline)</span>
+      <span>Cada tarjeta: título traducido, resumen y, en cursiva, el texto original de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo resume el loop de validación: se extrae con <code>tool_use</code>, se valida el total y, si falla, solo se reintenta cuando el dato existe en el documento; si no existe, se devuelve <code>null</code>.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 305" role="img" aria-labelledby="cc44w-t">
+        <title id="cc44w-t">Flujo de trabajo 4.4: documento, extraer con tool_use y schema, validar el total calculado contra el declarado; si pasa, aceptar; si no, comprobar si la información está en la fuente: si está, retry con documento, salida y error y volver a extraer; si no, devolver null sin reintentar</title>
+        <defs><marker id="cc44w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="70" width="140" height="60" rx="8" class="n-info"/>
+        <text x="80.0" y="105.0" class="t c">Documento</text>
+        <rect x="190" y="70" width="170" height="60" rx="8" class="n-human"/>
+        <text x="275.0" y="96.0" class="t c">Extraer</text>
+        <text x="275.0" y="115.0" class="s c">tool_use + schema</text>
+        <rect x="400" y="70" width="200" height="60" rx="8" class="n-human"/>
+        <text x="500.0" y="96.0" class="t c">Validar</text>
+        <text x="500.0" y="115.0" class="s c">total calculado vs declarado</text>
+        <rect x="640" y="70" width="160" height="60" rx="8" class="n-gate"/>
+        <text x="720.0" y="105.0" class="t c">¿Pasa?</text>
+        <rect x="840" y="70" width="220" height="60" rx="8" class="n-ai"/>
+        <text x="950.0" y="105.0" class="t c">Aceptar</text>
+        <rect x="640" y="230" width="160" height="60" rx="8" class="n-gate"/>
+        <text x="720.0" y="265.0" class="t c">¿Info en la fuente?</text>
+        <rect x="400" y="230" width="200" height="60" rx="8" class="n-human"/>
+        <text x="500.0" y="256.0" class="t c">Retry</text>
+        <text x="500.0" y="275.0" class="s c">documento + salida + error</text>
+        <rect x="840" y="230" width="220" height="60" rx="8" class="n-ai"/>
+        <text x="950.0" y="256.0" class="t c">Devolver null</text>
+        <text x="950.0" y="275.0" class="s c">no reintentar</text>
+        <path d="M150 100 H188" class="e" marker-end="url(#cc44w-a)"/>
+        <path d="M360 100 H398" class="e" marker-end="url(#cc44w-a)"/>
+        <path d="M600 100 H638" class="e" marker-end="url(#cc44w-a)"/>
+        <path d="M800 100 H838" class="e" marker-end="url(#cc44w-a)"/>
+        <text x="819" y="91" class="flow-acc c">sí</text>
+        <path d="M720 130 V228" class="e" marker-end="url(#cc44w-a)"/>
+        <text x="730" y="183" class="flow-acc">no</text>
+        <path d="M640 260 H602" class="e" marker-end="url(#cc44w-a)"/>
+        <text x="621" y="251" class="flow-acc c">sí</text>
+        <path d="M800 260 H838" class="e" marker-end="url(#cc44w-a)"/>
+        <text x="819" y="251" class="flow-acc c">no</text>
+        <path d="M400 260 H275 V132" class="e" marker-end="url(#cc44w-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Entrada</span>
+      <span class="key"><span class="sw human"></span>Paso de trabajo</span>
+      <span class="key"><span class="sw gate"></span>Decisión</span>
+      <span class="key"><span class="sw ai"></span>Resultado final</span>
+      <span>Texto original: Document → Extract, “tool_use + schema” → Validate, “calculated vs stated total” → Passes? (yes → Accept; no → Info in source?) → Info in source? (yes → Retry, “doc + output + error”, vuelve a Extract; no → Return null, “don’t retry”).</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila empareja la respuesta incorrecta que aparece como distractor con la que corresponde. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 342" role="img" aria-labelledby="cc44t-t">
+        <title id="cc44t-t">Trampas del examen de la lección 4.4: incorrecto: Reintentar sin el error; correcto: Incluir el error; incorrecto: Reintentar información ausente; correcto: Aceptar null; incorrecto: Sin detected_pattern; correcto: Registrar los patrones; incorrecto: Validar solo con el esquema; correcto: Comprobaciones semánticas</title>
+        <defs><marker id="cc44t-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto (trampa)</text>
+        <text x="570" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="64" class="t">Reintentar sin el error</text>
+        <text x="26" y="84" class="s">“Retry without the error”</text>
+        <circle cx="456" cy="68.0" r="11" class="b-crit"/><path d="M452 64.0l8 8M460 64.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="36" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="64" class="t">Incluir el error</text>
+        <text x="586" y="84" class="s">“Include the error”</text>
+        <circle cx="1046" cy="68.0" r="11" class="b-ok"/><path d="M1041 68.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 68.0 H558" class="e" marker-end="url(#cc44t-a)"/>
+        <rect x="10" y="112" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="140" class="t">Reintentar información ausente</text>
+        <text x="26" y="160" class="s">“Retry absent information”</text>
+        <circle cx="456" cy="144.0" r="11" class="b-crit"/><path d="M452 140.0l8 8M460 140.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="112" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="140" class="t">Aceptar null</text>
+        <text x="586" y="160" class="s">“Accept null”</text>
+        <circle cx="1046" cy="144.0" r="11" class="b-ok"/><path d="M1041 144.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 144.0 H558" class="e" marker-end="url(#cc44t-a)"/>
+        <rect x="10" y="188" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="216" class="t">Sin detected_pattern</text>
+        <text x="26" y="236" class="s">“No detected_pattern”</text>
+        <circle cx="456" cy="220.0" r="11" class="b-crit"/><path d="M452 216.0l8 8M460 216.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="188" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="216" class="t">Registrar los patrones</text>
+        <text x="586" y="236" class="s">“Track patterns”</text>
+        <circle cx="1046" cy="220.0" r="11" class="b-ok"/><path d="M1041 220.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 220.0 H558" class="e" marker-end="url(#cc44t-a)"/>
+        <rect x="10" y="264" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="292" class="t">Validar solo con el esquema</text>
+        <text x="26" y="312" class="s">“Schema-only validation”</text>
+        <circle cx="456" cy="296.0" r="11" class="b-crit"/><path d="M452 292.0l8 8M460 292.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="264" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="292" class="t">Comprobaciones semánticas</text>
+        <text x="586" y="312" class="s">“Semantic checks”</text>
+        <circle cx="1046" cy="296.0" r="11" class="b-ok"/><path d="M1041 296.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 296.0 H558" class="e" marker-end="url(#cc44t-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 4.4 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "4.4 Validation, Retry, and Feedback Loops" del curso (consultada el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/4-prompt-engineering/4-4-validation-retry-loops">aicertguides.com/learn/4-prompt-engineering/4-4-validation-retry-loops</a>. Traducción a partir de un parafraseo detallado de la lección de aicertguides.com, no del texto literal. El código, las opciones del Practice Scenario, los títulos de las trampas y la cita de la guía del examen sí son literales. La respuesta y la explicación de cada opción del Practice Scenario vienen de los datos de la página, también parafraseados. Las pistas "Stuck? Get a nudge" del Build Exercise estaban ocultas y no se incluyen.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 4.4</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/tool-use">Tool Use (Function Calling)</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured Outputs</a> · <a href="https://docs.pydantic.dev/latest/">Pydantic documentation</a> · <a href="https://academy.claude.com/courses/tool-use-with-the-messages-api/strict-tool-use">Tool Use with the Messages API: Strict tool use (Claude Academy)</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=18">CCAR-F Exam Guide v1.0, Task Statement 4.4</a>.</p>
+  <p>Elaboración propia (no viene del curso): ejemplos adicionales A y B (incluida la partida "Recargo de combustible" y la factura 3), diagramas del límite del retry y del loop de mejora, tabla de sintaxis frente a semántica, comparación de retry ingenuo y con feedback, tarjetas de factura 1 y 2, las tres capas del estado actual, traducciones de los textos en inglés del código, preguntas guía, tabla de repaso y glosario. El código de los ejemplos no se ejecutó; revísalo con la documentación del SDK y de Pydantic.</p>
+  <p>Anterior: <a href="4-3-structured-output.html">4.3 Structured Output with Tool Use</a> · Siguiente: <a href="4-5-batch-processing.html">4.5 Batch Processing Strategies</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

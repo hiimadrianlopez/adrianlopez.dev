@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-DLC · Recorrido completo: la peluquería</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../../assets/ai-dlc.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../../index.html">AI-DLC</a>
+  <a href="../index.html">01 · Principios</a>
+  <a href="../principios/principles.html">1.1 Principios</a>
+  <a href="../fases/fases.html">1.2 Fases</a>
+  <a href="../conceptos/conceptos-clave.html">1.3 Conceptos</a>
+  <a class="here" href="recorrido-peluqueria.html">1.4 Recorrido</a>
+  <a href="#mapa">Mapa</a>
+  <a href="#calendario">Calendario</a>
+  <a href="#decisiones">Decisiones</a>
+  <a href="#lecciones">Lecciones</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Curso AWS AI-DLC · Módulo 1 · Lección 1.4 · Caso práctico · 7 de diciembre de 2026</p>
+  <h1>Recorrido completo: la app de reservas de la peluquería</h1>
+  <p class="lede">El mismo ejemplo de los principios, contado de principio a fin: desde la frase del dueño hasta la app en producción y la siguiente intención que surge del uso real. Sirve para ver cómo se encadenan las fases y en qué momento aparece cada principio. Los tiempos son ilustrativos.</p>
+  <div class="verdicts">
+    <div class="verdict info"><b>13 pasos, 3 fases</b><span>Inception en una mañana, Construction en bolts, Operations con supervisión.</span></div>
+    <div class="verdict warn"><b>7 decisiones humanas</b><span>Cada una con dueño claro y registrada en el repositorio.</span></div>
+    <div class="verdict"><b>2 correcciones tempranas</b><span>La regla de limpieza y el cierre del local, detectadas antes de construir encima.</span></div>
+  </div>
+</header>
+
+<!-- ===================================================== MAPA -->
+<section id="mapa">
+  <div class="section-head">
+    <h2>Mapa del recorrido</h2>
+    <p>Cada caja es un paso; los números en círculo remiten a la tabla de decisiones. El último paso vuelve a empezar el ciclo con una nueva intención.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1110 560" role="img" aria-labelledby="rm-t">
+        <title id="rm-t">Trece pasos del caso de la peluquería repartidos en Inception, Construction y Operations</title>
+        <defs>
+          <marker id="rm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="rm-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="10" y="40" width="350" height="470" rx="12" class="z"/>
+        <rect x="380" y="40" width="350" height="470" rx="12" class="z"/>
+        <rect x="750" y="40" width="350" height="470" rx="12" class="z"/>
+        <text x="26" y="28" class="lane">Inception · mañana del día 1</text>
+        <text x="396" y="28" class="lane">Construction · días 1 a 8</text>
+        <text x="766" y="28" class="lane">Operations · día 9 en adelante</text>
+
+        <!-- Inception -->
+        <rect x="30" y="60" width="310" height="62" rx="8" class="n-human"/>
+        <text x="50" y="86" class="t">Intención</text><text x="50" y="106" class="s">«Que mis clientes reserven en línea»</text>
+        <rect x="30" y="148" width="310" height="62" rx="8" class="n-ai"/>
+        <text x="50" y="174" class="t">La IA detecta decisiones</text><text x="50" y="194" class="s">peluquero, duraciones, cancelación, empates</text>
+        <rect x="30" y="236" width="310" height="62" rx="8" class="n-gate"/>
+        <text x="50" y="262" class="t">Mob Elaboration</text><text x="50" y="282" class="s">el dueño responde y fija las reglas</text>
+        <rect x="30" y="324" width="310" height="62" rx="8" class="n-art"/>
+        <text x="50" y="350" class="t">Historias y criterios</text><text x="50" y="370" class="s">reservar, cancelar, reprogramar, pagar</text>
+        <rect x="30" y="412" width="310" height="62" rx="8" class="n-gate"/>
+        <text x="50" y="438" class="t">Units y plan de bolts</text><text x="50" y="458" class="s">reservas → recordatorios → pagos</text>
+        <path d="M185 122 V146" class="e" marker-end="url(#rm-a)"/><path d="M185 210 V234" class="e" marker-end="url(#rm-a)"/>
+        <path d="M185 298 V322" class="e" marker-end="url(#rm-a)"/><path d="M185 386 V410" class="e" marker-end="url(#rm-a)"/>
+
+        <!-- Construction -->
+        <rect x="400" y="60" width="310" height="62" rx="8" class="n-violet"/>
+        <text x="420" y="86" class="t">Modelo de dominio</text><text x="420" y="106" class="s">aparece la regla de solapamiento</text>
+        <rect x="400" y="148" width="310" height="62" rx="8" class="n-art"/>
+        <text x="420" y="174" class="t">Bolt: reservas v1</text><text x="420" y="194" class="s">código y pruebas generados por la IA</text>
+        <rect x="400" y="236" width="310" height="62" rx="8" class="n-gate"/>
+        <text x="420" y="262" class="t">El dueño prueba</text><text x="420" y="282" class="s">+15 min de limpieza · cierre del local</text>
+        <rect x="400" y="324" width="310" height="62" rx="8" class="n-art"/>
+        <text x="420" y="350" class="t">Bolts siguientes</text><text x="420" y="370" class="s">ajuste, cancelar, reprogramar, recordar</text>
+        <rect x="400" y="412" width="310" height="62" rx="8" class="n-crit"/>
+        <text x="420" y="438" class="t">Pagos con revisión experta</text><text x="420" y="458" class="s">cobro fallido, reembolsos, datos de tarjeta</text>
+        <path d="M555 122 V146" class="e" marker-end="url(#rm-a)"/><path d="M555 210 V234" class="e" marker-end="url(#rm-a)"/>
+        <path d="M555 298 V322" class="e" marker-end="url(#rm-a)"/><path d="M555 386 V410" class="e" marker-end="url(#rm-a)"/>
+
+        <!-- Operations -->
+        <rect x="770" y="60" width="310" height="62" rx="8" class="n-ai"/>
+        <text x="790" y="86" class="t">IaC y pipeline</text><text x="790" y="106" class="s">generados con el contexto acumulado</text>
+        <rect x="770" y="148" width="310" height="62" rx="8" class="n-gate"/>
+        <text x="790" y="174" class="t">Aprobación del despliegue</text><text x="790" y="194" class="s">fuera del horario fuerte, con reversa</text>
+        <rect x="770" y="236" width="310" height="62" rx="8" class="n-crit"/>
+        <text x="790" y="262" class="t">Alarma en recordatorios</text><text x="790" y="282" class="s">la IA sugiere la causa; el equipo decide</text>
+        <rect x="770" y="324" width="310" height="62" rx="8" class="n-human"/>
+        <text x="790" y="350" class="t">Nueva intención</text><text x="790" y="370" class="s">«lista de espera cuando no hay horario»</text>
+        <path d="M925 122 V146" class="e" marker-end="url(#rm-a)"/><path d="M925 210 V234" class="e" marker-end="url(#rm-a)"/>
+        <path d="M925 298 V322" class="e" marker-end="url(#rm-a)"/>
+
+        <!-- entre fases -->
+        <path d="M340 443 C370 443 370 91 398 91" class="e-acc" marker-end="url(#rm-aa)"/>
+        <path d="M710 443 C740 443 740 91 768 91" class="e-acc" marker-end="url(#rm-aa)"/>
+        <!-- vuelta -->
+        <path d="M925 386 V528 H185 V476" class="e-dash" marker-end="url(#rm-a)"/>
+        <text x="555" y="550" class="flow c">el ciclo vuelve a empezar en Inception</text>
+
+        <!-- números de paso -->
+        <g>
+          <circle cx="340" cy="60" r="12" class="b-acc"/><text x="340" y="64" class="bn c">1</text>
+          <circle cx="340" cy="148" r="12" class="b-acc"/><text x="340" y="152" class="bn c">2</text>
+          <circle cx="340" cy="236" r="12" class="b-warn"/><text x="340" y="240" class="bn c">3</text>
+          <circle cx="340" cy="324" r="12" class="b-acc"/><text x="340" y="328" class="bn c">4</text>
+          <circle cx="340" cy="412" r="12" class="b-warn"/><text x="340" y="416" class="bn c">5</text>
+          <circle cx="710" cy="60" r="12" class="b-warn"/><text x="710" y="64" class="bn c">6</text>
+          <circle cx="710" cy="148" r="12" class="b-acc"/><text x="710" y="152" class="bn c">7</text>
+          <circle cx="710" cy="236" r="12" class="b-warn"/><text x="710" y="240" class="bn c">8</text>
+          <circle cx="710" cy="324" r="12" class="b-acc"/><text x="710" y="328" class="bn c">9</text>
+          <circle cx="710" cy="412" r="12" class="b-warn"/><text x="710" y="416" class="bn c">10</text>
+          <circle cx="1080" cy="60" r="12" class="b-acc"/><text x="1080" y="64" class="bn c">11</text>
+          <circle cx="1080" cy="148" r="12" class="b-warn"/><text x="1080" y="152" class="bn c">12</text>
+          <circle cx="1080" cy="236" r="12" class="b-warn"/><text x="1080" y="240" class="bn c">13</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Persona</span>
+      <span class="key"><span class="sw ai"></span>IA</span>
+      <span class="key"><span class="sw gate"></span>Decisión humana</span>
+      <span class="key"><span class="sw art"></span>Artefacto o bolt</span>
+      <span class="key"><span class="sw violet"></span>Diseño</span>
+      <span class="key"><span class="sw crit"></span>Riesgo alto</span>
+      <span class="key"><span class="num warn">n</span>Paso con decisión humana</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ===================================================== CALENDARIO -->
+<section id="calendario">
+  <div class="section-head">
+    <h2>Calendario de bolts</h2>
+    <p>Cómo se reparten los pasos en dos semanas de trabajo. Los rombos son revisiones del dueño o del equipo; lo que depende del calendario de reservas empieza después de la primera prueba del dueño.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 420" role="img" aria-labelledby="cb-t">
+        <title id="cb-t">Diagrama de Gantt de los bolts del caso de la peluquería en diez días</title>
+        <text x="260" y="24" class="s c">día 1</text><text x="340" y="24" class="s c">2</text><text x="420" y="24" class="s c">3</text>
+        <text x="500" y="24" class="s c">4</text><text x="580" y="24" class="s c">5</text><text x="660" y="24" class="s c">6</text>
+        <text x="740" y="24" class="s c">7</text><text x="820" y="24" class="s c">8</text><text x="900" y="24" class="s c">9</text>
+        <text x="980" y="24" class="s c">10</text>
+        <line x1="220" y1="34" x2="220" y2="400" class="grid-line"/><line x1="300" y1="34" x2="300" y2="400" class="grid-line"/>
+        <line x1="380" y1="34" x2="380" y2="400" class="grid-line"/><line x1="460" y1="34" x2="460" y2="400" class="grid-line"/>
+        <line x1="540" y1="34" x2="540" y2="400" class="grid-line"/><line x1="620" y1="34" x2="620" y2="400" class="grid-line"/>
+        <line x1="700" y1="34" x2="700" y2="400" class="grid-line"/><line x1="780" y1="34" x2="780" y2="400" class="grid-line"/>
+        <line x1="860" y1="34" x2="860" y2="400" class="grid-line"/><line x1="940" y1="34" x2="940" y2="400" class="grid-line"/>
+        <line x1="1020" y1="34" x2="1020" y2="400" class="grid-line"/>
+
+        <text x="10" y="56" class="lane">Inception</text>
+        <text x="20" y="80" class="s">Mob Elaboration</text>
+        <rect x="220" y="66" width="40" height="20" rx="4" class="n-info"/>
+        <polygon points="262,76 270,68 278,76 270,84" class="b-warn"/>
+
+        <text x="10" y="116" class="lane">Unit · Reservas</text>
+        <text x="20" y="140" class="s">Dominio + reservas v1</text>
+        <rect x="260" y="126" width="80" height="20" rx="4" class="n-art"/>
+        <polygon points="342,136 350,128 358,136 350,144" class="b-warn"/>
+        <text x="20" y="170" class="s">Ajuste: limpieza y cierre</text>
+        <rect x="360" y="156" width="30" height="20" rx="4" class="n-art"/>
+        <text x="20" y="200" class="s">Cancelar y reprogramar</text>
+        <rect x="390" y="186" width="110" height="20" rx="4" class="n-art"/>
+
+        <text x="10" y="236" class="lane">Unit · Recordatorios</text>
+        <text x="20" y="260" class="s">Regla + mensajes</text>
+        <rect x="500" y="246" width="100" height="20" rx="4" class="n-art"/>
+        <polygon points="602,256 610,248 618,256 610,264" class="b-warn"/>
+
+        <text x="10" y="296" class="lane">Unit · Pagos</text>
+        <text x="20" y="320" class="s">Anticipos + pruebas límite</text>
+        <rect x="560" y="306" width="200" height="20" rx="4" class="n-crit"/>
+        <polygon points="762,316 770,308 778,316 770,324" class="b-crit"/>
+        <text x="786" y="320" class="flow-crit">revisión experta</text>
+
+        <text x="10" y="356" class="lane">Operations</text>
+        <text x="20" y="380" class="s">Pipeline, despliegue, monitoreo</text>
+        <rect x="860" y="366" width="40" height="20" rx="4" class="n-ai"/>
+        <polygon points="902,376 910,368 918,376 910,384" class="b-warn"/>
+        <rect x="920" y="366" width="140" height="20" rx="4" class="n-ai" style="stroke-dasharray:4 3"/>
+        <text x="990" y="404" class="s c">monitoreo continuo</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Sesión de Inception</span>
+      <span class="key"><span class="sw art"></span>Bolt</span>
+      <span class="key"><span class="sw crit"></span>Bolt de alto riesgo</span>
+      <span class="key"><span class="sw ai"></span>Operación</span>
+      <span class="key"><span class="sw gate"></span>Revisión humana</span>
+      <span>Duraciones ilustrativas.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ===================================================== DECISIONES -->
+<section id="decisiones">
+  <div class="section-head">
+    <h2>Paso a paso: quién hace qué y qué se decide</h2>
+    <p>Los números coinciden con el mapa. La última columna indica el principio que se ve en acción.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Fase</th><th>Qué pasa</th><th>Decisión humana</th><th>Principio</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td><span class="pill tone-info">Inception</span></td><td>El dueño expresa la intención: que los clientes reserven en línea.<span class="why">Sin requisitos detallados ni documento previo.</span></td><td>—</td><td><span class="pill tone-accent">1</span></td></tr>
+        <tr><td class="n"><span class="num">2</span></td><td><span class="pill tone-info">Inception</span></td><td>La IA detecta cuatro decisiones pendientes y pregunta antes de proponer.<span class="why">Peluquero, duración por servicio, cancelación, dos reservas al mismo tiempo.</span></td><td>—</td><td><span class="pill tone-ok">2</span></td></tr>
+        <tr><td class="n"><span class="num warn">3</span></td><td><span class="pill tone-info">Inception</span></td><td>En Mob Elaboration el dueño responde y fija las reglas.</td><td>Corte 30 min, tinte 90 min; cancelar hasta 2 h antes; gana la primera reserva.</td><td><span class="pill tone-ok">2</span> <span class="pill tone-ok">5</span></td></tr>
+        <tr><td class="n"><span class="num">4</span></td><td><span class="pill tone-info">Inception</span></td><td>La IA escribe historias con criterios de aceptación.<span class="why">Incluye «si el cambio falla, la cita original se conserva».</span></td><td>—</td><td><span class="pill tone-ok">5</span></td></tr>
+        <tr><td class="n"><span class="num warn">5</span></td><td><span class="pill tone-info">Inception</span></td><td>Propone tres units y el orden de los bolts.</td><td>El equipo aprueba: reservas primero, pagos al final por ser lo más riesgoso.</td><td><span class="pill tone-accent">9</span></td></tr>
+        <tr><td class="n"><span class="num warn">6</span></td><td><span class="pill tone-violet">Construction</span></td><td>Modelo de dominio: Cliente, Peluquero, Servicio, Horario, Cita.<span class="why">Aparece la regla de solapamiento y se escribe como escenario de prueba.</span></td><td>El equipo valida que el modelo refleja el negocio.</td><td><span class="pill tone-violet">3</span></td></tr>
+        <tr><td class="n"><span class="num">7</span></td><td><span class="pill tone-violet">Construction</span></td><td>Bolt "reservas v1": la IA genera calendario, código y pruebas.</td><td>—</td><td><span class="pill tone-info">6</span></td></tr>
+        <tr><td class="n"><span class="num warn">8</span></td><td><span class="pill tone-violet">Construction</span></td><td>El dueño prueba y detecta dos huecos.<span class="why">Faltan 15 min de limpieza tras un tinte; se puede iniciar un servicio de 90 min a 30 min del cierre.</span></td><td>El dueño define ambas reglas; se corrigen antes de seguir.</td><td><span class="pill tone-ok">4</span> <span class="pill tone-accent">8</span></td></tr>
+        <tr><td class="n"><span class="num">9</span></td><td><span class="pill tone-violet">Construction</span></td><td>Bolts de ajuste, cancelar, reprogramar y recordatorios.<span class="why">Una desarrolladora con IA lleva pantalla, regla y mensajes sin traspasos.</span></td><td>—</td><td><span class="pill tone-info">7</span></td></tr>
+        <tr><td class="n"><span class="num warn">10</span></td><td><span class="pill tone-violet">Construction</span></td><td>Pagos y anticipos: escenarios de cobro fallido y reembolso.</td><td>Revisión experta de seguridad y datos antes de aprobar.</td><td><span class="pill tone-ok">4</span> <span class="pill tone-accent">9</span></td></tr>
+        <tr><td class="n"><span class="num">11</span></td><td><span class="pill tone-ok">Operations</span></td><td>La IA genera infraestructura como código y pipeline usando el contexto acumulado.</td><td>—</td><td><span class="pill tone-accent">1</span></td></tr>
+        <tr><td class="n"><span class="num warn">12</span></td><td><span class="pill tone-ok">Operations</span></td><td>Despliegue a producción con plan de reversa.</td><td>El dueño elige publicar fuera del horario fuerte.</td><td><span class="pill tone-ok">4</span></td></tr>
+        <tr><td class="n"><span class="num warn">13</span></td><td><span class="pill tone-ok">Operations</span></td><td>Una alarma indica fallas en recordatorios; la IA sugiere que el formato del número es la causa. Del uso real surge una nueva intención: lista de espera.</td><td>El equipo decide corregir y desplegar; el dueño prioriza la lista de espera.</td><td><span class="pill tone-accent">8</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===================================================== LECCIONES -->
+<section id="lecciones">
+  <div class="section-head">
+    <h2>Lo que deja el caso</h2>
+    <p>Cuatro ideas para llevar a un proyecto real.</p>
+  </div>
+  <div class="layers">
+    <article class="layer tone-ok"><p class="eyebrow">Preguntar primero</p><h3>Las reglas salen de preguntas</h3><ul><li>Las cuatro preguntas del paso 2 evitaron suposiciones.</li><li>Las respuestas quedaron escritas como criterios.</li></ul></article>
+    <article class="layer tone-violet"><p class="eyebrow">Diseñar</p><h3>El modelo descubre casos</h3><ul><li>El solapamiento apareció al modelar, no en producción.</li><li>Cada regla se volvió una prueba.</li></ul></article>
+    <article class="layer tone-accent"><p class="eyebrow">Probar pronto</p><h3>Feedback antes de construir encima</h3><ul><li>Limpieza y cierre se corrigieron en el día 2.</li><li>Pagos y recordatorios usaron el calendario correcto.</li></ul></article>
+    <article class="layer tone-info"><p class="eyebrow">Proporción</p><h3>Revisión según el riesgo</h3><ul><li>Un texto se revisa mirando.</li><li>Los pagos pasan por revisión experta.</li><li>Producción siempre con aprobación y reversa.</li></ul></article>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Navegación entre módulos">
+  <a class="prev" href="../conceptos/conceptos-clave.html"><span class="dir">Anterior</span><span class="ttl">1.3 · Conceptos clave</span></a>
+  <a class="home" href="../../index.html"><span class="dir">AI-DLC</span><span class="ttl">Todos los módulos</span></a>
+  <a class="next" href="../../workflow-and-decisions/high-velocity-decision-making.html"><span class="dir">Siguiente</span><span class="ttl">02 · Toma de decisiones</span></a>
+</nav>
+
+<footer>
+  <p>Caso ilustrativo de elaboración propia, construido sobre el ejemplo del curso. Las respuestas del dueño, los tiempos y el incidente son inventados para estudiar el método.</p>
+  <p>Ver también: <a href="../principios/principles.html">principios</a> · <a href="../fases/fases.html">fases</a> · <a href="../conceptos/conceptos-clave.html">conceptos</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

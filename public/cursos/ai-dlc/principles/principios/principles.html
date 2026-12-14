@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-DLC · Los 9 principios</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../../assets/ai-dlc.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../../index.html">AI-DLC</a>
+  <a href="../index.html">01 · Principios</a>
+  <a class="here" href="principles.html">1.1 Principios</a>
+  <a href="../fases/fases.html">1.2 Fases</a>
+  <a href="../conceptos/conceptos-clave.html">1.3 Conceptos</a>
+  <a href="../recorrido/recorrido-peluqueria.html">1.4 Recorrido</a>
+  <a href="#mapa">Mapa</a>
+  <a href="#ciclo">Ciclo</a>
+  <a href="#tiempo">Antes y ahora</a>
+  <a href="#repaso">Repaso</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Curso AWS AI-DLC · Módulo 1 · Lección 1.1 · Principios · 7 de diciembre de 2026</p>
+  <h1>Los 9 principios del desarrollo con la IA en el centro</h1>
+  <p class="lede">AI-DLC (<em>AI-Driven Development Life Cycle</em>) no consiste en programar con un asistente, sino en reorganizar todo el ciclo de desarrollo: la IA propone, pregunta y ejecuta; las personas aclaran, validan y deciden. Cada principio responde a una pregunta, y el ejemplo de toda la nota es una app para que los clientes de una peluquería reserven citas.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>La IA toma la iniciativa</b><span>Descompone el objetivo, hace preguntas y propone un plan.</span></div>
+    <div class="verdict"><b>La persona decide</b><span>Aclara reglas del negocio, valida el plan y revisa lo que acepta.</span></div>
+    <div class="verdict info"><b>Ciclos cortos</b><span>Trabajo en bolts de horas o días con feedback temprano.</span></div>
+  </div>
+</header>
+
+<!-- ===================================================== MAPA -->
+<section id="mapa">
+  <div class="section-head">
+    <h2>Mapa de los 9 principios</h2>
+    <p>Agrupados en cuatro familias para memorizarlos (la agrupación es propia, no de AWS). Debajo de cada nombre está la pregunta que ayuda a responder.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 330" role="img" aria-labelledby="ma-t">
+        <title id="ma-t">Los 9 principios agrupados en proceso, interacción humano-IA, diseño y equipo</title>
+        <text x="10" y="30" class="lane">Proceso</text>
+        <text x="280" y="30" class="lane">Interacción humano–IA</text>
+        <text x="550" y="30" class="lane">Diseño</text>
+        <text x="820" y="30" class="lane">Equipo y adopción</text>
+
+        <rect x="10" y="50" width="250" height="80" rx="8" class="n-art"/>
+        <circle cx="34" cy="76" r="13" class="b-acc"/><text x="34" y="80" class="bn c">1</text>
+        <text x="56" y="81" class="t">Reimaginar el proceso</text>
+        <text x="28" y="106" class="s">¿Cómo organizamos el trabajo si la</text>
+        <text x="28" y="121" class="s">IA está desde el comienzo?</text>
+
+        <rect x="10" y="145" width="250" height="80" rx="8" class="n-art"/>
+        <circle cx="34" cy="171" r="13" class="b-acc"/><text x="34" y="175" class="bn c">8</text>
+        <text x="56" y="176" class="t">Mantener la fluidez</text>
+        <text x="28" y="201" class="s">¿Cómo evitamos esperas</text>
+        <text x="28" y="216" class="s">y corregimos pronto?</text>
+
+        <rect x="10" y="240" width="250" height="80" rx="8" class="n-art"/>
+        <circle cx="34" cy="266" r="13" class="b-acc"/><text x="34" y="270" class="bn c">9</text>
+        <text x="56" y="271" class="t">Adaptar el proceso</text>
+        <text x="28" y="296" class="s">¿Qué pasos necesita este</text>
+        <text x="28" y="311" class="s">cambio concreto?</text>
+
+        <rect x="280" y="50" width="250" height="80" rx="8" class="n-ai"/>
+        <circle cx="304" cy="76" r="13" class="b-ok"/><text x="304" y="80" class="bn c">2</text>
+        <text x="326" y="81" class="t">Invertir la conversación</text>
+        <text x="298" y="106" class="s">¿Qué debe preguntarme y proponerme</text>
+        <text x="298" y="121" class="s">la IA para llegar a un plan?</text>
+
+        <rect x="280" y="145" width="250" height="80" rx="8" class="n-ai"/>
+        <circle cx="304" cy="171" r="13" class="b-ok"/><text x="304" y="175" class="bn c">4</text>
+        <text x="326" y="176" class="t">Ajustar la delegación</text>
+        <text x="298" y="201" class="s">¿Qué delegamos y qué comprobamos</text>
+        <text x="298" y="216" class="s">antes de confiar?</text>
+
+        <rect x="280" y="240" width="250" height="80" rx="8" class="n-ai"/>
+        <circle cx="304" cy="266" r="13" class="b-ok"/><text x="304" y="270" class="bn c">5</text>
+        <text x="326" y="271" class="t">Conservar la colaboración</text>
+        <text x="298" y="296" class="s">¿Qué prácticas nos ayudan a</text>
+        <text x="298" y="311" class="s">entendernos y validar?</text>
+
+        <rect x="550" y="50" width="250" height="80" rx="8" class="n-violet"/>
+        <circle cx="574" cy="76" r="13" class="b-violet"/><text x="574" y="80" class="bn c">3</text>
+        <text x="596" y="81" class="t">Integrar el diseño</text>
+        <text x="568" y="106" class="s">¿Cómo estructuramos la solución</text>
+        <text x="568" y="121" class="s">para respetar el negocio?</text>
+        <line x1="675" y1="130" x2="675" y2="150" class="e"/>
+        <rect x="570" y="150" width="210" height="28" rx="6" class="n-neutral"/>
+        <text x="675" y="169" class="s c">Dominio · DDD</text>
+        <rect x="570" y="186" width="210" height="28" rx="6" class="n-neutral"/>
+        <text x="675" y="205" class="s c">Comportamiento · BDD</text>
+        <rect x="570" y="222" width="210" height="28" rx="6" class="n-neutral"/>
+        <text x="675" y="241" class="s c">Pruebas · TDD</text>
+
+        <rect x="820" y="50" width="250" height="80" rx="8" class="n-info"/>
+        <circle cx="844" cy="76" r="13" class="b-info"/><text x="844" y="80" class="bn c">6</text>
+        <text x="866" y="81" class="t">Aprovechar lo conocido</text>
+        <text x="838" y="106" class="s">¿Cómo usamos lo que ya sabemos</text>
+        <text x="838" y="121" class="s">para aprender el método?</text>
+
+        <rect x="820" y="145" width="250" height="80" rx="8" class="n-info"/>
+        <circle cx="844" cy="171" r="13" class="b-info"/><text x="844" y="175" class="bn c">7</text>
+        <text x="866" y="176" class="t">Simplificar responsabilidades</text>
+        <text x="838" y="201" class="s">¿Quién hace el trabajo</text>
+        <text x="838" y="216" class="s">y responde por él?</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw art"></span>Proceso</span>
+      <span class="key"><span class="sw ai"></span>Interacción humano–IA</span>
+      <span class="key"><span class="sw violet"></span>Diseño</span>
+      <span class="key"><span class="sw info"></span>Equipo y adopción</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ===================================================== CICLO -->
+<section id="ciclo">
+  <div class="section-head">
+    <h2>Dónde actúa cada principio en el ciclo</h2>
+    <p>Las tres fases de AI-DLC (explicadas en <a href="../fases/fases.html">Fases</a>) con un carril para la persona, otro para la IA y otro para lo que queda escrito. Los números en círculo señalan dónde se nota más cada principio; el 1 y el 6 aplican a todo el ciclo.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1110 450" role="img" aria-labelledby="ci-t">
+        <title id="ci-t">Carriles de persona, IA y artefactos a lo largo de Inception, Construction y Operations</title>
+        <defs>
+          <marker id="ci-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="ci-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+        </defs>
+        <rect x="130" y="62" width="975" height="92" rx="8" class="z"/>
+        <rect x="130" y="192" width="975" height="96" rx="8" class="z"/>
+        <rect x="130" y="322" width="975" height="84" rx="8" class="z"/>
+        <text x="10" y="112" class="lane">Persona</text>
+        <text x="10" y="244" class="lane">IA</text>
+        <text x="10" y="368" class="lane">Artefactos</text>
+
+        <text x="145" y="44" class="zone-label">Inception · ¿qué y por qué?</text>
+        <text x="475" y="44" class="zone-label">Construction · ¿cómo?</text>
+        <text x="805" y="44" class="zone-label">Operations · desplegar y operar</text>
+        <line x1="460" y1="30" x2="460" y2="410" class="e-dash"/>
+        <line x1="790" y1="30" x2="790" y2="410" class="e-dash"/>
+
+        <rect x="150" y="80" width="135" height="56" rx="8" class="n-human"/>
+        <text x="217" y="104" class="t c">Expresa</text><text x="217" y="122" class="s c">intención y contexto</text>
+        <rect x="305" y="80" width="135" height="56" rx="8" class="n-gate"/>
+        <text x="372" y="104" class="t c">Aclara y valida</text><text x="372" y="122" class="s c">reglas y plan</text>
+        <rect x="175" y="210" width="240" height="60" rx="8" class="n-ai"/>
+        <text x="295" y="235" class="t c">Pregunta y descompone</text><text x="295" y="254" class="s c">propone historias y units</text>
+        <rect x="160" y="340" width="270" height="50" rx="8" class="n-art"/>
+        <text x="295" y="370" class="s c" style="fill:var(--ink)">intención · historias · criterios · units</text>
+        <path d="M217 136 V208" class="e" marker-end="url(#ci-a)"/>
+        <path d="M372 208 V138" class="e" marker-end="url(#ci-a)"/>
+        <path d="M295 270 V338" class="e-dash" marker-end="url(#ci-a)"/>
+
+        <rect x="480" y="80" width="135" height="56" rx="8" class="n-human"/>
+        <text x="547" y="104" class="t c">Responde</text><text x="547" y="122" class="s c">dudas de diseño</text>
+        <rect x="635" y="80" width="135" height="56" rx="8" class="n-gate"/>
+        <text x="702" y="104" class="t c">Revisa</text><text x="702" y="122" class="s c">código y pruebas</text>
+        <rect x="505" y="210" width="240" height="60" rx="8" class="n-ai"/>
+        <text x="625" y="235" class="t c">Modela, programa, prueba</text><text x="625" y="254" class="s c">en bolts de horas o días</text>
+        <rect x="490" y="340" width="270" height="50" rx="8" class="n-art"/>
+        <text x="625" y="370" class="s c" style="fill:var(--ink)">dominio · diseño lógico · código · pruebas</text>
+        <path d="M547 136 V208" class="e" marker-end="url(#ci-a)"/>
+        <path d="M702 208 V138" class="e" marker-end="url(#ci-a)"/>
+        <path d="M625 270 V338" class="e-dash" marker-end="url(#ci-a)"/>
+
+        <rect x="810" y="80" width="135" height="56" rx="8" class="n-human"/>
+        <text x="877" y="104" class="t c">Prueba en uso</text><text x="877" y="122" class="s c">y da feedback</text>
+        <rect x="965" y="80" width="125" height="56" rx="8" class="n-gate"/>
+        <text x="1027" y="104" class="t c">Aprueba</text><text x="1027" y="122" class="s c">el despliegue</text>
+        <rect x="835" y="210" width="240" height="60" rx="8" class="n-ai"/>
+        <text x="955" y="235" class="t c">Genera IaC y despliega</text><text x="955" y="254" class="s c">vigila métricas y alarmas</text>
+        <rect x="820" y="340" width="270" height="50" rx="8" class="n-art"/>
+        <text x="955" y="370" class="s c" style="fill:var(--ink)">IaC · pipeline · alarmas · runbooks</text>
+        <path d="M1027 208 V138" class="e" marker-end="url(#ci-a)"/>
+        <path d="M877 136 V208" class="e" marker-end="url(#ci-a)"/>
+        <path d="M955 270 V338" class="e-dash" marker-end="url(#ci-a)"/>
+
+        <path d="M415 240 H503" class="e-acc" marker-end="url(#ci-aa)"/>
+        <path d="M745 240 H833" class="e-acc" marker-end="url(#ci-aa)"/>
+        <path d="M955 390 V424 H295 V392" class="e-dash" marker-end="url(#ci-a)"/>
+        <text x="625" y="440" class="flow c">lo aprendido en operación se vuelve una nueva intención</text>
+
+        <circle cx="415" cy="210" r="12" class="b-ok"/><text x="415" y="214" class="bn c">2</text>
+        <circle cx="440" cy="80" r="12" class="b-acc"/><text x="440" y="84" class="bn c">9</text>
+        <circle cx="430" cy="340" r="12" class="b-ok"/><text x="430" y="344" class="bn c">5</text>
+        <circle cx="160" cy="340" r="12" class="b-violet"/><text x="160" y="344" class="bn c">3</text>
+        <circle cx="745" cy="210" r="12" class="b-violet"/><text x="745" y="214" class="bn c">3</text>
+        <circle cx="770" cy="80" r="12" class="b-ok"/><text x="770" y="84" class="bn c">4</text>
+        <circle cx="615" cy="80" r="12" class="b-info"/><text x="615" y="84" class="bn c">7</text>
+        <circle cx="945" cy="80" r="12" class="b-acc"/><text x="945" y="84" class="bn c">8</text>
+        <circle cx="1090" cy="80" r="12" class="b-ok"/><text x="1090" y="84" class="bn c">4</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Persona aporta</span>
+      <span class="key"><span class="sw gate"></span>Punto de validación humana</span>
+      <span class="key"><span class="sw ai"></span>Trabajo de la IA</span>
+      <span class="key"><span class="sw art"></span>Lo que queda escrito en el repositorio</span>
+      <span class="key"><span class="num">1</span><span class="num info">6</span>Transversales a todo el ciclo</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ===================================================== CONVERSACIÓN -->
+<section id="conversacion">
+  <div class="section-head">
+    <h2>El patrón que se repite: conversación invertida</h2>
+    <p>Aplica a requisitos, diseño, código, pruebas y despliegue. La IA no ejecuta sin un plan validado y la persona no aprueba sin entender lo que acepta.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1060 250" role="img" aria-labelledby="co-t">
+        <title id="co-t">Ciclo: intención, preguntas, aclaración, plan, validación, ejecución y revisión</title>
+        <defs>
+          <marker id="co-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="co-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <rect x="10" y="90" width="130" height="60" rx="8" class="n-human"/>
+        <text x="75" y="115" class="t c">Intención</text><text x="75" y="134" class="s c">objetivo + contexto</text>
+        <rect x="160" y="90" width="130" height="60" rx="8" class="n-ai"/>
+        <text x="225" y="115" class="t c">Pregunta</text><text x="225" y="134" class="s c">y descompone</text>
+        <rect x="310" y="90" width="130" height="60" rx="8" class="n-human"/>
+        <text x="375" y="115" class="t c">Aclara</text><text x="375" y="134" class="s c">reglas del negocio</text>
+        <rect x="460" y="90" width="130" height="60" rx="8" class="n-ai"/>
+        <text x="525" y="115" class="t c">Propone</text><text x="525" y="134" class="s c">un plan</text>
+        <polygon points="665,80 730,120 665,160 600,120" class="n-gate"/>
+        <text x="665" y="124" class="t c">¿Valida?</text>
+        <rect x="760" y="90" width="130" height="60" rx="8" class="n-ai"/>
+        <text x="825" y="115" class="t c">Ejecuta</text><text x="825" y="134" class="s c">según el plan</text>
+        <rect x="910" y="90" width="130" height="60" rx="8" class="n-gate"/>
+        <text x="975" y="115" class="t c">Revisa</text><text x="975" y="134" class="s c">el resultado</text>
+
+        <path d="M140 120 H158" class="e" marker-end="url(#co-a)"/>
+        <path d="M290 120 H308" class="e" marker-end="url(#co-a)"/>
+        <path d="M440 120 H458" class="e" marker-end="url(#co-a)"/>
+        <path d="M590 120 H598" class="e" marker-end="url(#co-a)"/>
+        <path d="M730 120 H758" class="e" marker-end="url(#co-a)"/>
+        <path d="M890 120 H908" class="e" marker-end="url(#co-a)"/>
+        <text x="744" y="110" class="flow c">sí</text>
+
+        <path d="M665 160 C665 215 225 215 225 152" class="e-crit" marker-end="url(#co-c)"/>
+        <text x="445" y="236" class="flow-crit c">no: la IA ajusta el plan con más preguntas</text>
+        <path d="M975 90 C975 22 375 22 375 88" class="e-dash" marker-end="url(#co-a)"/>
+        <text x="675" y="62" class="flow c">la revisión encuentra un hueco: se aclara la regla y se repite</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Persona</span>
+      <span class="key"><span class="sw ai"></span>IA</span>
+      <span class="key"><span class="sw gate"></span>Decisión humana</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ===================================================== TIEMPO -->
+<section id="tiempo">
+  <div class="section-head">
+    <h2>Antes y ahora: dónde se va el tiempo</h2>
+    <p>Ejemplo ilustrativo con la app de reservas. En el flujo tradicional, el primer comentario del dueño llega casi dos semanas después; en AI-DLC llega el primer día, antes de construir lo que depende del calendario.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1060 420" role="img" aria-labelledby="ti-t">
+        <title id="ti-t">Línea de tiempo comparando el flujo tradicional y AI-DLC en días</title>
+        <text x="230" y="30" class="s c">día 0</text><text x="310" y="30" class="s c">1</text><text x="390" y="30" class="s c">2</text>
+        <text x="470" y="30" class="s c">3</text><text x="550" y="30" class="s c">4</text><text x="630" y="30" class="s c">5</text>
+        <text x="710" y="30" class="s c">6</text><text x="790" y="30" class="s c">7</text><text x="870" y="30" class="s c">8</text>
+        <text x="950" y="30" class="s c">9</text><text x="1030" y="30" class="s c">10</text>
+        <line x1="230" y1="40" x2="230" y2="405" class="grid-line"/><line x1="310" y1="40" x2="310" y2="405" class="grid-line"/>
+        <line x1="390" y1="40" x2="390" y2="405" class="grid-line"/><line x1="470" y1="40" x2="470" y2="405" class="grid-line"/>
+        <line x1="550" y1="40" x2="550" y2="405" class="grid-line"/><line x1="630" y1="40" x2="630" y2="405" class="grid-line"/>
+        <line x1="710" y1="40" x2="710" y2="405" class="grid-line"/><line x1="790" y1="40" x2="790" y2="405" class="grid-line"/>
+        <line x1="870" y1="40" x2="870" y2="405" class="grid-line"/><line x1="950" y1="40" x2="950" y2="405" class="grid-line"/>
+        <line x1="1030" y1="40" x2="1030" y2="405" class="grid-line"/>
+
+        <text x="10" y="62" class="lane">Flujo tradicional</text>
+        <text x="20" y="89" class="s">Escribir requisitos</text>
+        <rect x="230" y="75" width="80" height="20" rx="4" class="n-human"/>
+        <text x="20" y="119" class="s">Esperar reunión</text>
+        <rect x="310" y="105" width="160" height="20" rx="4" class="n-crit"/>
+        <text x="20" y="149" class="s">Diseño</text>
+        <rect x="470" y="135" width="120" height="20" rx="4" class="n-human"/>
+        <text x="20" y="179" class="s">Esperar revisión</text>
+        <rect x="590" y="165" width="120" height="20" rx="4" class="n-crit"/>
+        <text x="20" y="209" class="s">Programar todo</text>
+        <rect x="710" y="195" width="280" height="20" rx="4" class="n-human"/>
+        <circle cx="990" cy="205" r="7" class="b-warn"/>
+        <text x="980" y="234" class="flow-acc" text-anchor="end">primer feedback del dueño: día 9.5</text>
+
+        <text x="10" y="272" class="lane">AI-DLC</text>
+        <text x="20" y="299" class="s">Sesión: intención y plan</text>
+        <rect x="230" y="285" width="40" height="20" rx="4" class="n-ai"/>
+        <text x="20" y="329" class="s">Bolt: reservas v1</text>
+        <rect x="270" y="315" width="80" height="20" rx="4" class="n-art"/>
+        <circle cx="350" cy="325" r="7" class="b-warn"/>
+        <text x="364" y="329" class="flow-acc">feedback: +15 min de limpieza tras un tinte</text>
+        <text x="20" y="359" class="s">Bolt: ajuste de horarios</text>
+        <rect x="350" y="345" width="40" height="20" rx="4" class="n-art"/>
+        <text x="20" y="389" class="s">Bolts: cancelar, recordar…</text>
+        <rect x="390" y="375" width="80" height="20" rx="4" class="n-art"/>
+        <rect x="474" y="375" width="80" height="20" rx="4" class="n-art"/>
+        <rect x="558" y="375" width="80" height="20" rx="4" class="n-art"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Espera sin avance</span>
+      <span class="key"><span class="sw ai"></span>Sesión con la IA</span>
+      <span class="key"><span class="sw art"></span>Bolt (ciclo corto)</span>
+      <span class="key"><span class="sw gate"></span>Feedback del dueño</span>
+      <span>Duraciones ilustrativas, no medidas.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ===================================================== PRINCIPIOS -->
+<section id="principios">
+  <div class="section-head">
+    <h2>Los 9 principios, uno por uno</h2>
+    <p>Cada uno con su idea, el ejemplo de la peluquería, la señal de alerta (anti-patrón) y la pregunta guía.</p>
+  </div>
+
+<article class="entry tone-accent" id="p1">
+  <div class="head"><div class="big">1</div><p class="eyebrow">Proceso</p><h3>Reimaginar el proceso, en lugar de añadirle IA</h3><p class="en">Reimagine rather than retrofit</p></div>
+  <p>Repensar cómo organizamos el desarrollo contando con las capacidades de la IA: cuándo planificamos, cómo revisamos y cuánto esperamos para recibir comentarios. El cambio abarca la manera de colaborar y decidir, no solo la velocidad de programar (ver <a href="#tiempo">antes y ahora</a>).</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Antes</p><p>El equipo escribe requisitos, espera una reunión, prepara un diseño y programa otra revisión.</p></div>
+    <div class="box ex"><p class="eyebrow">Con IA</p><p>Dueño y equipo exploran una propuesta en la misma sesión: la IA plantea cómo reservar, el dueño aclara las reglas y el equipo revisa una primera solución.</p></div>
+  </div>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>"Le dimos un asistente de código al equipo y seguimos igual." Programar más rápido sirve de poco si cada decisión sigue esperando una semana.</p></div>
+  <p class="question">¿Cómo organizaríamos el trabajo si aprovecháramos la IA desde el comienzo?</p>
+</article>
+
+<article class="entry tone-ok" id="p2">
+  <div class="head"><div class="big">2</div><p class="eyebrow">Interacción humano–IA</p><h3>Invertir la dirección de la conversación</h3><p class="en">Reverse the conversation direction</p></div>
+  <p>Tú expresas el objetivo y aportas el contexto. La IA toma la iniciativa: descompone el trabajo, detecta decisiones pendientes, pregunta y propone opciones que las personas validan.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1040 280" role="img" aria-labelledby="p2-t">
+        <title id="p2-t">De una intención a un plan: preguntas de la IA y respuestas del dueño</title>
+        <defs><marker id="p2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="24" class="lane">Intención</text>
+        <text x="250" y="24" class="lane">Decisiones que detecta la IA</text>
+        <text x="560" y="24" class="lane">Respuestas del dueño</text>
+        <text x="850" y="24" class="lane">Plan</text>
+
+        <rect x="10" y="110" width="200" height="80" rx="8" class="n-human"/>
+        <text x="26" y="138" class="t">«Quiero que mis</text>
+        <text x="26" y="156" class="t">clientes puedan</text>
+        <text x="26" y="174" class="t">reservar citas»</text>
+
+        <rect x="250" y="40" width="270" height="46" rx="8" class="n-ai"/><text x="266" y="68" class="s" style="fill:var(--ink)">¿El cliente elige al peluquero?</text>
+        <rect x="250" y="100" width="270" height="46" rx="8" class="n-ai"/><text x="266" y="128" class="s" style="fill:var(--ink)">¿Cada servicio dura distinto?</text>
+        <rect x="250" y="160" width="270" height="46" rx="8" class="n-ai"/><text x="266" y="188" class="s" style="fill:var(--ink)">¿Se puede cancelar el mismo día?</text>
+        <rect x="250" y="220" width="270" height="46" rx="8" class="n-ai"/><text x="266" y="248" class="s" style="fill:var(--ink)">¿Y si dos reservan el mismo horario?</text>
+
+        <rect x="560" y="40" width="250" height="46" rx="8" class="n-gate"/><text x="576" y="68" class="s" style="fill:var(--ink)">Sí, o «cualquiera disponible»</text>
+        <rect x="560" y="100" width="250" height="46" rx="8" class="n-gate"/><text x="576" y="128" class="s" style="fill:var(--ink)">Sí: corte 30 min, tinte 90 min</text>
+        <rect x="560" y="160" width="250" height="46" rx="8" class="n-gate"/><text x="576" y="188" class="s" style="fill:var(--ink)">Sí, hasta 2 horas antes</text>
+        <rect x="560" y="220" width="250" height="46" rx="8" class="n-gate"/><text x="576" y="248" class="s" style="fill:var(--ink)">Gana el primero; al otro, opciones</text>
+
+        <rect x="850" y="90" width="180" height="120" rx="8" class="n-art"/>
+        <text x="866" y="116" class="t">Plan propuesto</text>
+        <text x="866" y="140" class="s">Units: reservas,</text>
+        <text x="866" y="156" class="s">cancelaciones, agenda</text>
+        <text x="866" y="180" class="s">Bolts ordenados</text>
+        <text x="866" y="196" class="s">por dependencia</text>
+
+        <path d="M210 150 C230 150 230 63 248 63" class="e" marker-end="url(#p2-a)"/>
+        <path d="M210 150 C230 150 230 123 248 123" class="e" marker-end="url(#p2-a)"/>
+        <path d="M210 150 C230 150 230 183 248 183" class="e" marker-end="url(#p2-a)"/>
+        <path d="M210 150 C230 150 230 243 248 243" class="e" marker-end="url(#p2-a)"/>
+        <path d="M520 63 H558" class="e" marker-end="url(#p2-a)"/>
+        <path d="M520 123 H558" class="e" marker-end="url(#p2-a)"/>
+        <path d="M520 183 H558" class="e" marker-end="url(#p2-a)"/>
+        <path d="M520 243 H558" class="e" marker-end="url(#p2-a)"/>
+        <path d="M810 63 C830 63 830 150 848 150" class="e" marker-end="url(#p2-a)"/>
+        <path d="M810 123 C830 123 830 150 848 150" class="e" marker-end="url(#p2-a)"/>
+        <path d="M810 183 C830 183 830 150 848 150" class="e" marker-end="url(#p2-a)"/>
+        <path d="M810 243 C830 243 830 150 848 150" class="e" marker-end="url(#p2-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Lo que dices</span><span class="key"><span class="sw ai"></span>Lo que pregunta la IA</span><span class="key"><span class="sw gate"></span>Lo que decides (respuestas de ejemplo)</span><span class="key"><span class="sw art"></span>Lo que propone</span></figcaption>
+  </figure>
+  <div class="cols">
+    <div class="box tip"><p class="eyebrow">Cómo pedirlo en la práctica</p><p><code>Antes de implementar, hazme las preguntas necesarias y propón un plan. No escribas código hasta que lo apruebe.</code></p></div>
+    <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Dictarle a la IA instrucciones paso a paso (el análisis lo sigue haciendo la persona) o aceptar el primer plan sin que haya hecho preguntas.</p></div>
+  </div>
+  <p class="question">¿Qué necesita preguntarme y proponerme la IA para convertir mi objetivo en un plan?</p>
+</article>
+
+<article class="entry tone-violet" id="p3">
+  <div class="head"><div class="big">3</div><p class="eyebrow">Diseño</p><h3>Incorporar las técnicas de diseño al método</h3><p class="en">Integration of design techniques into the core</p></div>
+  <p>El método integra prácticas para estructurar la solución y definir su comportamiento: diseño guiado por el dominio (DDD), por comportamiento (BDD) y por pruebas (TDD). No son opcionales "si hay tiempo": forman parte del flujo.</p>
+  <figure>
+    <div class="diagram-scroll sm">
+      <svg viewBox="0 0 900 240" role="img" aria-labelledby="p3-t">
+        <title id="p3-t">Modelo de dominio: cliente, peluquero, servicio y horario alrededor de la cita</title>
+        <rect x="20" y="20" width="170" height="56" rx="8" class="n-neutral"/>
+        <text x="105" y="45" class="t c">Cliente</text><text x="105" y="63" class="s c">quien reserva</text>
+        <rect x="20" y="160" width="170" height="56" rx="8" class="n-neutral"/>
+        <text x="105" y="185" class="t c">Peluquero</text><text x="105" y="203" class="s c">horario de trabajo</text>
+        <rect x="710" y="20" width="170" height="56" rx="8" class="n-neutral"/>
+        <text x="795" y="45" class="t c">Servicio</text><text x="795" y="63" class="s c">nombre · duración</text>
+        <rect x="710" y="160" width="170" height="56" rx="8" class="n-neutral"/>
+        <text x="795" y="185" class="t c">Horario</text><text x="795" y="203" class="s c">apertura · cierre</text>
+        <rect x="330" y="60" width="240" height="116" rx="10" class="n-violet"/>
+        <text x="450" y="90" class="t-lg c">Cita</text>
+        <text x="450" y="114" class="s c">inicio</text>
+        <text x="450" y="132" class="s c">fin = inicio + duración</text>
+        <text x="450" y="156" class="m c" style="fill:var(--violet)">no se superpone con otra</text>
+        <path d="M190 48 L330 95" class="e"/><path d="M190 188 L330 145" class="e"/>
+        <path d="M710 48 L570 95" class="e"/><path d="M710 188 L570 145" class="e"/>
+        <text x="236" y="56" class="flow">reserva</text><text x="236" y="190" class="flow">atiende</text>
+        <text x="596" y="56" class="flow">define la duración</text><text x="610" y="190" class="flow">debe caber</text>
+      </svg>
+    </div>
+  </figure>
+  <p>Al modelarlo aparece algo importante: dos citas pueden empezar a horas distintas y aun así superponerse. Para el mismo peluquero, <code>A</code> y <code>B</code> chocan si <code>A.inicio &lt; B.fin</code> y <code>B.inicio &lt; A.fin</code>.</p>
+  <figure>
+    <div class="diagram-scroll sm">
+      <svg viewBox="0 0 900 200" role="img" aria-labelledby="p3b-t">
+        <title id="p3b-t">Línea de tiempo: tinte de 10:00 a 11:30 choca con un corte a las 11:00</title>
+        <text x="170" y="22" class="s c">10:00</text><text x="320" y="22" class="s c">10:30</text><text x="470" y="22" class="s c">11:00</text>
+        <text x="620" y="22" class="s c">11:30</text><text x="770" y="22" class="s c">12:00</text>
+        <line x1="170" y1="30" x2="170" y2="170" class="grid-line"/><line x1="320" y1="30" x2="320" y2="170" class="grid-line"/>
+        <line x1="470" y1="30" x2="470" y2="170" class="grid-line"/><line x1="620" y1="30" x2="620" y2="170" class="grid-line"/>
+        <line x1="770" y1="30" x2="770" y2="170" class="grid-line"/>
+        <rect x="470" y="34" width="150" height="96" class="n-crit" style="fill-opacity:.5;stroke-dasharray:4 3"/>
+        <text x="545" y="148" class="flow-crit c">superposición</text>
+
+        <text x="16" y="66" class="s">Ana · tinte</text>
+        <rect x="170" y="50" width="450" height="26" rx="5" class="b-violet"/>
+        <text x="182" y="68" class="on-bar">Tinte · 90 min · reservado</text>
+        <rect x="620" y="50" width="75" height="26" rx="5" class="n-neutral" style="stroke-dasharray:4 3"/>
+        <text x="657" y="68" class="s c">limpieza</text>
+
+        <text x="16" y="112" class="s">Corte solicitado</text>
+        <rect x="470" y="96" width="150" height="26" rx="5" class="b-crit"/>
+        <text x="482" y="114" class="on-bar">11:00 · rechazar</text>
+
+        <text x="16" y="174" class="s">Primer horario libre</text>
+        <rect x="695" y="158" width="150" height="26" rx="5" class="b-ok"/>
+        <text x="707" y="176" class="on-bar">11:45 · sugerir</text>
+      </svg>
+    </div>
+    <figcaption><span>La franja de limpieza de 15 min viene del feedback del <a href="#p8">principio 8</a>: por eso el primer horario libre es 11:45 y no 11:30.</span></figcaption>
+  </figure>
+  <p>Escrita como escenario BDD, la regla se convierte directamente en prueba:</p>
+<pre><span class="kw">Escenario:</span> No se permite reservar un horario que se superpone
+  <span class="kw">Dado</span> que Ana tiene un tinte de 10:00 a 11:30
+  <span class="kw">Cuando</span> un cliente intenta reservar un corte con Ana a las 11:00
+  <span class="kw">Entonces</span> la reserva se rechaza
+  <span class="kw">Y</span> se le sugiere el primer horario libre: 11:45</pre>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Pedir "hazme el sistema de reservas" sin modelo de dominio: funciona en la demo y falla con casos como el solapamiento.</p></div>
+  <p class="question">¿Cómo debemos organizar la solución para que respete las reglas del negocio?</p>
+</article>
+
+<article class="entry tone-ok" id="p4">
+  <div class="head"><div class="big">4</div><p class="eyebrow">Interacción humano–IA</p><h3>Ajustarse a las capacidades de la IA</h3><p class="en">Align with AI capability</p></div>
+  <p>Lo que se delega debe considerar las capacidades y las limitaciones de la IA. Las personas conservan la responsabilidad de revisar y decidir, y la profundidad de esa revisión depende de cuánto daño haría un error y de qué tan fácil es deshacerlo.</p>
+  <div class="box ex"><p class="eyebrow">Ejemplo</p><p>La IA genera el calendario de reservas y varias pruebas. Al revisarlo descubres que permite empezar un servicio de 90 min cuando faltan 30 min para cerrar. El código corre sin errores y aun así incumple el negocio: el equipo aclara la regla, revisa la corrección y añade una prueba para ese caso.</p></div>
+  <figure>
+    <div class="diagram-scroll sm">
+      <svg viewBox="0 0 900 420" role="img" aria-labelledby="p4-t">
+        <title id="p4-t">Matriz de delegación según impacto de un error y dificultad para revertirlo</title>
+        <rect x="120" y="20" width="370" height="180" class="n-gate" style="fill-opacity:.55"/>
+        <rect x="490" y="20" width="370" height="180" class="n-crit" style="fill-opacity:.65"/>
+        <rect x="120" y="200" width="370" height="180" class="n-ai" style="fill-opacity:.55"/>
+        <rect x="490" y="200" width="370" height="180" class="n-gate" style="fill-opacity:.55"/>
+
+        <text x="136" y="46" class="t">Delegar con confirmación</text>
+        <text x="136" y="64" class="s">La IA prepara; una persona confirma antes</text>
+        <text x="506" y="46" class="t">Decide la persona; la IA asiste</text>
+        <text x="506" y="64" class="s">Revisión experta y doble verificación</text>
+        <text x="136" y="226" class="t">Delegar con revisión ligera</text>
+        <text x="136" y="244" class="s">Mirar el resultado es suficiente</text>
+        <text x="506" y="226" class="t">Delegar con revisión experta</text>
+        <text x="506" y="244" class="s">Revisar reglas y casos límite con pruebas</text>
+
+        <circle cx="200" cy="130" r="6" class="b-warn"/><text x="212" y="134" class="s" style="fill:var(--ink)">Enviar recordatorios a todos</text>
+        <circle cx="560" cy="110" r="6" class="b-crit"/><text x="572" y="114" class="s" style="fill:var(--ink)">Cobrar anticipos</text>
+        <circle cx="700" cy="140" r="6" class="b-crit"/><text x="712" y="144" class="s" style="fill:var(--ink)">Borrar citas o clientes</text>
+        <circle cx="600" cy="172" r="6" class="b-crit"/><text x="612" y="176" class="s" style="fill:var(--ink)">Desplegar a producción</text>
+        <circle cx="180" cy="300" r="6" class="b-ok"/><text x="192" y="304" class="s" style="fill:var(--ink)">Texto de un botón</text>
+        <circle cx="260" cy="340" r="6" class="b-ok"/><text x="272" y="344" class="s" style="fill:var(--ink)">Borrador de documentación</text>
+        <circle cx="560" cy="300" r="6" class="b-warn"/><text x="572" y="304" class="s" style="fill:var(--ink)">Reglas del calendario</text>
+        <circle cx="660" cy="340" r="6" class="b-warn"/><text x="672" y="344" class="s" style="fill:var(--ink)">Pruebas generadas por la IA</text>
+
+        <line x1="120" y1="380" x2="860" y2="380" class="e"/>
+        <line x1="120" y1="380" x2="120" y2="20" class="e"/>
+        <text x="305" y="402" class="s c">impacto bajo</text>
+        <text x="675" y="402" class="s c">impacto alto si sale mal</text>
+        <text x="100" y="290" class="s c" transform="rotate(-90 100 290)">fácil de revertir</text>
+        <text x="100" y="110" class="s c" transform="rotate(-90 100 110)">difícil de revertir</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw ai"></span>Delegar</span><span class="key"><span class="sw gate"></span>Delegar con control</span><span class="key"><span class="sw crit"></span>La persona decide</span></figcaption>
+  </figure>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Pulsar «aprobar» sin leer. Que las pruebas pasen no significa que se cumpla el negocio si las escribió la misma IA sin la regla correcta.</p></div>
+  <p class="question">¿Qué podemos delegar y qué debemos comprobar antes de confiar en el resultado?</p>
+</article>
+
+<article class="entry tone-ok" id="p5">
+  <div class="head"><div class="big">5</div><p class="eyebrow">Interacción humano–IA</p><h3>Conservar lo que mejora la colaboración humana</h3><p class="en">Retain what enhances human symbiosis</p></div>
+  <p>Se conservan las prácticas que ayudan a compartir el significado del trabajo, recibir comentarios y decidir bien: historias de usuario, criterios de aceptación y revisiones. <em>Symbiosis</em> significa colaboración beneficiosa.</p>
+  <figure>
+    <div class="diagram-scroll sm">
+      <svg viewBox="0 0 960 260" role="img" aria-labelledby="p5-t">
+        <title id="p5-t">Dueño, desarrolladora e IA comparten una historia con criterios que se valida con pruebas y revisión</title>
+        <defs><marker id="p5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="22" class="lane">Quién aporta</text>
+        <text x="300" y="22" class="lane">Lenguaje común</text>
+        <text x="720" y="22" class="lane">Cómo se valida</text>
+        <rect x="10" y="40" width="230" height="56" rx="8" class="n-human"/><text x="26" y="64" class="t">Dueño</text><text x="26" y="82" class="s">regla: hasta 2 h antes, con lugar</text>
+        <rect x="10" y="110" width="230" height="56" rx="8" class="n-human"/><text x="26" y="134" class="t">Desarrolladora</text><text x="26" y="152" class="s">caso límite: conservar la cita</text>
+        <rect x="10" y="180" width="230" height="56" rx="8" class="n-ai"/><text x="26" y="204" class="t">IA</text><text x="26" y="222" class="s">propone escenarios y pruebas</text>
+        <rect x="300" y="40" width="360" height="196" rx="10" class="n-art"/>
+        <text x="318" y="66" class="t">Historia</text>
+        <text x="318" y="86" class="s" style="fill:var(--ink)">Como cliente, quiero cambiar mi cita</text>
+        <text x="318" y="102" class="s" style="fill:var(--ink)">para reorganizar mi día.</text>
+        <text x="318" y="132" class="t">Criterios de aceptación</text>
+        <text x="318" y="154" class="s" style="fill:var(--ink)">1. Se puede cambiar hasta 2 h antes.</text>
+        <text x="318" y="174" class="s" style="fill:var(--ink)">2. Solo se ofrecen horarios disponibles.</text>
+        <text x="318" y="194" class="s" style="fill:var(--ink)">3. Si el cambio falla, la cita original</text>
+        <text x="330" y="210" class="s" style="fill:var(--ink)">se conserva sin cambios.</text>
+        <rect x="720" y="60" width="230" height="56" rx="8" class="n-ai"/><text x="736" y="84" class="t">Pruebas de aceptación</text><text x="736" y="102" class="s">una por criterio</text>
+        <rect x="720" y="160" width="230" height="56" rx="8" class="n-gate"/><text x="736" y="184" class="t">Revisión del dueño</text><text x="736" y="202" class="s">¿hace lo que pedí?</text>
+        <path d="M240 68 H298" class="e" marker-end="url(#p5-a)"/>
+        <path d="M240 138 H298" class="e" marker-end="url(#p5-a)"/>
+        <path d="M240 208 H298" class="e" marker-end="url(#p5-a)"/>
+        <path d="M660 110 C690 110 690 88 718 88" class="e" marker-end="url(#p5-a)"/>
+        <path d="M660 170 C690 170 690 188 718 188" class="e" marker-end="url(#p5-a)"/>
+      </svg>
+    </div>
+  </figure>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Eliminar historias y criterios "porque la IA ya entiende". Sin ese lenguaje común no hay forma objetiva de validar lo que entrega la IA.</p></div>
+  <p class="question">¿Qué debemos conservar para entendernos y validar el trabajo?</p>
+</article>
+
+<article class="entry tone-info" id="p6">
+  <div class="head"><div class="big">6</div><p class="eyebrow">Equipo y adopción</p><h3>Facilitar la transición mediante conceptos conocidos</h3><p class="en">Facilitate transition through familiarity</p></div>
+  <p>Aprender la metodología es más sencillo si se conecta con formas de trabajar que el equipo ya conoce. Si ya trabajas en ciclos (elegir una mejora, construirla y revisarla), un <a href="../conceptos/conceptos-clave.html#bolt">bolt</a> es la misma idea en un ciclo más corto.</p>
+  <div class="box ex"><p class="eyebrow">Ejemplo</p><p>Bolt "cancelar citas": el equipo aclara las condiciones, implementa la función y comprueba que el horario vuelve a quedar disponible.</p></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Ya conoces (Agile / Scrum)</th><th>En AI-DLC</th><th>Qué cambia</th></tr></thead>
+      <tbody>
+        <tr><td>Sprint de 1–2 semanas</td><td><b>Bolt</b></td><td>Dura horas o días</td></tr>
+        <tr><td>Épica</td><td><b>Unit of Work</b></td><td>La propone la IA al descomponer la intención</td></tr>
+        <tr><td>Visión u objetivo de producto</td><td><b>Intent</b></td><td>Es el punto de partida de la conversación</td></tr>
+        <tr><td>Refinamiento y planning</td><td><b>Mob Elaboration</b></td><td>En una sola sesión, con la IA preguntando</td></tr>
+        <tr><td>Desarrollo y code review</td><td><b>Mob Construction</b></td><td>El equipo valida en tiempo real lo que propone la IA</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="question">¿Cómo usamos lo que ya sabemos para aprender esta forma de trabajar?</p>
+</article>
+
+<article class="entry tone-info" id="p7">
+  <div class="head"><div class="big">7</div><p class="eyebrow">Equipo y adopción</p><h3>Simplificar las responsabilidades para mejorar la eficiencia</h3><p class="en">Streamline responsibilities for efficiency</p></div>
+  <p>La IA permite que una persona o un equipo abarque más partes de la solución, con menos traspasos entre especialistas y responsables claros.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 330" role="img" aria-labelledby="p7-t">
+        <title id="p7-t">Comparación: cadena de traspasos contra una responsable con IA</title>
+        <defs><marker id="p7-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="24" class="lane">Antes · cadena de traspasos</text>
+        <rect x="10" y="40" width="190" height="50" rx="8" class="n-neutral"/><text x="105" y="70" class="t c">Frontend</text>
+        <rect x="260" y="40" width="190" height="50" rx="8" class="n-neutral"/><text x="355" y="70" class="t c">Backend</text>
+        <rect x="510" y="40" width="190" height="50" rx="8" class="n-neutral"/><text x="605" y="70" class="t c">Integraciones</text>
+        <rect x="760" y="40" width="190" height="50" rx="8" class="n-neutral"/><text x="855" y="70" class="t c">QA</text>
+        <path d="M200 65 H258" class="e" marker-end="url(#p7-a)"/><path d="M450 65 H508" class="e" marker-end="url(#p7-a)"/><path d="M700 65 H758" class="e" marker-end="url(#p7-a)"/>
+        <text x="229" y="108" class="flow-crit c">espera</text><text x="479" y="108" class="flow-crit c">espera</text><text x="729" y="108" class="flow-crit c">espera</text>
+
+        <text x="10" y="150" class="lane">AI-DLC · una responsable con IA</text>
+        <rect x="10" y="175" width="190" height="64" rx="8" class="n-human"/>
+        <text x="26" y="201" class="t">Dueño</text><text x="26" y="220" class="s">decide cuándo recordar</text>
+        <rect x="260" y="165" width="440" height="84" rx="10" class="n-ai"/>
+        <text x="278" y="189" class="t">Desarrolladora + IA</text>
+        <rect x="278" y="203" width="128" height="30" rx="6" class="n-neutral"/><text x="342" y="223" class="s c">opción en pantalla</text>
+        <rect x="416" y="203" width="128" height="30" rx="6" class="n-neutral"/><text x="480" y="223" class="s c">regla de envío</text>
+        <rect x="554" y="203" width="128" height="30" rx="6" class="n-neutral"/><text x="618" y="223" class="s c">servicio de mensajes</text>
+        <rect x="760" y="175" width="190" height="64" rx="8" class="n-gate"/>
+        <text x="776" y="201" class="t">Verifica</text><text x="776" y="220" class="s">la propia responsable</text>
+        <rect x="760" y="270" width="190" height="44" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+        <text x="855" y="297" class="s c">especialista, solo si hace falta</text>
+        <path d="M200 207 H258" class="e" marker-end="url(#p7-a)"/>
+        <path d="M700 207 H758" class="e" marker-end="url(#p7-a)"/>
+        <path d="M640 249 V292 H758" class="e-dash" marker-end="url(#p7-a)"/>
+      </svg>
+    </div>
+    <figcaption><span>Ejemplo: agregar recordatorios de cita. El objetivo es que la mejora no quede detenida mientras pasa de una persona a otra.</span></figcaption>
+  </figure>
+  <p class="question">¿Cómo repartimos el trabajo para avanzar con menos traspasos y responsabilidad clara?</p>
+</article>
+
+<article class="entry tone-accent" id="p8">
+  <div class="head"><div class="big">8</div><p class="eyebrow">Proceso</p><h3>Reducir etapas y mantener la fluidez del trabajo</h3><p class="en">Minimize stages, maximize flow</p></div>
+  <p>Reducir esperas y obtener comentarios pronto, conservando las revisiones que permiten corregir el rumbo. Fluidez no significa saltarse revisiones: significa detectar problemas cuando todavía son fáciles de corregir.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 290" role="img" aria-labelledby="p8-t">
+        <title id="p8-t">Feedback temprano contra feedback tardío al construir pagos y recordatorios</title>
+        <defs>
+          <marker id="p8-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="p8-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Con feedback temprano</text>
+        <rect x="10" y="60" width="160" height="50" rx="8" class="n-art"/><text x="90" y="90" class="t c">Reservas v1</text>
+        <polygon points="290,45 355,85 290,125 225,85" class="n-gate"/><text x="290" y="81" class="t c">Dueño</text><text x="290" y="98" class="s c">prueba</text>
+        <rect x="410" y="60" width="180" height="50" rx="8" class="n-art"/><text x="500" y="81" class="t c">Ajuste</text><text x="500" y="98" class="s c">+15 min de limpieza</text>
+        <rect x="660" y="36" width="160" height="40" rx="8" class="n-art"/><text x="740" y="61" class="t c">Pagos</text>
+        <rect x="660" y="96" width="160" height="40" rx="8" class="n-art"/><text x="740" y="121" class="t c">Recordatorios</text>
+        <rect x="870" y="64" width="120" height="44" rx="8" class="n-ai"/><text x="930" y="91" class="t c">Listo</text>
+        <path d="M170 85 H223" class="e" marker-end="url(#p8-a)"/>
+        <path d="M355 85 H408" class="e" marker-end="url(#p8-a)"/>
+        <path d="M590 85 C625 85 625 56 658 56" class="e" marker-end="url(#p8-a)"/>
+        <path d="M590 85 C625 85 625 116 658 116" class="e" marker-end="url(#p8-a)"/>
+        <path d="M820 56 C845 56 845 80 868 80" class="e" marker-end="url(#p8-a)"/>
+        <path d="M820 116 C845 116 845 92 868 92" class="e" marker-end="url(#p8-a)"/>
+
+        <text x="10" y="180" class="lane">Sin feedback temprano</text>
+        <rect x="10" y="210" width="160" height="50" rx="8" class="n-art"/><text x="90" y="240" class="t c">Reservas v1</text>
+        <rect x="220" y="210" width="160" height="50" rx="8" class="n-art"/><text x="300" y="240" class="t c">Pagos</text>
+        <rect x="430" y="210" width="160" height="50" rx="8" class="n-art"/><text x="510" y="240" class="t c">Recordatorios</text>
+        <polygon points="700,195 765,235 700,275 635,235" class="n-gate"/><text x="700" y="231" class="t c">Dueño</text><text x="700" y="248" class="s c">prueba</text>
+        <rect x="810" y="205" width="180" height="60" rx="8" class="n-crit"/><text x="900" y="230" class="t c">Retrabajo</text><text x="900" y="248" class="s c">en las tres funciones</text>
+        <path d="M170 235 H218" class="e" marker-end="url(#p8-a)"/>
+        <path d="M380 235 H428" class="e" marker-end="url(#p8-a)"/>
+        <path d="M590 235 H633" class="e" marker-end="url(#p8-a)"/>
+        <path d="M765 235 H808" class="e-crit" marker-end="url(#p8-c)"/>
+      </svg>
+    </div>
+    <figcaption><span>El dueño comenta: «Después de un tinte necesitamos quince minutos para limpiar y preparar el espacio». Si esa regla llega tarde, pagos y recordatorios ya dependen de un calendario incorrecto.</span></figcaption>
+  </figure>
+  <p class="question">¿Dónde podemos reducir esperas y dónde necesitamos revisar para evitar trabajo desperdiciado?</p>
+</article>
+
+<article class="entry tone-accent" id="p9">
+  <div class="head"><div class="big">9</div><p class="eyebrow">Proceso</p><h3>Adaptar el proceso a cada trabajo</h3><p class="en">No hard-wired, opinionated SDLC workflows</p></div>
+  <p>Los pasos se ajustan al objetivo y a la complejidad. La IA propone un recorrido que las personas revisan, y la cantidad de revisión responde a lo que el cambio exige.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 420" role="img" aria-labelledby="p9-t">
+        <title id="p9-t">Tres rutas de trabajo según la complejidad del cambio</title>
+        <text x="20" y="26" class="s">Para elegir la ruta: ¿mueve dinero o datos personales? ¿es difícil de revertir? ¿toca varias piezas o reglas del negocio?</text>
+
+        <text x="20" y="62" class="lane">Simple · texto de un botón</text>
+        <rect x="20" y="76" width="300" height="34" rx="6" class="n-ai"/><text x="36" y="98" class="s" style="fill:var(--ink)">1. Localizar</text>
+        <rect x="20" y="116" width="300" height="34" rx="6" class="n-ai"/><text x="36" y="138" class="s" style="fill:var(--ink)">2. Modificar</text>
+        <rect x="20" y="156" width="300" height="34" rx="6" class="n-gate"/><text x="36" y="178" class="s" style="fill:var(--ink)">3. Revisar cómo se ve</text>
+        <text x="20" y="214" class="flow">3 pasos · 1 revisión · minutos</text>
+
+        <text x="350" y="62" class="lane">Media · agregar recordatorios</text>
+        <rect x="350" y="76" width="300" height="34" rx="6" class="n-gate"/><text x="366" y="98" class="s" style="fill:var(--ink)">1. Aclarar cuándo recordar</text>
+        <rect x="350" y="116" width="300" height="34" rx="6" class="n-ai"/><text x="366" y="138" class="s" style="fill:var(--ink)">2. Diseñar la regla de envío</text>
+        <rect x="350" y="156" width="300" height="34" rx="6" class="n-ai"/><text x="366" y="178" class="s" style="fill:var(--ink)">3. Implementar en uno o dos bolts</text>
+        <rect x="350" y="196" width="300" height="34" rx="6" class="n-ai"/><text x="366" y="218" class="s" style="fill:var(--ink)">4. Probar un envío real</text>
+        <rect x="350" y="236" width="300" height="34" rx="6" class="n-gate"/><text x="366" y="258" class="s" style="fill:var(--ink)">5. Revisión del dueño</text>
+        <text x="350" y="294" class="flow">5 pasos · 2 revisiones · horas</text>
+
+        <text x="680" y="62" class="lane">Compleja · cobrar anticipos</text>
+        <rect x="680" y="76" width="300" height="34" rx="6" class="n-gate"/><text x="696" y="98" class="s" style="fill:var(--ink)">1. Aclarar montos y devoluciones</text>
+        <rect x="680" y="116" width="300" height="34" rx="6" class="n-ai"/><text x="696" y="138" class="s" style="fill:var(--ink)">2. Modelar pagos en el dominio</text>
+        <rect x="680" y="156" width="300" height="34" rx="6" class="n-ai"/><text x="696" y="178" class="s" style="fill:var(--ink)">3. Escenarios: cobro fallido, reembolso…</text>
+        <rect x="680" y="196" width="300" height="34" rx="6" class="n-gate"/><text x="696" y="218" class="s" style="fill:var(--ink)">4. Revisión de seguridad y datos</text>
+        <rect x="680" y="236" width="300" height="34" rx="6" class="n-ai"/><text x="696" y="258" class="s" style="fill:var(--ink)">5. Implementar en varios bolts</text>
+        <rect x="680" y="276" width="300" height="34" rx="6" class="n-ai"/><text x="696" y="298" class="s" style="fill:var(--ink)">6. Pruebas de casos límite</text>
+        <rect x="680" y="316" width="300" height="34" rx="6" class="n-crit"/><text x="696" y="338" class="s" style="fill:var(--ink)">7. Revisión humana experta</text>
+        <rect x="680" y="356" width="300" height="34" rx="6" class="n-gate"/><text x="696" y="378" class="s" style="fill:var(--ink)">8. Despliegue con monitoreo</text>
+        <text x="680" y="412" class="flow">8 pasos · 4 revisiones · días</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw ai"></span>Paso que la IA puede llevar</span><span class="key"><span class="sw gate"></span>Revisión o decisión humana</span><span class="key"><span class="sw crit"></span>Revisión experta obligatoria</span></figcaption>
+  </figure>
+  <div class="box anti"><p class="eyebrow">Anti-patrón</p><p>Usar el mismo proceso pesado para cambiar un texto que para cobrar anticipos (burocracia), o el proceso ligero para algo que mueve dinero (riesgo).</p></div>
+  <p class="question">¿Qué pasos necesita realmente esta tarea para quedar bien resuelta?</p>
+</article>
+</section>
+
+<!-- ===================================================== REPASO -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Repaso rápido</h2>
+    <p>Regla para recordarlos en orden: <b>R-I-D · D-C-C · S-F-A</b> (Reimaginar, Invertir, Diseñar · Delegar, Colaborar, Conocido · Simplificar, Fluir, Adaptar).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>#</th><th>Principio</th><th>Familia</th><th>Qué te ayuda a decidir</th></tr></thead>
+      <tbody>
+        <tr><td class="n"><span class="num">1</span></td><td><a href="#p1">Reimaginar</a></td><td><span class="pill tone-accent">Proceso</span></td><td>¿Cómo organizamos el desarrollo?</td></tr>
+        <tr><td class="n"><span class="num ok">2</span></td><td><a href="#p2">Invertir la conversación</a></td><td><span class="pill tone-ok">Interacción</span></td><td>¿Cómo convierte la IA nuestra intención en un plan?</td></tr>
+        <tr><td class="n"><span class="num violet">3</span></td><td><a href="#p3">Integrar el diseño</a></td><td><span class="pill tone-violet">Diseño</span></td><td>¿Cómo estructuramos correctamente la solución?</td></tr>
+        <tr><td class="n"><span class="num ok">4</span></td><td><a href="#p4">Ajustar la delegación</a></td><td><span class="pill tone-ok">Interacción</span></td><td>¿Qué delegamos y qué comprobamos?</td></tr>
+        <tr><td class="n"><span class="num ok">5</span></td><td><a href="#p5">Conservar la colaboración</a></td><td><span class="pill tone-ok">Interacción</span></td><td>¿Qué prácticas nos ayudan a entendernos?</td></tr>
+        <tr><td class="n"><span class="num info">6</span></td><td><a href="#p6">Aprovechar lo conocido</a></td><td><span class="pill tone-info">Equipo</span></td><td>¿Cómo facilitamos el aprendizaje?</td></tr>
+        <tr><td class="n"><span class="num info">7</span></td><td><a href="#p7">Simplificar responsabilidades</a></td><td><span class="pill tone-info">Equipo</span></td><td>¿Quién hace el trabajo y responde por él?</td></tr>
+        <tr><td class="n"><span class="num">8</span></td><td><a href="#p8">Mejorar la fluidez</a></td><td><span class="pill tone-accent">Proceso</span></td><td>¿Cómo evitamos esperas y corregimos pronto?</td></tr>
+        <tr><td class="n"><span class="num">9</span></td><td><a href="#p9">Adaptar el proceso</a></td><td><span class="pill tone-accent">Proceso</span></td><td>¿Qué pasos necesita este cambio concreto?</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="checklist">
+  <div class="section-head">
+    <h2>Checklist para un proyecto real</h2>
+    <p>Preguntas para revisar antes y durante el trabajo. Entre paréntesis, el principio relacionado.</p>
+  </div>
+  <div class="layers two">
+    <article class="layer">
+      <p class="eyebrow">Antes de empezar</p>
+      <ul class="checklist">
+        <li>¿Escribí la intención (qué y por qué) antes de pedir código? <span class="ref">(2)</span></li>
+        <li>¿Le pedí a la IA que pregunte y proponga un plan antes de implementar? <span class="ref">(2)</span></li>
+        <li>¿Identifiqué entidades, reglas del dominio y casos límite? <span class="ref">(3)</span></li>
+        <li>¿Hay criterios de aceptación que el dueño entiende? <span class="ref">(5)</span></li>
+        <li>¿El proceso que voy a seguir es proporcional al riesgo? <span class="ref">(9)</span></li>
+      </ul>
+    </article>
+    <article class="layer">
+      <p class="eyebrow">Durante el trabajo</p>
+      <ul class="checklist">
+        <li>¿Tengo claro qué reviso yo y qué delego? ¿Leí lo que apruebo? <span class="ref">(4)</span></li>
+        <li>¿El cambio cabe en un bolt corto con resultado comprobable? <span class="ref">(6, 8)</span></li>
+        <li>¿Hay una responsable clara y pocos traspasos? <span class="ref">(7)</span></li>
+        <li>¿Mostré algo funcionando pronto para recibir feedback? <span class="ref">(8)</span></li>
+        <li>¿Hay decisiones esperando una reunión que podrían tomarse en sesión? <span class="ref">(1)</span></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Navegación entre módulos">
+  <a class="prev" href="../index.html"><span class="dir">Anterior</span><span class="ttl">01 · Principios</span></a>
+  <a class="home" href="../../index.html"><span class="dir">AI-DLC</span><span class="ttl">Todos los módulos</span></a>
+  <a class="next" href="../fases/fases.html"><span class="dir">Siguiente</span><span class="ttl">1.2 · Las tres fases</span></a>
+</nav>
+
+<footer>
+  <p>Fuentes: documento de definición de AI-DLC publicado por AWS (<em>AI-Driven Development Life Cycle: Reimagining Software Engineering</em>), principios 1–3 y 7–9; referencia de IBM sobre AI-DLC, principios 4–6; repositorio <code>aidlc-workflows</code> de AWS Labs.</p>
+  <p>Ejemplo de la peluquería, agrupación de principios, anti-patrones, diagramas y duraciones: elaboración propia para estudio; las duraciones son ilustrativas.</p>
+  <p>Siguiente: <a href="../fases/fases.html">las tres fases</a> · <a href="../conceptos/conceptos-clave.html">conceptos clave</a> · <a href="../recorrido/recorrido-peluqueria.html">recorrido completo con la peluquería</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

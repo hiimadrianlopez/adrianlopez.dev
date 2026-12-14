@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quick reference · Dominio 3 · Claude Code Configuration &amp; Workflows · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  .tab-panel h3 + p.en { margin-top: -14px; color: var(--muted); font-style: italic; font-size: .95rem; }
+  .tab-panel ul.qr-list { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+  .tab-panel figure pre { margin: 0; }
+  .tab-panel .codecap { font-family: var(--font-mono); font-size: .8rem; color: var(--muted); padding: 8px 14px 0; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">Quick reference · Dominio 3</a>
+  <a href="#pestanas">Pestañas</a>
+  <a href="#lecciones">Lecciones</a>
+  <a href="3-1-claude-md-hierarchy.html">3.1</a>
+  <a href="3-2-slash-commands-skills.html">3.2</a>
+  <a href="3-3-path-specific-rules.html">3.3</a>
+  <a href="3-4-plan-mode-execution.html">3.4</a>
+  <a href="3-5-iterative-refinement.html">3.5</a>
+  <a href="3-6-cicd-integration.html">3.6</a>
+  <a href="../2-tool-design-mcp/2-quick-reference.html">Anterior: Quick reference 2</a>
+  <a href="../4-prompt-engineering/4-quick-reference.html">Siguiente: Quick reference 4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 3 de 5 · 20% del examen · Quick reference · material adicional · 9 de diciembre de 2026</p>
+  <h1>Los CLAUDE.md se concatenan, los hooks imponen y -p es para CI</h1>
+  <p class="en">Quick reference</p>
+  <p class="lede">Resumen del Dominio 3, Claude Code Configuration &amp; Workflows (configuración y flujos de trabajo de Claude Code). La idea que lo recorre todo: los archivos CLAUDE.md se concatenan, no se anulan entre sí; los hooks imponen, los prompts sugieren, y <code>-p</code> es para CI. En el original: "CLAUDE.md files are concatenated, not overridden. Hooks enforce, prompts suggest, and -p is for CI."</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Orden de carga, no precedencia</b><span>Todos los CLAUDE.md entran juntos en un solo contexto. Si dos reglas se contradicen, Claude puede elegir cualquiera: la contradicción se arregla en el origen.</span></div>
+    <div class="verdict"><b>Hooks imponen, prompts sugieren</b><span>Un hook PreToolUse es código determinista que el modelo no puede esquivar; una instrucción en el prompt es probabilística y se puede incumplir.</span></div>
+    <div class="verdict info"><b><code>-p</code> no es plan mode</b><span><code>-p</code> (<code>--print</code>) es el modo no interactivo para CI/CD. Para salida legible por máquina: <code>--output-format json</code> + <code>--json-schema</code>.</span></div>
+  </div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>10 min</b></span><span>Para repasar el dominio: <b>22 min</b></span><span class="muted">Lectura de la página (palabras / 200) + 1 min por cada uno de los 12 pares de Decision rules.</span></div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>Es la traducción fiel y completa del quick reference del Dominio 3 de la plataforma de Wizeline, con el mismo formato: siete pestañas numeradas, cada una con su posición ("1 de 7") y navegación anterior/siguiente al pie. La pestaña "Reglas de decisión" es un ejercicio de emparejar: intenta unir cada pista con su respuesta y luego pulsa "Mostrar respuestas". El color <span class="pill tone-violet">violeta</span> marca el material adicional de Wizeline; en las trampas, rojo es la respuesta incorrecta y verde la correcta. Los términos técnicos se dejan en inglés y las frases del examen conservan el original entre comillas.</p></div>
+</header>
+
+<section id="pestanas">
+  <div class="section-head">
+    <h2>Siete pestañas cubren el dominio: cinco de contenido, una para emparejar y una de trampas</h2>
+    <p class="en">Quick reference</p>
+    <p>Pulsa una pestaña para abrirla o usa los enlaces "Anterior" y "Siguiente" al pie de cada panel. Al imprimir, se muestran todas las pestañas seguidas.</p>
+  </div>
+  <div class="tabs">
+    <input type="radio" name="qr" id="qr-1" checked>
+    <input type="radio" name="qr" id="qr-2">
+    <input type="radio" name="qr" id="qr-3">
+    <input type="radio" name="qr" id="qr-4">
+    <input type="radio" name="qr" id="qr-5">
+    <input type="radio" name="qr" id="qr-6">
+    <input type="radio" name="qr" id="qr-7">
+    <nav class="tab-list" aria-label="Pestañas del quick reference">
+      <label for="qr-1"><span class="tn">1</span>CLAUDE.md</label>
+      <label for="qr-2"><span class="tn">2</span>Skills y comandos</label>
+      <label for="qr-3"><span class="tn">3</span>Hooks</label>
+      <label for="qr-4"><span class="tn">4</span>Modos y flags</label>
+      <label for="qr-5"><span class="tn">5</span>Feedback</label>
+      <label for="qr-6"><span class="tn">R</span>Reglas de decisión</label>
+      <label for="qr-7"><span class="tn">!</span>Trampas del examen</label>
+    </nav>
+
+    <!-- ============ 1 · CLAUDE.md ============ -->
+    <div class="tab-panel">
+      <p class="step">1 de 7</p>
+      <h3>Jerarquía de configuración</h3><p class="en">Configuration hierarchy</p>
+      <figure>
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1000 262" role="img" aria-labelledby="q1-t">
+            <title id="q1-t">Los archivos CLAUDE.md se concatenan en un solo contexto: el global del usuario, el del proyecto con las reglas sin paths, el de directorio y las reglas con paths, que solo entran cuando se lee un archivo que coincide; todos se cargan juntos y ninguno anula a otro</title>
+            <defs><marker id="q1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker></defs>
+            <rect x="10" y="10" width="510" height="52" rx="8" class="n-neutral"/>
+            <circle cx="36" cy="36" r="13" class="b-violet"/><text x="36" y="40" class="bn c">1</text>
+            <text x="60" y="32" class="t">~/.claude/CLAUDE.md</text><text x="60" y="50" class="s">Global del usuario · no está en git</text>
+            <rect x="10" y="72" width="510" height="52" rx="8" class="n-neutral"/>
+            <circle cx="36" cy="98" r="13" class="b-violet"/><text x="36" y="102" class="bn c">2</text>
+            <text x="60" y="94" class="t">.claude/CLAUDE.md + rules sin paths</text><text x="60" y="112" class="s">Todo el proyecto · en git</text>
+            <rect x="10" y="134" width="510" height="52" rx="8" class="n-neutral"/>
+            <circle cx="36" cy="160" r="13" class="b-violet"/><text x="36" y="164" class="bn c">3</text>
+            <text x="60" y="156" class="t">dir/CLAUDE.md</text><text x="60" y="174" class="s">El directorio y lo que está debajo · en git</text>
+            <rect x="10" y="196" width="510" height="52" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/>
+            <circle cx="36" cy="222" r="13" class="b-violet"/><text x="36" y="226" class="bn c">4</text>
+            <text x="60" y="218" class="t">.claude/rules/* con paths</text><text x="60" y="236" class="s">Solo cuando se lee un archivo que coincide</text>
+
+            <path d="M520 36 H555 M520 98 H555 M520 160 H555 M520 222 H555 M555 36 V222" class="e-acc"/>
+            <path d="M555 129 H648" class="e-acc" marker-end="url(#q1-a)"/>
+            <text x="600" y="120" class="flow-acc c">concatenados</text>
+            <rect x="650" y="79" width="340" height="100" rx="10" class="n-violet"/>
+            <text x="820" y="116" class="t-lg c">Un solo contexto</text>
+            <text x="820" y="140" class="s c">todos los archivos se cargan juntos;</text>
+            <text x="820" y="157" class="s c">ninguno anula a otro</text>
+          </svg>
+        </div>
+        <figcaption>
+          <span class="key"><span class="sw human"></span>Siempre se carga al iniciar</span>
+          <span class="key"><span class="sw dash"></span>Se carga solo al leer un archivo que coincide</span>
+          <span class="key"><span class="sw violet"></span>Contexto resultante</span>
+          <span>Original: "concatenated" · "One context: all files load together; none overrides another".</span>
+        </figcaption>
+      </figure>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Orden de carga</th><th>Ubicación</th><th>Alcance</th><th>¿En git?</th></tr></thead>
+          <tbody>
+            <tr><td>1 (el más amplio)</td><td><code>~/.claude/CLAUDE.md</code></td><td>Global del usuario, todos los proyectos</td><td>No</td></tr>
+            <tr><td>2</td><td><code>.claude/CLAUDE.md</code> (raíz del proyecto)</td><td>Todo el proyecto</td><td>Sí</td></tr>
+            <tr><td>3</td><td><code>CLAUDE.md</code> (cualquier directorio)</td><td>El directorio y lo que está debajo</td><td>Sí</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Orden de carga, no precedencia</strong> (<em>Load order, not precedence</em>). Ningún archivo reemplaza a otro. Si dos reglas se contradicen, Claude puede elegir una de forma <strong>arbitraria</strong>, así que las contradicciones se arreglan en el origen. "Gana el más específico" y "el usuario anula al proyecto" (<em>"More specific wins"</em>, <em>"user overrides project"</em>) son distractores.</p>
+      <p><strong>Dónde encaja <code>.claude/rules/</code></strong> (<em>Where .claude/rules/ sits</em>). Las reglas <strong>sin</strong> <code>paths</code> se cargan al iniciar con la misma prioridad que <code>.claude/CLAUDE.md</code> (una forma de dividir un archivo grande). Las reglas <strong>con</strong> <code>paths</code> se cargan solo cuando Claude lee un archivo que coincide. Las reglas de usuario en <code>~/.claude/rules/</code> se cargan antes que las del proyecto.</p>
+      <figure>
+        <p class="codecap">.claude/rules/api.md</p>
+<pre><span class="cm">---</span>
+<span class="ok">paths:
+  - "src/api/**"
+  - "src/middleware/**"</span>
+<span class="cm">---</span>
+Always validate authentication tokens before processing API requests.
+Use structured error responses with proper HTTP status codes.</pre>
+      </figure>
+      <p class="muted">Traducción del bloque: "Valida siempre los tokens de autenticación antes de procesar las peticiones a la API. Usa respuestas de error estructuradas con los códigos de estado HTTP adecuados".</p>
+      <div class="panel-nav"><span></span><label for="qr-2">Siguiente: Skills y comandos</label></div>
+    </div>
+
+    <!-- ============ 2 · Skills & commands ============ -->
+    <div class="tab-panel">
+      <p class="step">2 de 7</p>
+      <h3>Skills y comandos</h3><p class="en">Skills and commands</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th></th><th>Skill</th><th>Comando (<em>command</em>)</th></tr></thead>
+          <tbody>
+            <tr><td>Forma (<em>Shape</em>)</td><td>Directorio con un punto de entrada <code>SKILL.md</code></td><td>Un solo archivo <code>.md</code> plano</td></tr>
+            <tr><td>Proyecto (<em>Project</em>)</td><td><code>.claude/skills/</code> (compartido)</td><td><code>.claude/commands/</code> (compartido)</td></tr>
+            <tr><td>Personal</td><td><code>~/.claude/skills/</code></td><td><code>~/.claude/commands/</code></td></tr>
+            <tr><td>Extras</td><td>Archivos de apoyo, frontmatter, invocación automática</td><td>Marcadores <code>$ARGUMENTS</code></td></tr>
+            <tr><td>Se invoca como (<em>Invoked as</em>)</td><td><code>/nombre</code> o automáticamente cuando es relevante</td><td><code>/nombre</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="qr-list">
+        <li><code>allowed-tools</code>: la respuesta del examen es que <strong>restringe el acceso de la skill a las tools</strong>. (Hoy preaprueba las tools de la lista; las que restringen son <code>disallowed-tools</code> y las reglas deny.)</li>
+        <li><code>context: fork</code>: ejecuta la skill en un contexto bifurcado (<em>forked</em>) para que no contamine la conversación principal.</li>
+      </ul>
+      <div class="panel-nav"><label for="qr-1">Anterior: CLAUDE.md</label><label for="qr-3">Siguiente: Hooks</label></div>
+    </div>
+
+    <!-- ============ 3 · Hooks ============ -->
+    <div class="tab-panel">
+      <p class="step">3 de 7</p>
+      <h3>Hooks: cumplimiento determinista</h3><p class="en">Hooks: deterministic enforcement</p>
+      <figure>
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1030 90" role="img" aria-labelledby="q3-t">
+            <title id="q3-t">Línea de tiempo de un hook alrededor de una llamada a una tool: el modelo pide una tool, PreToolUse puede bloquear, validar o confirmar, la tool se ejecuta, PostToolUse puede validar, sanear o auditar, y el resultado vuelve al modelo</title>
+            <defs><marker id="q3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+            <rect x="10" y="12" width="186" height="64" rx="8" class="n-neutral"/>
+            <text x="103" y="40" class="t c">El modelo pide</text><text x="103" y="59" class="t c">una tool</text>
+            <rect x="216" y="12" width="186" height="64" rx="8" class="n-violet"/>
+            <text x="309" y="40" class="t c">PreToolUse</text><text x="309" y="59" class="s c">bloquear · validar · confirmar</text>
+            <rect x="422" y="12" width="186" height="64" rx="8" class="n-neutral"/>
+            <text x="515" y="49" class="t c">La tool se ejecuta</text>
+            <rect x="628" y="12" width="186" height="64" rx="8" class="n-violet"/>
+            <text x="721" y="40" class="t c">PostToolUse</text><text x="721" y="59" class="s c">validar · sanear · auditar</text>
+            <rect x="834" y="12" width="186" height="64" rx="8" class="n-neutral"/>
+            <text x="927" y="49" class="t c">Resultado al modelo</text>
+            <path d="M196 44 H214" class="e" marker-end="url(#q3-a)"/>
+            <path d="M402 44 H420" class="e" marker-end="url(#q3-a)"/>
+            <path d="M608 44 H626" class="e" marker-end="url(#q3-a)"/>
+            <path d="M814 44 H832" class="e" marker-end="url(#q3-a)"/>
+          </svg>
+        </div>
+        <figcaption>
+          <span class="key"><span class="sw violet"></span>Hook (código que se ejecuta fuera del modelo)</span>
+          <span>Original: "Model requests a tool → PreToolUse (block · validate · confirm) → Tool executes → PostToolUse (validate · sanitise · audit) → Result to model".</span>
+        </figcaption>
+      </figure>
+      <p>Los hooks se ejecutan como código fuera del modelo, así que el modelo no puede razonar para esquivarlos.</p>
+      <div class="option-grid">
+        <div class="box anti"><p class="eyebrow">Prompt: "Never delete production files"</p><p>("Nunca borres archivos de producción")</p><ul class="qr-list"><li>Probabilístico (<em>Probabilistic</em>)</li><li>Se puede incumplir (<em>May be violated</em>)</li></ul></div>
+        <div class="box tip"><p class="eyebrow">Hook PreToolUse que bloquea <code>rm</code> en <code>/prod/</code></p><ul class="qr-list"><li>Código determinista (<em>Deterministic code</em>)</li><li>No se puede eludir con prompt injection ni con razonamiento (<em>Can't be bypassed by prompt injection or reasoning</em>)</li></ul></div>
+      </div>
+      <div class="panel-nav"><label for="qr-2">Anterior: Skills y comandos</label><label for="qr-4">Siguiente: Modos y flags</label></div>
+    </div>
+
+    <!-- ============ 4 · Modes & flags ============ -->
+    <div class="tab-panel">
+      <p class="step">4 de 7</p>
+      <h3>Modos de trabajo y flags de la CLI</h3><p class="en">Working modes and CLI flags</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Modo</th><th>Cuándo usarlo</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Plan mode</strong></td><td>Tarea compleja, varios enfoques válidos, costoso si sale mal</td></tr>
+            <tr><td><strong>Direct execution</strong></td><td>Alcance claro, bien definido, sin ambigüedad</td></tr>
+            <tr><td><strong><code>-p</code> (no interactivo)</strong></td><td>CI/CD, automatización, sin una persona presente; debe ser autosuficiente</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Flag</th><th>Qué hace</th></tr></thead>
+          <tbody>
+            <tr><td><code>-p</code> / <code>--print</code></td><td>Modo print no interactivo para CI/CD y para encadenar con pipes</td></tr>
+            <tr><td><code>-c</code> / <code>--continue</code></td><td>Reanuda la conversación más reciente en este directorio</td></tr>
+            <tr><td><code>-r</code> / <code>--resume &lt;id|name&gt;</code></td><td>Reanuda una sesión concreta</td></tr>
+            <tr><td><code>--bare</code></td><td>Se salta hooks, skills, plugins, MCP, memoria y CLAUDE.md</td></tr>
+            <tr><td><code>--output-format text|json|stream-json</code></td><td>Forma de la salida con <code>-p</code></td></tr>
+            <tr><td><code>--json-schema '&lt;schema&gt;'</code></td><td>Salida validada con esquema → <code>structured_output</code></td></tr>
+            <tr><td><code>--max-turns &lt;n&gt;</code></td><td>Limita los turnos agénticos en modo print</td></tr>
+            <tr><td><code>--permission-mode &lt;mode&gt;</code></td><td><code>default</code>, <code>acceptEdits</code>, <code>plan</code>, <code>auto</code>, <code>dontAsk</code>, <code>bypassPermissions</code></td></tr>
+            <tr><td><code>--allowedTools</code> / <code>--disallowedTools</code></td><td>Permite o niega tools sin preguntar</td></tr>
+            <tr><td><code>--add-dir &lt;path&gt;</code></td><td>Agrega un directorio de trabajo</td></tr>
+            <tr><td><code>--model &lt;alias|name&gt;</code></td><td>Define el modelo de la sesión</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="option-grid">
+        <div class="box tip"><p class="eyebrow"><code>--append-system-prompt</code></p><ul class="qr-list"><li><strong>Agrega</strong> al prompt por defecto (<em>Adds to the default prompt</em>)</li><li>Conserva las indicaciones sobre tools y las instrucciones de seguridad (<em>Keeps tool guidance and safety instructions</em>)</li></ul></div>
+        <div class="box note"><p class="eyebrow"><code>--system-prompt</code></p><ul class="qr-list"><li><strong>Reemplaza</strong> todo el prompt por defecto (<em>Replaces the whole default prompt</em>)</li><li>Tú te encargas de todo lo que necesita (<em>You own everything it needs</em>)</li></ul></div>
+      </div>
+      <div class="panel-nav"><label for="qr-3">Anterior: Hooks</label><label for="qr-5">Siguiente: Feedback</label></div>
+    </div>
+
+    <!-- ============ 5 · Feedback ============ -->
+    <div class="tab-panel">
+      <p class="step">5 de 7</p>
+      <h3>Técnicas de feedback y permisos</h3><p class="en">Feedback techniques and permissions</p>
+      <ul class="qr-list">
+        <li><strong>Los ejemplos concretos superan a la prosa</strong> (<em>Concrete examples beat prose</em>): muestra el código que quieres.</li>
+        <li><strong>Agrupa en un solo mensaje las correcciones que interactúan</strong> (<em>Batch interacting fixes</em>); corrige los problemas independientes uno por uno.</li>
+        <li><strong>Sesión de revisión independiente</strong> (<em>Independent review session</em>): nunca revises en la sesión que escribió el código.</li>
+        <li><strong>Calibración de severidad</strong> (<em>Severity calibration</em>): muestra qué es crítico y qué es un detalle de estilo (<em>style nit</em>); si no, todo parece igual de importante.</li>
+        <li><strong>Mínimo privilegio</strong> (<em>Least privilege</em>): cada agente o skill recibe solo las tools que necesita (<code>tools</code> en AgentDefinition, <code>allowed-tools</code> en las skills).</li>
+        <li>La configuración de proyecto en <code>.claude/</code> se comparte; la configuración personal en <code>~/.claude/</code> no.</li>
+      </ul>
+      <div class="panel-nav"><label for="qr-4">Anterior: Modos y flags</label><label for="qr-6">Siguiente: Reglas de decisión</label></div>
+    </div>
+
+    <!-- ============ 6 · Decision rules ============ -->
+    <div class="tab-panel">
+      <p class="step">6 de 7</p>
+      <h3>Reglas de decisión</h3><p class="en">Decision rules</p>
+      <p>Une cada pista de la pregunta con la respuesta a la que probablemente apunta. Elige una de cada lado. Las respuestas van barajadas como en el original; al mostrarlas, cada una enseña el número de su pista.</p>
+      <div class="match">
+        <input type="checkbox" id="qr3-ans">
+        <label class="match-toggle" for="qr3-ans"><span class="show">Mostrar respuestas</span><span class="hide">Ocultar respuestas</span></label>
+        <div class="match-cols">
+          <div class="cues"><h4>Si la pregunta dice…</h4><ol>
+            <li><span class="n">1</span><span>“guaranteed enforcement”, “cannot be bypassed” <span class="muted">(cumplimiento garantizado, no se puede eludir)</span></span></li>
+            <li><span class="n">2</span><span>“style guidance”, “preferred approach” <span class="muted">(guía de estilo, enfoque preferido)</span></span></li>
+            <li><span class="n">3</span><span>“applies only to specific file paths” <span class="muted">(solo aplica a rutas de archivo concretas)</span></span></li>
+            <li><span class="n">4</span><span>“reusable workflow with restricted tools” <span class="muted">(workflow reutilizable con tools restringidas)</span></span></li>
+            <li><span class="n">5</span><span>“prompt template with arguments” <span class="muted">(plantilla de prompt con argumentos)</span></span></li>
+            <li><span class="n">6</span><span>“CI/CD pipeline”, “non-interactive” <span class="muted">(pipeline de CI/CD, no interactivo)</span></span></li>
+            <li><span class="n">7</span><span>“extra rules but keep default behaviour” <span class="muted">(reglas extra pero conservando el comportamiento por defecto)</span></span></li>
+            <li><span class="n">8</span><span>“fast scripted run, skip project config” <span class="muted">(ejecución rápida por script, sin la configuración del proyecto)</span></span></li>
+            <li><span class="n">9</span><span>“machine-parseable / schema-validated CI output” <span class="muted">(salida de CI legible por máquina / validada con esquema)</span></span></li>
+            <li><span class="n">10</span><span>“review quality of generated code” <span class="muted">(revisar la calidad del código generado)</span></span></li>
+            <li><span class="n">11</span><span>“multiple approaches, complex task” <span class="muted">(varios enfoques, tarea compleja)</span></span></li>
+            <li><span class="n">12</span><span>“personal preference, not shared” <span class="muted">(preferencia personal, no compartida)</span></span></li>
+          </ol></div>
+          <div class="answers"><h4>La respuesta probablemente es…</h4><ol>
+            <li><span class="n">4</span><span>Skills (<code>.claude/skills/</code>)</span></li>
+            <li><span class="n">3</span><span><code>.claude/rules/</code> con frontmatter <code>paths</code></span></li>
+            <li><span class="n">11</span><span>Plan mode primero</span></li>
+            <li><span class="n">6</span><span>Flag <code>-p</code></span></li>
+            <li><span class="n">7</span><span><code>--append-system-prompt</code></span></li>
+            <li><span class="n">5</span><span>Comandos (<code>.claude/commands/</code>)</span></li>
+            <li><span class="n">10</span><span>Sesión independiente</span></li>
+            <li><span class="n">2</span><span>Instrucciones de prompt en CLAUDE.md</span></li>
+            <li><span class="n">8</span><span><code>--bare</code></span></li>
+            <li><span class="n">12</span><span><code>~/.claude/</code> (nivel de usuario)</span></li>
+            <li><span class="n">1</span><span>Hooks (<code>PreToolUse</code> / <code>PostToolUse</code>)</span></li>
+            <li><span class="n">9</span><span><code>--output-format json</code> + <code>--json-schema</code></span></li>
+          </ol></div>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-5">Anterior: Feedback</label><label for="qr-7">Siguiente: Trampas del examen</label></div>
+    </div>
+
+    <!-- ============ 7 · Exam traps ============ -->
+    <div class="tab-panel">
+      <p class="step">7 de 7</p>
+      <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+      <div class="trap-grid">
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Poner todas las reglas en el CLAUDE.md del proyecto <span class="muted">"Put all rules in the project CLAUDE.md"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Usa <code>.claude/rules/</code> para las reglas por ruta <span class="muted">"Use .claude/rules/ for path-specific rules"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Los hooks son barreras basadas en prompts <span class="muted">"Hooks are prompt-based guardrails"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Los hooks son código determinista <span class="muted">"Hooks are deterministic code"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Revisar el código en la misma sesión que lo escribió <span class="muted">"Review code in the same session that wrote it"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Sesgo de razonamiento; usa una sesión independiente <span class="muted">"Reasoning bias; use an independent session"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Un <code>.md</code> plano en <code>.claude/skills/</code> crea un comando <span class="muted">"A flat .md in .claude/skills/ creates a command"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Las skills son directorios con <code>SKILL.md</code>; los archivos planos van en <code>.claude/commands/</code> <span class="muted">"Skills are directories with SKILL.md; flat files go in .claude/commands/"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>El CLAUDE.md de usuario anula al CLAUDE.md del proyecto <span class="muted">"User CLAUDE.md overrides project CLAUDE.md"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Los archivos se concatenan; las contradicciones se resuelven de forma arbitraria <span class="muted">"Files are concatenated; contradictions resolve arbitrarily"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span><code>-p</code> activa plan mode <span class="muted">"-p enables plan mode"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span><code>-p</code> es el modo no interactivo (print) <span class="muted">"-p is non-interactive (print) mode"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span><code>--append-system-prompt</code> reemplaza el system prompt <span class="muted">"--append-system-prompt replaces the system prompt"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Agrega; el que reemplaza es <code>--system-prompt</code> <span class="muted">"It appends; --system-prompt replaces"</span></span></div>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-6">Anterior: Reglas de decisión</label><span></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="lecciones">
+  <div class="section-head">
+    <h2>Seis lecciones desarrollan lo que resume esta página</h2>
+    <p class="en">Domain 3 lessons</p>
+    <p>Cada lección tiene la traducción completa, ejemplos propios, la práctica y su propio Concept check. Los tiempos son de lectura y para completar la lección.</p>
+  </div>
+  <article class="layer tone-violet">
+    <p class="eyebrow">Dominio 3 · Claude Code Configuration &amp; Workflows</p>
+    <ul class="lesson-list">
+      <li><a href="3-1-claude-md-hierarchy.html">3.1 CLAUDE.md Hierarchy, Scoping, and Modular Organisation</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">35 min · 80 min</span></li>
+      <li><a href="3-2-slash-commands-skills.html">3.2 Custom Slash Commands and Skills</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">33 min · 75 min</span></li>
+      <li><a href="3-3-path-specific-rules.html">3.3 Path-Specific Rules for Conditional Convention Loading</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">27 min · 70 min</span></li>
+      <li><a href="3-4-plan-mode-execution.html">3.4 Plan Mode vs Direct Execution</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">29 min · 75 min</span></li>
+      <li><a href="3-5-iterative-refinement.html">3.5 Iterative Refinement Techniques</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">27 min · 75 min</span></li>
+      <li><a href="3-6-cicd-integration.html">3.6 CI/CD Integration</a> <span class="pill tone-violet" title="Tiempo de lectura · tiempo para completar la lección">44 min · 90 min</span></li>
+    </ul>
+  </article>
+</section>
+
+<footer>
+  <p>Fuente: quick reference del Dominio 3 en <a href="https://ccarf-wizeline.vercel.app/topics/3/quick-reference">ccarf-wizeline.vercel.app/topics/3/quick-reference</a> (consultado el 9 de diciembre de 2026), basado en <a href="https://aicertguides.com/quick-reference/domain-3">aicertguides.com/quick-reference/domain-3</a>. Traducción fiel y completa de las siete pestañas, en el mismo orden.</p>
+  <p>Elaboración propia (no viene del original): el título, las tres ideas de cabecera, la nota "Cómo leer esta página", los dos diagramas redibujados (mismo contenido que los del original), las glosas en español de las pistas de Decision rules, la traducción del bloque de reglas de ejemplo, la sección de lecciones y los tiempos de estudio.</p>
+  <p>Anterior: <a href="../2-tool-design-mcp/2-quick-reference.html">Quick reference del Dominio 2</a> · Siguiente: <a href="../4-prompt-engineering/4-quick-reference.html">Quick reference del Dominio 4</a> · <a href="../index.html">Portada</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

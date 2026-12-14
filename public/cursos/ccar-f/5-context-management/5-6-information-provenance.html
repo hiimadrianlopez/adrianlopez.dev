@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5.6 Procedencia de la información y síntesis de varias fuentes (Information Provenance &amp; Multi-Source Synthesis) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Extras de esta página: pistas plegables del Build Exercise y ficha de cada paso */
+  details.hint { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  details.hint > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color: var(--info); list-style-position: inside; }
+  details.hint[open] > summary { border-bottom: 1px solid var(--line); }
+  details.hint > div { padding: 12px 14px; display: grid; gap: 10px; min-width: 0; }
+  .hints { display: grid; gap: 8px; }
+  .step-meta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">5.6 Information Provenance</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#mapeo">Mapeo</a>
+  <a href="#sintesis">Síntesis</a>
+  <a href="#conflictos">Conflictos</a>
+  <a href="#temporal">Fechas</a>
+  <a href="#formato">Formato</a>
+  <a href="#analisis">Análisis</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="5-5-human-review-calibration.html">Anterior: 5.5</a>
+  <a href="../index.html">Portada del curso</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="5-quick-reference.html">Quick reference</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 5 · Lección 5.6 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Cada afirmación llega al informe con su fuente y su fecha; si dos fuentes discrepan, se muestran las dos</h1>
+  <p class="en">Information Provenance &amp; Multi-Source Synthesis</p>
+  <p class="lede">En un sistema de investigación multiagente, los subagents reúnen hallazgos y un agente de síntesis los combina. La procedencia es saber de dónde sale cada afirmación y cuánta confianza merece: un mapeo afirmación-fuente con URL, documento, extracto y fecha que tiene que sobrevivir a cada paso, sobre todo a la síntesis. Esta página es la traducción fiel y completa de la lección, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada, el ejercicio con sus pistas y una tabla de repaso. Es la última lección del curso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Cinco campos por hallazgo</b><span>Claim, source URL, document name, relevant excerpt y publication date. Sin ellos, nadie puede comprobar la frase.</span></div>
+    <div class="verdict"><b>La síntesis es donde muere la atribución</b><span>El agente de síntesis resume y parafrasea; su prompt debe exigir que cada afirmación sea rastreable.</span></div>
+    <div class="verdict warn"><b>Dos valores creíbles: se anotan los dos</b><span>Nunca elegir el más reciente, el promedio o el más autorizado. Las fechas suelen explicar la diferencia.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>30 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>La procedencia de la información (<em>information provenance</em>) es saber de dónde viene cada afirmación y cuánta confianza debes tener en ella. En un sistema de investigación multiagente (<em>multi-agent research system</em>), los subagents reúnen hallazgos (<em>findings</em>) y un agente de síntesis (<em>synthesis agent</em>) los combina. Un mapeo afirmación-fuente (<em>claim-source mapping</em>) enlaza un hallazgo con su fuente. La procedencia es la diferencia entre un sistema de investigación con resultados confiables y un sistema de investigación que produce afirmaciones plausibles que nadie puede rastrear hasta una fuente.</p>
+  <p>Esta lección usa un único ejemplo de principio a fin, basado en el sistema de investigación multiagente de la guía del examen. En este caso inventado, una firma de análisis de inversiones usa el sistema para escribir un informe sobre la inversión en energías renovables. Los subagents buscan en la web y analizan documentos. Un agente de síntesis combina sus hallazgos en el informe.</p>
+</section>
+
+<!-- ================= CLAIM-SOURCE MAPPINGS ================= -->
+<section id="mapeo">
+  <div class="section-head">
+    <h2>Mapeos estructurados afirmación-fuente</h2>
+    <p class="en">Structured Claim-Source Mappings</p>
+  </div>
+  <p>Todo hallazgo debe contener su procedencia. El mapeo es la estructura que garantiza que el resultado final pueda rastrearse hasta fuentes concretas. Cada hallazgo debe incluir:</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Campo</th><th>Qué contiene</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Claim</strong> (afirmación) · <code>claim</code></td><td>La aseveración concreta que se hace.</td></tr>
+        <tr><td><strong>Source URL</strong> (URL de la fuente) · <code>sourceUrl</code></td><td>Dónde se encontró la información.</td></tr>
+        <tr><td><strong>Document name</strong> (nombre del documento) · <code>documentName</code></td><td>El título del documento fuente.</td></tr>
+        <tr><td><strong>Relevant excerpt</strong> (extracto relevante) · <code>relevantExcerpt</code></td><td>El pasaje concreto que respalda la afirmación.</td></tr>
+        <tr><td><strong>Publication date</strong> (fecha de publicación) · <code>publicationDate</code></td><td>Cuándo se publicó la fuente o cuándo se recogieron los datos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>El mapeo de abajo rellena los cinco campos.</p>
+<pre>{
+  "claim": "Global renewable energy investment reached $495 billion in 2023",
+  "sourceUrl": "https://example.com/iea-report-2024",
+  "documentName": "IEA World Energy Investment Report 2024",
+  "relevantExcerpt": "Total investment in renewable energy technologies reached approximately $495 billion in calendar year 2023, representing a 17% increase over 2022.",
+  "publicationDate": "2024-06-15"
+}</pre>
+  <p class="muted">Traducción de los valores: la afirmación dice "La inversión mundial en energías renovables alcanzó 495 000 millones de dólares en 2023"; el extracto, "La inversión total en tecnologías de energías renovables alcanzó aproximadamente 495 000 millones de dólares en el año natural 2023, lo que representa un aumento del 17 % respecto de 2022".</p>
+</section>
+
+<!-- ================= WHY ATTRIBUTION DIES ================= -->
+<section id="sintesis">
+  <div class="section-head">
+    <h2>Por qué la atribución muere en la síntesis</h2>
+    <p class="en">Why Attribution Dies in Synthesis</p>
+  </div>
+  <p>La atribución (<em>attribution</em>, indicar de qué fuente sale cada dato) se pierde durante el resumen (<em>summarisation</em>). Un agente de síntesis que combina hallazgos de varios subagents comprime y parafrasea esos hallazgos. Sin instrucciones explícitas para conservar los mapeos, los detalles de la fuente se pierden. El resultado se lee como <em>"Investment in renewable energy has grown significantly"</em> ("La inversión en energías renovables ha crecido de forma significativa"), sin cifra, sin fuente y sin fecha. Nadie puede comprobar esa frase.</p>
+  <p>Los agentes posteriores (<em>downstream agents</em>) deben conservar y fusionar de forma explícita los mapeos afirmación-fuente a lo largo de la síntesis. Eso requiere tres cosas:</p>
+  <ul>
+    <li>Los subagents entregan sus hallazgos en el formato estructurado afirmación-fuente.</li>
+    <li>Al agente de síntesis se le indica que mantenga estos mapeos cuando combina hallazgos.</li>
+    <li>El resultado final incluye citas en línea (<em>inline citations</em>) o una sección estructurada de referencias que rastrea cada afirmación hasta su fuente.</li>
+  </ul>
+  <p>El diagrama recorre los cuatro pasos del pipeline (la cadena de agentes) de izquierda a derecha. El paso 3, en rojo, es el punto de fallo más común; abajo están las dos salidas posibles de ese paso.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1090 300" role="img" aria-labelledby="pv-t">
+        <title id="pv-t">Pipeline de cuatro pasos: subagent de investigación, subagent de análisis, subagent de síntesis y generación del informe. En el paso 3, sin instrucción explícita la síntesis parafrasea y pierde la fuente; con instrucción explícita cada afirmación conserva su cita.</title>
+        <defs>
+          <marker id="pv-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="pv-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="pv-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">El mapeo afirmación-fuente debe sobrevivir a cada paso</text>
+
+        <rect x="10" y="50" width="230" height="62" rx="8" class="n-info"/>
+        <text x="125" y="76" class="t c">Research subagent</text><text x="125" y="95" class="s c">reúne hallazgos con su mapeo</text>
+        <circle cx="10" cy="50" r="12" class="b-info"/><text x="10" y="54" class="bn c">1</text>
+
+        <rect x="290" y="50" width="230" height="62" rx="8" class="n-info"/>
+        <text x="405" y="76" class="t c">Analysis subagent</text><text x="405" y="95" class="s c">evalúa y conserva los mapeos</text>
+        <circle cx="290" cy="50" r="12" class="b-info"/><text x="290" y="54" class="bn c">2</text>
+
+        <rect x="570" y="50" width="230" height="62" rx="8" class="n-crit"/>
+        <text x="685" y="76" class="t c">Synthesis subagent</text><text x="685" y="95" class="s c">fusiona hallazgos y mapeos</text>
+        <circle cx="570" cy="50" r="12" class="b-crit"/><text x="570" y="54" class="bn c">3</text>
+
+        <rect x="850" y="50" width="230" height="62" rx="8" class="n-art"/>
+        <text x="965" y="76" class="t c">Report generation</text><text x="965" y="95" class="s c">informe con citas en línea</text>
+        <circle cx="850" cy="50" r="12" class="b-acc"/><text x="850" y="54" class="bn c">4</text>
+
+        <path d="M240 81 H276" class="e-acc" marker-end="url(#pv-aa)"/>
+        <path d="M520 81 H556" class="e-acc" marker-end="url(#pv-aa)"/>
+        <path d="M800 81 H836" class="e-acc" marker-end="url(#pv-aa)"/>
+
+        <path d="M630 112 V150 H270 V214" class="e-crit" marker-end="url(#pv-ac)"/>
+        <text x="282" y="186" class="flow-crit">sin instrucción explícita: parafrasea</text>
+        <path d="M740 112 V150 H815 V214" class="e-ok" marker-end="url(#pv-ao)"/>
+        <text x="827" y="186" class="flow-acc">el prompt exige rastreo</text>
+
+        <rect x="10" y="216" width="520" height="62" rx="8" class="n-crit"/>
+        <text x="270" y="242" class="t c">Sin mapeos: nadie puede comprobarlo</text>
+        <text x="270" y="261" class="s c">"Investment in renewable energy has grown significantly"</text>
+
+        <rect x="550" y="216" width="530" height="62" rx="8" class="n-ai"/>
+        <text x="815" y="242" class="t c">Con mapeos: cada afirmación es rastreable</text>
+        <text x="815" y="261" class="s c">"... reached $495 billion in 2023 [1]" + referencia con URL y fecha</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Subagents que crean y conservan mapeos</span>
+      <span class="key"><span class="sw crit"></span>Punto de fallo más común</span>
+      <span class="key"><span class="sw art"></span>Informe final</span>
+      <span class="key"><span class="sw ai"></span>Salida rastreable</span>
+      <span>Diagrama de elaboración propia a partir de los cuatro pasos del curso.</span>
+    </figcaption>
+  </figure>
+  <p>La atribución debe mantenerse en cada paso de un pipeline multiagente:</p>
+  <ol class="steps">
+    <li>El <strong>subagent de investigación</strong> (<em>research subagent</em>) reúne hallazgos con sus mapeos afirmación-fuente.</li>
+    <li>El <strong>subagent de análisis</strong> (<em>analysis subagent</em>) evalúa los hallazgos y añade su valoración, conservando los mapeos originales.</li>
+    <li>El <strong>subagent de síntesis</strong> (<em>synthesis subagent</em>) combina los hallazgos de varios agentes y fusiona los mapeos.</li>
+    <li>La <strong>generación del informe</strong> (<em>report generation</em>) produce el resultado final con citas en línea.</li>
+  </ol>
+  <p>Cualquier paso puede perder la atribución. El punto de fallo más común es el paso 3, donde el agente de síntesis parafrasea los hallazgos sin conservar los mapeos. El prompt del agente de síntesis debe exigir de forma explícita que cada afirmación de su salida sea rastreable hasta una fuente concreta.</p>
+  <p>Los informes también deberían incluir secciones explícitas que separen los hallazgos bien establecidos (<em>well-established findings</em>) de los discutidos (<em>contested</em>), conservando las caracterizaciones originales de las fuentes y el contexto metodológico. Una caracterización de la fuente (<em>source characterisation</em>) es cómo describe la fuente su propio hallazgo, por ejemplo como una estimación. El contexto metodológico (<em>methodological context</em>) es cómo recogió la fuente sus datos. Un hallazgo que respaldan tres fuentes independientes es distinto de un hallazgo basado en un solo informe. Esto es así aunque el texto exprese ambos hallazgos con la misma seguridad. En el informe de inversión, una cifra en la que coinciden tres fuentes va en una sección distinta de una cifra que da un solo informe.</p>
+
+  <article class="entry tone-ok" id="ej-sintesis">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>El mismo párrafo del informe, sintetizado de dos maneras</h3><p class="en">Usa las cifras del curso; el reparto en "establecido" y "discutido" y el número de fuentes son ilustrativos</p></div>
+    <p>Los dos subagents entregaron tres mapeos: el total de 495 000 millones de dólares en 2023 (informe de la IEA, publicado el 15 de junio de 2024) y dos tasas de crecimiento del mercado, 12 % y 8 %, de dos informes distintos. El agente de síntesis puede devolver cualquiera de estas dos versiones.</p>
+    <div class="cols">
+      <div class="box before"><p class="eyebrow">Síntesis que parafrasea</p><p>"La inversión en energías renovables ha crecido de forma significativa, con un crecimiento del mercado cercano al 10 %."</p><p class="muted">Sin cifra concreta, sin fuente, sin fecha. Además, el 10 % no aparece en ninguna fuente: es el promedio de 12 % y 8 %, que destruye la información del conflicto.</p></div>
+      <div class="box ex"><p class="eyebrow">Síntesis que conserva los mapeos</p><p><strong>Hallazgos establecidos.</strong> La inversión mundial alcanzó 495 000 millones de dólares en 2023 [1].</p><p><strong>Hallazgos discutidos.</strong> Las estimaciones de crecimiento del mercado varían: 12 % [1] y 8 % [2]; usan periodos de datos distintos.</p><p class="muted">[1] IEA World Energy Investment Report 2024, 15-06-2024, URL, extracto. [2] Bloomberg NEF Annual Review, marzo de 2024, datos de julio de 2022 a junio de 2023.</p></div>
+    </div>
+    <p class="question">Si mañana un cliente pregunta de dónde sale el 10 % de la primera versión, ¿qué documento podrías enseñarle?</p>
+  </article>
+</section>
+
+<!-- ================= CONFLICT HANDLING ================= -->
+<section id="conflictos">
+  <div class="section-head">
+    <h2>Manejo de conflictos</h2>
+    <p class="en">Conflict Handling</p>
+  </div>
+  <p>Dos fuentes creíbles pueden informar estadísticas distintas para la misma medida. Supón que dos informes dan cifras de crecimiento distintas para el mismo mercado: 12 % y 8 %. El enfoque equivocado es elegir un valor de forma arbitraria: la fuente más reciente, el promedio o el editor con más autoridad. Cada una de estas elecciones destruye información y presenta una certeza falsa (<em>false certainty</em>).</p>
+  <p>El enfoque correcto es anotar el conflicto con ambos valores y la atribución completa de las fuentes, y dejar que decida el consumidor (<em>consumer</em>), es decir, quien lee el resultado.</p>
+<pre>Market growth estimates vary by source:
+- **12% growth** — IEA World Energy Report (published June 2024, using 2023 calendar year data)
+- **8% growth** — Bloomberg NEF Annual Review (published March 2024, using July 2022–June 2023 data)
+
+The difference may reflect different reporting periods and methodological approaches.</pre>
+  <p class="muted">Traducción: "Las estimaciones de crecimiento del mercado varían según la fuente: crecimiento del 12 %, IEA World Energy Report (publicado en junio de 2024, con datos del año natural 2023); crecimiento del 8 %, Bloomberg NEF Annual Review (publicado en marzo de 2024, con datos de julio de 2022 a junio de 2023). La diferencia puede reflejar periodos de referencia y enfoques metodológicos distintos."</p>
+  <p>El consumidor ve ambos valores y sus fuentes, y juzga qué valor se ajusta mejor a lo que necesita. Aquí el consumidor puede ver que los dos informes usan periodos de datos y métodos distintos.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Elegir un valor (incorrecto)</p><p>Más reciente: 12 %. Promedio: 10 %. Más autorizado: el que sea. Las tres opciones esconden el desacuerdo y presentan una certeza que no existe.</p></div>
+    <div class="box ex"><p class="eyebrow">Anotar el conflicto (correcto)</p><p>12 % y 8 %, cada uno con su documento, fecha de publicación y periodo de datos, más una posible explicación. Decide quien lee.</p></div>
+  </div>
+</section>
+
+<!-- ================= TEMPORAL AWARENESS ================= -->
+<section id="temporal">
+  <div class="section-head">
+    <h2>Conciencia temporal</h2>
+    <p class="en">Temporal Awareness</p>
+  </div>
+  <p>Distintas fechas de publicación explican números distintos. Las fechas de publicación son contexto temporal (<em>temporal context</em>) y hay que conservarlas. Supón ahora que el informe del 8 % se publicó en 2023 y el del 12 % en 2024. Sin fechas, los dos números parecen contradictorios. Con fechas, muestran una tendencia: el crecimiento se aceleró del 8 % al 12 %.</p>
+  <p>El diagrama compara lo que ve el agente de síntesis con los mismos dos números, a la izquierda sin fechas y a la derecha con fechas.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1090 250" role="img" aria-labelledby="tm-t">
+        <title id="tm-t">Sin fechas, 8 por ciento y 12 por ciento parecen una contradicción y se marcan como problema de calidad de datos. Con fechas, 8 por ciento en 2023 y 12 por ciento en 2024 forman una tendencia de crecimiento acelerado.</title>
+        <defs>
+          <marker id="tm-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Sin fechas</text>
+        <text x="580" y="24" class="lane">Con fechas</text>
+        <line x1="555" y1="10" x2="555" y2="240" class="e-dash"/>
+
+        <rect x="40" y="60" width="160" height="60" rx="8" class="n-human"/>
+        <text x="120" y="86" class="t c">8 %</text><text x="120" y="105" class="s c">informe B</text>
+        <rect x="330" y="60" width="160" height="60" rx="8" class="n-human"/>
+        <text x="410" y="86" class="t c">12 %</text><text x="410" y="105" class="s c">informe A</text>
+        <text x="265" y="96" class="flow-crit c">¿contradicción?</text>
+
+        <rect x="40" y="160" width="450" height="62" rx="8" class="n-crit"/>
+        <text x="265" y="186" class="t c">Se lee como problema de calidad de datos</text>
+        <text x="265" y="205" class="s c">riesgo: marcar o suprimir hallazgos que son consistentes</text>
+
+        <line x1="610" y1="180" x2="1060" y2="180" class="grid-line"/>
+        <circle cx="700" cy="180" r="6" class="b-info"/>
+        <text x="700" y="206" class="s c">publicado en 2023</text>
+        <circle cx="970" cy="180" r="6" class="b-ok"/>
+        <text x="970" y="206" class="s c">publicado en 2024</text>
+
+        <rect x="630" y="60" width="140" height="56" rx="8" class="n-info"/>
+        <text x="700" y="85" class="t c">8 %</text><text x="700" y="103" class="s c">informe B · 2023</text>
+        <rect x="900" y="60" width="140" height="56" rx="8" class="n-ai"/>
+        <text x="970" y="85" class="t c">12 %</text><text x="970" y="103" class="s c">informe A · 2024</text>
+        <path d="M770 88 H898" class="e-ok" marker-end="url(#tm-ao)"/>
+        <text x="835" y="78" class="flow-acc c">tendencia</text>
+        <text x="835" y="140" class="s c">el crecimiento se aceleró</text>
+        <line x1="700" y1="116" x2="700" y2="172" class="e-dash"/>
+        <line x1="970" y1="116" x2="970" y2="172" class="e-dash"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Interpretación errónea</span>
+      <span class="key"><span class="sw ai"></span>Interpretación correcta</span>
+      <span>Las fechas son las del supuesto del curso (8 % en 2023, 12 % en 2024). Diagrama de elaboración propia.</span>
+    </figcaption>
+  </figure>
+  <p>Por eso exige fechas de publicación o de recogida de datos en todas las salidas estructuradas. Sin estas fechas, el agente de síntesis no puede ordenar por fecha dos números de una misma medida. Puede malinterpretar una tendencia válida como un problema de calidad de datos (<em>data quality issue</em>). Entonces puede marcar o suprimir por error hallazgos que son consistentes. Los subagents incluyen las fechas. El agente de síntesis conserva las fechas cuando fusiona hallazgos. El resultado final muestra las fechas junto a los datos.</p>
+
+  <article class="entry tone-ok" id="ej-temporal">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Distinguir tendencia de conflicto sin descartar ningún valor</h3><p class="en">Python ilustrativo, no probado; el campo <code>dataPeriod</code> es un añadido al esquema del curso</p></div>
+    <p>La función recibe los mapeos que hablan de la misma medida (por ejemplo, el crecimiento del mercado). Si faltan fechas, no decide nada: pide revisarlas. Si cada valor tiene un periodo distinto, los ordena como serie temporal. Si dos valores distintos cubren el mismo periodo, es un conflicto real. En ningún caso se elimina un valor: la decisión final sigue siendo del consumidor.</p>
+<pre>def classify(findings):
+    <span class="cm">"""findings: mapeos afirmación-fuente sobre la MISMA medida."""</span>
+    if len({f["value"] for f in findings}) == 1:
+        return {"status": "consistente", "findings": findings}
+
+    sin_fecha = [f["documentName"] for f in findings if not f.get("dataPeriod")]
+    if sin_fecha:
+        <span class="cm"># sin fechas no se puede distinguir una tendencia de una contradicción</span>
+        return {"status": "revisar_fechas", "findings": findings, "sin_fecha": sin_fecha}
+
+    ordenados = sorted(findings, key=lambda f: f["dataPeriod"])
+    periodos = {f["dataPeriod"] for f in findings}
+    <span class="ok">status = "serie_temporal" if len(periodos) == len(findings) else "conflicto"</span>
+    return {"status": status, "findings": ordenados}   <span class="cm"># nunca se descarta un valor</span>
+
+<span class="cm"># 8 % (datos de 2023) y 12 % (datos de 2024): "serie_temporal", 8 % antes que 12 %</span>
+<span class="cm"># 8 % y 12 %, ambos con datos de 2023:        "conflicto", anotar los dos con su fuente</span>
+<span class="cm"># 8 % y 12 %, sin dataPeriod:                 "revisar_fechas", no suprimir ni elegir</span></pre>
+    <p class="question">¿Por qué, si faltan las fechas, la función no devuelve "conflicto" directamente?</p>
+  </article>
+</section>
+
+<!-- ================= CONTENT-APPROPRIATE RENDERING ================= -->
+<section id="formato">
+  <div class="section-head">
+    <h2>Formato adecuado al contenido</h2>
+    <p class="en">Content-Appropriate Rendering</p>
+  </div>
+  <p>Si pones todo el contenido en un solo formato (todo tablas, todo prosa o todo listas), el contenido es más difícil de leer y de entender. El agente de síntesis elige el formato según el tipo de contenido.</p>
+  <p><strong>Los datos financieros van en tablas.</strong> Los números, las comparaciones y las tendencias se leen mejor en una tabla. En prosa, los valores son más difíciles de comparar y los patrones más difíciles de ver.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Año (Year)</th><th>Inversión (Investment, miles de millones de USD)</th><th>Crecimiento (Growth, %)</th></tr></thead>
+      <tbody>
+        <tr><td>2021</td><td>366</td><td>12 %</td></tr>
+        <tr><td>2022</td><td>423</td><td>16 %</td></tr>
+        <tr><td>2023</td><td>495</td><td>17 %</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Las noticias y la actualidad van en prosa.</strong> El contexto narrativo, la causa y el efecto, y los acontecimientos cronológicos se leen de forma natural como párrafos.</p>
+  <p><strong>Los hallazgos técnicos van en listas estructuradas.</strong> Los patrones de arquitectura, las especificaciones de API y las opciones de configuración se entienden mejor como listas con viñetas o numeradas con una jerarquía clara.</p>
+  <p>En el informe de inversión, los totales anuales van en la tabla de arriba. Las noticias sobre los acontecimientos que hay detrás de esos totales van en prosa.</p>
+  <div class="layers three">
+    <article class="layer tone-accent"><p class="eyebrow">Datos financieros</p><h3>Tabla</h3><p>Números, comparaciones y tendencias: la inversión anual 2021-2023.</p></article>
+    <article class="layer tone-violet"><p class="eyebrow">Noticias y actualidad</p><h3>Prosa</h3><p>Narrativa, causa y efecto, acontecimientos en orden cronológico.</p></article>
+    <article class="layer tone-info"><p class="eyebrow">Hallazgos técnicos</p><h3>Lista estructurada</h3><p>Patrones de arquitectura, especificaciones de API, opciones de configuración.</p></article>
+  </div>
+</section>
+
+<!-- ================= COMPLETING ANALYSIS WITH CONFLICTS ================= -->
+<section id="analisis">
+  <div class="section-head">
+    <h2>Completar el análisis con los conflictos intactos</h2>
+    <p class="en">Completing Analysis with Conflicts Intact</p>
+  </div>
+  <p>Cuando el agente de análisis encuentra valores en conflicto en un documento, termina su trabajo con los conflictos incluidos y anotados de forma explícita. El agente de análisis no resuelve el conflicto, porque esa decisión la toma el coordinador (<em>coordinator</em>, el agente que orquesta a los subagents) o el consumidor. El registro de abajo muestra un conflicto: dos cifras de ingresos de una misma empresa de energía del informe.</p>
+<pre>{
+  "field": "annualRevenue",
+  "conflictDetected": true,
+  "values": [
+    {
+      "value": "$4.2M",
+      "source": "Annual Report 2023",
+      "context": "Audited financial statements, fiscal year ending December 2023"
+    },
+    {
+      "value": "$3.8M",
+      "source": "SEC Filing Q4 2023",
+      "context": "Preliminary unaudited figures, calendar year 2023"
+    }
+  ],
+  "possibleExplanation": "Difference may reflect audited vs preliminary figures and fiscal vs calendar year reporting periods"
+}</pre>
+  <p class="muted">Traducción: campo "ingresos anuales", conflicto detectado. Valor 4,2 millones de dólares, fuente "Informe anual 2023", contexto "estados financieros auditados, ejercicio fiscal que termina en diciembre de 2023". Valor 3,8 millones, fuente "Presentación ante la SEC del cuarto trimestre de 2023", contexto "cifras preliminares no auditadas, año natural 2023". Posible explicación: "la diferencia puede reflejar cifras auditadas frente a preliminares y periodos de ejercicio fiscal frente a año natural".</p>
+  <p>Después el coordinador decide: presentar ambos valores, investigar más o escalar a un analista humano.</p>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>Las preguntas evalúan la atribución a lo largo de la síntesis, las fuentes en conflicto y las fechas que evitan contradicciones falsas. Cuando un agente de síntesis elige uno de dos valores creíbles, la respuesta correcta anota ambos con su atribución y sus fechas. Las opciones incorrectas eligen el más reciente, el promedio o el más autorizado. Poner todos los tipos de contenido en un único formato también es incorrecto.</p>
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Mapea cada afirmación a su URL de origen, nombre del documento, extracto y fecha de publicación, y conserva los mapeos a lo largo de la síntesis. Anota los conflictos con ambos valores y sus fuentes. Nunca elijas un valor de forma arbitraria. Fechas distintas explican números distintos. Ajusta el formato al contenido.</p></div>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Selecting the most recent source when two credible sources conflict"</blockquote>
+    <p><strong>Elegir la fuente más reciente cuando dos fuentes creíbles están en conflicto.</strong> Elegir un valor de forma arbitraria destruye información. Anota ambos valores con la atribución de la fuente y las fechas de publicación. Deja que decida el consumidor, quien lee el resultado.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Assuming different numbers from different sources are contradictions"</blockquote>
+    <p><strong>Suponer que números distintos de fuentes distintas son contradicciones.</strong> Las distintas fechas de publicación o de recogida de datos suelen explicar los números distintos. Exige fechas en las salidas estructuradas para permitir una interpretación temporal correcta.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Allowing the synthesis agent to paraphrase without preserving claim-source mappings"</blockquote>
+    <p><strong>Permitir que el agente de síntesis parafrasee sin conservar los mapeos afirmación-fuente.</strong> La síntesis comprime y reescribe la prosa, así que los detalles de la fuente incrustados en ella se pierden. Los subagents emiten mapeos estructurados afirmación-fuente. Son datos, no prosa. El agente de síntesis los conserva y los fusiona.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Rendering all content types in a uniform format (all prose, all tables, or all lists)"</blockquote>
+    <p><strong>Presentar todos los tipos de contenido en un formato uniforme (todo prosa, todo tablas o todo listas).</strong> Los datos financieros funcionan mejor como tablas, las noticias como prosa y los hallazgos técnicos como listas estructuradas. Poner todo el contenido en un solo formato empeora la legibilidad y la comprensión.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta, opciones, respuesta correcta y explicación de cada opción traducidas de la propia página del curso. La página baraja las opciones; las letras siguen el orden en que se capturaron.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>El informe de síntesis de un sistema de investigación cita un crecimiento del sector del 12 % (fuente A, datos de 2023) y del 8 % (fuente B, datos de 2024). Ahora mismo el agente conserva solo la cifra más reciente. Los informes se publican según un calendario, sin ningún paso humano. ¿Cómo debe manejar el agente el desacuerdo?</h3><p class="en">A research system's synthesis report cites sector growth at 12% (Source A, 2023 data) and 8% (Source B, 2024 data). The agent currently keeps only the more recent figure. Reports go out on a schedule with no human step. How should the agent handle the disagreement?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Marcar el conflicto y retener el informe para un investigador humano.</p><p class="muted">Los informes salen sin un paso humano, y los valores no son contradictorios. Reflejan periodos de tiempo distintos, y una anotación adecuada resuelve la ambigüedad.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Conservar la fuente más reciente, ya que refleja los datos más actuales.</p><p class="muted">Conservar solo la cifra más nueva le oculta el desacuerdo al lector. La diferencia puede reflejar una tendencia real, no una contradicción.</p></div>
+      <div class="box tip"><p class="eyebrow">C · correcta</p><p>Informar ambos valores con su fuente y su fecha de publicación.</p><p class="muted">Conserva la procedencia, el contexto temporal y los dos datos. El consumidor puede ver que fechas distintas explican números distintos.</p></div>
+      <div class="box anti"><p class="eyebrow">D · incorrecta</p><p>Promediar los dos e informar un crecimiento del 10 %, mencionando la varianza.</p><p class="muted">Promediar estadísticas en conflicto es matemáticamente engañoso y destruye el contexto temporal que explica la diferencia.</p></div>
+    </div>
+    <p class="question">¿Qué dato del enunciado descarta la opción A aunque "marcar el conflicto" suene prudente?</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un pipeline de síntesis que conserve la procedencia</h2>
+    <p class="en">Build Exercise: Build a Provenance-Preserving Synthesis Pipeline · Avanzado (Advanced) · 60 minutos</p>
+    <p>Traducido del curso, con las pistas "Stuck? Get a nudge" ("¿Atascado? Pide una pista") de cada paso. En el código solo se tradujeron los comentarios; los textos de los prompts quedan en inglés, como en el original.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender</p><ul>
+    <li>Diseñar mapeos estructurados afirmación-fuente con afirmación, URL de la fuente, nombre del documento, extracto y fecha de publicación.</li>
+    <li>Conservar la atribución a lo largo de pipelines de síntesis de varios pasos sin perderla durante el resumen.</li>
+    <li>Manejar fuentes en conflicto anotando ambos valores en lugar de elegir uno de forma arbitraria.</li>
+    <li>Usar la conciencia temporal (fechas de publicación) para distinguir tendencias de contradicciones.</li>
+    <li>Aplicar un formato adecuado al contenido: tablas para datos financieros, prosa para noticias, listas para hallazgos técnicos.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Define un esquema estructurado de mapeo afirmación-fuente con los campos <code>claim</code>, <code>sourceUrl</code>, <code>documentName</code>, <code>relevantExcerpt</code> y <code>publicationDate</code></h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> todo hallazgo de un sistema de investigación multiagente debe llevar su procedencia. Sin mapeos estructurados afirmación-fuente, la atribución se pierde durante el resumen. Entonces el resultado final se convierte en un texto que suena plausible. Nadie puede rastrearlo y no tiene fuentes verificables.</p>
+      <p><b>Deberías ver:</b> una interfaz de TypeScript o un JSON Schema con los cinco campos obligatorios: <code>claim</code> (la aseveración), <code>sourceUrl</code> (dónde se encontró), <code>documentName</code> (título), <code>relevantExcerpt</code> (pasaje que la respalda) y <code>publicationDate</code> (cuándo se publicó o se recogieron los datos). Cada campo debe ser obligatorio, no opcional.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>La fecha de publicación no es solo orden en los metadatos. Es esencial para interpretar bien cuando dos fuentes informan números distintos.</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p>Incluye una descripción para cada campo que explique qué contiene y por qué es necesario para el seguimiento de la procedencia.</p></div></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><div>
+<pre>interface ClaimSourceMapping {
+  claim: string;           <span class="cm">// La aseveración concreta que se hace</span>
+  sourceUrl: string;       <span class="cm">// Dónde se encontró la información</span>
+  documentName: string;    <span class="cm">// Título del documento fuente</span>
+  relevantExcerpt: string; <span class="cm">// Pasaje concreto que respalda la afirmación</span>
+  publicationDate: string; <span class="cm">// Fecha ISO 8601 de publicación o de recogida de datos</span>
+}
+
+<span class="cm">// Ejemplo</span>
+const finding: ClaimSourceMapping = {
+  claim: "Global renewable energy investment reached $495 billion in 2023",
+  sourceUrl: "https://example.com/iea-report-2024",
+  documentName: "IEA World Energy Investment Report 2024",
+  relevantExcerpt: "Total investment in renewable energy technologies reached approximately $495 billion in calendar year 2023.",
+  publicationDate: "2024-06-15"
+};</pre></div></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa dos subagents de investigación que entreguen sus hallazgos con el esquema de mapeo afirmación-fuente, incluidas las fechas de publicación</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> los subagents deben entregar en el formato estructurado desde el principio. Si los subagents devuelven prosa sin estructura, la atribución ya se ha perdido antes de que empiece la síntesis. Exigir salida estructurada en el nivel de los subagents es aquello de lo que depende la procedencia de extremo a extremo.</p>
+      <p><b>Deberías ver:</b> dos funciones de subagent que devuelvan cada una un array de objetos <code>ClaimSourceMapping</code> con todos los campos rellenos, incluidas las fechas de publicación. Cada subagent debe investigar un aspecto distinto del mismo tema.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>Asigna a cada subagent un foco de investigación concreto (por ejemplo, datos de mercado frente a novedades regulatorias) para simular un pipeline de investigación multiagente real.</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p>El prompt del subagent debe exigir de forma explícita una salida estructurada con los cinco campos del mapeo afirmación-fuente. Sin esta instrucción, los subagents devolverán prosa.</p></div></details>
+      <details class="hint"><summary>Pista 3 (no recuperada)</summary><div><p class="muted">No se pudo recuperar: en los datos de la página esta pista aparece solo como "$59", un resto de la captura y no el código real. Revísala en la página del curso.</p></div></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Construye un agente de síntesis que fusione los hallazgos de ambos subagents conservando de forma explícita todos los mapeos afirmación-fuente durante la fusión</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el paso 3 (síntesis) es el punto de fallo más común para la atribución. El agente de síntesis comprime y parafrasea por naturaleza, y destruye los mapeos afirmación-fuente salvo que se le indique de forma explícita que los conserve. El examen evalúa si entiendes que la atribución debe mantenerse de forma explícita en cada paso de síntesis.</p>
+      <p><b>Deberías ver:</b> una salida de síntesis en la que cada afirmación es rastreable hasta su fuente. La síntesis debe combinar los hallazgos relacionados, pero mantener citas en línea o una sección de referencias que enlace cada afirmación con la URL, el nombre del documento y la fecha de publicación de su fuente original.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>El prompt de síntesis debe exigir de forma explícita que cada afirmación de la salida sea rastreable hasta una fuente concreta. Sin esta instrucción, el agente parafraseará y perderá la atribución.</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p>Estructura la salida de la síntesis con marcadores de cita en línea (por ejemplo, [1], [2]) enlazados a una sección de referencias al final que contenga los mapeos afirmación-fuente completos.</p></div></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><div>
+<pre>async function synthesiseFindings(allFindings) {
+  const response = await client.messages.create({
+    messages: [{
+      role: "user",
+      content: `Synthesise these research findings into a coherent report.\n\n` +
+        `CRITICAL: Every claim in your synthesis MUST include an inline citation [n] ` +
+        `linking to the source. Preserve all source URLs, document names, and publication dates.\n\n` +
+        `Do NOT paraphrase away attribution. Do NOT say "research shows" without citing which research.\n\n` +
+        `Findings:\n${JSON.stringify(allFindings, null, 2)}`
+    }]
+  });
+  return response;
+}
+
+<span class="cm">// Verificar que se conserva la atribución</span>
+function verifyProvenance(synthesis, originalFindings) {
+  const citationCount = (synthesis.match(/\[\d+\]/g) || []).length;
+  const claimCount = originalFindings.length;
+  return { citationCount, claimCount, preservationRate: citationCount / claimCount };
+}</pre>
+        <p class="muted">Traducción del prompt: "Sintetiza estos hallazgos en un informe coherente. CRÍTICO: cada afirmación de tu síntesis DEBE incluir una cita en línea [n] que enlace con la fuente. Conserva todas las URL de las fuentes, los nombres de los documentos y las fechas de publicación. NO elimines la atribución al parafrasear. NO digas 'las investigaciones muestran' sin citar qué investigación." Nota (elaboración propia): como en el original, la llamada omite <code>model</code> y <code>max_tokens</code>, que la Messages API exige; añádelos al probarlo.</p>
+      </div></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Maneja las fuentes en conflicto anotando ambos valores con atribución completa y posibles explicaciones, sin elegir un valor de forma arbitraria</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> cuando dos fuentes creíbles informan estadísticas distintas, elegir una de forma arbitraria destruye información y presenta una certeza falsa. El examen evalúa que el enfoque correcto es anotar ambos valores con la atribución de la fuente y dejar que decida el consumidor, quien lee el resultado. Las distintas fechas de publicación suelen explicar los números distintos como tendencias, no como contradicciones.</p>
+      <p><b>Deberías ver:</b> una función de manejo de conflictos que detecta afirmaciones superpuestas con valores distintos, conserva ambas con atribución completa y añade una posible explicación que señala diferencias temporales o metodológicas. La salida nunca debe elegir un valor en silencio.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>Busca conflictos comparando afirmaciones sobre la misma medida (por ejemplo, la tasa de crecimiento del mercado). Cuando los valores difieren, hay que conservar ambos con sus fechas.</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p>Incluye un campo <code>possibleExplanation</code> que señale diferencias temporales (periodos de referencia distintos), metodológicas o de alcance que puedan explicar la discrepancia.</p></div></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><div>
+<pre>function handleConflicts(findings) {
+  const byTopic = groupByTopic(findings);
+  const resolved = [];
+
+  for (const [topic, claims] of Object.entries(byTopic)) {
+    const uniqueValues = [...new Set(claims.map(c =&gt; c.claim))];
+    if (uniqueValues.length === 1) {
+      resolved.push({ topic, claims, conflictDetected: false });
+    } else {
+      resolved.push({
+        topic,
+        claims,
+        conflictDetected: true,
+        possibleExplanation: `Values differ. ` +
+          claims.map(c =&gt; `${c.documentName} (${c.publicationDate}): ${c.claim}`).join(" vs ") +
+          `. Difference may reflect different reporting periods or methodologies.`
+      });
+    }
+  }
+  return resolved;
+}</pre></div></details>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Implementa un formato adecuado al contenido en el resultado final: datos financieros como tablas, noticias como prosa y hallazgos técnicos como listas estructuradas</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el examen evalúa que la síntesis no debe meterlo todo en un formato uniforme. Los datos financieros se leen mejor como tablas, el contexto de noticias se lee de forma natural como prosa y los hallazgos técnicos son más claros como listas estructuradas. Forzar todo el contenido a un solo formato empeora la legibilidad.</p>
+      <p><b>Deberías ver:</b> una función de formato que detecta el tipo de contenido de cada sección y aplica el formato adecuado. Los datos financieros deben aparecer en tablas con columnas de año, valor y fuente. Las noticias deben ser párrafos en prosa. Los hallazgos técnicos deben ser listas con viñetas.</p>
+    </div>
+    <div class="hints">
+      <details class="hint"><summary>Pista 1</summary><div><p>Clasifica el tipo de contenido según la naturaleza de las afirmaciones: comparaciones numéricas = financiero/tabla, acontecimientos narrativos = noticias/prosa, especificaciones o patrones = técnico/lista.</p></div></details>
+      <details class="hint"><summary>Pista 2</summary><div><p>Cada sección formateada debe seguir incluyendo citas en línea que enlacen con los mapeos afirmación-fuente. El formato cambia; la atribución no.</p></div></details>
+      <details class="hint"><summary>Pista 3 (código)</summary><div>
+<pre>function renderSection(section) {
+  switch (section.contentType) {
+    case "financial":
+      return `| Year | Value | Source |\n|---|---|---|\n` +
+        section.claims.map(c =&gt;
+          `| ${c.publicationDate.slice(0, 4)} | ${extractValue(c.claim)} | ${c.documentName} |`
+        ).join("\n");
+    case "news":
+      return section.claims.map(c =&gt;
+        `${c.claim} (${c.documentName}, ${c.publicationDate}).`
+      ).join(" ");
+    case "technical":
+      return section.claims.map(c =&gt;
+        `- ${c.claim} [Source: ${c.documentName}]`
+      ).join("\n");
+  }
+}
+
+function detectContentType(claims) {
+  const hasNumbers = claims.some(c =&gt; /\$|\d+%|\d+\.\d+/.test(c.claim));
+  const hasTechnical = claims.some(c =&gt; /API|architecture|pattern|config/i.test(c.claim));
+  if (hasNumbers) return "financial";
+  if (hasTechnical) return "technical";
+  return "news";
+}</pre></div></details>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Information provenance</td><td>Saber de dónde sale cada afirmación y cuánta confianza merece. Separa resultados confiables de afirmaciones plausibles que nadie puede rastrear.</td></tr>
+        <tr><td>Claim-source mapping</td><td>Cinco campos obligatorios: <code>claim</code>, <code>sourceUrl</code>, <code>documentName</code>, <code>relevantExcerpt</code>, <code>publicationDate</code>.</td></tr>
+        <tr><td>Dónde muere la atribución</td><td>En la síntesis (paso 3): comprime y parafrasea. Su prompt debe exigir que cada afirmación sea rastreable.</td></tr>
+        <tr><td>Tres requisitos</td><td>Subagents con salida estructurada, síntesis instruida para mantener mapeos, resultado con citas en línea o sección de referencias.</td></tr>
+        <tr><td>Mapeos son datos</td><td>Los subagents emiten mapeos estructurados, no prosa; el agente de síntesis los conserva y fusiona.</td></tr>
+        <tr><td>Establecido frente a discutido</td><td>Secciones separadas, con la caracterización original de la fuente y su contexto metodológico. Tres fuentes no equivalen a una.</td></tr>
+        <tr><td>Conflicto entre fuentes creíbles</td><td>Anotar ambos valores con fuente y fecha; decide el consumidor. Nunca el más reciente, el promedio ni el más autorizado.</td></tr>
+        <tr><td>Fechas</td><td>Obligatorias en todas las salidas. Fechas distintas explican números distintos: tendencia, no contradicción.</td></tr>
+        <tr><td>Formato</td><td>Financiero en tabla, noticias en prosa, técnico en lista. Nunca un formato uniforme. El formato cambia; la atribución no.</td></tr>
+        <tr><td>Agente de análisis</td><td>Termina con los conflictos anotados (<code>conflictDetected</code>, <code>possibleExplanation</code>); no los resuelve. Decide el coordinador: presentar ambos, investigar o escalar a un humano.</td></tr>
+        <tr><td>Sin paso humano</td><td>Si los informes salen sin revisión humana, retener para un humano no es la respuesta: anotar ambos valores con fecha.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>information provenance</td><td>procedencia de la información</td><td>De dónde sale cada afirmación y cuánta confianza merece.</td></tr>
+        <tr><td>claim</td><td>afirmación</td><td>La aseveración concreta de un hallazgo.</td></tr>
+        <tr><td>finding</td><td>hallazgo</td><td>Resultado que reúne un subagent.</td></tr>
+        <tr><td>claim-source mapping</td><td>mapeo afirmación-fuente</td><td>Estructura que enlaza un hallazgo con su fuente.</td></tr>
+        <tr><td>relevant excerpt</td><td>extracto relevante</td><td>Pasaje que respalda la afirmación.</td></tr>
+        <tr><td>publication date</td><td>fecha de publicación</td><td>O de recogida de datos; contexto temporal.</td></tr>
+        <tr><td>attribution</td><td>atribución</td><td>Indicar la fuente de cada dato.</td></tr>
+        <tr><td>synthesis agent</td><td>agente de síntesis</td><td>Combina los hallazgos de varios subagents.</td></tr>
+        <tr><td>summarisation</td><td>resumen</td><td>Donde se pierde la atribución.</td></tr>
+        <tr><td>downstream agent</td><td>agente posterior</td><td>El que recibe la salida de otro en el pipeline.</td></tr>
+        <tr><td>inline citation</td><td>cita en línea</td><td>Marcador como [1] junto a la afirmación.</td></tr>
+        <tr><td>well-established / contested</td><td>bien establecido / discutido</td><td>Hallazgos con varias fuentes coincidentes / en disputa o con una sola.</td></tr>
+        <tr><td>source characterisation</td><td>caracterización de la fuente</td><td>Cómo describe la fuente su propio hallazgo (por ejemplo, "estimación").</td></tr>
+        <tr><td>methodological context</td><td>contexto metodológico</td><td>Cómo recogió la fuente sus datos.</td></tr>
+        <tr><td>false certainty</td><td>certeza falsa</td><td>Lo que produce elegir un valor de forma arbitraria.</td></tr>
+        <tr><td>consumer</td><td>consumidor</td><td>Quien lee el resultado y decide.</td></tr>
+        <tr><td>temporal awareness</td><td>conciencia temporal</td><td>Usar fechas para distinguir tendencias de contradicciones.</td></tr>
+        <tr><td>data quality issue</td><td>problema de calidad de datos</td><td>Lo que parece una tendencia sin fechas.</td></tr>
+        <tr><td>content-appropriate rendering</td><td>formato adecuado al contenido</td><td>Tabla, prosa o lista según el tipo de contenido.</td></tr>
+        <tr><td>coordinator</td><td>coordinador</td><td>Agente que orquesta y decide qué hacer con un conflicto.</td></tr>
+        <tr><td>escalate</td><td>escalar</td><td>Pasar la decisión a una persona (analista humano).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -22px; } section.extra > h3 { margin-top: 8px; }</style>
+  <div class="section-head">
+    <h2>Concept check: la fuente y la fecha acompañan a cada afirmación hasta el informe</h2>
+    <p class="en">Concept check</p>
+    <p>Estos tres diagramas redibujan y traducen las infografías "Concept check" de la plataforma de Wizeline para la lección 5.6: primero los conceptos clave, luego el flujo de trabajo y al final las trampas del examen, cada una con su corrección.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las seis ideas de la lección: qué campos lleva cada hallazgo, qué hacer cuando dos fuentes discrepan y dónde se suele perder la atribución.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 246" role="img" aria-labelledby="cc56k-t">
+        <title id="cc56k-t">Conceptos clave de la lección 5.6: 01 Mapeo afirmación-fuente, Afirmación · URL · documento · extracto · fecha; 02 Atribución doble, Conservar ambos valores y ambas fuentes; 03 Conciencia temporal, Fechas distintas = una tendencia; 04 Ajustar el formato, Tablas · prosa · listas; 05 Preservar en la síntesis, Donde suele morir la atribución; 06 Fechar siempre los datos, Evitar contradicciones falsas</title>
+        
+        <rect x="10" y="10" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="38" cy="38" r="14" class="b-violet"/><text x="38" y="42" class="bn c">01</text>
+        <text x="64" y="43" class="t">Mapeo afirmación-fuente</text>
+        <text x="64" y="60" class="s" font-style="italic">(Claim-source mapping)</text>
+        <text x="64" y="85" class="s" style="fill:var(--ink)">Afirmación · URL · documento · extracto</text>
+        <text x="64" y="101" class="s" style="fill:var(--ink)">· fecha</text>
+        <rect x="342" y="10" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="370" cy="38" r="14" class="b-violet"/><text x="370" y="42" class="bn c">02</text>
+        <text x="396" y="43" class="t">Atribución doble</text>
+        <text x="396" y="60" class="s" font-style="italic">(Dual attribution)</text>
+        <text x="396" y="85" class="s" style="fill:var(--ink)">Conservar ambos valores y ambas fuentes</text>
+        <rect x="674" y="10" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="702" cy="38" r="14" class="b-violet"/><text x="702" y="42" class="bn c">03</text>
+        <text x="728" y="43" class="t">Conciencia temporal</text>
+        <text x="728" y="60" class="s" font-style="italic">(Temporal awareness)</text>
+        <text x="728" y="85" class="s" style="fill:var(--ink)">Fechas distintas = una tendencia</text>
+        <rect x="10" y="130" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="38" cy="158" r="14" class="b-violet"/><text x="38" y="162" class="bn c">04</text>
+        <text x="64" y="163" class="t">Ajustar el formato</text>
+        <text x="64" y="180" class="s" font-style="italic">(Fit the format)</text>
+        <text x="64" y="205" class="s" style="fill:var(--ink)">Tablas · prosa · listas</text>
+        <rect x="342" y="130" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="370" cy="158" r="14" class="b-violet"/><text x="370" y="162" class="bn c">05</text>
+        <text x="396" y="163" class="t">Preservar en la síntesis</text>
+        <text x="396" y="180" class="s" font-style="italic">(Preserve through synthesis)</text>
+        <text x="396" y="205" class="s" style="fill:var(--ink)">Donde suele morir la atribución</text>
+        <rect x="674" y="130" width="316" height="104" rx="10" class="n-violet"/>
+        <circle cx="702" cy="158" r="14" class="b-violet"/><text x="702" y="162" class="bn c">06</text>
+        <text x="728" y="163" class="t">Fechar siempre los datos</text>
+        <text x="728" y="180" class="s" font-style="italic">(Always date data)</text>
+        <text x="728" y="205" class="s" style="fill:var(--ink)">Evitar contradicciones falsas</text>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw violet"></span>Concepto clave (material adicional)</span><span>Título en español, original en inglés entre paréntesis y la frase de la infografía traducida.</span></figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El recorrido de un hallazgo desde la fuente hasta el informe: primero el mapeo; luego, si las fuentes discrepan, las fechas deciden si es una tendencia o un conflicto real. Todo termina en el formato adecuado al contenido.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 384" role="img" aria-labelledby="cc56w-t">
+        <title id="cc56w-t">Flujo de la lección 5.6: los hallazgos de las fuentes pasan a un mapeo afirmación-fuente (claim, URL, documento, extracto, fecha). Si las fuentes discrepan y las fechas son distintas, se reporta como tendencia; si las fechas no difieren, se muestran ambos valores con sus fuentes. Si no discrepan, se sintetiza conservando los mapeos. Todo termina en un formato según el tipo: tablas, prosa o listas.</title>
+        <defs>
+        <marker id="cc56w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="10" y="170" width="150" height="60" rx="10" class="n-human"/>
+        <text x="85" y="195" class="t c">Hallazgos de</text>
+        <text x="85" y="213" class="t c">las fuentes</text>
+        <rect x="195" y="155" width="175" height="90" rx="10" class="n-violet"/>
+        <text x="282" y="180" class="t c">Mapeo</text>
+        <text x="282" y="198" class="t c">afirmación-fuente</text>
+        <text x="282" y="216" class="s c">claim · URL · doc ·</text>
+        <text x="282" y="231" class="s c">extracto · fecha</text>
+        <rect x="405" y="170" width="170" height="60" rx="10" class="n-gate"/>
+        <text x="490" y="195" class="t c">¿Las fuentes</text>
+        <text x="490" y="213" class="t c">discrepan?</text>
+        <rect x="620" y="20" width="170" height="60" rx="10" class="n-gate"/>
+        <text x="705" y="54" class="t c">¿Fechas distintas?</text>
+        <rect x="830" y="20" width="160" height="60" rx="10" class="n-ai"/>
+        <text x="910" y="45" class="t c">Reportar como</text>
+        <text x="910" y="63" class="t c">tendencia</text>
+        <rect x="620" y="160" width="170" height="80" rx="10" class="n-ai"/>
+        <text x="705" y="188" class="t c">Mostrar ambos</text>
+        <text x="705" y="206" class="t c">valores</text>
+        <text x="705" y="224" class="s c">con sus fuentes</text>
+        <rect x="405" y="310" width="170" height="60" rx="10" class="n-violet"/>
+        <text x="490" y="336" class="t c">Sintetizar</text>
+        <text x="490" y="354" class="s c">conservar los mapeos</text>
+        <rect x="620" y="310" width="170" height="60" rx="10" class="n-ai"/>
+        <text x="705" y="336" class="t c">Formato según el tipo</text>
+        <text x="705" y="354" class="s c">tablas · prosa · listas</text>
+        <path d="M160 200 H191" class="e" marker-end="url(#cc56w-a)"/>
+        <path d="M370 200 H401" class="e" marker-end="url(#cc56w-a)"/>
+        <path d="M490 170 V50 H616" class="e" marker-end="url(#cc56w-a)"/>
+        <text x="498" y="116" class="flow">sí</text>
+        <path d="M490 230 V306" class="e" marker-end="url(#cc56w-a)"/>
+        <text x="498" y="272" class="flow">no</text>
+        <path d="M790 50 H826" class="e" marker-end="url(#cc56w-a)"/>
+        <text x="808" y="42" class="flow c">sí</text>
+        <path d="M705 80 V156" class="e" marker-end="url(#cc56w-a)"/>
+        <text x="713" y="122" class="flow">no</text>
+        <path d="M705 240 V306" class="e" marker-end="url(#cc56w-a)"/>
+        <path d="M575 340 H616" class="e" marker-end="url(#cc56w-a)"/>
+        <path d="M910 80 V340 H794" class="e" marker-end="url(#cc56w-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw human"></span>Entrada</span><span class="key"><span class="sw violet"></span>Paso</span><span class="key"><span class="sw gate"></span>Decisión</span><span class="key"><span class="sw ai"></span>Resultado correcto</span><span>Textos originales: Findings from sources · Claim-source mapping / claim · URL · doc · excerpt · date · Sources disagree? · Different dates? · Report as a trend · Show both values / with sources · Synthesise / keep mappings · Render by type / tables · prose · lists.</span></figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cuatro respuestas tentadoras y su corrección. Las tres primeras tratan de no perder información; la última, de presentarla bien.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1000 336" role="img" aria-labelledby="cc56x-t">
+        <title id="cc56x-t">Trampas del examen de la lección 5.6: incorrecto: Resumir y descartar las fuentes; correcto: Conservar los mapeos; incorrecto: Elegir uno o promediar; correcto: Reportar ambos; incorrecto: Fechas distintas = conflicto; correcto: Es una tendencia; incorrecto: Un formato para todo; correcto: Adecuado al contenido</title>
+        <defs>
+        <marker id="cc56x-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <text x="10" y="20" class="lane">Incorrecto</text>
+        <text x="550" y="20" class="lane">Correcto</text>
+        <rect x="10" y="32" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="64" r="12" class="b-crit"/>
+        <text x="36" y="69" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="59" class="t">Resumir y descartar las fuentes</text>
+        <text x="60" y="78" class="s">"Summarise, drop sources"</text>
+        <rect x="550" y="32" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="64" r="12" class="b-ok"/>
+        <path d="M570.5 64.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="59" class="t">Conservar los mapeos</text>
+        <text x="600" y="78" class="s">"Keep mappings"</text>
+        <path d="M458 64 H540" class="e" marker-end="url(#cc56x-a)"/>
+        <rect x="10" y="108" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="140" r="12" class="b-crit"/>
+        <text x="36" y="145" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="135" class="t">Elegir uno o promediar</text>
+        <text x="60" y="154" class="s">"Pick one or average"</text>
+        <rect x="550" y="108" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="140" r="12" class="b-ok"/>
+        <path d="M570.5 140.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="135" class="t">Reportar ambos</text>
+        <text x="600" y="154" class="s">"Report both"</text>
+        <path d="M458 140 H540" class="e" marker-end="url(#cc56x-a)"/>
+        <rect x="10" y="184" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="216" r="12" class="b-crit"/>
+        <text x="36" y="221" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="211" class="t">Fechas distintas = conflicto</text>
+        <text x="60" y="230" class="s">"Dates differ = conflict"</text>
+        <rect x="550" y="184" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="216" r="12" class="b-ok"/>
+        <path d="M570.5 216.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="211" class="t">Es una tendencia</text>
+        <text x="600" y="230" class="s">"It’s a trend"</text>
+        <path d="M458 216 H540" class="e" marker-end="url(#cc56x-a)"/>
+        <rect x="10" y="260" width="440" height="64" rx="10" class="n-crit"/>
+        <circle cx="36" cy="292" r="12" class="b-crit"/>
+        <text x="36" y="297" class="bn c" style="font-size:15px">&#215;</text>
+        <text x="60" y="287" class="t">Un formato para todo</text>
+        <text x="60" y="306" class="s">"One format for all"</text>
+        <rect x="550" y="260" width="440" height="64" rx="10" class="n-ai"/>
+        <circle cx="576" cy="292" r="12" class="b-ok"/>
+        <path d="M570.5 292.2l3.6 3.6 7-7.6" fill="none" style="stroke:var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="600" y="287" class="t">Adecuado al contenido</text>
+        <text x="600" y="306" class="s">"Content-appropriate"</text>
+        <path d="M458 292 H540" class="e" marker-end="url(#cc56x-a)"/>
+      </svg>
+    </div>
+    <figcaption><span class="key"><span class="sw crit"></span>Respuesta incorrecta</span><span class="key"><span class="sw ai"></span>Respuesta correcta</span><span>Debajo de cada frase, el original en inglés entre comillas.</span></figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 5.6 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+  <p>Repaso del dominio: <a href="5-quick-reference.html">Quick reference del Dominio 5</a>.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "5.6 Information Provenance &amp; Multi-Source Synthesis" del curso, texto original extraído de la página (consultado el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/5-context-management/5-6-information-provenance">aicertguides.com/learn/5-context-management/5-6-information-provenance</a>. La traducción es del texto original de aicertguides.com. La respuesta correcta del Practice Scenario, la explicación de cada opción y las pistas "Stuck? Get a nudge" del Build Exercise salen de los datos incrustados en la misma página. La pista 3 del paso 2 no se pudo recuperar (la captura solo contiene "$59"). Los widgets interactivos "Concept Check" y "Build Coach" generan su contenido en vivo y no están incluidos.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Domain 5, Task Statement 5.6</a> · <a href="https://www.anthropic.com/research/multi-agent-research-system">Anthropic Multi-Agent Research Patterns</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Claude API: Citations</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=23">CCAR-F Exam Guide v1.0: Task Statement 5.6</a>.</p>
+  <p>Elaboración propia (no viene del curso): los dos diagramas, los ejemplos A (síntesis que parafrasea frente a síntesis con mapeos) y B (clasificar tendencia o conflicto en Python, con el campo <code>dataPeriod</code> añadido), las comparaciones "incorrecto / correcto", las tarjetas de formato, las traducciones de los valores en inglés de los bloques de código, la nota sobre <code>model</code> y <code>max_tokens</code> en el paso 3, las preguntas guía, la tabla de repaso y el glosario. El código no se ejecutó.</p>
+  <p>Anterior: <a href="5-5-human-review-calibration.html">5.5 Human Review &amp; Confidence Calibration</a> · Esta es la última lección del curso: <a href="../index.html">volver a la portada</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

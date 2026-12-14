@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4.6 Revisión con varias instancias y varias pasadas (Multi-Instance and Multi-Pass Review) · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* extras de esta página (usan las variables de la hoja base) */
+  .step-meta { display: grid; gap: 8px; }
+  .step-meta p b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">4.6 Multi-Pass Review</a>
+  <a href="#que-saber">Qué saber</a>
+  <a href="#autorrevision">Autorrevisión</a>
+  <a href="#multi-pass">Varias pasadas</a>
+  <a href="#confianza">Confianza</a>
+  <a href="#todo-junto">Todo junto</a>
+  <a href="#examen">Examen</a>
+  <a href="#trampas">Trampas</a>
+  <a href="#practica">Práctica</a>
+  <a href="#ejercicio">Ejercicio</a>
+  <a href="#repaso">Repaso</a>
+  <a href="4-5-batch-processing.html">Anterior: 4.5</a>
+  <a href="#concept-check">Concept check</a>
+  <a href="4-quick-reference.html">Quick reference</a>
+  <a href="../5-context-management/5-1-context-window-management.html">Siguiente: 5.1</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 4 · Lección 4.6 · actualizado el 9 de diciembre de 2026</p>
+  <h1>Una revisión fiable usa una instancia independiente y pasadas por archivo, no más contexto</h1>
+  <p class="en">Multi-Instance and Multi-Pass Review</p>
+  <p class="lede">Si Claude revisa su propio código en la misma sesión, conserva el razonamiento con el que lo escribió y tiende a confirmarlo. Si revisa 14 archivos de una sola vez, reparte la atención de forma desigual. La solución es estructural: una instancia nueva para revisar, una pasada por archivo más una pasada de integración entre archivos, y un enrutamiento por confianza con umbrales calibrados. Esta página traduce la lección completa, con dos ejemplos adicionales de elaboración propia, la pregunta de práctica explicada y una tabla de repaso.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Revisa con una instancia nueva</b><span>La autorrevisión en la misma sesión arrastra el "I chose this because..." y confirma sus propias decisiones.</span></div>
+    <div class="verdict"><b>Divide la revisión grande</b><span>Una pasada local por archivo y otra de integración entre archivos. Una ventana de contexto mayor no arregla la atención.</span></div>
+    <div class="verdict warn"><b>Calibra antes de enrutar</b><span>La confianza autodeclarada sin calibrar no sirve para decisiones automáticas; el umbral se valida con conjuntos etiquetados.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>El texto del curso va traducido en el mismo orden que el original; los títulos llevan el original en inglés debajo, en cursiva. Los colores tienen un significado fijo: <span class="pill tone-accent">curso</span> contenido traducido, <span class="pill tone-ok">elaboración propia</span> ejemplos y explicaciones añadidos, <span class="pill tone-info">examen</span> práctica y ejercicio. Las trampas del examen van en cajas rojas y conservan la frase original en inglés. La fuente de esta lección fue un parafraseo detallado de la página, no el texto literal; el código, las opciones de la pregunta y los títulos de las trampas sí son literales.</p></div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>28 min</b></span><span>Tiempo para completar la lección: <b>75 min</b></span><span class="muted">Lectura + Concept check (2 min por diagrama) + Practice Scenario (8 min) + Build Exercise (30 min), redondeado a 5 min.</span></div>
+</header>
+
+<!-- ================= WHAT YOU NEED TO KNOW ================= -->
+<section id="que-saber">
+  <div class="section-head">
+    <h2>Lo que necesitas saber</h2>
+    <p class="en">What You Need to Know</p>
+  </div>
+  <p>Cuatro términos recorren toda la lección. La <strong>autorrevisión</strong> (<em>self-review</em>) ocurre cuando un modelo revisa su propia salida dentro de la misma sesión de conversación. Una <strong>instancia independiente</strong> (<em>independent instance</em>) es una invocación separada de Claude que no tiene ese contexto de razonamiento previo. La <strong>dilución de la atención</strong> (<em>attention dilution</em>) es la atención desigual que aparece cuando una sola pasada revisa demasiado a la vez. Una <strong>puntuación de confianza</strong> (<em>confidence score</em>) es lo que el propio modelo informa sobre qué tan seguro está de un hallazgo.</p>
+  <p>Ejemplo que se usa en toda la lección (ficticio): el equipo de desarrollo de una tienda en línea. Claude escribe el código de procesamiento de pedidos de la tienda y después lo revisa. Cada cambio es un <strong>pull request</strong> (PR): un conjunto de archivos modificados que el equipo quiere integrar (<em>merge</em>).</p>
+</section>
+
+<!-- ================= SELF-REVIEW ================= -->
+<section id="autorrevision">
+  <div class="section-head">
+    <h2>El límite de la autorrevisión</h2>
+    <p class="en">The Self-Review Limitation</p>
+    <p>El diagrama compara las dos formas de pedir la revisión: a la izquierda, en la misma conversación donde se generó el código; a la derecha, en una llamada nueva que solo recibe el código.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 300" role="img" aria-labelledby="sr-t">
+        <title id="sr-t">Comparación entre autorrevisión en la misma sesión, que conserva el razonamiento y confirma sus decisiones, e instancia independiente, que solo recibe el código y detecta problemas sutiles</title>
+        <defs>
+          <marker id="sr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+          <marker id="sr-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Misma sesión · anti-patrón</text>
+        <text x="550" y="24" class="lane">Instancia independiente · correcto</text>
+
+        <rect x="10" y="40" width="520" height="245" rx="10" class="z"/>
+        <rect x="30" y="58" width="480" height="34" rx="6" class="n-human"/>
+        <text x="44" y="80" class="t">user</text><text x="130" y="80" class="s">Write a function to process orders</text>
+        <rect x="30" y="100" width="480" height="34" rx="6" class="n-violet"/>
+        <text x="44" y="122" class="t">assistant</text><text x="130" y="122" class="s">generatedCode + por qué eligió cada enfoque</text>
+        <rect x="30" y="142" width="480" height="34" rx="6" class="n-human"/>
+        <text x="44" y="164" class="t">user</text><text x="130" y="164" class="s">Now review your code for bugs</text>
+        <path d="M270 178 V204" class="e-crit" marker-end="url(#sr-a)"/>
+        <text x="282" y="196" class="flow-crit">el razonamiento sigue en el contexto</text>
+        <rect x="30" y="208" width="480" height="58" rx="8" class="n-crit"/>
+        <text x="270" y="233" class="t c">Tiende a confirmar sus decisiones</text>
+        <text x="270" y="252" class="s c">aprueba otra vez el patrón inseguro del código de pedidos</text>
+
+        <rect x="550" y="40" width="520" height="245" rx="10" class="z"/>
+        <rect x="570" y="58" width="480" height="34" rx="6" class="n-art"/>
+        <text x="584" y="80" class="t">entrada</text><text x="670" y="80" class="s">solo generatedCode, sin el historial</text>
+        <rect x="570" y="100" width="480" height="34" rx="6" class="n-human"/>
+        <text x="584" y="122" class="t">user</text><text x="670" y="122" class="s">Review this code for bugs, security issues, and edge cases</text>
+        <text x="810" y="160" class="s c">sesión nueva: sin contexto de razonamiento previo</text>
+        <path d="M810 168 V204" class="e-ok" marker-end="url(#sr-o)"/>
+        <rect x="570" y="208" width="480" height="58" rx="8" class="n-ai"/>
+        <text x="810" y="233" class="t c">Juzga solo lo que ve</text>
+        <text x="810" y="252" class="s c">sin el sesgo "I chose this because...": detecta problemas sutiles</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw human"></span>Mensaje de user</span>
+      <span class="key"><span class="sw violet"></span>Turno del assistant con su razonamiento</span>
+      <span class="key"><span class="sw art"></span>Lo único que recibe la instancia nueva</span>
+      <span class="key"><span class="sw crit"></span>Resultado sesgado</span>
+      <span class="key"><span class="sw ai"></span>Resultado independiente</span>
+      <span>Los textos en inglés son los prompts del código de la lección.</span>
+    </figcaption>
+  </figure>
+  <p>En la autorrevisión, el modelo conserva su cadena de razonamiento original. Ya "sabe" por qué eligió cada enfoque, por qué le dio a cada hallazgo una severidad determinada o por qué escogió ciertos valores, así que tiende a confirmar esas decisiones en lugar de cuestionarlas. Así se comporta simplemente la autorrevisión en la misma sesión, y los diseños deben tenerlo en cuenta. Si Claude usó un patrón inseguro en el código de pedidos, una revisión en la misma sesión todavía lleva consigo el motivo por el que eligió ese patrón, así que es probable que vuelva a aprobarlo.</p>
+  <p>Una instancia independiente juzga la salida solo por lo que ve, libre del sesgo "I chose this because..." ("elegí esto porque..."), lo que la hace mucho mejor para encontrar problemas sutiles.</p>
+<pre><span class="cm">// Anti-pattern: self-review in the same session</span>
+const generation = await client.messages.create({
+  messages: [
+    { role: "user", content: "Write a function to process orders" },
+    { role: "assistant", content: generatedCode },
+    { role: "user", content: <span class="bad">"Now review your code for bugs"</span> }
+    <span class="cm">// Model retains its reasoning — less likely to find its own mistakes</span>
+  ]
+});
+
+<span class="cm">// Correct: independent review instance</span>
+const review = await client.messages.create({
+  messages: [
+    {
+      role: "user",
+      content: <span class="ok">`Review this code for bugs, security issues, and edge cases:\n\n${generatedCode}`</span>
+    }
+    <span class="cm">// Fresh instance — no prior reasoning context</span>
+  ]
+});</pre>
+  <p class="muted">Traducción de los comentarios: "Anti-patrón: autorrevisión en la misma sesión"; "El modelo conserva su razonamiento: es menos probable que encuentre sus propios errores"; "Correcto: instancia de revisión independiente"; "Instancia nueva: sin contexto de razonamiento previo". El prompt de la revisión dice "Revisa este código en busca de bugs, problemas de seguridad y casos límite".</p>
+</section>
+
+<!-- ================= MULTI-PASS ================= -->
+<section id="multi-pass">
+  <div class="section-head">
+    <h2>Arquitectura de revisión en varias pasadas</h2>
+    <p class="en">Multi-Pass Review Architecture</p>
+  </div>
+  <p>Cuando se hacen en una sola pasada, las revisiones grandes (PR de varios archivos, pipelines de extracción complejos, auditorías de código amplias) sufren <strong>dilución de la atención</strong>. Los síntomas son:</p>
+  <ul>
+    <li>Comentarios detallados en algunos archivos y superficiales en otros.</li>
+    <li>Bugs obvios que se pasan por alto a mitad de la revisión.</li>
+    <li>Hallazgos contradictorios: un patrón se marca como problema en un archivo mientras que un código idéntico se aprueba en otro.</li>
+  </ul>
+  <p>Una sola pasada sobre un PR grande puede revisar el primer archivo línea por línea, leer por encima los archivos del medio y marcar un patrón que en otro lugar aprueba. La solución es dividir la revisión en pasadas enfocadas.</p>
+
+  <div class="layers two">
+    <article class="layer tone-accent"><p class="eyebrow">Pasada 1 · Pass 1</p><h3>Análisis local por archivo</h3><p class="muted"><em>Per-file local analysis</em></p><p>Cada invocación revisa un único archivo con un prompt enfocado, así que ese archivo recibe toda la atención y todos los archivos reciben la misma profundidad.</p></article>
+    <article class="layer tone-accent"><p class="eyebrow">Pasada 2 · Pass 2</p><h3>Integración entre archivos</h3><p class="muted"><em>Cross-file integration</em></p><p>Después de revisar cada archivo, una pasada separada comprueba cómo funcionan juntos: el flujo de datos entre módulos, el uso coherente de las API entre servicios, los conflictos de dependencias y las contradicciones entre los propios hallazgos por archivo. Esta pasada detecta problemas entre archivos que ninguna revisión de un solo archivo encontraría.</p></article>
+  </div>
+
+  <p>Para esto no bastan los hallazgos. En la tienda, el archivo de checkout (pago del carrito) podría enviar el total del pedido como texto mientras el archivo de pagos espera un número. Ninguno de los dos archivos está mal por sí solo, así que la pasada 1 no encuentra nada en ninguno. Por eso cada llamada de la pasada 1 también escribe un <strong>resumen breve de la interfaz</strong> del archivo, es decir, de cómo se conecta con otros archivos:</p>
+  <ul>
+    <li>las funciones que el archivo ofrece, con los tipos de sus parámetros;</li>
+    <li>las llamadas que el archivo hace a otros archivos, con los valores que envía.</li>
+  </ul>
+  <p>La pasada 2 recibe los hallazgos más estos resúmenes, no el código. A partir de los resúmenes puede ver que el archivo de checkout envía texto donde el archivo de pagos espera un número. Como los resúmenes son breves, la pasada 2 no tiene que revisar de nuevo todo el pull request.</p>
+
+  <p>El diagrama sigue el PR de la pregunta de práctica, con 14 archivos: cada archivo pasa por su propia llamada, y solo los hallazgos y los resúmenes llegan a la pasada de integración.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 345" role="img" aria-labelledby="mp-t">
+        <title id="mp-t">Revisión en dos pasadas: el pull request de 14 archivos se divide en una llamada por archivo, que produce hallazgos y resumen de interfaz; esos resúmenes, no el código, llegan a la pasada de integración, que detecta problemas entre archivos</title>
+        <defs>
+          <marker id="mp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="mp-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="mp-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker>
+        </defs>
+        <text x="10" y="24" class="lane">Entrada</text>
+        <text x="200" y="24" class="lane">Pasada 1 · por archivo</text>
+        <text x="570" y="24" class="lane">Salida de la pasada 1</text>
+        <text x="800" y="24" class="lane">Pasada 2 · integración</text>
+
+        <rect x="10" y="142" width="150" height="60" rx="8" class="n-human"/>
+        <text x="85" y="168" class="t c">Pull request</text><text x="85" y="187" class="s c">14 archivos</text>
+
+        <rect x="200" y="40" width="330" height="290" rx="10" class="z-sub"/>
+        <rect x="220" y="56" width="290" height="56" rx="8" class="n-ai"/>
+        <text x="236" y="80" class="t">checkout.ts</text><text x="236" y="99" class="s">hallazgos + resumen de interfaz</text>
+        <rect x="220" y="122" width="290" height="56" rx="8" class="n-ai"/>
+        <text x="236" y="146" class="t">payment.ts</text><text x="236" y="165" class="s">hallazgos + resumen de interfaz</text>
+        <rect x="220" y="188" width="290" height="56" rx="8" class="n-ai"/>
+        <text x="236" y="212" class="t">inventory.ts</text><text x="236" y="231" class="s">hallazgos + resumen de interfaz</text>
+        <rect x="220" y="254" width="290" height="56" rx="8" class="n-ai"/>
+        <text x="236" y="278" class="t">... hasta el archivo 14</text><text x="236" y="297" class="s">una llamada por archivo, en paralelo</text>
+
+        <path d="M160 172 C190 172 190 84 218 84" class="e" marker-end="url(#mp-a)"/>
+        <path d="M160 172 C190 172 190 150 218 150" class="e" marker-end="url(#mp-a)"/>
+        <path d="M160 172 C190 172 190 216 218 216" class="e" marker-end="url(#mp-a)"/>
+        <path d="M160 172 C190 172 190 282 218 282" class="e" marker-end="url(#mp-a)"/>
+
+        <rect x="570" y="128" width="190" height="88" rx="8" class="n-art"/>
+        <text x="665" y="156" class="t c">Hallazgos +</text>
+        <text x="665" y="175" class="t c">resúmenes de interfaz</text>
+        <text x="665" y="198" class="s c">breves, sin el código</text>
+
+        <path d="M510 84 C540 84 540 172 568 172" class="e" marker-end="url(#mp-a)"/>
+        <path d="M510 150 C540 150 540 172 568 172" class="e" marker-end="url(#mp-a)"/>
+        <path d="M510 216 C540 216 540 172 568 172" class="e" marker-end="url(#mp-a)"/>
+        <path d="M510 282 C540 282 540 172 568 172" class="e" marker-end="url(#mp-a)"/>
+
+        <rect x="800" y="110" width="270" height="124" rx="8" class="n-violet"/>
+        <text x="935" y="140" class="t c">Revisión entre archivos</text>
+        <text x="935" y="164" class="s c">flujo de datos entre módulos</text>
+        <text x="935" y="184" class="s c">contratos de API entre servicios</text>
+        <text x="935" y="204" class="s c">hallazgos contradictorios</text>
+        <text x="935" y="222" class="s c">conflictos de dependencias</text>
+        <path d="M760 172 H798" class="e-acc" marker-end="url(#mp-aa)"/>
+
+        <rect x="800" y="266" width="270" height="58" rx="8" class="n-crit"/>
+        <text x="935" y="291" class="t c">Problema entre archivos</text>
+        <text x="935" y="310" class="s c">total: texto en checkout, número en payment</text>
+        <path d="M935 234 V264" class="e-crit" marker-end="url(#mp-ac)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw ai"></span>Pasada 1: una llamada por archivo</span>
+      <span class="key"><span class="sw art"></span>Lo que pasa a la pasada 2</span>
+      <span class="key"><span class="sw violet"></span>Pasada 2: una llamada separada</span>
+      <span class="key"><span class="sw crit"></span>Problema que solo ve la pasada 2</span>
+      <span>Los nombres de archivo son ilustrativos; el caso del total como texto viene de la lección.</span>
+    </figcaption>
+  </figure>
+
+  <p>El prompt de abajo también menciona los <strong>contratos de API</strong> (<em>API contracts</em>). Un contrato de API es el formato acordado de las solicitudes y respuestas entre dos servicios. Usar pasadas separadas evita que aparezcan hallazgos contradictorios en la misma salida.</p>
+<pre><span class="cm">// Pass 1: Per-file analysis</span>
+const perFileResults = await Promise.all(
+  files.map(file =&gt;
+    client.messages.create({
+      messages: [{
+        role: "user",
+        content: `Review this file for local issues (bugs, security, logic errors).\n` +
+          `Then summarise its interface: the functions it provides with their parameter types, ` +
+          `and each call it makes to another file with the values it sends.\n\n${file.content}`
+      }]
+    })
+  )
+);
+
+<span class="cm">// Pass 2: Cross-file integration</span>
+const integrationReview = await client.messages.create({
+  messages: [{
+    role: "user",
+    content: `Given these per-file findings and interface summaries, identify cross-file issues:\n` +
+      `- Data flow inconsistencies between modules\n` +
+      `- Contradictory patterns flagged in different files\n` +
+      `- API contract violations across service boundaries\n\n` +
+      `Findings and interface summaries:\n${JSON.stringify(perFileResults)}`
+  }]
+});</pre>
+  <p class="muted">Traducción de los prompts. Pasada 1: "Revisa este archivo en busca de problemas locales (bugs, seguridad, errores de lógica). Después resume su interfaz: las funciones que ofrece con los tipos de sus parámetros, y cada llamada que hace a otro archivo con los valores que envía". Pasada 2: "Dados estos hallazgos por archivo y resúmenes de interfaz, identifica problemas entre archivos: incoherencias en el flujo de datos entre módulos, patrones contradictorios marcados en archivos distintos, violaciones de contratos de API entre los límites de los servicios".</p>
+
+  <article class="entry tone-ok" id="ej-interfaz">
+    <div class="head"><div class="big">A</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Cómo la pasada 2 encuentra el total enviado como texto</h3><p class="en">Resúmenes de interfaz ilustrativos para el caso de la tienda</p></div>
+    <p>Estas son dos salidas posibles de la pasada 1. Cada archivo, revisado solo, está bien: <code>checkout.ts</code> arma la solicitud y <code>payment.ts</code> cobra un número. Ninguno de los dos tiene hallazgos locales.</p>
+<pre>{
+  "file": "checkout.ts",
+  "findings": [],
+  "interface": {
+    "provides": ["submitOrder(cart: Cart): Promise&lt;OrderId&gt;"],
+    "calls": [
+      { "target": "payment.ts", "function": "charge",
+        "sends": { "orderId": "string", <span class="bad">"total": "string, ej. \"49.90\""</span> } }
+    ]
+  }
+}
+{
+  "file": "payment.ts",
+  "findings": [],
+  "interface": {
+    "provides": [<span class="bad">"charge(orderId: string, total: number): Promise&lt;Receipt&gt;"</span>],
+    "calls": []
+  }
+}</pre>
+    <p>La pasada 2 recibe solo estos dos objetos (unas pocas líneas, no los archivos completos) y puede cruzar el campo <code>sends</code> de un archivo con el <code>provides</code> del otro. Un hallazgo posible de la pasada 2:</p>
+<pre>{
+  "finding": "checkout.ts sends total as a string; payment.ts charge() expects a number",
+  "type": "API contract violation",
+  "files": ["checkout.ts", "payment.ts"],
+  "severity": "major"
+}</pre>
+    <div class="box tip"><p class="eyebrow">Qué fijarse</p><p>Sin el resumen de interfaz, la pasada 2 solo vería dos listas de hallazgos vacías y no tendría nada que comparar. Con el resumen, compara contratos sin volver a leer el PR entero. Por eso el prompt de la pasada 1 pide las dos cosas: hallazgos locales y resumen de interfaz.</p></div>
+    <p class="question">Si la pasada 1 marca la validación de entrada como problema en checkout.ts pero aprueba el mismo código en cart.ts, ¿qué pasada debe detectar la contradicción y con qué información?</p>
+  </article>
+</section>
+
+<!-- ================= LARGER CONTEXT ================= -->
+<section id="contexto">
+  <div class="section-head">
+    <h2>Por qué una ventana de contexto más grande no lo arregla</h2>
+    <p class="en">Why Larger Context Windows Do Not Fix This</p>
+  </div>
+  <p>Una ventana de contexto (<em>context window</em>, la cantidad de texto que el modelo puede procesar a la vez) más grande puede contener el PR completo, pero el modelo sigue repartiendo su atención de forma desigual entre los archivos. El problema es la <strong>calidad de la atención</strong>, no el tamaño del contexto. Solo las pasadas enfocadas por archivo dan una profundidad constante.</p>
+  <div class="cols">
+    <div class="box before"><p class="eyebrow">Lo que cambia con más contexto (ilustración propia)</p><p>Caben los 14 archivos en una sola llamada. La atención sigue concentrada en el primero y el último; los del medio siguen recibiendo comentarios superficiales.</p></div>
+    <div class="box ex"><p class="eyebrow">Lo que cambia con pasadas por archivo (ilustración propia)</p><p>Cada llamada ve un solo archivo, así que la profundidad es la misma para el archivo 1 y para el archivo 8. La coherencia entre archivos la cubre la pasada 2.</p></div>
+  </div>
+</section>
+
+<!-- ================= CONFIDENCE ROUTING ================= -->
+<section id="confianza">
+  <div class="section-head">
+    <h2>Enrutamiento basado en la confianza</h2>
+    <p class="en">Confidence-Based Routing</p>
+  </div>
+  <p>Para los hallazgos inciertos, el modelo puede autodeclarar un valor de confianza junto a cada hallazgo. La puntuación es la opinión del propio modelo sobre su certeza; no mide con qué frecuencia acierta. La puntuación permite el <strong>enrutamiento</strong> (<em>routing</em>): decidir a dónde va cada hallazgo.</p>
+  <ul>
+    <li><strong>Hallazgos de alta confianza</strong> (<em>high-confidence findings</em>): van directo al desarrollador, por ejemplo como comentarios en el pull request.</li>
+    <li><strong>Hallazgos de baja confianza</strong> (<em>low-confidence findings</em>): esperan a que una persona revise cada uno antes de que el desarrollador lo vea.</li>
+    <li><strong>Calibración del umbral</strong> (<em>threshold calibration</em>): usar conjuntos de validación etiquetados (<em>labelled validation sets</em>, ejemplos cuya respuesta ya se conoce) para calibrar qué puntuación de confianza corresponde a la precisión real.</li>
+  </ul>
+  <p>Una <strong>condición de carrera</strong> (<em>race condition</em>) es un bug cuyo resultado depende de cuál de dos operaciones termina primero. El hallazgo de condición de carrera de abajo es incierto, así que una persona lo revisa primero.</p>
+<pre>{
+  "finding": "Potential race condition in order processing",
+  "severity": "major",
+  "confidence": <span class="kw">0.65</span>,
+  "reasoning": "The lock acquisition pattern appears correct but the unlock timing depends on an async callback whose ordering I cannot fully verify.",
+  "route": <span class="ok">"human_review"</span>
+}</pre>
+  <p class="muted">Traducción: hallazgo "Posible condición de carrera en el procesamiento de pedidos"; severidad "mayor"; razonamiento "El patrón de adquisición del bloqueo (lock) parece correcto, pero el momento de la liberación depende de un callback asíncrono cuyo orden no puedo verificar del todo"; ruta "revisión humana".</p>
+  <p>Una puntuación cruda (<em>raw score</em>) no está calibrada y por eso no es fiable para decisiones automáticas. Se calibra pasando ejemplos etiquetados por el sistema (casos cuya respuesta ya se conoce, como los PR pasados de la tienda), midiendo qué tan de cerca sigue la confianza declarada a la precisión real y ajustando los umbrales de enrutamiento a partir de esos datos. Un umbral validado contra conjuntos etiquetados sirve para enrutar; usar confianza sin calibrar para decisiones automáticas es un anti-patrón.</p>
+
+  <div class="box note"><p class="eyebrow">Concepto clave · Key Concept</p><p>Usa instancias independientes para revisar, porque la revisión en la misma sesión conserva su razonamiento. Divide las revisiones grandes en pasadas locales por archivo más una pasada de integración entre archivos. Calibra los umbrales de confianza con conjuntos de validación etiquetados antes de enrutar con ellos.</p></div>
+
+  <article class="entry tone-ok" id="ej-calibracion">
+    <div class="head"><div class="big">B</div><p class="eyebrow">Ejemplo adicional (elaboración propia)</p><h3>Calibrar el umbral con los PR pasados de la tienda</h3><p class="en">Cifras ilustrativas; código Python no probado</p></div>
+    <p>Supón que el equipo pasa 200 hallazgos de PR antiguos por el sistema. Para cada uno ya sabe si era un bug real (la etiqueta). Agrupa los hallazgos por la confianza que declaró el modelo y mide cuántos eran reales.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Confianza declarada</th><th>Hallazgos</th><th>Bugs reales (precisión)</th><th>Lectura</th></tr></thead>
+        <tbody>
+          <tr><td>0.90 a 1.00</td><td>80</td><td>77 (96 %)</td><td><span class="pill tone-ok">directo al desarrollador</span></td></tr>
+          <tr><td>0.80 a 0.89</td><td>50</td><td>34 (68 %)</td><td>El modelo dice 0.85, pero acierta 2 de cada 3: está sobreconfiado.</td></tr>
+          <tr><td>0.60 a 0.79</td><td>45</td><td>21 (47 %)</td><td>Incluye casos como la condición de carrera de 0.65.</td></tr>
+          <tr><td>menos de 0.60</td><td>25</td><td>7 (28 %)</td><td>Revisión humana.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Si el equipo exige un 95 % de precisión en lo que llega directo al desarrollador, el umbral calibrado es 0.90, no 0.80 como habría sugerido la intuición. El código busca el umbral más bajo que cumple ese objetivo y después enruta con él:</p>
+<pre>def calibrate(labelled, target=0.95, candidates=(0.6, 0.8, 0.9, 0.95)):
+    <span class="cm"># labelled: [{"confidence": 0.93, "is_real_bug": True}, ...] de PR pasados</span>
+    for t in sorted(candidates):
+        above = [x for x in labelled if x["confidence"] &gt;= t]
+        if not above:
+            continue
+        precision = sum(x["is_real_bug"] for x in above) / len(above)
+        if precision &gt;= target:
+            return t                      <span class="cm"># el umbral más bajo que cumple el objetivo</span>
+    return None                           <span class="cm"># ninguno cumple: todo a revisión humana</span>
+
+THRESHOLD = calibrate(labelled_findings)  <span class="cm"># 0.90 con los datos de la tabla</span>
+
+def route(finding):
+    if THRESHOLD is not None and finding["confidence"] &gt;= THRESHOLD:
+        return <span class="ok">"direct_report"</span>           <span class="cm"># comentario en el PR</span>
+    return <span class="ok">"human_review"</span>                <span class="cm"># una persona lo revisa primero</span></pre>
+    <div class="box anti"><p class="eyebrow">El anti-patrón equivalente</p><p><code>if finding["confidence"] &gt;= 0.8: publicar()</code> con un 0.8 elegido a ojo. Con la tabla de arriba, enviaría al desarrollador 50 hallazgos más, de los que 16 no son bugs reales. La cifra no está validada contra datos etiquetados.</p></div>
+    <p class="question">¿Qué tendría que pasar con la tabla para que el equipo pudiera bajar el umbral a 0.80 sin perder el objetivo del 95 %?</p>
+  </article>
+</section>
+
+<!-- ================= PUTTING IT TOGETHER ================= -->
+<section id="todo-junto">
+  <div class="section-head">
+    <h2>Todo junto</h2>
+    <p class="en">Putting It All Together</p>
+    <p>Una arquitectura de revisión de producción combina los tres conceptos. El diagrama se lee de izquierda a derecha; los números son los cinco componentes de la lista y la flecha punteada es el bucle de calibración.</p>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 315" role="img" aria-labelledby="pt-t">
+        <title id="pt-t">Arquitectura de producción: generación, revisión por archivo con instancias independientes, revisión de integración, decisión por umbral de confianza calibrado que envía al desarrollador o a revisión humana, y bucle de calibración con conjuntos etiquetados que ajusta el umbral</title>
+        <defs>
+          <marker id="pt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="pt-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker>
+          <marker id="pt-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker>
+        </defs>
+        <rect x="10" y="62" width="170" height="56" rx="8" class="n-violet"/>
+        <text x="95" y="88" class="t c">Generación</text><text x="95" y="107" class="s c">instancia 1: escribe código</text>
+        <circle cx="10" cy="62" r="12" class="b-violet"/><text x="10" y="66" class="bn c">1</text>
+
+        <rect x="220" y="62" width="190" height="56" rx="8" class="n-ai"/>
+        <text x="315" y="88" class="t c">Revisión por archivo</text><text x="315" y="107" class="s c">instancias independientes</text>
+        <circle cx="220" cy="62" r="12" class="b-ok"/><text x="220" y="66" class="bn c">2</text>
+
+        <rect x="450" y="62" width="170" height="56" rx="8" class="n-ai"/>
+        <text x="535" y="88" class="t c">Integración</text><text x="535" y="107" class="s c">otra instancia aparte</text>
+        <circle cx="450" cy="62" r="12" class="b-ok"/><text x="450" y="66" class="bn c">3</text>
+
+        <polygon points="730,40 820,90 730,140 640,90" class="n-gate"/>
+        <text x="730" y="88" class="t c">¿confianza ≥</text><text x="730" y="106" class="s c">umbral calibrado?</text>
+        <circle cx="730" cy="24" r="12" class="b-warn"/><text x="730" y="28" class="bn c">4</text>
+
+        <rect x="880" y="20" width="190" height="56" rx="8" class="n-art"/>
+        <text x="975" y="46" class="t c">direct_report</text><text x="975" y="65" class="s c">comentario en el PR</text>
+
+        <rect x="880" y="140" width="190" height="56" rx="8" class="n-gate"/>
+        <text x="975" y="166" class="t c">human_review</text><text x="975" y="185" class="s c">una persona revisa antes</text>
+
+        <rect x="450" y="240" width="370" height="58" rx="8" class="n-info"/>
+        <text x="635" y="265" class="t c">Bucle de calibración</text><text x="635" y="284" class="s c">conjuntos etiquetados: PR pasados con respuesta conocida</text>
+        <circle cx="450" cy="240" r="12" class="b-info"/><text x="450" y="244" class="bn c">5</text>
+
+        <path d="M180 90 H218" class="e" marker-end="url(#pt-a)"/>
+        <path d="M410 90 H448" class="e" marker-end="url(#pt-a)"/>
+        <path d="M620 90 H638" class="e" marker-end="url(#pt-a)"/>
+        <path d="M820 90 H840 V48 H878" class="e-acc" marker-end="url(#pt-aa)"/>
+        <text x="846" y="76" class="flow-acc">alta</text>
+        <path d="M820 90 H840 V168 H878" class="e-ok" marker-end="url(#pt-ao)"/>
+        <text x="846" y="128" class="flow">baja</text>
+        <path d="M730 238 V142" class="e-dash" marker-end="url(#pt-a)"/>
+        <text x="742" y="200" class="flow">ajusta el umbral</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Instancia que genera</span>
+      <span class="key"><span class="sw ai"></span>Instancias que revisan</span>
+      <span class="key"><span class="sw gate"></span>Decisión de enrutamiento y revisión humana</span>
+      <span class="key"><span class="sw art"></span>Llega directo al desarrollador</span>
+      <span class="key"><span class="sw info"></span>Calibración continua</span>
+    </figcaption>
+  </figure>
+  <ol class="steps">
+    <li><strong>Generación</strong> (<em>Generation</em>): una primera instancia genera el código, una extracción o un análisis.</li>
+    <li><strong>Revisión por archivo</strong> (<em>Per-file review</em>): instancias independientes revisan cada unidad de salida por separado.</li>
+    <li><strong>Revisión de integración</strong> (<em>Integration review</em>): una instancia separada comprueba la coherencia entre unidades.</li>
+    <li><strong>Enrutamiento por confianza</strong> (<em>Confidence routing</em>): una persona revisa los hallazgos de baja confianza antes de que los vea el desarrollador.</li>
+    <li><strong>Bucle de calibración</strong> (<em>Calibration loop</em>): los conjuntos de validación etiquetados calibran de forma continua los umbrales de confianza.</li>
+  </ol>
+  <p>En la tienda: una instancia escribe el código, instancias independientes revisan cada archivo, otra revisa entre archivos y una persona revisa los hallazgos dudosos antes de que los vea el desarrollador.</p>
+</section>
+
+<!-- ================= IN THE EXAM ================= -->
+<section id="examen">
+  <div class="section-head">
+    <h2>En el examen</h2>
+    <p class="en">In the exam</p>
+  </div>
+  <p>El examen evalúa este principio directamente. Para mejorar la calidad de la revisión, la respuesta correcta usa una instancia separada del modelo. Agregar instrucciones como "please review carefully" ("por favor revisa con cuidado") en la misma sesión es incorrecto, y también lo es confiar en el pensamiento extendido (<em>extended thinking</em>) dentro de la sesión que generó el código: las dos opciones dejan el razonamiento original en el contexto.</p>
+  <p>Para revisiones grandes de varios archivos, una opción incorrecta concreta dice "switch to a higher-tier model with a larger context window". El examen también distingue las puntuaciones de confianza crudas de los umbrales de confianza calibrados: las crudas no están calibradas y no son fiables para decisiones automáticas, mientras que los umbrales calibrados se validaron contra conjuntos etiquetados y sirven para enrutar.</p>
+  <div class="box anti">
+    <p class="eyebrow">Respuestas incorrectas que aparecen en el examen</p>
+    <p><strong>Cambiar a un modelo de nivel superior con una ventana de contexto más grande.</strong> No ataca la dilución de la atención.</p>
+    <blockquote class="orig">"Switch to a higher-tier model with a larger context window"</blockquote>
+    <p><strong>Pedir "please review carefully" en la misma sesión, o usar extended thinking en la sesión que generó.</strong> El razonamiento original sigue en el contexto; la respuesta correcta es una instancia separada.</p>
+  </div>
+</section>
+
+<!-- ================= COST ================= -->
+<section id="costo">
+  <div class="section-head">
+    <h2>Cuándo vale la pena el costo</h2>
+    <p class="en">When the Cost Is Worth It</p>
+  </div>
+  <p>Esta arquitectura cuesta más que una revisión de una sola pasada. Vale la pena cuando la calidad de la revisión afecta directamente la fiabilidad en producción: por ejemplo, pipelines de CI/CD (integración y despliegue continuos), extracción de datos financieros, análisis de cumplimiento normativo (<em>compliance</em>) y cualquier sistema donde los problemas que la revisión deja pasar tienen consecuencias más adelante (<em>downstream</em>).</p>
+</section>
+
+<!-- ================= EXAM TRAPS ================= -->
+<section id="trampas">
+  <div class="section-head">
+    <h2>Trampas del examen</h2>
+    <p class="en">Exam Traps</p>
+    <p>Cada trampa conserva el título original en inglés, porque así aparecerá redactada en las opciones del examen.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 1</p>
+    <blockquote class="orig">"Choosing self-review in the same session as a viable review strategy"</blockquote>
+    <p><strong>Elegir la autorrevisión en la misma sesión como estrategia de revisión viable.</strong> El modelo conserva el contexto de razonamiento de la generación y es menos probable que cuestione sus propias decisiones. Una instancia independiente sin contexto previo es mucho más eficaz para detectar problemas sutiles.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 2</p>
+    <blockquote class="orig">"Using a single pass for large multi-file reviews"</blockquote>
+    <p><strong>Usar una sola pasada para revisiones grandes de varios archivos.</strong> Las revisiones de varios archivos en una sola pasada dan una profundidad desigual, pasan por alto bugs y producen hallazgos contradictorios por la dilución de la atención. Divídelas en pasadas locales por archivo más una pasada de integración entre archivos.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 3</p>
+    <blockquote class="orig">"Switching to a larger context window model to fix attention dilution"</blockquote>
+    <p><strong>Cambiar a un modelo con una ventana de contexto más grande para corregir la dilución de la atención.</strong> Las ventanas de contexto más grandes no resuelven los problemas de calidad de la atención: el modelo contiene más texto, pero sigue atendiendo de forma desigual a los archivos. Las pasadas enfocadas por archivo son la solución correcta.</p>
+  </div>
+  <div class="box anti">
+    <p class="eyebrow">Trampa 4</p>
+    <blockquote class="orig">"Using uncalibrated confidence scores for automated review routing"</blockquote>
+    <p><strong>Usar puntuaciones de confianza sin calibrar para el enrutamiento automático de la revisión.</strong> La confianza cruda autodeclarada está mal calibrada. Calibra los umbrales con conjuntos de validación etiquetados antes de confiar en la confianza para decidir el enrutamiento.</p>
+  </div>
+</section>
+
+<!-- ================= PRACTICE SCENARIO ================= -->
+<section id="practica">
+  <div class="section-head">
+    <h2>Escenario de práctica</h2>
+    <p class="en">Practice Scenario</p>
+    <p>Pregunta y opciones traducidas del curso; las opciones en inglés son literales. La respuesta correcta y la explicación de cada opción vienen de los datos de la propia página (en parafraseo), no son elaboración propia.</p>
+  </div>
+  <article class="entry tone-info">
+    <div class="head"><div class="big">?</div><p class="eyebrow">Pregunta</p><h3>Un PR que modifica 14 archivos recibe una revisión inconsistente: comentarios detallados en algunos archivos, superficiales en otros, y hallazgos contradictorios (un patrón marcado en un archivo mientras un código idéntico se aprueba en otro). ¿Cuál es la mejor reestructuración?</h3><p class="en">A PR that modifies 14 files gets an inconsistent review: detailed feedback on some files, superficial comments on others, and contradictory findings (a pattern flagged in one file while identical code is approved elsewhere). What is the best restructuring?</p></div>
+    <div class="option-grid">
+      <div class="box anti"><p class="eyebrow">A · incorrecta</p><p>Exigir a los desarrolladores que dividan los pull requests grandes en entregas más pequeñas de 3 o 4 archivos antes de la revisión.</p><p class="muted">"Require developers to split large pull requests into smaller submissions of 3-4 files each before review." Traslada la carga a los desarrolladores sin mejorar el sistema de revisión en sí.</p></div>
+      <div class="box anti"><p class="eyebrow">B · incorrecta</p><p>Cambiar a un modelo de nivel superior con una ventana de contexto más grande.</p><p class="muted">"Switch to a higher-tier model with a larger context window." Las ventanas de contexto más grandes no resuelven los problemas de calidad de la atención: el problema es la dilución de la atención, no el tamaño del contexto.</p></div>
+      <div class="box anti"><p class="eyebrow">C · incorrecta</p><p>Ejecutar tres pasadas independientes sobre el PR completo y marcar solo los problemas encontrados en al menos dos pasadas.</p><p class="muted">"Run three independent passes on the full PR and only flag issues found in at least two passes." Exigir consenso suprime la detección de bugs reales, porque algunos problemas solo se detectan de forma intermitente.</p></div>
+      <div class="box tip"><p class="eyebrow">D · correcta</p><p>Dividir en pasadas de análisis local por archivo más una pasada separada de integración entre archivos.</p><p class="muted">"Split into per-file local analysis passes plus a separate cross-file integration pass." El análisis por archivo da una profundidad constante y la pasada de integración detecta los problemas de flujo de datos entre archivos: ataca directamente la dilución de la atención.</p></div>
+    </div>
+    <p class="question">La opción C también usa pasadas independientes. ¿Por qué no resuelve la dilución de la atención? Pista: cuenta cuántos archivos ve cada una de esas pasadas.</p>
+  </article>
+</section>
+
+<!-- ================= BUILD EXERCISE ================= -->
+<section id="ejercicio">
+  <div class="section-head">
+    <h2>Ejercicio práctico: construye un sistema de revisión de código en varias pasadas</h2>
+    <p class="en">Build Exercise: Build a Multi-Pass Code Review System · 60 minutos</p>
+    <p>Traducido del curso (a partir del parafraseo de la página). La página muestra una etiqueta de dificultad cuyo nivel no se pudo leer. Las pistas "Stuck? Get a nudge" ("¿Atascado? Un empujón") de cada paso están ocultas en la página y no se pudieron recuperar; los ejemplos adicionales A y B sirven como base para los pasos 2 a 4.</p>
+  </div>
+  <article class="layer tone-info"><p class="eyebrow">Qué vas a aprender · What you'll learn</p><ul>
+    <li>Por qué la autorrevisión en la misma sesión conserva el contexto de razonamiento y es menos eficaz que la revisión independiente.</li>
+    <li>Diseñar arquitecturas de revisión en varias pasadas con análisis local por archivo y pasadas de integración entre archivos.</li>
+    <li>Identificar y mitigar la dilución de la atención en revisiones grandes de varios archivos.</li>
+    <li>Implementar enrutamiento basado en la confianza con umbrales calibrados con conjuntos de validación etiquetados.</li>
+    <li>Distinguir la confianza cruda sin calibrar de los umbrales calibrados aptos para el enrutamiento automático.</li>
+  </ul></article>
+
+  <article class="entry tone-info" id="paso-1">
+    <div class="head"><div class="big">1</div><p class="eyebrow">Paso 1</p><h3>Crea un prompt de revisión de una sola pasada y ejecútalo sobre un PR simulado de 10 archivos; documenta los casos de profundidad inconsistente, problemas no detectados y hallazgos contradictorios</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> una línea base de una sola pasada muestra los tres síntomas de la dilución de la atención: profundidad desigual entre archivos, bugs que se pasan por alto a mitad de la revisión y hallazgos contradictorios que tratan el mismo patrón de forma distinta en archivos distintos.</p>
+      <p><b>Deberías ver:</b> comentarios detallados en algunos archivos (normalmente el primero y el último) pero superficiales en otros, al menos un bug obvio no detectado en un archivo del medio y al menos una contradicción en la que el mismo patrón de código se marca en un archivo y se aprueba en otro.</p>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-2">
+    <div class="head"><div class="big">2</div><p class="eyebrow">Paso 2</p><h3>Implementa el análisis local por archivo: recorre cada archivo con un prompt enfocado que examine solo ese archivo en busca de bugs, problemas de seguridad y errores de lógica, y que resuma la interfaz del archivo</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el análisis por archivo da a cada archivo una atención constante y enfocada; cada invocación mira un solo archivo, lo que elimina la dilución que causa la profundidad desigual y los bugs no detectados.</p>
+      <p><b>Deberías ver:</b> profundidad constante en los 10 archivos. Los bugs que se pasaron por alto en la pasada única, sobre todo en los archivos del medio, ahora deberían detectarse, con cada revisión enfocada y minuciosa.</p>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-3">
+    <div class="head"><div class="big">3</div><p class="eyebrow">Paso 3</p><h3>Implementa una pasada de integración entre archivos: pasa todos los hallazgos por archivo y los resúmenes de interfaz a un prompt separado que busque incoherencias de flujo de datos, hallazgos contradictorios entre archivos y violaciones de contratos de API</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el análisis por archivo detecta problemas locales pero no los que cruzan archivos (flujo de datos entre módulos, uso coherente de las API, contradicciones entre los hallazgos por archivo). La pasada de integración es una invocación separada que recibe todos los hallazgos y busca problemas sistémicos.</p>
+      <p><b>Deberías ver:</b> una salida combinada que identifica problemas entre archivos que ninguna revisión de un solo archivo podría detectar: datos pasados entre módulos en formatos incompatibles, contradicciones entre los hallazgos por archivo y contratos de API violados entre los límites de los servicios.</p>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-4">
+    <div class="head"><div class="big">4</div><p class="eyebrow">Paso 4</p><h3>Agrega una puntuación de confianza (0.0 a 1.0) a cada hallazgo e implementa el enrutamiento: los hallazgos de alta confianza van directo al desarrollador; los de baja confianza esperan en una cola de revisión a que una persona los revise primero</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> el enrutamiento por confianza concentra la atención limitada de los revisores humanos donde más se necesita; el examen distingue la confianza cruda sin calibrar de los umbrales calibrados con conjuntos etiquetados.</p>
+      <p><b>Deberías ver:</b> cada hallazgo anotado con una puntuación de confianza, el razonamiento detrás de la puntuación y una decisión de enrutamiento (<code>direct_report</code> o <code>human_review</code>). El umbral debería separar los hallazgos seguros de los inciertos.</p>
+    </div>
+  </article>
+
+  <article class="entry tone-info" id="paso-5">
+    <div class="head"><div class="big">5</div><p class="eyebrow">Paso 5</p><h3>Usa una instancia separada de Claude (sesión nueva, sin contexto previo) para revisar un subconjunto de los hallazgos generados y compara su evaluación con las puntuaciones de confianza originales, para calibrar</h3></div>
+    <div class="step-meta">
+      <p><b>Por qué:</b> las instancias independientes juzgan la salida sin contexto previo, sin el sesgo "I chose this because..."; este paso calibra los umbrales comparando la confianza autodeclarada con una evaluación independiente, el método que el examen identifica como correcto.</p>
+      <p><b>Deberías ver:</b> un conjunto de datos de calibración que muestre cómo se relaciona la confianza declarada con la verificación independiente. Algunos hallazgos de alta confianza pueden quedar anulados, lo que revela dónde la confianza declarada se aleja de los resultados verificados, para poder ajustar los umbrales de enrutamiento.</p>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REVIEW ================= -->
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Lo mínimo que hay que llevar al examen de esta lección (elaboración propia a partir del texto).</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+      <tbody>
+        <tr><td>Self-review</td><td>Misma sesión: el modelo conserva su razonamiento y tiende a confirmar sus decisiones. No es una estrategia de revisión viable.</td></tr>
+        <tr><td>Independent instance</td><td>Llamada nueva que solo recibe la salida. Es la respuesta correcta para mejorar la calidad de la revisión.</td></tr>
+        <tr><td>"Please review carefully" / extended thinking</td><td>Incorrectos si se hacen en la sesión que generó: el razonamiento original sigue en el contexto.</td></tr>
+        <tr><td>Attention dilution</td><td>Tres síntomas: profundidad desigual, bugs omitidos a mitad de la revisión, hallazgos contradictorios.</td></tr>
+        <tr><td>Multi-pass</td><td>Pasada 1 local por archivo + pasada 2 de integración entre archivos, en llamadas separadas.</td></tr>
+        <tr><td>Resumen de interfaz</td><td>La pasada 1 lo produce (funciones con tipos, llamadas con valores); la pasada 2 recibe hallazgos + resúmenes, no el código.</td></tr>
+        <tr><td>Ventana de contexto mayor</td><td>No arregla nada: el problema es la calidad de la atención, no el tamaño. Rechazar "switch to a higher-tier model with a larger context window".</td></tr>
+        <tr><td>Confidence score</td><td>Opinión del modelo sobre su certeza, no su tasa de acierto. Cruda = sin calibrar = no apta para decisiones automáticas.</td></tr>
+        <tr><td>Routing</td><td>Alta confianza: directo al desarrollador. Baja: una persona revisa primero.</td></tr>
+        <tr><td>Calibración</td><td>Conjuntos de validación etiquetados (respuesta conocida) para fijar qué puntuación corresponde a la precisión real.</td></tr>
+        <tr><td>Consenso entre pasadas</td><td>Marcar solo lo que aparece en 2 de 3 pasadas suprime bugs reales que se detectan de forma intermitente.</td></tr>
+        <tr><td>Costo</td><td>Más caro que una pasada; se justifica en CI/CD, extracción financiera, compliance y sistemas con consecuencias aguas abajo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glosario">
+  <div class="section-head">
+    <h2>Glosario inglés-español</h2>
+    <p>Términos de la lección tal como aparecen en el examen.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Inglés</th><th>Español</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>self-review</td><td>autorrevisión</td><td>El modelo revisa su propia salida en la misma sesión.</td></tr>
+        <tr><td>independent instance</td><td>instancia independiente</td><td>Invocación separada de Claude, sin el razonamiento previo.</td></tr>
+        <tr><td>fresh session / fresh instance</td><td>sesión nueva / instancia nueva</td><td>Sin historial de la generación.</td></tr>
+        <tr><td>reasoning context</td><td>contexto de razonamiento</td><td>El "por qué" de las decisiones que queda en la conversación.</td></tr>
+        <tr><td>attention dilution</td><td>dilución de la atención</td><td>Atención desigual al revisar demasiado a la vez.</td></tr>
+        <tr><td>multi-pass review</td><td>revisión en varias pasadas</td><td>Pasada local por archivo + pasada de integración.</td></tr>
+        <tr><td>per-file local analysis</td><td>análisis local por archivo</td><td>Una llamada por archivo con un prompt enfocado.</td></tr>
+        <tr><td>cross-file integration pass</td><td>pasada de integración entre archivos</td><td>Llamada separada que busca problemas entre archivos.</td></tr>
+        <tr><td>interface summary</td><td>resumen de interfaz</td><td>Funciones que ofrece un archivo y llamadas que hace a otros.</td></tr>
+        <tr><td>API contract</td><td>contrato de API</td><td>Formato acordado de solicitudes y respuestas entre dos servicios.</td></tr>
+        <tr><td>data flow</td><td>flujo de datos</td><td>Cómo pasan los datos entre módulos.</td></tr>
+        <tr><td>pull request (PR)</td><td>solicitud de integración</td><td>Conjunto de archivos modificados que se quiere integrar.</td></tr>
+        <tr><td>finding</td><td>hallazgo</td><td>Cada problema que reporta la revisión.</td></tr>
+        <tr><td>severity</td><td>severidad</td><td>Gravedad asignada a un hallazgo.</td></tr>
+        <tr><td>confidence score</td><td>puntuación de confianza</td><td>Lo seguro que dice estar el modelo; no es su tasa de acierto.</td></tr>
+        <tr><td>raw / uncalibrated confidence</td><td>confianza cruda / sin calibrar</td><td>No apta para decisiones automáticas.</td></tr>
+        <tr><td>calibrated threshold</td><td>umbral calibrado</td><td>Validado contra conjuntos etiquetados; apto para enrutar.</td></tr>
+        <tr><td>labelled validation set</td><td>conjunto de validación etiquetado</td><td>Ejemplos cuya respuesta ya se conoce.</td></tr>
+        <tr><td>routing</td><td>enrutamiento</td><td>Decidir a dónde va cada hallazgo.</td></tr>
+        <tr><td>race condition</td><td>condición de carrera</td><td>Bug cuyo resultado depende de qué operación termina primero.</td></tr>
+        <tr><td>context window</td><td>ventana de contexto</td><td>Cantidad de texto que el modelo procesa a la vez.</td></tr>
+        <tr><td>higher-tier model</td><td>modelo de nivel superior</td><td>Opción trampa para la dilución de la atención.</td></tr>
+        <tr><td>downstream consequences</td><td>consecuencias aguas abajo</td><td>Efectos en las etapas o sistemas posteriores.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= MATERIAL ADICIONAL (añadido el 9 de diciembre de 2026) ================= -->
+<div class="extra-divider" role="separator"><span>Material adicional · Concept check</span></div>
+
+<section id="concept-check" class="extra">
+  <style>section.extra > p.en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -20px; }</style>
+  <div class="section-head">
+    <h2>Concept check: instancia independiente, varias pasadas y umbrales calibrados</h2>
+    <p class="en">Concept check</p>
+    <p>Estos 3 diagramas redibujan y traducen las infografías "Concept check" de la lección 4.6 en la plataforma de Wizeline. Las tarjetas resumen las ideas clave, el flujo muestra el proceso completo y la tabla final empareja cada trampa del examen con su respuesta correcta; el texto en cursiva o entre comillas es el original en inglés.</p>
+  </div>
+
+  <h3>Conceptos clave</h3><p class="en">Key concepts</p>
+  <p>Las 5 ideas de la lección en tarjetas numeradas: el título y el resumen en español y, debajo, el original en inglés.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 262" role="img" aria-labelledby="cc46k-t">
+        <title id="cc46k-t">Conceptos clave de la lección 4.6: 1. Sesgo de autorrevisión: La misma sesión se defiende a sí misma; 2. Revisión en varias pasadas: Pasada por archivo + pasada entre archivos; 3. Más contexto no ayuda: Es atención, no tamaño; 4. Enrutamiento por confianza: Alta → desarrollador · baja → persona; 5. Calibrar los umbrales: Conjuntos de validación etiquetados</title>
+        <defs><marker id="cc46k-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="36" cy="44" r="13" class="b-violet"/><text x="36" y="48" class="bn c">01</text>
+        <text x="62" y="49" class="t">Sesgo de autorrevisión</text>
+        <text x="62" y="69" class="s" style="fill:var(--ink)">La misma sesión se defiende a sí misma</text>
+        <text x="62" y="88" class="s" style="font-style:italic">“Self-review bias”: Same session defends itself</text>
+        <rect x="370" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="396" cy="44" r="13" class="b-violet"/><text x="396" y="48" class="bn c">02</text>
+        <text x="422" y="49" class="t">Revisión en varias pasadas</text>
+        <text x="422" y="69" class="s" style="fill:var(--ink)">Pasada por archivo + pasada entre archivos</text>
+        <text x="422" y="88" class="s" style="font-style:italic">“Multi-pass review”: Per-file + cross-file pass</text>
+        <rect x="730" y="14" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="756" cy="44" r="13" class="b-violet"/><text x="756" y="48" class="bn c">03</text>
+        <text x="782" y="49" class="t">Más contexto no ayuda</text>
+        <text x="782" y="69" class="s" style="fill:var(--ink)">Es atención, no tamaño</text>
+        <text x="782" y="88" class="s" style="font-style:italic">“Bigger context won’t help”: Attention, not</text>
+        <text x="782" y="105" class="s" style="font-style:italic">size</text>
+        <rect x="190" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="216" cy="169" r="13" class="b-violet"/><text x="216" y="173" class="bn c">04</text>
+        <text x="242" y="174" class="t">Enrutamiento por confianza</text>
+        <text x="242" y="194" class="s" style="fill:var(--ink)">Alta → desarrollador · baja → persona</text>
+        <text x="242" y="213" class="s" style="font-style:italic">“Confidence routing”: High → dev · low → human</text>
+        <rect x="550" y="139" width="340" height="109" rx="10" class="n-human"/>
+        <circle cx="576" cy="169" r="13" class="b-violet"/><text x="576" y="173" class="bn c">05</text>
+        <text x="602" y="174" class="t">Calibrar los umbrales</text>
+        <text x="602" y="194" class="s" style="fill:var(--ink)">Conjuntos de validación etiquetados</text>
+        <text x="602" y="213" class="s" style="font-style:italic">“Calibrate thresholds”: Labelled validation</text>
+        <text x="602" y="230" class="s" style="font-style:italic">sets</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw violet"></span>Material adicional (Wizeline)</span>
+      <span>Cada tarjeta: título traducido, resumen y, en cursiva, el texto original de la infografía.</span>
+    </figcaption>
+  </figure>
+
+  <h3>Flujo de trabajo</h3><p class="en">Workflow</p>
+  <p>El flujo ordena una revisión fiable de un PR grande: una instancia que no escribió el código, pasadas por archivo, una pasada de integración y un enrutamiento por confianza calibrada.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 415" role="img" aria-labelledby="cc46w-t">
+        <title id="cc46w-t">Flujo de trabajo 4.6: PR grande, instancia independiente que no es la autora, pasadas por archivo con profundidad uniforme, pasada de integración para problemas entre archivos y confianza calibrada con un conjunto de validación etiquetado: alta va al desarrollador, baja a revisión humana</title>
+        <defs><marker id="cc46w-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <rect x="10" y="197" width="140" height="60" rx="8" class="n-info"/>
+        <text x="80.0" y="232.0" class="t c">PR grande</text>
+        <rect x="180" y="197" width="200" height="60" rx="8" class="n-human"/>
+        <text x="280.0" y="223.0" class="t c">Instancia independiente</text>
+        <text x="280.0" y="242.0" class="s c">no la autora del código</text>
+        <rect x="410" y="197" width="190" height="60" rx="8" class="n-human"/>
+        <text x="505.0" y="223.0" class="t c">Pasadas por archivo</text>
+        <text x="505.0" y="242.0" class="s c">profundidad uniforme</text>
+        <rect x="630" y="197" width="200" height="60" rx="8" class="n-human"/>
+        <text x="730.0" y="223.0" class="t c">Pasada de integración</text>
+        <text x="730.0" y="242.0" class="s c">problemas entre archivos</text>
+        <rect x="860" y="190" width="210" height="74" rx="8" class="n-gate"/>
+        <text x="965.0" y="214.0" class="t c">Confianza calibrada</text>
+        <text x="965.0" y="233.0" class="s c">conjunto de validación</text>
+        <text x="965.0" y="250.0" class="s c">etiquetado</text>
+        <rect x="860" y="60" width="210" height="50" rx="8" class="n-ai"/>
+        <text x="965.0" y="90.0" class="t c">Al desarrollador</text>
+        <rect x="860" y="350" width="210" height="50" rx="8" class="n-human"/>
+        <text x="965.0" y="380.0" class="t c">Revisión humana</text>
+        <path d="M150 227 H178" class="e" marker-end="url(#cc46w-a)"/>
+        <path d="M380 227 H408" class="e" marker-end="url(#cc46w-a)"/>
+        <path d="M600 227 H628" class="e" marker-end="url(#cc46w-a)"/>
+        <path d="M830 227 H858" class="e" marker-end="url(#cc46w-a)"/>
+        <path d="M965 190 V112" class="e" marker-end="url(#cc46w-a)"/>
+        <text x="975" y="155" class="flow-acc">alta</text>
+        <path d="M965 264 V348" class="e" marker-end="url(#cc46w-a)"/>
+        <text x="975" y="312" class="flow-acc">baja</text>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw info"></span>Entrada</span>
+      <span class="key"><span class="sw human"></span>Paso de revisión o revisión humana</span>
+      <span class="key"><span class="sw gate"></span>Decisión por confianza</span>
+      <span class="key"><span class="sw ai"></span>Va directo al desarrollador</span>
+      <span>Texto original: Large PR → Independent instance, “not the author” → Per-file passes, “consistent depth” → Integration pass, “cross-file issues” → Calibrated confidence, “labelled validation set” (high → To developer; low → Human review).</span>
+    </figcaption>
+  </figure>
+
+  <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+  <p>Cada fila empareja la respuesta incorrecta que aparece como distractor con la que corresponde. Debajo de cada frase va el original en inglés entre comillas, tal como puede aparecer en el examen.</p>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1080 418" role="img" aria-labelledby="cc46t-t">
+        <title id="cc46t-t">Trampas del examen de la lección 4.6: incorrecto: Autorrevisión en la misma sesión; correcto: Instancia independiente; incorrecto: Una sola pasada; correcto: Pasadas por archivo; incorrecto: Confianza sin calibrar; correcto: Calibrar con datos etiquetados; incorrecto: Sin pasada de integración; correcto: Añadir una pasada entre archivos; incorrecto: Ventana de contexto más grande; correcto: Varias pasadas</title>
+        <defs><marker id="cc46t-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+        <text x="10" y="22" class="lane">Incorrecto (trampa)</text>
+        <text x="570" y="22" class="lane">Correcto</text>
+        <rect x="10" y="36" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="64" class="t">Autorrevisión en la misma sesión</text>
+        <text x="26" y="84" class="s">“Self-review, same session”</text>
+        <circle cx="456" cy="68.0" r="11" class="b-crit"/><path d="M452 64.0l8 8M460 64.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="36" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="64" class="t">Instancia independiente</text>
+        <text x="586" y="84" class="s">“Independent instance”</text>
+        <circle cx="1046" cy="68.0" r="11" class="b-ok"/><path d="M1041 68.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 68.0 H558" class="e" marker-end="url(#cc46t-a)"/>
+        <rect x="10" y="112" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="140" class="t">Una sola pasada</text>
+        <text x="26" y="160" class="s">“Single pass”</text>
+        <circle cx="456" cy="144.0" r="11" class="b-crit"/><path d="M452 140.0l8 8M460 140.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="112" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="140" class="t">Pasadas por archivo</text>
+        <text x="586" y="160" class="s">“Per-file passes”</text>
+        <circle cx="1046" cy="144.0" r="11" class="b-ok"/><path d="M1041 144.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 144.0 H558" class="e" marker-end="url(#cc46t-a)"/>
+        <rect x="10" y="188" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="216" class="t">Confianza sin calibrar</text>
+        <text x="26" y="236" class="s">“Uncalibrated confidence”</text>
+        <circle cx="456" cy="220.0" r="11" class="b-crit"/><path d="M452 216.0l8 8M460 216.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="188" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="216" class="t">Calibrar con datos etiquetados</text>
+        <text x="586" y="236" class="s">“Calibrate on labelled data”</text>
+        <circle cx="1046" cy="220.0" r="11" class="b-ok"/><path d="M1041 220.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 220.0 H558" class="e" marker-end="url(#cc46t-a)"/>
+        <rect x="10" y="264" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="292" class="t">Sin pasada de integración</text>
+        <text x="26" y="312" class="s">“No integration pass”</text>
+        <circle cx="456" cy="296.0" r="11" class="b-crit"/><path d="M452 292.0l8 8M460 292.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="264" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="292" class="t">Añadir una pasada entre archivos</text>
+        <text x="586" y="312" class="s">“Add cross-file pass”</text>
+        <circle cx="1046" cy="296.0" r="11" class="b-ok"/><path d="M1041 296.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 296.0 H558" class="e" marker-end="url(#cc46t-a)"/>
+        <rect x="10" y="340" width="470" height="64" rx="8" class="n-crit"/>
+        <text x="26" y="368" class="t">Ventana de contexto más grande</text>
+        <text x="26" y="388" class="s">“Bigger context window”</text>
+        <circle cx="456" cy="372.0" r="11" class="b-crit"/><path d="M452 368.0l8 8M460 368.0l-8 8" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <rect x="570" y="340" width="500" height="64" rx="8" class="n-ai"/>
+        <text x="586" y="368" class="t">Varias pasadas</text>
+        <text x="586" y="388" class="s">“Multi-pass”</text>
+        <circle cx="1046" cy="372.0" r="11" class="b-ok"/><path d="M1041 372.5l3.5 3.5 6.5-7" fill="none" style="stroke:var(--surface)" stroke-width="2"/>
+        <path d="M492 372.0 H558" class="e" marker-end="url(#cc46t-a)"/>
+      </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="sw crit"></span>Incorrecto (trampa)</span>
+      <span class="key"><span class="sw ai"></span>Correcto</span>
+    </figcaption>
+  </figure>
+
+  <p class="muted">Fuente: infografías "Concept check" de la lección 4.6 en ccarf-wizeline.vercel.app (consultadas el 9 de diciembre de 2026), redibujadas con el diseño de estos apuntes. Los términos técnicos se dejan en inglés; las frases de las trampas conservan el original entre comillas.</p>
+  <p>Repaso del dominio: <a href="4-quick-reference.html">Quick reference del Dominio 4</a>.</p>
+</section>
+
+<footer>
+  <p>Fuente principal: lección "4.6 Multi-Instance and Multi-Pass Review" del curso (consultada el 9 de diciembre de 2026): <a href="https://aicertguides.com/learn/4-prompt-engineering/4-6-multi-pass-review">aicertguides.com/learn/4-prompt-engineering/4-6-multi-pass-review</a>. Traducción a partir de un parafraseo detallado de la lección de aicertguides.com, no del texto literal. El código, las opciones del Practice Scenario y los títulos de las trampas sí se reprodujeron tal como aparecen en la página. La respuesta correcta y la explicación de cada opción salen de los datos incrustados en la página (en parafraseo). Las pistas "Stuck? Get a nudge" del Build Exercise están ocultas en la página y no se incluyen.</p>
+  <p>Fuentes listadas en la página: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Claude Certified Architect Foundations Exam Guide, Task Statement 4.6</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Prompt Engineering Overview</a> · <a href="https://academy.claude.com/courses/introduction-to-subagents/using-subagents-effectively">Introduction to Subagents: Using subagents effectively (Claude Academy)</a> · <a href="https://academy.claude.com/courses/claude-code-101/code-review">Claude Code 101: Code review (Claude Academy)</a> · <a href="https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf#page=19">CCAR-F Exam Guide v1.0, Task Statement 4.6</a>.</p>
+  <p>Elaboración propia (no viene del curso): ejemplos adicionales A (resúmenes de interfaz de <code>checkout.ts</code> y <code>payment.ts</code>) y B (tabla y código de calibración, con cifras ilustrativas), los diagramas, las ilustraciones "más contexto / pasadas por archivo", la caja de respuestas incorrectas, las traducciones de comentarios y prompts, las preguntas guía, la tabla de repaso y el glosario. Los nombres de archivo son ilustrativos. El código de los ejemplos no se ejecutó.</p>
+  <p>Anterior: <a href="4-5-batch-processing.html">4.5 Batch Processing Strategies</a>. Siguiente: <a href="../5-context-management/5-1-context-window-management.html">5.1 Context Window Management</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

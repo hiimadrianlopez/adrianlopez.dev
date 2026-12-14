@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quick reference · Dominio 5: Context Management &amp; Reliability · CCAR-F</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<link rel="stylesheet" href="../assets/doc-design.css">
+<style>
+  /* Extras de esta página: subtítulos en inglés dentro de las pestañas y tarjetas de contraste */
+  .tab-panel .en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -14px; }
+  .tab-panel h3 { margin: 0; }
+  .tab-panel pre { margin: 0; }
+  .code-cap { font-size: .82rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: -10px; }
+  .layer.tone-crit { --c: var(--crit); }
+  .lesson-times { display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Sobre mí...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Proyectos<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">CCAR-F</a>
+  <a class="here" href="#">Quick reference · Dominio 5</a>
+  <a href="5-1-context-window-management.html">5.1</a>
+  <a href="5-2-escalation-ambiguity.html">5.2</a>
+  <a href="5-3-error-propagation.html">5.3</a>
+  <a href="5-4-codebase-exploration.html">5.4</a>
+  <a href="5-5-human-review-calibration.html">5.5</a>
+  <a href="5-6-information-provenance.html">5.6</a>
+  <a href="#pestanas">Pestañas</a>
+  <a href="#lecciones">Lecciones</a>
+  <a href="../4-prompt-engineering/4-quick-reference.html">Anterior: Quick reference 4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">CCAR-F · Dominio 5 de 5 · 15% del examen · Quick reference · material adicional · 9 de diciembre de 2026</p>
+  <h1>Los hechos viajan textuales, lo encontrado se guarda en archivos, un vacío no es una falla y una métrica agregada no basta</h1>
+  <p class="en">Quick reference · Context Management &amp; Reliability</p>
+  <p class="lede">Resumen de repaso del dominio 5, gestión del contexto y confiabilidad. Su idea en una frase: arrastra los hechos de forma textual, persiste en archivos, distingue un resultado vacío de una falla y nunca confíes en una métrica agregada ("Carry facts forward verbatim, persist to files, tell empty from failed, and never trust an aggregate metric."). Son siete pestañas de contenido, un ejercicio de emparejar y las trampas del examen.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Bloque de hechos, no resúmenes</b><span>Cada pasada de resumen pierde nombres, números y fechas. Los hechos se copian textuales y lo encontrado va a un archivo scratchpad, que sobrevive a cualquier reinicio del contexto.</span></div>
+    <div class="verdict"><b>Vacío no es lo mismo que falla</b><span>Si la tool se ejecutó y no encontró nada, la respuesta es el vacío. Si no se pudo ejecutar (401, timeout, 429), se reintenta, se usa un fallback o se escala con un error estructurado.</span></div>
+    <div class="verdict warn"><b>El 95 % global puede esconder un 60 %</b><span>La precisión se desglosa por tipo y se valida con muestreo estratificado. Las fuentes en conflicto se anotan las dos, con su procedencia y su fecha.</span></div>
+  </div>
+  <div class="study-time"><span class="extra-tag">Material adicional</span><span>Tiempo de lectura: <b>12 min</b></span><span>Para repasar el dominio: <b>22 min</b></span><span class="muted">Lectura de la página (200 palabras por minuto) + 1 min por cada par de las reglas de decisión.</span></div>
+  <div class="box note"><p class="eyebrow">Cómo leer esta página</p><p>Copia el formato del quick reference original: pestañas numeradas, el indicador "K de 9" arriba de cada panel y la navegación anterior/siguiente al pie. Haz clic en una pestaña para cambiar de panel (funciona sin JavaScript; al imprimir se muestran todas). Todo es <span class="pill tone-violet">material adicional</span> de la plataforma de Wizeline, traducido al español; los términos técnicos quedan en inglés y las frases que pueden salir en el examen conservan el original entre comillas.</p></div>
+</header>
+
+<section id="pestanas">
+  <div class="section-head">
+    <h2>Siete temas, un ejercicio y siete trampas cubren el dominio 5</h2>
+    <p class="en">Quick reference</p>
+    <p>Recorre las pestañas en orden: de la 1 a la 7 son el contenido, "R" es el ejercicio de emparejar pistas con respuestas y "!" son las trampas del examen.</p>
+  </div>
+  <div class="tabs">
+    <input type="radio" name="qr" id="qr-1" checked>
+    <input type="radio" name="qr" id="qr-2">
+    <input type="radio" name="qr" id="qr-3">
+    <input type="radio" name="qr" id="qr-4">
+    <input type="radio" name="qr" id="qr-5">
+    <input type="radio" name="qr" id="qr-6">
+    <input type="radio" name="qr" id="qr-7">
+    <input type="radio" name="qr" id="qr-8">
+    <input type="radio" name="qr" id="qr-9">
+    <nav class="tab-list" aria-label="Pestañas del quick reference">
+      <label for="qr-1"><span class="tn">1</span>Persistencia</label>
+      <label for="qr-2"><span class="tn">2</span>Propagación de errores</label>
+      <label for="qr-3"><span class="tn">3</span>Vacío vs falla</label>
+      <label for="qr-4"><span class="tn">4</span>Validación estratificada</label>
+      <label for="qr-5"><span class="tn">5</span>Atribución</label>
+      <label for="qr-6"><span class="tn">6</span>Escalamiento</label>
+      <label for="qr-7"><span class="tn">7</span>Estrategias de contexto</label>
+      <label for="qr-8"><span class="tn">R</span>Reglas de decisión</label>
+      <label for="qr-9"><span class="tn">!</span>Trampas del examen</label>
+    </nav>
+
+    <!-- 1 · Persistence -->
+    <div class="tab-panel">
+      <p class="step">1 de 9</p>
+      <h3>Hechos persistentes y archivos scratchpad</h3><p class="en">Persistent facts and scratchpad files</p>
+      <figure>
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1000 250" role="img" aria-labelledby="q1-t">
+            <title id="q1-t">Persistencia interna frente a externa. Historial de la conversación (interno): turno 1 con Jane Smith, ID 12847, SW1A 2AA; turno 2 resumido como cliente con dirección incorrecta; turno 3 resumido como un problema de dirección. Bloque de hechos más archivo scratchpad (externo): cliente Jane Smith (ID 12847), código postal SW1A 1AA a SW1A 2AA, estado reembolso aprobado.</title>
+            <rect x="10" y="10" width="480" height="228" rx="10" class="n-crit" style="fill-opacity:.35"/>
+            <text x="30" y="38" class="lane">Historial de la conversación · interno</text>
+            <rect x="30" y="54" width="440" height="34" rx="6" class="n-neutral"/>
+            <text x="44" y="76" class="t">Turno 1: Jane Smith, ID 12847, SW1A 2AA</text>
+            <rect x="30" y="96" width="440" height="34" rx="6" class="n-neutral" style="opacity:.72"/>
+            <text x="44" y="118" class="t" style="opacity:.72">Turno 2: resumen: cliente, dirección incorrecta</text>
+            <rect x="30" y="138" width="440" height="34" rx="6" class="n-neutral" style="opacity:.44"/>
+            <text x="44" y="160" class="t" style="opacity:.44">Turno 3: resumen: un problema de dirección</text>
+            <text x="30" y="198" class="s">Cada pasada de resumen pierde detalle; se pierde</text>
+            <text x="30" y="214" class="s">cuando se llena la ventana.</text>
+
+            <rect x="510" y="10" width="480" height="228" rx="10" class="n-ai"/>
+            <text x="530" y="38" class="lane">Bloque de hechos + archivo scratchpad · externo</text>
+            <rect x="530" y="54" width="440" height="34" rx="6" class="n-neutral"/>
+            <text x="544" y="76" class="t">Cliente: Jane Smith (ID: 12847)</text>
+            <rect x="530" y="96" width="440" height="34" rx="6" class="n-neutral"/>
+            <text x="544" y="118" class="t">Código postal: SW1A 1AA → SW1A 2AA</text>
+            <rect x="530" y="138" width="440" height="34" rx="6" class="n-neutral"/>
+            <text x="544" y="160" class="t">Estado: reembolso aprobado</text>
+            <text x="530" y="198" class="s">Se copia textual hacia adelante; el archivo sobrevive</text>
+            <text x="530" y="214" class="s">a cualquier reinicio del contexto.</text>
+          </svg>
+        </div>
+        <figcaption>
+          <span class="key"><span class="sw crit"></span>Persistencia interna: se degrada en cada resumen</span>
+          <span class="key"><span class="sw ai"></span>Persistencia externa: se copia textual</span>
+          <span>Original: "Conversation history · internal" / "Facts block + scratchpad file · external". La opacidad de los turnos 2 y 3 imita el original: cada resumen deja menos.</span>
+        </figcaption>
+      </figure>
+      <div class="box anti"><p class="eyebrow">Trampa del resumen progresivo · Progressive summarisation trap</p><p>Cada pasada de resumen pierde nombres, números, citas exactas y marcas de tiempo. No le pidas al modelo que "resuma lo que hemos hablado" ("summarise what we've discussed").</p></div>
+      <p class="code-cap">Bloque de hechos persistentes, copiado textual hacia adelante</p>
+      <pre>## Persistent Facts
+- Customer: Jane Smith (ID: 12847)
+- Order: #ORD-2024-8821, placed 2024-01-15
+- Issue: Delivery address incorrect (postcode SW1A 1AA, should be SW1A 2AA)
+- Status: Refund approved, reshipment pending</pre>
+      <p>Traducción del bloque: cliente Jane Smith (ID 12847); pedido #ORD-2024-8821, hecho el 15 de enero de 2024; problema: dirección de entrega incorrecta (código postal SW1A 1AA, debería ser SW1A 2AA); estado: reembolso aprobado, reenvío pendiente.</p>
+      <ol class="steps">
+        <li>Escribe los hallazgos en un archivo scratchpad a medida que los descubres.</li>
+        <li>En un límite de contexto (<em>context boundary</em>), lee el scratchpad para restaurar el estado.</li>
+        <li>El archivo está en disco, así que sobrevive a cualquier reinicio del contexto.</li>
+      </ol>
+      <div class="box note"><p class="eyebrow">Dos datos de la TS 5.1 · Two TS 5.1 facts</p><p><strong>Lost in the middle:</strong> pon lo que no se debe pasar por alto al principio o al final. <strong>La API es stateless:</strong> cada request lleva su historial completo; por eso los tool results se acumulan y la ventana se llena.</p></div>
+      <div class="panel-nav"><span></span><label for="qr-2">Siguiente: Propagación de errores</label></div>
+    </div>
+
+    <!-- 2 · Error propagation -->
+    <div class="tab-panel">
+      <p class="step">2 de 9</p>
+      <h3>Propagación de errores</h3><p class="en">Error propagation</p>
+      <p>Los cuatro campos de un error estructurado que un subagent devuelve al coordinador:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Campo</th><th>Propósito</th><th>Ejemplo</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Tipo de falla</strong><br><span class="muted">Failure type</span></td><td>Categoría de la falla</td><td><code>"network_timeout"</code>, <code>"validation_error"</code></td></tr>
+            <tr><td><strong>Qué se intentó</strong><br><span class="muted">What was attempted</span></td><td>Consulta, parámetros, sistema destino</td><td>Se buscó en la base académica 'renewable energy policy', 2022–2024</td></tr>
+            <tr><td><strong>Resultados parciales</strong><br><span class="muted">Partial results</span></td><td>Lo que tuvo éxito antes de la falla</td><td><code>{ "orders": [...], "payments": null }</code></td></tr>
+            <tr><td><strong>Alternativas posibles</strong><br><span class="muted">Potential alternatives</span></td><td>Opciones que el coordinador podría intentar después</td><td>Probar el índice espejo (<em>mirror index</em>) o ampliar el rango de fechas</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box anti"><p class="eyebrow">Lee con cuidado las dos últimas</p><p>Las alternativas son opciones para elegir, no un registro de la recuperación ya hecha. "Retried twice" (se reintentó dos veces) va en <em>qué se intentó</em>. Nunca propagues "Something went wrong" (algo salió mal).</p></div>
+      <div class="panel-nav"><label for="qr-1">Anterior: Persistencia</label><label for="qr-3">Siguiente: Vacío vs falla</label></div>
+    </div>
+
+    <!-- 3 · Empty vs failure -->
+    <div class="tab-panel">
+      <p class="step">3 de 9</p>
+      <h3>Resultados vacíos válidos frente a fallas de acceso</h3><p class="en">Valid empty results vs access failures</p>
+      <figure>
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1000 300" role="img" aria-labelledby="q3-t">
+            <title id="q3-t">La tool no devolvió nada. ¿La tool se ejecutó con éxito? Sí: resultado vacío válido (0 resultados de búsqueda, consulta con conjunto vacío, el filtro no coincidió con nada), aceptar porque la ausencia de datos es la respuesta. No: falla de acceso (401, timeout, 429 rate limit), reintentar, usar fallback o escalar.</title>
+            <defs><marker id="q3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+            <rect x="370" y="10" width="260" height="44" rx="10" class="n-human"/>
+            <text x="500" y="37" class="t c">La tool no devolvió nada</text>
+            <rect x="340" y="84" width="320" height="48" rx="10" class="n-gate"/>
+            <text x="500" y="113" class="t c">¿La tool se ejecutó con éxito?</text>
+            <path d="M500 54 V80" class="e" marker-end="url(#q3-a)"/>
+            <path d="M420 132 V152 H250 V172" class="e" marker-end="url(#q3-a)"/>
+            <text x="258" y="168" class="flow">Sí</text>
+            <path d="M580 132 V152 H750 V172" class="e" marker-end="url(#q3-a)"/>
+            <text x="758" y="168" class="flow">No</text>
+            <rect x="40" y="176" width="420" height="110" rx="10" class="n-ai"/>
+            <text x="250" y="202" class="t c">Resultado vacío válido</text>
+            <text x="250" y="222" class="s c">0 resultados de búsqueda · consulta con conjunto vacío ·</text>
+            <text x="250" y="238" class="s c">el filtro no coincidió con nada</text>
+            <text x="250" y="266" class="t c">Aceptar: la ausencia de datos es la respuesta</text>
+            <rect x="540" y="176" width="420" height="110" rx="10" class="n-crit"/>
+            <text x="750" y="202" class="t c">Falla de acceso</text>
+            <text x="750" y="222" class="s c">401 · timeout · 429 rate limit</text>
+            <text x="750" y="266" class="t c">Reintentar, usar fallback o escalar</text>
+          </svg>
+        </div>
+        <figcaption>
+          <span class="key"><span class="sw gate"></span>La única pregunta que importa</span>
+          <span class="key"><span class="sw ai"></span>Vacío válido: aceptar</span>
+          <span class="key"><span class="sw crit"></span>Falla de acceso: recuperar</span>
+        </figcaption>
+      </figure>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Situación</th><th>Tipo</th><th>Acción correcta</th></tr></thead>
+          <tbody>
+            <tr><td>La búsqueda devuelve 0 resultados</td><td><span class="pill tone-ok">Vacío válido</span></td><td>Aceptar: la ausencia de datos es la respuesta</td></tr>
+            <tr><td>La consulta a la base de datos devuelve un conjunto vacío</td><td><span class="pill tone-ok">Vacío válido</span></td><td>Aceptar: el registro no existe</td></tr>
+            <tr><td>El filtro no coincide con ningún elemento</td><td><span class="pill tone-ok">Vacío válido</span></td><td>Aceptar: refinar o reportar que no hay coincidencias</td></tr>
+            <tr><td>La API devuelve 401</td><td><span class="pill tone-accent">Falla de acceso</span></td><td>Reintentar con las credenciales correctas o escalar</td></tr>
+            <tr><td>Timeout de red</td><td><span class="pill tone-accent">Falla de acceso</span></td><td>Reintentar o usar un fallback</td></tr>
+            <tr><td>Rate limit (429)</td><td><span class="pill tone-accent">Falla de acceso</span></td><td>Esperar y reintentar (respetar <code>Retry-After</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-nav"><label for="qr-2">Anterior: Propagación de errores</label><label for="qr-4">Siguiente: Validación estratificada</label></div>
+    </div>
+
+    <!-- 4 · Stratified validation -->
+    <div class="tab-panel">
+      <p class="step">4 de 9</p>
+      <h3>Calibración de la confianza y validación estratificada</h3><p class="en">Confidence calibration and stratified validation</p>
+      <figure>
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1000 214" role="img" aria-labelledby="q4-t">
+            <title id="q4-t">Precisión por categoría: global 95 %, facturas 98 %, recibos 97 %, órdenes de compra 96 %, contratos 60 %. Ilustrativo: una categoría débil se esconde dentro de un promedio sano.</title>
+            <text x="10" y="31" class="t">Global</text>
+            <rect x="200" y="16" width="700" height="20" rx="4" class="bar-muted"/>
+            <rect x="200" y="16" width="665" height="20" rx="4" class="b-info"/>
+            <text x="915" y="31" class="t">95 %</text>
+            <text x="10" y="71" class="t">Facturas</text>
+            <rect x="200" y="56" width="700" height="20" rx="4" class="bar-muted"/>
+            <rect x="200" y="56" width="686" height="20" rx="4" class="b-violet"/>
+            <text x="915" y="71" class="t">98 %</text>
+            <text x="10" y="111" class="t">Recibos</text>
+            <rect x="200" y="96" width="700" height="20" rx="4" class="bar-muted"/>
+            <rect x="200" y="96" width="679" height="20" rx="4" class="b-violet"/>
+            <text x="915" y="111" class="t">97 %</text>
+            <text x="10" y="151" class="t">Órdenes de compra</text>
+            <rect x="200" y="136" width="700" height="20" rx="4" class="bar-muted"/>
+            <rect x="200" y="136" width="672" height="20" rx="4" class="b-violet"/>
+            <text x="915" y="151" class="t">96 %</text>
+            <text x="10" y="191" class="t">Contratos</text>
+            <rect x="200" y="176" width="700" height="20" rx="4" class="bar-muted"/>
+            <rect x="200" y="176" width="420" height="20" rx="4" class="b-crit"/>
+            <text x="915" y="191" class="t">60 %</text>
+          </svg>
+        </div>
+        <figcaption>
+          <span class="key"><span class="sw info"></span>Global (Overall)</span>
+          <span class="key"><span class="sw violet"></span>Facturas, recibos, órdenes de compra (Invoices, Receipts, Purchase orders)</span>
+          <span class="key"><span class="sw crit"></span>Contratos (Contracts)</span>
+          <span>Ilustrativo: una categoría débil se esconde dentro de un promedio sano.</span>
+        </figcaption>
+      </figure>
+      <ol class="steps">
+        <li>Agrupa las extracciones por tipo o categoría.</li>
+        <li>Calcula la precisión por tipo.</li>
+        <li>Encuentra las categorías donde el modelo rinde por debajo.</li>
+        <li>Aplica correcciones dirigidas a esas categorías (mejores ejemplos, un schema más estricto).</li>
+      </ol>
+      <div class="box note"><p class="eyebrow">Punto clave del examen · Key exam point</p><p>"High overall accuracy but users report errors" (alta precisión global, pero los usuarios reportan errores) → validación estratificada (<em>stratified validation</em>). Muestrea cada categoría de forma proporcional (muestreo aleatorio estratificado, <em>stratified random sampling</em>) para detectar patrones de error nuevos.</p></div>
+      <div class="panel-nav"><label for="qr-3">Anterior: Vacío vs falla</label><label for="qr-5">Siguiente: Atribución</label></div>
+    </div>
+
+    <!-- 5 · Attribution -->
+    <div class="tab-panel">
+      <p class="step">5 de 9</p>
+      <h3>Atribución de fuentes</h3><p class="en">Source attribution</p>
+      <div class="layers two">
+        <div class="layer tone-crit">
+          <p class="eyebrow">Enlaces en línea en el texto</p>
+          <p class="muted">Inline links in text</p>
+          <ul>
+            <li>Se pierden durante el resumen.</li>
+            <li>Solo para prototipos rápidos.</li>
+          </ul>
+        </div>
+        <div class="layer tone-ok">
+          <p class="eyebrow">Mapeo estructurado afirmación-fuente</p>
+          <p class="muted">Structured claim-source mapping</p>
+          <ul>
+            <li><code>{ claim, source, url, date }</code></li>
+            <li>Sobrevive a la síntesis; producción y pipelines de varios pasos.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="code-cap">Fuentes en conflicto: anota ambas y deja decidir al consumidor</p>
+      <pre>Claim: "Sonnet's context window is 1M tokens"
+  Source A: Anthropic docs (2026-08-14), 1M tokens
+  Source B: Blog post (2024-03-15), 200K tokens
+  Annotation: temporal change, not a conflict. Both kept, dated.</pre>
+      <p>Traducción: afirmación "la ventana de contexto de Sonnet es de 1M tokens". Fuente A: documentación de Anthropic (14 de agosto de 2026), 1M tokens. Fuente B: entrada de blog (15 de marzo de 2024), 200K tokens. Anotación: cambio temporal, no un conflicto; se conservan las dos, con su fecha.</p>
+      <div class="panel-nav"><label for="qr-4">Anterior: Validación estratificada</label><label for="qr-6">Siguiente: Escalamiento</label></div>
+    </div>
+
+    <!-- 6 · Escalation -->
+    <div class="tab-panel">
+      <p class="step">6 de 9</p>
+      <h3>Escalamiento y ambigüedad</h3><p class="en">Escalation and ambiguity</p>
+      <div class="layers two">
+        <div class="layer tone-ok">
+          <p class="eyebrow">Triggers válidos de escalamiento</p>
+          <p class="muted">Valid escalation triggers</p>
+          <ul>
+            <li>El cliente pide explícitamente un humano: atenderlo de inmediato, sin investigar antes.</li>
+            <li>Vacío o excepción de política: la política no dice nada o es ambigua.</li>
+            <li>El agente no puede avanzar de forma significativa.</li>
+          </ul>
+        </div>
+        <div class="layer tone-crit">
+          <p class="eyebrow">Triggers no confiables (distractores)</p>
+          <p class="muted">Unreliable triggers (distractors)</p>
+          <ul>
+            <li>Escalamiento según el sentimiento (<em>sentiment-based escalation</em>).</li>
+            <li>Puntuaciones de confianza autodeclaradas (<em>self-reported confidence scores</em>).</li>
+            <li>Frustrado pero resoluble → reconocer la frustración y ofrecer resolverlo; escalar solo si repite la petición.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Situación</th><th>Qué hacer</th></tr></thead>
+          <tbody>
+            <tr><td>La tool devuelve varios registros de clientes</td><td>Pedir más identificadores; nunca elegir por heurística</td></tr>
+            <tr><td>La política no dice nada (vacío, <em>gap</em>)</td><td>Escalar</td></tr>
+            <tr><td>La política lo prohíbe (<em>violation</em>)</td><td>Negarse, explicando la política</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-nav"><label for="qr-5">Anterior: Atribución</label><label for="qr-7">Siguiente: Estrategias de contexto</label></div>
+    </div>
+
+    <!-- 7 · Context strategies -->
+    <div class="tab-panel">
+      <p class="step">7 de 9</p>
+      <h3>Estrategias para la ventana de contexto</h3><p class="en">Context window strategies</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Estrategia</th><th>Cuándo usarla</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Bloques de hechos persistentes</strong><br><span class="muted">Persistent fact blocks</span></td><td>Detalles críticos que deben sobrevivir al resumen</td></tr>
+            <tr><td><strong>Archivos scratchpad</strong><br><span class="muted">Scratchpad files</span></td><td>Exploración de varios pasos a través de límites de contexto</td></tr>
+            <tr><td><strong>Pasadas por archivo + integración</strong><br><span class="muted">Per-file passes + integration</span></td><td>Codebases grandes; evitar que la atención se diluya</td></tr>
+            <tr><td><strong>Empezar de cero + inyectar un resumen</strong><br><span class="muted">Fresh start + summary injection</span></td><td>El contexto está viejo (<em>stale</em>) o es contradictorio</td></tr>
+            <tr><td><strong>Prompt caching</strong><br><span class="muted">Prompt caching</span></td><td>System prompts repetidos (costo + latencia)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box note"><p class="eyebrow">Señales de presión · Pressure signals</p><p>El modelo se repite, contradice lo que dijo antes o ignora la información reciente: la ventana está demasiado llena o el contexto está viejo.</p></div>
+      <div class="panel-nav"><label for="qr-6">Anterior: Escalamiento</label><label for="qr-8">Siguiente: Reglas de decisión</label></div>
+    </div>
+
+    <!-- 8 · Decision rules -->
+    <div class="tab-panel">
+      <p class="step">8 de 9</p>
+      <h3>Reglas de decisión</h3><p class="en">Decision rules</p>
+      <p>Une cada pista de la pregunta con la respuesta a la que más probablemente apunta. Elige una de cada lado. Las respuestas están barajadas como en el original; el botón muestra el número de la pista que corresponde a cada una.</p>
+      <div class="match">
+        <input type="checkbox" id="qr5-ans">
+        <label class="match-toggle" for="qr5-ans"><span class="show">Mostrar respuestas</span><span class="hide">Ocultar respuestas</span></label>
+        <div class="match-cols">
+          <div class="cues"><h4>Si la pregunta dice…</h4><ol>
+            <li><span class="n">1</span><span>“details lost over long conversation” <span class="muted">(se pierden detalles en una conversación larga)</span></span></li>
+            <li><span class="n">2</span><span>“findings need to survive context reset” <span class="muted">(los hallazgos deben sobrevivir a un reinicio del contexto)</span></span></li>
+            <li><span class="n">3</span><span>“tool returned nothing” <span class="muted">(la tool no devolvió nada)</span></span></li>
+            <li><span class="n">4</span><span>“high overall accuracy, users report errors” <span class="muted">(alta precisión global, los usuarios reportan errores)</span></span></li>
+            <li><span class="n">5</span><span>“sources disagree” <span class="muted">(las fuentes discrepan)</span></span></li>
+            <li><span class="n">6</span><span>“generic error message” <span class="muted">(mensaje de error genérico)</span></span></li>
+            <li><span class="n">7</span><span>“model contradicts itself” <span class="muted">(el modelo se contradice)</span></span></li>
+            <li><span class="n">8</span><span>“inline citations lost after processing” <span class="muted">(las citas en línea se pierden tras el procesamiento)</span></span></li>
+            <li><span class="n">9</span><span>“stable metrics but quality complaints” <span class="muted">(métricas estables pero quejas de calidad)</span></span></li>
+            <li><span class="n">10</span><span>“long task exceeds context window” <span class="muted">(la tarea larga excede la ventana de contexto)</span></span></li>
+          </ol></div>
+          <div class="answers"><h4>La respuesta probablemente es…</h4><ol>
+            <li><span class="n">10</span><span>Archivos scratchpad + gestión de los límites de contexto</span></li>
+            <li><span class="n">8</span><span>Mapeos estructurados afirmación-fuente</span></li>
+            <li><span class="n">3</span><span>Vacío válido (aceptar) frente a falla de acceso (reintentar)</span></li>
+            <li><span class="n">2</span><span>Archivos scratchpad (persistencia externa)</span></li>
+            <li><span class="n">4</span><span>Validación estratificada, precisión por tipo</span></li>
+            <li><span class="n">5</span><span>Anotar ambas con procedencia y fechas</span></li>
+            <li><span class="n">7</span><span>Empezar de cero + inyectar un resumen</span></li>
+            <li><span class="n">1</span><span>Bloques de hechos persistentes, no resúmenes</span></li>
+            <li><span class="n">6</span><span>Contexto de error estructurado</span></li>
+            <li><span class="n">9</span><span>Tasas de error por tipo, no agregadas</span></li>
+          </ol></div>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-7">Anterior: Estrategias de contexto</label><label for="qr-9">Siguiente: Trampas del examen</label></div>
+    </div>
+
+    <!-- 9 · Exam traps -->
+    <div class="tab-panel">
+      <p class="step">9 de 9</p>
+      <h3>Trampas del examen</h3><p class="en">Exam traps</p>
+      <div class="trap-grid">
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Resumir la conversación para ahorrar contexto <span class="muted">"Summarise the conversation to save context"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>El resumen pierde detalles; usa bloques de hechos persistentes <span class="muted">"Summarisation loses details; use persistent fact blocks"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Una precisión global del 95 % significa que el sistema es confiable <span class="muted">"Overall 95% accuracy means the system is reliable"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Revisa la precisión por tipo; los agregados ocultan problemas de una categoría <span class="muted">"Check per-type accuracy; aggregates mask category issues"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Elegir la fuente más reciente cuando discrepan <span class="muted">"Pick the more recent source when they conflict"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Anota ambas con su procedencia; deja decidir al consumidor <span class="muted">"Annotate both with provenance; let the consumer decide"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Devolver "No se encontraron resultados, inténtalo de nuevo" <span class="muted">"Return 'No results found, please try again'"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Si la búsqueda legítimamente no encontró nada, acepta el resultado vacío <span class="muted">"If the search legitimately found nothing, accept the empty result"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Las citas en línea en el texto bastan <span class="muted">"Inline citations in the text are sufficient"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Se pierden durante la síntesis; usa mapeos estructurados <span class="muted">"Lost during synthesis; use structured mappings"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Monitorear la tasa de error global para vigilar la calidad <span class="muted">"Monitor overall error rate for quality"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Monitorea las tasas de error por tipo <span class="muted">"Monitor per-type error rates"</span></span></div>
+        </div>
+        <div class="trap">
+          <div class="wrong"><span class="mk">×</span><span>Mantener todo el contexto en el historial de la conversación <span class="muted">"Keep all context in the conversation history"</span></span></div>
+          <div class="right"><span class="mk"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 5.5l2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Usa archivos scratchpad para la persistencia externa <span class="muted">"Use scratchpad files for external persistence"</span></span></div>
+        </div>
+      </div>
+      <div class="panel-nav"><label for="qr-8">Anterior: Reglas de decisión</label><span></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="lecciones">
+  <div class="section-head">
+    <h2>Seis lecciones componen el dominio 5</h2>
+    <p class="en">Lessons in this domain</p>
+    <p>Cada lección con su tiempo de lectura y el tiempo para completarla (lectura, Concept check, Practice Scenario y Build Exercise).</p>
+  </div>
+  <div class="layer tone-violet">
+    <p class="eyebrow">Dominio 5 · Context Management &amp; Reliability</p>
+    <ul class="lesson-list">
+      <li><a href="5-1-context-window-management.html">5.1 Context Window Management</a><span class="pill tone-violet">33 min · 80 min</span></li>
+      <li><a href="5-2-escalation-ambiguity.html">5.2 Escalation &amp; Ambiguity Resolution</a><span class="pill tone-violet">32 min · 80 min</span></li>
+      <li><a href="5-3-error-propagation.html">5.3 Error Propagation in Multi-Agent Systems</a><span class="pill tone-violet">30 min · 75 min</span></li>
+      <li><a href="5-4-codebase-exploration.html">5.4 Codebase Exploration &amp; Context Degradation</a><span class="pill tone-violet">33 min · 80 min</span></li>
+      <li><a href="5-5-human-review-calibration.html">5.5 Human Review &amp; Confidence Calibration</a><span class="pill tone-violet">35 min · 80 min</span></li>
+      <li><a href="5-6-information-provenance.html">5.6 Information Provenance &amp; Multi-Source Synthesis</a><span class="pill tone-violet">30 min · 75 min</span></li>
+    </ul>
+    <p class="muted">Primer número: lectura. Segundo: para completar la lección. Total del dominio: 193 min de lectura y 470 min para completarlo.</p>
+  </div>
+</section>
+
+<footer>
+  <p>Fuente: quick reference del dominio 5 en la plataforma de Wizeline, ccarf-wizeline.vercel.app/topics/5/quick-reference (consultado el 9 de diciembre de 2026), basado en el quick reference público de AI Cert Guides: <a href="https://aicertguides.com/quick-reference/domain-5">aicertguides.com/quick-reference/domain-5</a>. Se tradujeron todas las pestañas en su orden original; los bloques de código se dejan en inglés y se traducen debajo.</p>
+  <p>Elaboración propia (no viene del original): el título y los tres veredictos del encabezado, las frases de introducción de cada sección, las traducciones de los bloques de código, los diagramas redibujados con el diseño de estos apuntes (el de la pestaña 1 y la gráfica de la pestaña 4 siguen los datos del original, que marca la gráfica como ilustrativa), los tiempos de estudio y la lista de lecciones.</p>
+  <p>Anterior: <a href="../4-prompt-engineering/4-quick-reference.html">Quick reference del Dominio 4</a> · Este es el último dominio: <a href="../index.html">volver a la portada</a>.</p>
+</footer>
+
+</div>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

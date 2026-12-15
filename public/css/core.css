@@ -109,6 +109,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 ::selection { background: var(--select); color: var(--ink-strong); }
+/* texto corrido justificado en todas las páginas; con guiones automáticos (según lang)
+   para que no queden huecos grandes. :where() deja la especificidad en 0, así que
+   cualquier alineación propia de un componente (centrado, tablas, etc.) sigue ganando. */
+:where(p, li, dd, blockquote) { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- barra superior (la misma en todas las páginas) ----------

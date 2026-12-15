@@ -9,6 +9,7 @@
 <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/core.css">
 <link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/match.css">
 <style>
   .tab-panel h3 + .en { color: var(--muted); font-style: italic; font-size: .95rem; margin-top: -14px; }
   .tab-panel ol.parts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
@@ -263,7 +264,7 @@ Error:         "dates[1] is relative ('next Tuesday'), not absolute.
     <div class="tab-panel">
       <p class="step">7 de 8</p>
       <h3>Reglas de decisión</h3><p class="en">Decision rules</p>
-      <p>Une cada pista de la pregunta con la respuesta a la que más probablemente apunta. Elige una de cada lado. <span class="muted">"Join each question cue to the answer it most likely points to. Pick one on each side."</span></p>
+      <p>Une cada pista de la pregunta con la respuesta a la que más probablemente apunta. <b>Toca una pista y luego la respuesta que le corresponde</b> (o al revés; con el teclado, Tab y Enter). Si es su pareja, las dos se quedan en verde con el mismo número; si no, la respuesta se marca en rojo y puedes intentar otra. "Mostrar respuestas" enseña todas las parejas y "Reiniciar" empieza de nuevo.</p>
       <div class="match">
         <input type="checkbox" id="qr4-ans">
         <label class="match-toggle" for="qr4-ans"><span class="show">Mostrar respuestas</span><span class="hide">Ocultar respuestas</span></label>
@@ -364,6 +365,7 @@ Error:         "dates[1] is relative ('next Tuesday'), not absolute.
 </footer>
 
 </div>
+<script src="../assets/match.js"></script>
 <footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
 </body>
 </html>

@@ -1,0 +1,16 @@
+/* Emparejar en "Reglas de decisión" (lo activa assets/match.js). Usa los colores de doc-design.css. */
+.match-js .match-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: .9rem; color: var(--muted); }
+.match-js .match-reset { font: inherit; font-size: .85rem; font-weight: 600; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink, inherit); cursor: pointer; }
+.match-js .match-reset:hover { border-color: var(--violet); color: var(--violet); }
+.match-js.match-complete .match-status { color: var(--ok); font-weight: 600; }
+.match-js li[role="button"] { cursor: pointer; user-select: none; transition: border-color .15s, background-color .15s; }
+.match-js li[role="button"]:hover { border-color: var(--violet); }
+.match-js li[role="button"]:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.match-js li.match-sel { border-color: var(--violet); background: var(--violet-bg); }
+.match-js li.match-sel .n { background: var(--violet); color: var(--surface); }
+.match-js li.match-done { cursor: default; border-color: var(--ok); background: var(--ok-bg); }
+.match-js li.match-done:hover { border-color: var(--ok); }
+.match-js li.match-done .n { visibility: visible; background: var(--ok); color: var(--surface); }
+.match-js li.match-wrong { border-color: var(--crit); background: var(--crit-bg); animation: match-shake .35s; }
+@keyframes match-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .match-js li.match-wrong { animation: none; } }

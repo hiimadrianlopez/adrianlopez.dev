@@ -9,6 +9,7 @@
 <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/core.css">
 <link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/match.css">
 <style>
   .tab-panel h3 + p.en { margin-top: -14px; color: var(--muted); font-style: italic; font-size: .95rem; }
   .tab-panel ul.qr-list { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
@@ -257,7 +258,7 @@ Use structured error responses with proper HTTP status codes.</pre>
     <div class="tab-panel">
       <p class="step">6 de 7</p>
       <h3>Reglas de decisión</h3><p class="en">Decision rules</p>
-      <p>Une cada pista de la pregunta con la respuesta a la que probablemente apunta. Elige una de cada lado. Las respuestas van barajadas como en el original; al mostrarlas, cada una enseña el número de su pista.</p>
+      <p>Une cada pista de la pregunta con la respuesta a la que más probablemente apunta. <b>Toca una pista y luego la respuesta que le corresponde</b> (o al revés; con el teclado, Tab y Enter). Si es su pareja, las dos se quedan en verde con el mismo número; si no, la respuesta se marca en rojo y puedes intentar otra. "Mostrar respuestas" enseña todas las parejas y "Reiniciar" empieza de nuevo.</p>
       <div class="match">
         <input type="checkbox" id="qr3-ans">
         <label class="match-toggle" for="qr3-ans"><span class="show">Mostrar respuestas</span><span class="hide">Ocultar respuestas</span></label>
@@ -360,6 +361,7 @@ Use structured error responses with proper HTTP status codes.</pre>
 </footer>
 
 </div>
+<script src="../assets/match.js"></script>
 <footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
 </body>
 </html>

@@ -9,6 +9,7 @@
 <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/core.css">
 <link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/match.css">
 <style>
   /* ajustes locales de esta página (no cambian la hoja compartida) */
   .tab-panel .box.note .eyebrow, .tab-panel .box .eyebrow { margin: 0; }
@@ -239,7 +240,7 @@
     <!-- ===== 6 · Decision rules ===== -->
     <div class="tab-panel">
       <p class="step">6 de 7</p>
-      <div class="section-head"><h3>Reglas de decisión</h3><p class="en">Decision rules</p><p>Une cada pista de la pregunta con la respuesta a la que probablemente apunta. Elige una de cada lado; luego pulsa "Mostrar respuestas": el número de cada respuesta es el de su pista.</p></div>
+      <div class="section-head"><h3>Reglas de decisión</h3><p class="en">Decision rules</p><p>Une cada pista de la pregunta con la respuesta a la que más probablemente apunta. <b>Toca una pista y luego la respuesta que le corresponde</b> (o al revés; con el teclado, Tab y Enter). Si es su pareja, las dos se quedan en verde con el mismo número; si no, la respuesta se marca en rojo y puedes intentar otra. "Mostrar respuestas" enseña todas las parejas y "Reiniciar" empieza de nuevo.</p></div>
       <div class="match">
         <input type="checkbox" id="qr1-ans">
         <label class="match-toggle" for="qr1-ans"><span class="show">Mostrar respuestas</span><span class="hide">Ocultar respuestas</span></label>
@@ -334,6 +335,7 @@
 </footer>
 
 </div>
+<script src="../assets/match.js"></script>
 <footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
 </body>
 </html>

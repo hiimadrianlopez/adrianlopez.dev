@@ -32,7 +32,7 @@ OVERRIDE='''
    adrianlopez.dev · capa de integración con el sitio
    Minimalista, sin sombras. La barra del sitio (.topbar, de core.css) queda fija
    arriba y la navegación del curso (nav.top) se apila justo debajo, así siempre
-   se puede volver a Profile, Los mares tranquilos no hacen buenos marineros o Proyectos.
+   se puede volver a Hello there..., Smooth seas don't make good sailors o Everything's Magic.
    ========================================================= */
 html, body { background: var(--bg); }
 html { scroll-padding-top: calc(var(--bar-h) + 64px); }
@@ -83,14 +83,15 @@ def clean_aidlc(r,t):
 
 import datetime
 LOCK='<svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>'
-# misma barra que components/site.tsx (SiteHeader) con "Los mares tranquilos no hacen buenos marineros" como página actual.
+# misma barra que components/site.tsx (SiteHeader) con "Smooth seas don't make good sailors" como página actual.
 # Los cursos solo existen en español: sin enlace EN.
 TOPBAR=('<header class="topbar">'
         '<a href="/es/" class="brand">adrianlopez.dev</a>'
         '<nav aria-label="Principal">'
-        '<a href="/es/" class="page-link">Sobre mí...</a>'
-        '<a href="/es/smooth-seas/" class="page-link" aria-current="page">Los mares tranquilos no hacen buenos marineros</a>'
-        f'<a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow">{LOCK}Proyectos<span class="sr-only"> (Acceso restringido)</span></a>'
+        '<a href="/es/" class="page-link">Hello there...</a>'
+        '<a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a>'
+        '<a href="/es/password-generator/" class="page-link">Take Off Your Password</a>'
+        f'<a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow">{LOCK}Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a>'
         '</nav></header>')
 FOOTER=(f'<footer class="footer"><span>&copy; {datetime.date.today().year} Adrian Lopez</span>'
         '<span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>')

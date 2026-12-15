@@ -36,7 +36,7 @@ navegador -> nginx del host (:80/:443, Let's Encrypt) -> 127.0.0.1:8088 -> conte
 
 Las imágenes se construyen en la Mac: el droplet no compila nada (tiene 1 GB de RAM compartido con auditi).
 
-Hay dos formas de desplegar: con el script (recomendado) o a mano. También existe un flujo con GitHub Actions, descrito en `DEPLOY.md`.
+Hay tres formas de desplegar: con el script desde la Mac (recomendado), a mano, o con GitHub Actions en cada push a `master` (sección 4; el detalle completo está en `DEPLOY.md`).
 
 Requisitos en la Mac:
 - Docker Desktop con buildx.
@@ -132,6 +132,69 @@ curl -sI https://adrianlopez.dev/projects/ | head -1   # 302 a la página de acc
 ```
 
 Antes de que el DNS resuelva, verifica contra la IP: `curl -sI --resolve adrianlopez.dev:80:178.128.10.81 http://adrianlopez.dev/es/`.
+
+### 4. Desplegar con GitHub Actions
+
+`.github/workflows/deploy.yml` corre en cada push a `master` (o a mano desde la pestaña Actions):
+
+```
+push a master -> job build:  docker build -> ghcr.io/hiimadrianlopez/adrianlopez.dev:sha-xxxxxxx
+                                            -> ghcr.io/hiimadrianlopez/adrianlopez.dev-auth:sha-xxxxxxx
+              -> job deploy: ssh deploy@178.128.10.81 "sha-xxxxxxx"
+                             -> remote-deploy.sh: docker compose pull + up -d --wait (si falla, regresa a la etiqueta anterior)
+              -> verificación: https://adrianlopez.dev/es/ debe responder 200
+```
+
+Las dos imágenes de GHCR son públicas, así que el droplet las baja sin `docker login`.
+
+Configuración (una sola vez, ya hecha el 2026-12-15):
+
+1. Usuario `deploy` en el droplet, en el grupo `docker`. `remote-deploy.sh` y `compose.yml` son de root (la llave de Actions no puede modificarlos); `deploy` es dueño de la carpeta, de `auth.env` y de `.env`:
+
+   ```bash
+   ssh auditi-tools 'set -e
+     id deploy || adduser --disabled-password --gecos "" deploy
+     usermod -aG docker deploy
+     chown deploy:deploy /opt/adrianlopez.dev /opt/adrianlopez.dev/auth.env /opt/adrianlopez.dev/.env
+     chown root:root /opt/adrianlopez.dev/remote-deploy.sh /opt/adrianlopez.dev/compose.yml
+     chmod 755 /opt/adrianlopez.dev/remote-deploy.sh; chmod 644 /opt/adrianlopez.dev/compose.yml'
+   ```
+
+2. Llave SSH solo para Actions, sin passphrase, atada al script con `command=` (sin shell, sin pty, sin túneles):
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C "gha-deploy@adrianlopez.dev" -f ~/.ssh/adrianlopez_dev_deploy
+   PUB=$(cat ~/.ssh/adrianlopez_dev_deploy.pub)
+   ssh auditi-tools "install -d -o deploy -g deploy -m 700 /home/deploy/.ssh && \
+     echo 'command=\"/opt/adrianlopez.dev/remote-deploy.sh\",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding $PUB' >> /home/deploy/.ssh/authorized_keys && \
+     chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys"
+   ```
+
+   Prueba: `ssh -i ~/.ssh/adrianlopez_dev_deploy deploy@178.128.10.81 ls` debe responder `etiqueta inválida: 'ls'` (la llave solo ejecuta el script).
+
+3. Secrets en el entorno `production` del repo (Settings > Environments > production):
+
+   ```bash
+   gh secret set DEPLOY_SSH_KEY  --env production < ~/.ssh/adrianlopez_dev_deploy
+   gh secret set DEPLOY_HOST     --env production --body 178.128.10.81
+   gh secret set DEPLOY_USER     --env production --body deploy
+   ssh-keyscan -t ed25519 178.128.10.81 | gh secret set DEPLOY_KNOWN_HOSTS --env production
+   ```
+
+Uso diario:
+
+```bash
+gh run list --limit 5          # últimos runs
+gh run watch                   # seguir el run en curso
+gh run view <id> --log-failed  # ver por qué falló
+gh workflow run deploy         # lanzar a mano sin push
+```
+
+Cuidados:
+- Actions despliega lo que está en el commit, no lo que tienes en la carpeta. Si publicaste cambios sin commit con `scripts/deploy.sh`, un push que no los incluya los quita de producción: haz commit antes de hacer push.
+- Actions no toca `/projects/`: los diagramas privados se suben siempre desde la Mac (`scripts/deploy.sh --solo-privado`).
+- El script de la Mac sigue funcionando igual (entra como root); los dos flujos pueden convivir.
+- Para revocar la llave de Actions: borra su línea en `/home/deploy/.ssh/authorized_keys` y el secret `DEPLOY_SSH_KEY`.
 
 ### Regresar a una versión anterior
 

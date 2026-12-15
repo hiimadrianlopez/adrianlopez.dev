@@ -6,6 +6,8 @@ export type Locale = (typeof locales)[number];
 // Mismo slug en los dos idiomas: el inicio de la frase del menú en inglés. Las URLs viejas (/es/aprendiendo/, /en/learning/)
 // redirigen con 301 desde deploy/nginx/site.conf.
 export const learningSlug = { es: "smooth-seas", en: "smooth-seas" } as const;
+// Generador de contraseñas: mismo slug y mismo nombre de menú ("Take Off Your Password") en los dos idiomas.
+export const passwordSlug = "password-generator";
 export const isLocale = (v: string): v is Locale =>
   (locales as readonly string[]).includes(v);
 
@@ -37,9 +39,30 @@ type Certification = {
   skills: string[];
 };
 
+export type PasswordTexts = {
+  title: string;
+  lead: string;
+  length: string;
+  upper: string;
+  lower: string;
+  digits: string;
+  symbols: string;
+  ambiguous: string;
+  regenerate: string;
+  copy: string;
+  copied: string;
+  copyFail: string;
+  strength: string;
+  levels: [string, string, string, string];
+  bits: string;
+  none: string;
+  privacy: string;
+};
+
 type CV = {
   meta: { title: string; description: string };
-  nav: { cv: string; projects: string; restricted: string; experience: string; consulting: string; skills: string; certifications: string; learning: string; contact: string };
+  nav: { cv: string; projects: string; restricted: string; experience: string; consulting: string; skills: string; certifications: string; learning: string; contact: string; password: string };
+  passwordGen: PasswordTexts;
   hero: { name: string; role: string; intro: string; cv: string; cvHref: string };
   sections: {
     experience: string;
@@ -85,15 +108,35 @@ export const cv: Record<Locale, CV> = {
         "Ingeniero de software con más de 10 años en backend, datos y nube (AWS, GCP). Arquitecturas event-driven, data lakes y sistemas de IA con LLMs.",
     },
     nav: {
-      cv: "Sobre mí...",
-      projects: "Proyectos",
+      cv: "Hello there...",
+      projects: "Everything's Magic",
       restricted: "Acceso restringido",
       experience: "Experiencia",
       consulting: "Consultoría",
       skills: "Habilidades",
       certifications: "Certificaciones",
-      learning: "Los mares tranquilos no hacen buenos marineros",
+      learning: "Smooth seas don't make good sailors",
       contact: "Contacto",
+      password: "Take Off Your Password",
+    },
+    passwordGen: {
+      title: "Take Off Your Password",
+      lead: "Genera contraseñas aleatorias y seguras. Elige la longitud y los caracteres; la contraseña cambia en cuanto ajustas una opción.",
+      length: "Longitud",
+      upper: "Mayúsculas (A-Z)",
+      lower: "Minúsculas (a-z)",
+      digits: "Números (0-9)",
+      symbols: "Símbolos (!@#$%...)",
+      ambiguous: "Evitar caracteres parecidos (0 O o 1 l I |)",
+      regenerate: "Generar otra",
+      copy: "Copiar contraseña",
+      copied: "Copiada al portapapeles",
+      copyFail: "No se pudo copiar; selecciónala y cópiala a mano",
+      strength: "Fortaleza",
+      levels: ["Débil", "Aceptable", "Fuerte", "Muy fuerte"],
+      bits: "bits de entropía",
+      none: "Elige al menos un tipo de carácter",
+      privacy: "La contraseña se genera en tu navegador con crypto.getRandomValues. No se envía ni se guarda en ningún lado.",
     },
     hero: {
       name: "Adrian Lopez",
@@ -111,7 +154,7 @@ export const cv: Record<Locale, CV> = {
       skills: "Habilidades",
       certifications: "Certificaciones",
       verify: "Verificar en Credly",
-      learning: "Los mares tranquilos no hacen buenos marineros",
+      learning: "Smooth seas don't make good sailors",
       learningIntro:
         "Temas que estudio ahora y mis apuntes de cada curso, publicados completos.",
       now: "En curso",
@@ -292,8 +335,8 @@ export const cv: Record<Locale, CV> = {
         "Software engineer with 10+ years in backend, data and cloud (AWS, GCP). Event-driven architectures, data lakes and LLM-powered AI systems.",
     },
     nav: {
-      cv: "Profile",
-      projects: "Projects",
+      cv: "Hello there...",
+      projects: "Everything's Magic",
       restricted: "Restricted access",
       experience: "Experience",
       consulting: "Consulting",
@@ -301,6 +344,26 @@ export const cv: Record<Locale, CV> = {
       certifications: "Certifications",
       learning: "Smooth seas don't make good sailors",
       contact: "Contact",
+      password: "Take Off Your Password",
+    },
+    passwordGen: {
+      title: "Take Off Your Password",
+      lead: "Generate strong random passwords. Pick the length and the characters; the password changes as soon as you adjust an option.",
+      length: "Length",
+      upper: "Uppercase (A-Z)",
+      lower: "Lowercase (a-z)",
+      digits: "Numbers (0-9)",
+      symbols: "Symbols (!@#$%...)",
+      ambiguous: "Avoid look-alike characters (0 O o 1 l I |)",
+      regenerate: "Generate another",
+      copy: "Copy password",
+      copied: "Copied to clipboard",
+      copyFail: "Could not copy; select it and copy it manually",
+      strength: "Strength",
+      levels: ["Weak", "Fair", "Strong", "Very strong"],
+      bits: "bits of entropy",
+      none: "Pick at least one character type",
+      privacy: "The password is generated in your browser with crypto.getRandomValues. It is never sent or stored anywhere.",
     },
     hero: {
       name: "Adrian Lopez",

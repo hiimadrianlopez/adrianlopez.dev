@@ -1,4 +1,4 @@
-import { cv, learningSlug, type Locale } from "@/content/cv";
+import { cv, learningSlug, passwordSlug, type Locale } from "@/content/cv";
 import { LogoutButton } from "@/components/logout-button";
 
 // Hojas y fuentes compartidas con las páginas que no genera Next (cursos y /projects/).
@@ -15,12 +15,18 @@ export function SiteHead() {
   );
 }
 
-type Current = "cv" | "learning" | "projects";
+type Current = "cv" | "learning" | "password" | "projects";
 
 export function SiteHeader({ lang, current, altHref }: { lang: Locale; current?: Current; altHref?: string }) {
   const t = cv[lang];
   const other: Locale = lang === "es" ? "en" : "es";
-  const otherHref = altHref ?? (current === "learning" ? `/${other}/${learningSlug[other]}/` : `/${other}/`);
+  const otherHref =
+    altHref ??
+    (current === "learning"
+      ? `/${other}/${learningSlug[other]}/`
+      : current === "password"
+        ? `/${other}/${passwordSlug}/`
+        : `/${other}/`);
   return (
     <header className="topbar">
       <a href={`/${lang}/`} className="brand">adrianlopez.dev</a>
@@ -30,6 +36,9 @@ export function SiteHeader({ lang, current, altHref }: { lang: Locale; current?:
         </a>
         <a href={`/${lang}/${learningSlug[lang]}/`} aria-current={current === "learning" ? "page" : undefined} className="page-link">
           {t.nav.learning}
+        </a>
+        <a href={`/${lang}/${passwordSlug}/`} aria-current={current === "password" ? "page" : undefined} className="page-link">
+          {t.nav.password}
         </a>
         <a
           href={lang === "en" ? "/projects/en/" : "/projects/"}

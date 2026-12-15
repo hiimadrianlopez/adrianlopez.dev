@@ -1,4 +1,5 @@
 import { cv, learningSlug, type Locale } from "@/content/cv";
+import { LogoutButton } from "@/components/logout-button";
 
 // Hojas y fuentes compartidas con las páginas que no genera Next (cursos y /projects/).
 // Viven en public/ con rutas fijas para que todas carguen exactamente lo mismo.
@@ -41,6 +42,7 @@ export function SiteHeader({ lang, current, altHref }: { lang: Locale; current?:
           {t.nav.projects}
           <span className="sr-only"> ({t.nav.restricted})</span>
         </a>
+        <LogoutButton lang={lang} />
         <a href={otherHref} hrefLang={other} lang={other} className="lang">
           {other.toUpperCase()}
         </a>

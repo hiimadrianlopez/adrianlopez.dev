@@ -20,6 +20,7 @@ const SESSION_S = Number(env("SESSION_HOURS", "24")) * 3600;
 const SECURE = env("COOKIE_SECURE", "true") !== "false";
 const PORT = Number(env("PORT", "9000"));
 const COOKIE = "al_session";
+const HINT = "al_in";
 
 for (const [k, v] of Object.entries({ TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: CHAT_ID, SESSION_SECRET: SECRET })) {
   if (!v) { console.error(`falta ${k}`); process.exit(1); }
@@ -57,6 +58,12 @@ function getCookie(req, name) {
 }
 function cookieHeader(value, maxAge) {
   return `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Strict${SECURE ? "; Secure" : ""}`;
+}
+// Aviso para el navegador: la sesión es HttpOnly, así que las páginas no pueden verla. Esta cookie,
+// sin valor secreto y con la misma duración, solo dice "hay sesión" para mostrar el botón Salir
+// (public/js/session.js). No da acceso a nada: /projects/ sigue validando al_session.
+function hintHeader(maxAge) {
+  return `${HINT}=${maxAge > 0 ? "1" : ""}; Path=/; Max-Age=${maxAge}; SameSite=Strict${SECURE ? "; Secure" : ""}`;
 }
 const codeHash = (code, salt) => crypto.createHash("sha256").update(salt + ":" + code).digest();
 
@@ -135,11 +142,11 @@ const server = http.createServer(async (req, res) => {
     pending = null;   // un solo uso
     const value = sign({ sub: "owner", iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + SESSION_S });
     console.log(`acceso concedido (ip ${clientIp(req)})`);
-    return send(res, 204, null, { "Set-Cookie": cookieHeader(value, SESSION_S) });
+    return send(res, 204, null, { "Set-Cookie": [cookieHeader(value, SESSION_S), hintHeader(SESSION_S)] });
   }
 
   if (url.pathname === "/auth/logout") {
-    return send(res, 204, null, { "Set-Cookie": cookieHeader("", 0) });
+    return send(res, 204, null, { "Set-Cookie": [cookieHeader("", 0), hintHeader(0)] });
   }
   return send(res, 404, { error: "not found" });
 });

@@ -139,7 +139,8 @@ for course, cssname in (('ccar-f','assets/doc-design.css'),('ai-dlc','assets/ai-
                          r'\n<link rel="icon" href="/favicon.svg">'
                          r'\n<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>'
                          r'\n<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>'
-                         r'\n<link rel="stylesheet" href="/css/core.css">\1',t,count=1)
+                         r'\n<link rel="stylesheet" href="/css/core.css">'
+                         r'\n<script src="/js/session.js" defer></script>\1',t,count=1)
                 assert '/css/core.css' in t, r
                 t=t.replace('<body>','<body>\n'+TOPBAR,1)
                 t=t.replace('</body>',FOOTER+'\n</body>',1)

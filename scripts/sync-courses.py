@@ -104,7 +104,7 @@ for course, cssname in (('ccar-f','assets/doc-design.css'),('ai-dlc','assets/ai-
     for dp,dn,fn in os.walk(s):
         rel=os.path.relpath(dp,s)
         parts=rel.split(os.sep)
-        if parts[0] in ('fuentes','obsidian') or 'tools' in parts: continue
+        if parts[0] in ('fuentes','obsidian','malas') or 'tools' in parts: continue
         for f in fn:
             if f.endswith(('.html','.css','.js','.png','.jpg','.jpeg','.svg','.webp')):
                 files.append(os.path.normpath(os.path.join(rel,f)))

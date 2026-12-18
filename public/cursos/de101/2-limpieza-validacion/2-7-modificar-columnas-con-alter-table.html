@@ -216,6 +216,56 @@ ALTER TABLE products DROP CONSTRAINT products_category_fk;</code></pre>
 <h3 class="sub">Acciones referenciales: <code>ON DELETE</code> y <code>ON UPDATE</code></h3>
 <p>Deciden qué pasa con los hijos (<code>products</code>) cuando se <strong>borra</strong> (<code>ON DELETE</code>) o se <strong>cambia la clave</strong> (<code>ON UPDATE</code>) del padre (<code>categories</code>). Se declaran al crear la FK, cada una por separado; para cambiarlas hay que quitar la FK y volver a crearla. Ejemplos con los productos 1 y 2 en <code>'perifericos'</code> y el 3 en <code>'pantallas'</code>, y <code>category text DEFAULT 'general'</code>:</p>
 <div class="table-scroll"><table><thead><tr><th>Acción</th><th>Qué hace</th><th>Ejemplo: <code>DELETE FROM categories WHERE category = 'pantallas'</code></th></tr></thead><tbody><tr><td><code>NO ACTION</code> (por omisión)</td><td>Rechaza el cambio si quedan hijos. Se revisa al final de la sentencia y, si la FK es <code>DEFERRABLE</code>, puede esperar al <code>COMMIT</code></td><td>Error: <code>violates foreign key constraint "products_category_fk"</code> (<code>Key (category)=(pantallas) is still referenced</code>)</td></tr><tr><td><code>RESTRICT</code></td><td>También rechaza el cambio, pero al instante y nunca se aplaza, aunque la FK sea <code>DEFERRABLE</code></td><td>Error: <code>violates RESTRICT setting of foreign key constraint "products_category_fk"</code></td></tr><tr><td><code>CASCADE</code></td><td>Propaga el cambio: borra los hijos (<code>ON DELETE</code>) o les copia la clave nueva (<code>ON UPDATE</code>)</td><td>Se borra el producto 3. Con <code>ON UPDATE CASCADE</code>, renombrar <code>'perifericos'</code> a <code>'mouse_teclado'</code> cambia los productos 1 y 2</td></tr><tr><td><code>SET NULL</code></td><td>Conserva los hijos y deja su FK en <code>NULL</code> (la columna debe aceptar <code>NULL</code>)</td><td>El producto 3 queda con <code>category = NULL</code></td></tr><tr><td><code>SET DEFAULT</code></td><td>Conserva los hijos y les pone el <code>DEFAULT</code> de la columna; ese valor debe existir en el padre o la sentencia falla</td><td>El producto 3 queda con <code>category = 'general'</code></td></tr></tbody></table></div>
+<p>Comandos completos: restricción + acción. Cada línea es una alternativa (la FK se llama igual en todas):</p>
+<pre class="code" data-lang="sql"><code>-- Borrar la categoría borra sus productos
+ALTER TABLE products ADD CONSTRAINT products_category_fk
+    FOREIGN KEY (category) REFERENCES categories (category)
+    ON DELETE CASCADE;
+
+-- Renombrar la categoría se copia a sus productos
+ALTER TABLE products ADD CONSTRAINT products_category_fk
+    FOREIGN KEY (category) REFERENCES categories (category)
+    ON UPDATE CASCADE;
+
+-- Las dos a la vez
+ALTER TABLE products ADD CONSTRAINT products_category_fk
+    FOREIGN KEY (category) REFERENCES categories (category)
+    ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Rechazar el borrado al instante
+ALTER TABLE products ADD CONSTRAINT products_category_fk
+    FOREIGN KEY (category) REFERENCES categories (category)
+    ON DELETE RESTRICT;
+
+-- Rechazar el borrado (por omisión; equivale a no escribir nada)
+ALTER TABLE products ADD CONSTRAINT products_category_fk
+    FOREIGN KEY (category) REFERENCES categories (category)
+    ON DELETE NO ACTION;
+
+-- Conservar los productos sin categoría
+ALTER TABLE products ADD CONSTRAINT products_category_fk
+    FOREIGN KEY (category) REFERENCES categories (category)
+    ON DELETE SET NULL;
+
+-- Conservar los productos con la categoría por omisión ('general')
+ALTER TABLE products ADD CONSTRAINT products_category_fk
+    FOREIGN KEY (category) REFERENCES categories (category)
+    ON DELETE SET DEFAULT;
+
+-- Cambiar la acción de una FK que ya existe: quitar y crear en una sola sentencia
+ALTER TABLE products
+    DROP CONSTRAINT products_category_fk,
+    ADD CONSTRAINT products_category_fk
+        FOREIGN KEY (category) REFERENCES categories (category)
+        ON DELETE CASCADE;
+DELETE FROM categories WHERE category = 'pantallas';    -- se borra el producto 3
+
+-- Ver la acción vigente
+SELECT pg_get_constraintdef(oid)
+FROM pg_constraint
+WHERE conname = 'products_category_fk';
+-- FOREIGN KEY (category) REFERENCES categories(category) ON DELETE CASCADE</code></pre>
+<p>Combinadas y aplicadas sobre los datos:</p>
 <pre class="code" data-lang="sql"><code>ALTER TABLE products DROP CONSTRAINT products_category_fk;   -- cambiar las acciones = recrearla
 
 ALTER TABLE products

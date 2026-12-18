@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2.6 Agregar números, categorías y fechas por grupo · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">2.6 Agregar números, categorías y fechas por grupo</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="2-quick-reference.html">Referencia rápida 2</a>
+  <a href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html">Siguiente: 3.1</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 2 · Lección 2.6 · §20.7 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1><code>COUNT(*)</code> cuenta filas; <code>COUNT(col)</code> y <code>AVG(col)</code> solo ven los no nulos</h1>
+  <p class="en">Agregar números, categorías y fechas por grupo</p>
+  <p class="lede">Lección 2.6 del módulo "Limpieza y validación en SQL". El contenido sale de la guía integral de estudio DE101 (§20.7); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-5-validacion-de-datos.html"><span>Anterior</span>2.5 Validación de datos</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html"><span>Siguiente</span>3.1 Interpretar un esquema de base de datos (ERD)</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Agregar números, categorías y fechas por grupo</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<ul><li><strong>Números:</strong> <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>ROUND(AVG(x)::numeric, 2)</code>.</li><li><strong>Categorías:</strong> <code>COUNT(*)</code>, <code>COUNT(DISTINCT col)</code>, moda con <code>MODE() WITHIN GROUP (ORDER BY col)</code>, <code>STRING_AGG(col, ', ')</code>.</li><li><strong>Fechas:</strong> <code>MIN(d)</code> (primera), <code>MAX(d)</code> (última), <code>MAX(d) - MIN(d)</code> (días entre ambas), agrupar por <code>DATE_TRUNC</code>.</li><li><strong>Agregación condicional:</strong> <code>SUM(CASE WHEN ... THEN x ELSE 0 END)</code> o <code>SUM(x) FILTER (WHERE ...)</code>.</li></ul>
+<pre class="code" data-lang="sql"><code>SELECT
+    channel,
+    COUNT(*)                                     AS orders,
+    COUNT(amount)                                AS orders_with_amount,
+    ROUND(AVG(amount), 2)                        AS avg_amount,
+    SUM(amount) FILTER (WHERE status = 'paid')   AS paid_revenue,
+    MIN(order_date)                              AS first_order,
+    MAX(order_date)                              AS last_order
+FROM orders
+GROUP BY channel
+ORDER BY channel;
+-- app   | 2 | 2 |  65.00 |  130.00 | 2024-02-03 | 2024-03-09
+-- store | 1 | 0 |   NULL |    NULL | 2024-03-05 | 2024-03-05
+-- web   | 3 | 3 | 206.67 |  420.00 | 2024-01-20 | 2024-03-07</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>COUNT(*)</code> y <code>COUNT(amount)</code> difieren cuando hay <code>NULL</code> (en <code>store</code>, 1 frente a 0) y <code>AVG(amount)</code> divide solo entre los no nulos: el promedio global es 750 / 5 = 150, no 750 / 6 = 125.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.7</p><p class="qtext">En la agregación por canal de <code>orders</code>, ¿qué devuelve la fila de <code>store</code> (única orden: 104, <code>paid</code>, importe <code>NULL</code>)?</p><pre class="code" data-lang="sql"><code>SELECT channel,
+       COUNT(*)                                   AS orders,
+       COUNT(amount)                              AS orders_with_amount,
+       ROUND(AVG(amount), 2)                      AS avg_amount,
+       SUM(amount) FILTER (WHERE status = 'paid') AS paid_revenue
+FROM orders
+GROUP BY channel;</code></pre><ul class="opts"><li><b>A.</b> <code>store | 1 | 0 | NULL | NULL</code>.</li><li><b>B.</b> <code>store | 1 | 1 | 0.00 | 0.00</code>.</li><li><b>C.</b> <code>store | 0 | 0 | NULL | NULL</code>.</li><li><b>D.</b> La fila no aparece porque su importe es nulo.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. 1 fila, 0 importes no nulos, y promedio y suma pagada sin valores: <code>NULL</code>.</li><li><b>B · incorrecta.</b> <code>COUNT(amount)</code> no cuenta el <code>NULL</code> y <code>AVG</code>/<code>SUM</code> sin valores devuelven <code>NULL</code>, no 0.</li><li><b>C · incorrecta.</b> <code>COUNT(*)</code> cuenta filas, aunque el importe sea nulo: es 1.</li><li><b>D · incorrecta.</b> <code>GROUP BY channel</code> crea el grupo igual; el <code>NULL</code> está en otra columna.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.7</p><p class="qtext">En la misma consulta, ¿qué valen <code>avg_amount</code> y <code>paid_revenue</code> para <code>web</code> (órdenes 101: 120 <code>paid</code>, 103: 200 <code>refunded</code>, 105: 300 <code>paid</code>)?</p><ul class="opts"><li><b>A.</b> <code>140.00 | 420.00</code>.</li><li><b>B.</b> <code>206.67 | 620.00</code>.</li><li><b>C.</b> <code>210.00 | 420.00</code>.</li><li><b>D.</b> <code>206.67 | 420.00</code>.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Promediaría solo las pagadas sobre tres órdenes; <code>FILTER</code> no afecta a <code>AVG</code>.</li><li><b>B · incorrecta.</b> El <code>FILTER (WHERE status = 'paid')</code> excluye la 103 reembolsada de la suma.</li><li><b>C · incorrecta.</b> El promedio es de las tres órdenes: 620 / 3 = 206.67.</li><li><b>D · correcta.</b> Correcta. <code>AVG</code> usa las tres órdenes (620 / 3) y la suma condicional solo las pagadas (120 + 300).</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td><code>COUNT(*)</code> frente a <code>COUNT(amount)</code> en el canal <code>store</code></td><td><code>COUNT(*)</code> = 1 (cuenta filas); <code>COUNT(amount)</code> = 0 (no cuenta el <code>NULL</code>). <code>AVG(amount)</code> da <code>NULL</code>.</td></tr><tr><td>Dos formas de agregación condicional</td><td><code>SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END)</code> o <code>SUM(amount) FILTER (WHERE status = 'paid')</code>.</td></tr><tr><td>Requisitos de un operador de conjunto</td><td>Mismo número de columnas, tipos compatibles y mismo orden. Los nombres salen de la primera consulta y <code>ORDER BY</code> va una vez, al final.</td></tr><tr><td>Promedio de <code>amount</code> en <code>orders</code> con un <code>NULL</code>: ¿150 o 125?</td><td>150: <code>AVG</code> ignora el <code>NULL</code> (750 / 5). 125 sería <code>AVG(COALESCE(amount, 0))</code>.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-5-validacion-de-datos.html"><span>Anterior</span>2.5 Validación de datos</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html"><span>Siguiente</span>3.1 Interpretar un esquema de base de datos (ERD)</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.7, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

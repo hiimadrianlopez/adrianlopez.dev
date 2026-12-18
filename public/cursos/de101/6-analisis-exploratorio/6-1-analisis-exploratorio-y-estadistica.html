@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>6.1 Análisis exploratorio y estadística · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">6.1 Análisis exploratorio y estadística</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="6-quick-reference.html">Referencia rápida 6</a>
+  <a href="6-2-visualizaciones-elegir-e-interpretar.html">Siguiente: 6.2</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 6 · Lección 6.1 · §10 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Pearson cercano a cero no demuestra independencia</h1>
+  <p class="en">Análisis exploratorio y estadística</p>
+  <p class="lede">Lección 6.1 del módulo "Análisis exploratorio". El contenido sale de la guía integral de estudio DE101 (§10); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../5-pipelines-calidad/5-4-tiempo-y-temas-complementarios.html"><span>Anterior</span>5.4 Tiempo y temas complementarios</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="6-2-visualizaciones-elegir-e-interpretar.html"><span>Siguiente</span>6.2 Visualizaciones: elegir e interpretar</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Análisis exploratorio y estadística</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Con <code>10, 11, 12, 13, 1000</code> la media queda arrastrada por 1000 y la mediana es 12. La <strong>mediana</strong> (percentil 50) mide tendencia central; el <strong>IQR</strong> (Q3 − Q1) mide dispersión; la <strong>moda</strong> es el valor más frecuente.</p>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Confundir mediana con IQR es un error recurrente de simulacro. Y eliminar outliers sin investigar puede borrar justo los eventos que interesa detectar (fraude, fallas): primero pregunta si es error de captura, observación real u otro segmento.</p></div>
+<p><strong>Pearson</strong> mide asociación lineal; <strong>Spearman</strong>, asociación monotónica por rangos. Ninguna demuestra causalidad. La <strong>paradoja de Simpson</strong> aparece cuando una tendencia agregada se invierte en los subgrupos porque la composición de los grupos se relaciona con las variables. Profundización en <a href="../7-profundizacion/7-4-correlacion-de-pearson.html">19.4</a>.</p>
+<div class="table-scroll"><table><thead><tr><th>Faltantes</th><th>La ausencia depende de</th><th>Ejemplo</th></tr></thead><tbody><tr><td>MCAR</td><td>Nada: completamente aleatoria</td><td>Falla aleatoria de un sensor</td></tr><tr><td>MAR</td><td>Variables observadas</td><td>Falta más el ingreso en cierto grupo de edad registrado</td></tr><tr><td>MNAR</td><td>El propio valor no observado</td><td>Quienes más ganan no declaran su ingreso</td></tr></tbody></table></div>
+<div class="box note"><p class="eyebrow">Nota</p><p>Los ejemplos de MCAR y MAR de la tabla son elaboración propia; la guía da el ejemplo de casos complejos que dejan de reportar un importe. No sustituyas automáticamente todo <code>NULL</code> por cero.</p></div>
+<ul><li><strong>Data leakage:</strong> usar información que no estaría disponible al predecir (variable creada después del resultado, transformaciones ajustadas con todo el dataset antes de dividir).</li><li><strong>Separación temporal:</strong> en problemas temporales, entrena con el pasado y evalúa con el futuro; una división aleatoria filtra el futuro.</li><li><strong>Data drift:</strong> cambia la distribución de las entradas. <strong>Concept drift:</strong> cambia la relación entre entradas y resultado.</li><li><strong>Gráficos:</strong> línea para evolución temporal, barras para categorías, histograma para distribución, scatter para relación entre variables, boxplot para outliers, heatmap para correlaciones. Un pastel no sirve para una serie diaria.</li></ul>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §10.4</p><p class="qtext">El hospital A tiene mayor supervivencia global que B, pero en cada nivel de gravedad B supera a A. ¿Qué explica esto?</p><ul class="opts"><li><b>A.</b> Un error de cálculo: es imposible.</li><li><b>B.</b> Paradoja de Simpson: la composición de casos difiere (A recibe menos casos graves), y al agregar se invierte la tendencia.</li><li><b>C.</b> Data leakage en los datos de B.</li><li><b>D.</b> Que la muestra de A es demasiado pequeña.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Es posible y tiene nombre.</li><li><b>B · correcta.</b> Correcta. La tendencia agregada se invierte en subgrupos cuando la composición se relaciona con las variables.</li><li><b>C · incorrecta.</b> Leakage es un problema de modelado predictivo, no explica la inversión.</li><li><b>D · incorrecta.</b> El tamaño muestral no explica una inversión sistemática en todos los subgrupos.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §10.5</p><p class="qtext">En una encuesta, las personas con ingresos más altos tienden a no declarar su ingreso. ¿Qué tipo de datos faltantes es y qué riesgo tiene borrar esas filas?</p><ul class="opts"><li><b>A.</b> MNAR; borrar filas incompletas sesga a la baja el ingreso estimado.</li><li><b>B.</b> MCAR; borrar filas no introduce sesgo.</li><li><b>C.</b> Outliers; hay que eliminarlos.</li><li><b>D.</b> MAR; basta con imputar la media global.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. MNAR: la ausencia depende del valor no observado. Conviene medir el patrón, usar indicadores de ausencia y análisis de sensibilidad.</li><li><b>B · incorrecta.</b> La ausencia no es aleatoria: depende del propio ingreso.</li><li><b>C · incorrecta.</b> No son valores extremos registrados, son valores ausentes.</li><li><b>D · incorrecta.</b> MAR depende de variables observadas; aquí depende del valor no observado, y la media global subestimaría.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §10.6</p><p class="qtext">Un modelo de churn con datos de 2023 a 2025 se evalúa con división aleatoria e incluye la variable <code>dias_desde_cancelacion</code>. La métrica es excelente, pero falla en producción. ¿Qué pasó?</p><ul class="opts"><li><b>A.</b> Data leakage: la variable se conoce solo después del resultado y la división aleatoria filtra el futuro; hay que dividir por tiempo y ajustar transformaciones solo con entrenamiento.</li><li><b>B.</b> Data drift: la distribución cambió en producción.</li><li><b>C.</b> Overfitting por pocas variables.</li><li><b>D.</b> Concept drift desde 2023.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. Ambos son ejemplos de la sección 10.6.</li><li><b>B · incorrecta.</b> Puede ocurrir, pero no explica una métrica de evaluación inflada por diseño.</li><li><b>C · incorrecta.</b> El problema es usar información no disponible al predecir.</li><li><b>D · incorrecta.</b> No explica que la variable dependa del resultado.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Mediana frente a IQR</td><td>La mediana (percentil 50) es tendencia central. El IQR (Q3 − Q1) es dispersión.</td></tr><tr><td>¿Qué es la paradoja de Simpson?</td><td>Una tendencia agregada que se invierte en los subgrupos porque la composición de los grupos se relaciona con las variables.</td></tr><tr><td>MCAR, MAR y MNAR</td><td>MCAR: ausencia completamente aleatoria. MAR: depende de variables observadas. MNAR: depende del propio valor no observado.</td></tr><tr><td>¿Qué es data leakage y cómo ayuda la separación temporal?</td><td>Usar información no disponible al momento de predecir. Dividir por tiempo (entrenar con el pasado, evaluar con el futuro) impide que el futuro se filtre.</td></tr><tr><td>Data drift frente a concept drift</td><td>Data drift: cambia la distribución de las entradas. Concept drift: cambia la relación entre entradas y resultado.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../5-pipelines-calidad/5-4-tiempo-y-temas-complementarios.html"><span>Anterior</span>5.4 Tiempo y temas complementarios</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="6-2-visualizaciones-elegir-e-interpretar.html"><span>Siguiente</span>6.2 Visualizaciones: elegir e interpretar</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §10, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.2 SQL: JOIN, agregaciones y NULL · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.2 SQL: JOIN, agregaciones y NULL</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-3-combinar-tablas-por-columnas-o.html">Siguiente: 1.3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.2 · §2.1–2.4, 13, 14 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>El JOIN decide qué filas sobreviven y NULL nunca es igual a nada</h1>
+  <p class="en">SQL: JOIN, agregaciones y NULL</p>
+  <p class="lede">Lección 1.2 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§2.1–2.4, 13, 14); el SQL y sus resultados se copian tal cual. Incluye 4 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-1-orden-logico-de-ejecucion-de.html"><span>Anterior</span>1.1 Orden lógico de ejecución de una consulta</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-3-combinar-tablas-por-columnas-o.html"><span>Siguiente</span>1.3 Combinar tablas por columnas o por filas</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>SQL: JOIN, agregaciones y NULL</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Elige el JOIN según qué filas deben quedar; agrega con <code>GROUP BY</code> más una función agregada; filtra grupos con <code>HAVING</code>; y recuerda que cualquier comparación con <code>NULL</code> produce <code>UNKNOWN</code> (la tercera opción de la lógica de tres valores), no verdadero ni falso.</p>
+<div class="table-scroll"><table><thead><tr><th>Operación</th><th>Resultado</th></tr></thead><tbody><tr><td><code>INNER JOIN</code></td><td>Solo filas con coincidencia en ambos lados</td></tr><tr><td><code>LEFT JOIN</code></td><td>Todas las filas de la izquierda y las coincidencias de la derecha</td></tr><tr><td><code>RIGHT JOIN</code></td><td>Todas las filas de la derecha y las coincidencias de la izquierda</td></tr><tr><td><code>FULL OUTER JOIN</code></td><td>Todas las filas de ambos lados; rellena con <code>NULL</code> donde no hay coincidencia</td></tr><tr><td><code>CROSS JOIN</code></td><td>Producto cartesiano</td></tr><tr><td><code>LATERAL</code></td><td>Una subconsulta del <code>FROM</code> puede usar columnas de elementos anteriores</td></tr></tbody></table></div>
+<pre class="code" data-lang="sql"><code>-- Conserva todos los pedidos y asocia solo clientes activos
+SELECT o.order_id, c.name
+FROM orders o
+LEFT JOIN customers c
+    ON c.customer_id = o.customer_id
+   AND c.active = true;</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Poner <code>WHERE c.active = true</code> (condición sobre la tabla derecha) después de un <code>LEFT JOIN</code> elimina las filas sin coincidencia, cuyo <code>c.active</code> es <code>NULL</code>: el resultado se comporta como un <code>INNER JOIN</code>. La condición va en el <code>ON</code>.</p></div>
+<pre class="code" data-lang="sql"><code>SELECT customer_id, SUM(amount) AS total_amount
+FROM transactions
+GROUP BY customer_id
+HAVING SUM(amount) &gt; 1000;</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>WHERE</code> filtra filas antes de agrupar y no puede filtrar <code>SUM</code>. Y no basta con escribir <code>GROUP BY</code> y <code>HAVING</code>: si el enunciado pide un total, falta la agregación (<code>SUM</code>).</p></div>
+<pre class="code" data-lang="sql"><code>-- Anti-join seguro: no le afectan los NULL de la subconsulta
+SELECT c.*
+FROM customers c
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM blocked_customers b
+    WHERE b.customer_id = c.customer_id
+);</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>NOT IN (subconsulta)</code> con al menos un <code>NULL</code> en la subconsulta no devuelve ninguna fila: <code>x &lt;&gt; NULL</code> es <code>UNKNOWN</code> y el predicado nunca llega a verdadero. Usa <code>NOT EXISTS</code>. Del mismo modo, <code>email = NULL</code> nunca es verdadero: se escribe <code>IS NULL</code>.</p></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>AVG</code>, <code>SUM</code> y las demás agregaciones comunes ignoran los <code>NULL</code>. <code>AVG(COALESCE(x, 0))</code> da otro resultado; úsalo solo si la regla de negocio dice que la ausencia significa cero.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §2.3</p><p class="qtext">Un analista quiere los clientes que no están bloqueados. La tabla <code>blocked_customers</code> tiene una fila con <code>customer_id</code> nulo y la consulta devuelve cero filas. ¿Cuál es la causa?</p><pre class="code" data-lang="sql"><code>SELECT *
+FROM customers
+WHERE customer_id NOT IN (SELECT customer_id FROM blocked_customers);</code></pre><ul class="opts"><li><b>A.</b> Hay que reescribirla con <code>LEFT JOIN</code> y <code>WHERE b.customer_id = NULL</code>.</li><li><b>B.</b> PostgreSQL exige <code>DISTINCT</code> dentro de la subconsulta de un <code>NOT IN</code>.</li><li><b>C.</b> <code>NOT IN</code> ignora los <code>NULL</code> igual que <code>SUM</code> o <code>AVG</code>; el problema tiene que ser un índice dañado.</li><li><b>D.</b> Con un <code>NULL</code> en la lista, <code>customer_id &lt;&gt; NULL</code> es <code>UNKNOWN</code> para cada fila, así que el <code>NOT IN</code> nunca resulta verdadero.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> <code>= NULL</code> nunca es verdadero. El anti-join con <code>LEFT JOIN</code> usa <code>WHERE b.customer_id IS NULL</code>, aunque la opción más directa es <code>NOT EXISTS</code>.</li><li><b>B · incorrecta.</b> No existe tal requisito; los duplicados en la subconsulta no alteran el resultado de <code>NOT IN</code>.</li><li><b>C · incorrecta.</b> Las agregaciones ignoran <code>NULL</code>; los predicados de comparación no. Un índice no cambia el resultado lógico de la consulta.</li><li><b>D · correcta.</b> Correcta. <code>x NOT IN (a, NULL)</code> equivale a <code>x &lt;&gt; a AND x &lt;&gt; NULL</code>; la segunda parte es <code>UNKNOWN</code>, así que nada pasa el filtro. <code>NOT EXISTS</code> no tiene este problema.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §2.1</p><p class="qtext">Se necesita listar <strong>todos</strong> los pedidos y, cuando exista, el nombre del cliente solo si está activo. El resultado actual pierde los pedidos de clientes inactivos o inexistentes. ¿Qué cambio lo corrige?</p><pre class="code" data-lang="sql"><code>SELECT o.order_id, c.name
+FROM orders o
+LEFT JOIN customers c ON c.customer_id = o.customer_id
+WHERE c.active = true;</code></pre><ul class="opts"><li><b>A.</b> Cambiar <code>LEFT JOIN</code> por <code>INNER JOIN</code>.</li><li><b>B.</b> Añadir <code>DISTINCT</code> al <code>SELECT</code>.</li><li><b>C.</b> Mover <code>c.active = true</code> del <code>WHERE</code> al <code>ON</code> del <code>LEFT JOIN</code>.</li><li><b>D.</b> Añadir <code>OR c.active IS NULL</code> sin tocar nada más.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> <code>INNER JOIN</code> elimina todavía más pedidos: los que no tienen cliente coincidente.</li><li><b>B · incorrecta.</b> <code>DISTINCT</code> elimina duplicados; no recupera filas que el <code>WHERE</code> ya descartó.</li><li><b>C · correcta.</b> Correcta. En el <code>ON</code> la condición solo decide con qué cliente se empareja; el pedido sobrevive con <code>name</code> nulo si no hay cliente activo.</li><li><b>D · incorrecta.</b> Recupera pedidos sin cliente, pero sigue descartando los de clientes inactivos existentes (<code>active = false</code>).</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §2.4</p><p class="qtext">La columna <code>amount</code> de <code>payments</code> tiene los valores 10, <code>NULL</code> y 20. ¿Qué devuelven <code>AVG(amount)</code> y <code>AVG(COALESCE(amount, 0))</code>?</p><ul class="opts"><li><b>A.</b> 15 y 10.</li><li><b>B.</b> 10 y 10.</li><li><b>C.</b> <code>NULL</code> y 10, porque cualquier <code>NULL</code> anula la agregación.</li><li><b>D.</b> 15 y 15.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. <code>AVG</code> promedia solo los no nulos (30 / 2); con <code>COALESCE</code> el nulo cuenta como 0 (30 / 3). Por eso <code>COALESCE</code> solo se usa si la regla de negocio lo indica.</li><li><b>B · incorrecta.</b> <code>AVG(amount)</code> ignora el nulo y divide entre 2, no entre 3.</li><li><b>C · incorrecta.</b> Las agregaciones comunes ignoran <code>NULL</code>; solo devuelven <code>NULL</code> si todos los valores son nulos.</li><li><b>D · incorrecta.</b> <code>COALESCE</code> convierte el nulo en 0 y lo incluye en el divisor: 30 / 3 = 10.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Qué devuelve <code>NOT IN (subconsulta)</code> si la subconsulta contiene un <code>NULL</code>?</td><td>Ninguna fila: <code>x &lt;&gt; NULL</code> es <code>UNKNOWN</code> y el predicado nunca es verdadero. Alternativa robusta: <code>NOT EXISTS</code>.</td></tr><tr><td>¿Cómo trata <code>AVG</code> los <code>NULL</code>?</td><td>Los ignora: promedia solo los no nulos. <code>AVG(COALESCE(x, 0))</code> cambia el resultado y solo procede si la regla de negocio dice que la ausencia es cero.</td></tr><tr><td>¿Qué pasa si filtras la tabla derecha de un <code>LEFT JOIN</code> en el <code>WHERE</code>?</td><td>Las filas sin coincidencia tienen <code>NULL</code> en esa columna y se eliminan: el <code>LEFT JOIN</code> se comporta como <code>INNER JOIN</code>. La condición va en el <code>ON</code>.</td></tr><tr><td><code>UNION</code> frente a <code>UNION ALL</code></td><td><code>UNION</code> elimina duplicados; <code>UNION ALL</code> no, y suele costar menos. Ambos exigen mismo número de columnas y tipos compatibles.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-1-orden-logico-de-ejecucion-de.html"><span>Anterior</span>1.1 Orden lógico de ejecución de una consulta</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-3-combinar-tablas-por-columnas-o.html"><span>Siguiente</span>1.3 Combinar tablas por columnas o por filas</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §2.1–2.4, 13, 14, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

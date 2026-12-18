@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.9 Autouniones (self join): unir una tabla consigo misma · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.9 Autouniones (self join): unir una tabla consigo misma</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-10-subconsultas.html">Siguiente: 1.10</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.9 · §20.8 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Una autounión es un JOIN normal de una tabla consigo misma, con dos alias</h1>
+  <p class="en">Autouniones (self join): unir una tabla consigo misma</p>
+  <p class="lede">Lección 1.9 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§20.8); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 6 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-8-full-join-frente-a-union.html"><span>Anterior</span>1.8 FULL JOIN frente a UNION: cómo reconocer cuál pide la pregunta</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-10-subconsultas.html"><span>Siguiente</span>1.10 Subconsultas</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Autouniones (self join): unir una tabla consigo misma</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Una <strong>autounión</strong> une una tabla <strong>con ella misma</strong>. No es un tipo de join nuevo: es un <code>INNER JOIN</code> o <code>LEFT JOIN</code> normal en el que las dos tablas son la misma, con <strong>dos alias distintos</strong> para distinguir cada "copia". Se usa cuando la relación está <strong>dentro de la misma tabla</strong>: jerarquías (empleado y jefe, categoría y categoría padre), comparar filas entre sí (clientes de la misma ciudad, productos con el mismo precio), encontrar duplicados o pares relacionados, o comparar un registro con otro del mismo tipo (vuelo de ida y vuelta, pedido y su devolución).</p>
+<figure><div class="diagram-scroll"><svg viewBox="0 0 1000 300" role="img" aria-labelledby="sj-t"><title id="sj-t">La misma tabla employees con dos alias: e (empleado) y m (jefe), unidas por e.manager_id = m.employee_id</title><defs><marker id="sj-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker></defs><text x="20" y="26" class="lane">employees e</text><text x="20" y="44" class="s">copia 1: el empleado</text><rect x="20" y="60" width="110" height="28" class="n-neutral"/><text x="75.0" y="78" class="lane c">employee_id</text><rect x="130" y="60" width="90" height="28" class="n-neutral"/><text x="175.0" y="78" class="lane c">name</text><rect x="220" y="60" width="110" height="28" class="n-neutral n-dc"/><text x="275.0" y="78" class="lane c">manager_id</text><rect x="20" y="88" width="110" height="30" class="n-info"/><text x="75.0" y="107" class="m c" style="fill:var(--ink)">1</text><rect x="130" y="88" width="90" height="30" class="n-info"/><text x="175.0" y="107" class="m c" style="fill:var(--ink)">Sofía</text><rect x="220" y="88" width="110" height="30" class="n-info"/><text x="275.0" y="107" class="flow-crit c">NULL</text><rect x="20" y="118" width="110" height="30" class="n-info"/><text x="75.0" y="137" class="m c" style="fill:var(--ink)">2</text><rect x="130" y="118" width="90" height="30" class="n-info"/><text x="175.0" y="137" class="m c" style="fill:var(--ink)">Diego</text><rect x="220" y="118" width="110" height="30" class="n-info"/><text x="275.0" y="137" class="m c" style="fill:var(--ink)">1</text><rect x="20" y="148" width="110" height="30" class="n-info"/><text x="75.0" y="167" class="m c" style="fill:var(--ink)">3</text><rect x="130" y="148" width="90" height="30" class="n-info"/><text x="175.0" y="167" class="m c" style="fill:var(--ink)">Elena</text><rect x="220" y="148" width="110" height="30" class="n-info"/><text x="275.0" y="167" class="m c" style="fill:var(--ink)">1</text><rect x="20" y="178" width="110" height="30" class="n-info"/><text x="75.0" y="197" class="m c" style="fill:var(--ink)">4</text><rect x="130" y="178" width="90" height="30" class="n-info"/><text x="175.0" y="197" class="m c" style="fill:var(--ink)">Hugo</text><rect x="220" y="178" width="110" height="30" class="n-info"/><text x="275.0" y="197" class="m c" style="fill:var(--ink)">2</text><rect x="20" y="208" width="110" height="30" class="n-info"/><text x="75.0" y="227" class="m c" style="fill:var(--ink)">5</text><rect x="130" y="208" width="90" height="30" class="n-info"/><text x="175.0" y="227" class="m c" style="fill:var(--ink)">Irene</text><rect x="220" y="208" width="110" height="30" class="n-info"/><text x="275.0" y="227" class="m c" style="fill:var(--ink)">3</text><text x="670" y="26" class="lane">employees m</text><text x="670" y="44" class="s">copia 2: el jefe</text><rect x="670" y="60" width="110" height="28" class="n-neutral n-dc"/><text x="725.0" y="78" class="lane c">employee_id</text><rect x="780" y="60" width="90" height="28" class="n-neutral"/><text x="825.0" y="78" class="lane c">name</text><rect x="870" y="60" width="110" height="28" class="n-neutral"/><text x="925.0" y="78" class="lane c">manager_id</text><rect x="670" y="88" width="110" height="30" class="n-ai"/><text x="725.0" y="107" class="m c" style="fill:var(--ink)">1</text><rect x="780" y="88" width="90" height="30" class="n-ai"/><text x="825.0" y="107" class="m c" style="fill:var(--ink)">Sofía</text><rect x="870" y="88" width="110" height="30" class="n-ai"/><text x="925.0" y="107" class="flow-crit c">NULL</text><rect x="670" y="118" width="110" height="30" class="n-ai"/><text x="725.0" y="137" class="m c" style="fill:var(--ink)">2</text><rect x="780" y="118" width="90" height="30" class="n-ai"/><text x="825.0" y="137" class="m c" style="fill:var(--ink)">Diego</text><rect x="870" y="118" width="110" height="30" class="n-ai"/><text x="925.0" y="137" class="m c" style="fill:var(--ink)">1</text><rect x="670" y="148" width="110" height="30" class="n-ai"/><text x="725.0" y="167" class="m c" style="fill:var(--ink)">3</text><rect x="780" y="148" width="90" height="30" class="n-ai"/><text x="825.0" y="167" class="m c" style="fill:var(--ink)">Elena</text><rect x="870" y="148" width="110" height="30" class="n-ai"/><text x="925.0" y="167" class="m c" style="fill:var(--ink)">1</text><rect x="670" y="178" width="110" height="30" class="n-ai"/><text x="725.0" y="197" class="m c" style="fill:var(--ink)">4</text><rect x="780" y="178" width="90" height="30" class="n-ai"/><text x="825.0" y="197" class="m c" style="fill:var(--ink)">Hugo</text><rect x="870" y="178" width="110" height="30" class="n-ai"/><text x="925.0" y="197" class="m c" style="fill:var(--ink)">2</text><rect x="670" y="208" width="110" height="30" class="n-ai"/><text x="725.0" y="227" class="m c" style="fill:var(--ink)">5</text><rect x="780" y="208" width="90" height="30" class="n-ai"/><text x="825.0" y="227" class="m c" style="fill:var(--ink)">Irene</text><rect x="870" y="208" width="110" height="30" class="n-ai"/><text x="925.0" y="227" class="m c" style="fill:var(--ink)">3</text><path d="M334 193 C490 193 510 133 666 133" class="e-acc" marker-end="url(#sj-a)"/><path d="M334 223 C490 223 510 163 666 163" class="e-acc" marker-end="url(#sj-a)"/><text x="500.0" y="76" class="flow-acc c">ON m.employee_id = e.manager_id</text><text x="500.0" y="262" class="flow c">manager_id de e apunta a employee_id de m</text><text x="20" y="262" class="flow">Sofía tiene manager_id NULL:</text><text x="20" y="278" class="flow">solo aparece con LEFT JOIN</text><text x="980" y="262" class="flow" text-anchor="end">Misma tabla, dos alias;</text><text x="980" y="278" class="flow" text-anchor="end">sin alias, la consulta da error</text></svg></div><figcaption><span class="key"><span class="sw info"></span>Alias e: cada fila como empleado</span><span class="key"><span class="sw ai"></span>Alias m: la misma fila como jefe</span><span class="key"><span class="sw dc"></span>Columnas de la condición de unión</span><span>Datos de la sección 20.8; se dibujan dos de las cuatro uniones.</span></figcaption></figure>
+<pre class="code" data-lang="sql"><code>CREATE TABLE employees (
+    employee_id int PRIMARY KEY,
+    name        text,
+    city        text,
+    salary      numeric,
+    manager_id  int REFERENCES employees(employee_id)   -- apunta a la misma tabla
+);
+
+INSERT INTO employees VALUES
+(1, 'Sofía', 'CDMX',      90000, NULL),   -- directora, sin jefe
+(2, 'Diego', 'CDMX',      60000, 1),
+(3, 'Elena', 'Monterrey', 65000, 1),
+(4, 'Hugo',  'CDMX',      40000, 2),
+(5, 'Irene', 'Monterrey', 70000, 3);</code></pre>
+<h3 class="sub">1 · Jerarquía: cada empleado con el nombre de su jefe</h3>
+<p><code>manager_id</code> apunta a <code>employee_id</code> de la misma tabla. El alias <code>e</code> representa al empleado y <code>m</code> al jefe. Con <code>INNER JOIN</code> desaparece Sofía, porque no tiene jefe: si la pregunta dice "todos los empleados", es <code>LEFT JOIN</code>.</p>
+<pre class="code" data-lang="sql"><code>SELECT e.name AS employee,
+       m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON m.employee_id = e.manager_id
+ORDER BY e.employee_id;
+-- Sofía | NULL
+-- Diego | Sofía
+-- Elena | Sofía
+-- Hugo  | Diego
+-- Irene | Elena</code></pre>
+<h3 class="sub">2 · Empleados que ganan más que su jefe</h3>
+<pre class="code" data-lang="sql"><code>SELECT e.name AS employee, e.salary, m.name AS manager, m.salary AS manager_salary
+FROM employees e
+JOIN employees m ON m.employee_id = e.manager_id
+WHERE e.salary &gt; m.salary;
+-- Irene | 70000 | Elena | 65000</code></pre>
+<h3 class="sub">3 · Pares de la misma ciudad, sin repetir</h3>
+<pre class="code" data-lang="sql"><code>SELECT a.name AS employee_1, b.name AS employee_2, a.city
+FROM employees a
+JOIN employees b
+  ON a.city = b.city
+ AND a.employee_id &lt; b.employee_id
+ORDER BY a.city, a.name, b.name;
+-- Diego | Hugo  | CDMX
+-- Sofía | Diego | CDMX
+-- Sofía | Hugo  | CDMX
+-- Elena | Irene | Monterrey</code></pre>
+<div class="table-scroll"><table><thead><tr><th>Condición del <code>ON</code></th><th>Filas</th><th>Qué pasa</th></tr></thead><tbody><tr><td>Solo <code>a.city = b.city</code></td><td>13</td><td>Cada empleado se empareja consigo mismo (Sofía con Sofía) y cada par sale dos veces (Sofía-Diego y Diego-Sofía)</td></tr><tr><td><code>... AND a.employee_id &lt;&gt; b.employee_id</code></td><td>8</td><td>Quita las parejas consigo mismo, pero deja cada par en ambos órdenes</td></tr><tr><td><code>... AND a.employee_id &lt; b.employee_id</code></td><td>4</td><td>Cada par una sola vez</td></tr></tbody></table></div>
+<h3 class="sub">4 · Cuántas personas tiene a cargo cada jefe</h3>
+<pre class="code" data-lang="sql"><code>SELECT m.name AS manager, COUNT(e.employee_id) AS direct_reports
+FROM employees m
+JOIN employees e ON e.manager_id = m.employee_id
+GROUP BY m.name
+ORDER BY m.name;
+-- Diego | 1
+-- Elena | 1
+-- Sofía | 2</code></pre>
+<p>Más allá de un nivel (jefe del jefe, toda la cadena) se necesita una CTE recursiva (<code>WITH RECURSIVE</code>) o encadenar varias autouniones. Para comparar una fila con la <strong>anterior</strong> en el tiempo (ventas de este mes contra el mes pasado) antes se usaba una autounión por fecha; hoy <code>LAG()</code> es más simple y eficiente (<a href="1-12-funciones-de-ventana-y-sql.html">funciones de ventana</a>).</p>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Sin alias no se puede escribir: <code>FROM employees JOIN employees</code> da error (<code>table name "employees" specified more than once</code>). Y "self join" no es una palabra clave de SQL: se escribe con <code>JOIN</code> o <code>LEFT JOIN</code> normal.</p></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>En la jerarquía, el lado del jefe es el que se une por <code>employee_id</code>: <code>m.employee_id = e.manager_id</code>. Invertirlo (<code>e.employee_id = m.manager_id</code>) devuelve a los <strong>subordinados</strong>, no al jefe. Para "pares" usa <code>&lt;</code> y no <code>&lt;&gt;</code>, o cada par aparece dos veces. Si la pregunta dice "comparar filas de la misma tabla" o "una columna apunta a su propia clave", la respuesta es una autounión.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.8</p><p class="qtext">Con la tabla <code>employees</code> (Sofía 1 sin jefe; Diego 2 y Elena 3 con jefe 1; Hugo 4 con jefe 2; Irene 5 con jefe 3), ¿qué devuelve esta consulta?</p><pre class="code" data-lang="sql"><code>SELECT e.name AS employee, m.name AS manager
+FROM employees e
+JOIN employees m ON m.employee_id = e.manager_id
+ORDER BY e.employee_id;</code></pre><ul class="opts"><li><b>A.</b> Cuatro filas: Diego y Elena con Sofía, Hugo con Diego, Irene con Elena.</li><li><b>B.</b> Un error: no se puede unir una tabla consigo misma.</li><li><b>C.</b> Cuatro filas con los subordinados de cada jefe: Sofía con Diego, Sofía con Elena, Diego con Hugo, Elena con Irene.</li><li><b>D.</b> Cinco filas: Sofía con NULL, Diego y Elena con Sofía, Hugo con Diego, Irene con Elena.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. Verificado: el <code>INNER JOIN</code> elimina a Sofía porque su <code>manager_id</code> es nulo.</li><li><b>B · incorrecta.</b> Sí se puede, siempre que cada copia tenga su alias.</li><li><b>C · incorrecta.</b> Eso sale con la condición invertida, <code>e.employee_id = m.manager_id</code>.</li><li><b>D · incorrecta.</b> Eso devolvería un <code>LEFT JOIN</code>; con <code>JOIN</code> (inner) Sofía no tiene pareja y desaparece.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.8</p><p class="qtext">Quieres los pares de empleados que viven en la misma ciudad, cada par una sola vez. ¿Qué condición evita pares repetidos?</p><ul class="opts"><li><b>A.</b> <code>ON a.city = b.city</code> y <code>SELECT DISTINCT a.name, b.name</code></li><li><b>B.</b> <code>ON a.city = b.city AND a.employee_id &lt; b.employee_id</code></li><li><b>C.</b> <code>ON a.city = b.city</code></li><li><b>D.</b> <code>ON a.city = b.city AND a.employee_id &lt;&gt; b.employee_id</code></li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> <code>DISTINCT</code> no elimina Sofía-Diego frente a Diego-Sofía: son filas distintas. Tampoco quita Sofía-Sofía.</li><li><b>B · correcta.</b> Correcta. Cada par aparece una sola vez: 4 filas.</li><li><b>C · incorrecta.</b> Empareja a cada empleado consigo mismo y repite cada par en ambos órdenes: 13 filas.</li><li><b>D · incorrecta.</b> Quita las parejas consigo mismo, pero cada par sale dos veces: 8 filas.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.8</p><p class="qtext">Con los cinco empleados del ejemplo (CDMX: Sofía, Diego, Hugo; Monterrey: Elena, Irene), ¿cuántas filas devuelve <code>employees a JOIN employees b ON a.city = b.city</code>?</p><ul class="opts"><li><b>A.</b> 13</li><li><b>B.</b> 8</li><li><b>C.</b> 5</li><li><b>D.</b> 4</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. 3 × 3 en CDMX más 2 × 2 en Monterrey = 9 + 4 = 13.</li><li><b>B · incorrecta.</b> Es el resultado con <code>a.employee_id &lt;&gt; b.employee_id</code>.</li><li><b>C · incorrecta.</b> Cada empleado coincide al menos consigo mismo, pero también con los demás de su ciudad.</li><li><b>D · incorrecta.</b> Es el resultado con <code>a.employee_id &lt; b.employee_id</code>.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Qué es una autounión y por qué necesita dos alias?</td><td>Un <code>JOIN</code> normal de una tabla consigo misma. Los alias (<code>e</code> empleado, <code>m</code> jefe) distinguen cada copia; sin ellos, <code>FROM employees JOIN employees</code> da error.</td></tr><tr><td>¿Cómo obtienes cada empleado con el nombre de su jefe, incluida la directora sin jefe?</td><td><code>FROM employees e LEFT JOIN employees m ON m.employee_id = e.manager_id</code>. Con <code>INNER JOIN</code> desaparece quien tiene <code>manager_id</code> nulo.</td></tr><tr><td>¿Qué condición evita pares repetidos en una autounión?</td><td><code>a.employee_id &lt; b.employee_id</code>. Con <code>&lt;&gt;</code> cada par sale dos veces; sin condición, además, cada fila se empareja consigo misma (13, 8 y 4 filas en el ejemplo).</td></tr><tr><td><code>m.employee_id = e.manager_id</code> frente a <code>e.employee_id = m.manager_id</code></td><td>La primera une cada empleado con su jefe. La invertida hace que <code>m</code> sea el subordinado de <code>e</code>: devuelve subordinados, no jefes.</td></tr><tr><td>¿Qué usas si necesitas toda la cadena de jefes, no solo un nivel?</td><td>Una CTE recursiva (<code>WITH RECURSIVE</code>) o varias autouniones encadenadas.</td></tr><tr><td>Comparar las ventas de cada mes con el mes anterior: ¿autounión o <code>LAG()</code>?</td><td><code>LAG()</code>: más simple y eficiente que la autounión por fecha que se usaba antes.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-8-full-join-frente-a-union.html"><span>Anterior</span>1.8 FULL JOIN frente a UNION: cómo reconocer cuál pide la pregunta</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-10-subconsultas.html"><span>Siguiente</span>1.10 Subconsultas</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.8, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

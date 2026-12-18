@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3.5 Almacenamiento y herramientas cloud · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">3.5 Almacenamiento y herramientas cloud</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="3-quick-reference.html">Referencia rápida 3</a>
+  <a href="../4-postgres-transacciones/4-1-postgresql-indices-mvcc-explain-y.html">Siguiente: 4.1</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.5 · §20.12–20.13 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>El almacenamiento de objetos guarda, el warehouse analiza y el orquestador coordina</h1>
+  <p class="en">Almacenamiento y herramientas cloud</p>
+  <p class="lede">Lección 3.5 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§20.12–20.13); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-4-slowly-changing-dimensions-tipos-0.html"><span>Anterior</span>3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../4-postgres-transacciones/4-1-postgresql-indices-mvcc-explain-y.html"><span>Siguiente</span>4.1 PostgreSQL: índices, MVCC, EXPLAIN y restricciones</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Almacenamiento y herramientas cloud</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<div class="table-scroll"><table><thead><tr><th>Opción</th><th>Qué es</th><th>Ejemplos</th></tr></thead><tbody><tr><td>Base relacional (OLTP)</td><td>Transacciones, integridad, muchas escrituras pequeñas</td><td>PostgreSQL, MySQL</td></tr><tr><td>NoSQL</td><td>Escala horizontal y esquema flexible: documento, clave-valor, columnar ancha, grafo</td><td>MongoDB, Redis, DynamoDB, Cassandra, Bigtable, Neo4j</td></tr><tr><td>Data warehouse (OLAP)</td><td>Datos limpios y modelados, almacenamiento columnar, <em>schema-on-write</em></td><td>Redshift, Synapse, BigQuery, Snowflake</td></tr><tr><td>Data lake</td><td>Archivos crudos de cualquier tipo en almacenamiento de objetos barato, <em>schema-on-read</em>; sin gobierno se vuelve un "data swamp"</td><td>S3, Blob Storage, Cloud Storage</td></tr><tr><td>Lakehouse</td><td>Formato de tabla abierto sobre el lake que añade ACID, esquema y versionado</td><td>Delta Lake, Apache Iceberg, Apache Hudi</td></tr><tr><td>Data mart</td><td>Subconjunto del warehouse para un área</td><td>Ventas, finanzas</td></tr></tbody></table></div>
+<p>Por estructura del dato: <strong>estructurados</strong> (tablas con esquema fijo), <strong>semiestructurados</strong> (JSON, XML, Avro) y <strong>no estructurados</strong> (imágenes, audio, PDF, texto libre). Por tipo de almacenamiento cloud: <strong>de objetos</strong> (archivos por clave; base de los data lakes), <strong>de bloques</strong> (EBS, discos persistentes: discos de máquinas virtuales y bases de datos) y <strong>de archivos</strong> (EFS, Azure Files, Filestore: sistema de archivos compartido). Por frecuencia de acceso: caliente, templado y frío o archivo (S3 Glacier, Archive Storage), más barato cuanto menos se lee.</p>
+<div class="table-scroll"><table><thead><tr><th>Función</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead><tbody><tr><td>Objetos (data lake)</td><td>Amazon S3</td><td>Blob Storage, Data Lake Storage Gen2</td><td>Cloud Storage</td></tr><tr><td>Relacional administrada</td><td>RDS, Aurora</td><td>Azure SQL Database, Azure Database for PostgreSQL</td><td>Cloud SQL, AlloyDB</td></tr><tr><td>NoSQL administrado</td><td>DynamoDB</td><td>Cosmos DB</td><td>Firestore, Bigtable</td></tr><tr><td>Data warehouse</td><td>Redshift</td><td>Synapse Analytics (y Microsoft Fabric)</td><td>BigQuery</td></tr><tr><td>ETL y orquestación</td><td>Glue, Step Functions, Lambda, MWAA (Airflow)</td><td>Data Factory</td><td>Dataflow (Apache Beam), Dataproc, Cloud Composer (Airflow)</td></tr><tr><td>Streaming e ingesta</td><td>Kinesis, MSK (Kafka)</td><td>Event Hubs</td><td>Pub/Sub</td></tr></tbody></table></div>
+<p>Multinube y código abierto: <strong>Snowflake</strong> y <strong>Databricks SQL</strong> (warehouse); <strong>Apache Airflow</strong> (orquestador basado en DAG); <strong>Databricks</strong> (Spark, notebooks y jobs en las tres nubes); <strong>dbt</strong> (transformaciones SQL dentro del warehouse, patrón ELT); <strong>Apache Kafka</strong> (streaming).</p>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>S3, Blob Storage y Cloud Storage <strong>almacenan</strong> archivos; no orquestan ni transforman. Airflow <strong>orquesta</strong> (programa, ordena dependencias, reintenta); el procesamiento pesado lo hace otro motor (Spark, el warehouse). BigQuery y Redshift son para análisis, no para la base transaccional de una aplicación.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.12</p><p class="qtext">Una empresa quiere guardar logs JSON, imágenes y CSV crudos a bajo costo para analizarlos después, sin definir aún su esquema. ¿Qué opción encaja?</p><ul class="opts"><li><b>A.</b> Un data lake sobre almacenamiento de objetos (S3, Blob Storage, Cloud Storage), con esquema al leer.</li><li><b>B.</b> Una caché clave-valor como Redis.</li><li><b>C.</b> Un data warehouse con esquema al escribir.</li><li><b>D.</b> Una base relacional OLTP.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. Barato, acepta cualquier tipo de archivo y el esquema se aplica al leer; necesita gobierno para no volverse un data swamp.</li><li><b>B · incorrecta.</b> Es para acceso rápido en memoria, no para almacenamiento masivo barato.</li><li><b>C · incorrecta.</b> Exige modelar antes de cargar y no está pensado para imágenes o archivos crudos.</li><li><b>D · incorrecta.</b> Pensada para transacciones pequeñas con esquema fijo; cara para volúmenes de archivos crudos.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.12</p><p class="qtext">Un equipo tiene un data lake en S3 y necesita transacciones ACID, control de esquema y versiones (viajar en el tiempo) sin mover los datos a un warehouse. ¿Qué describe esa arquitectura?</p><ul class="opts"><li><b>A.</b> Almacenamiento de bloques (EBS).</li><li><b>B.</b> Un lakehouse: formato de tabla abierto (Delta Lake, Apache Iceberg, Apache Hudi) sobre el lake.</li><li><b>C.</b> Un data mart.</li><li><b>D.</b> Un data swamp.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Son discos para máquinas virtuales; no aportan transacciones sobre tablas del lake.</li><li><b>B · correcta.</b> Correcta. Añade ACID, esquema y versionado sobre archivos en almacenamiento de objetos.</li><li><b>C · incorrecta.</b> Es un subconjunto del warehouse para un área de negocio.</li><li><b>D · incorrecta.</b> Es lo que ocurre con un lake sin gobierno, no una solución.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.13</p><p class="qtext">¿Qué herramienta orquesta tareas con dependencias en un DAG (programa, reintenta, ordena) y tiene versiones administradas en AWS y Google Cloud?</p><ul class="opts"><li><b>A.</b> Amazon RDS.</li><li><b>B.</b> Amazon S3.</li><li><b>C.</b> Apache Airflow (Amazon MWAA, Google Cloud Composer).</li><li><b>D.</b> Google BigQuery.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> Es una base relacional administrada.</li><li><b>B · incorrecta.</b> Almacena objetos; no orquesta ni transforma.</li><li><b>C · correcta.</b> Correcta. Airflow orquesta; el procesamiento pesado lo hace otro motor (Spark, el warehouse).</li><li><b>D · incorrecta.</b> Es un data warehouse para análisis.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Data warehouse, data lake y lakehouse</td><td>Warehouse: datos modelados, schema-on-write. Lake: archivos crudos en objetos, schema-on-read. Lakehouse: formato de tabla abierto (Delta, Iceberg, Hudi) sobre el lake con ACID y versionado.</td></tr><tr><td>Almacenamiento de objetos, de bloques y de archivos</td><td>Objetos (S3, Blob, Cloud Storage): archivos por clave, base del lake. Bloques (EBS): discos de VM y bases. Archivos (EFS, Azure Files, Filestore): sistema de archivos compartido.</td></tr><tr><td>Equivalentes de warehouse en AWS, Azure y Google Cloud</td><td>Redshift, Synapse Analytics (y Fabric) y BigQuery; multinube: Snowflake y Databricks SQL.</td></tr><tr><td>¿Qué hace Apache Airflow y dónde está administrado?</td><td>Orquesta tareas con dependencias en un DAG (programa, ordena, reintenta). Administrado: Amazon MWAA y Google Cloud Composer.</td></tr><tr><td>Herramientas de ETL serverless o visual en cada nube</td><td>AWS Glue (Spark y catálogo), Azure Data Factory (interfaz visual) y Google Cloud Dataflow (Apache Beam, batch y streaming).</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-4-slowly-changing-dimensions-tipos-0.html"><span>Anterior</span>3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../4-postgres-transacciones/4-1-postgresql-indices-mvcc-explain-y.html"><span>Siguiente</span>4.1 PostgreSQL: índices, MVCC, EXPLAIN y restricciones</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.12–20.13, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

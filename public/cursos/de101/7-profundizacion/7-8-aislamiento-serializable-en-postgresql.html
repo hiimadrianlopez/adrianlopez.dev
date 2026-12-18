@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7.8 Aislamiento SERIALIZABLE en PostgreSQL · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">7.8 Aislamiento SERIALIZABLE en PostgreSQL</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="7-quick-reference.html">Referencia rápida 7</a>
+  <a href="7-9-caso-inicializar-una-replica-cdc.html">Siguiente: 7.9</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 7 · Lección 7.8 · §19.8 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>SERIALIZABLE evita el write skew a cambio de reintentar con 40001</h1>
+  <p class="en">Aislamiento SERIALIZABLE en PostgreSQL</p>
+  <p class="lede">Lección 7.8 del módulo "Profundización (sección 19)". El contenido sale de la guía integral de estudio DE101 (§19.8); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 2 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-7-funciones-de-ventana-over-partition.html"><span>Anterior</span>7.7 Funciones de ventana: OVER (PARTITION BY ...)</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-9-caso-inicializar-una-replica-cdc.html"><span>Siguiente</span>7.9 Caso: inicializar una réplica CDC con escrituras concurrentes</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Aislamiento SERIALIZABLE en PostgreSQL</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p><code>SERIALIZABLE</code> garantiza que el resultado equivale a <strong>alguna ejecución en serie</strong>. PostgreSQL lo implementa con <strong>SSI</strong> (Serializable Snapshot Isolation): cada transacción trabaja sobre un snapshot, como en Repeatable Read, y además se rastrean dependencias de lectura/escritura; si aparece un patrón no serializable, aborta una transacción con <code>ERROR: could not serialize access due to read/write dependencies</code> (<code>SQLSTATE 40001</code>, <code>serialization_failure</code>).</p>
+<figure><div class="diagram-scroll"><svg viewBox="0 0 1080 320" role="img" aria-labelledby="ws-t"><title id="ws-t">Write skew: dos médicos se quitan de la guardia a la vez; REPEATABLE READ lo permite y SERIALIZABLE aborta una transacción</title><defs><marker id="ws-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="ws-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker><marker id="ws-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="ws-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs><rect x="180" y="12" width="180" height="36" rx="8" class="n-human"/><text x="270" y="35" class="t c">T1 · Alicia</text><path d="M270 48 V262" class="e-dash"/><rect x="560" y="12" width="180" height="36" rx="8" class="n-human"/><text x="650" y="35" class="t c">T2 · Bruno</text><path d="M650 48 V262" class="e-dash"/><circle cx="40" cy="82" r="12" class="b-info"/><text x="40" y="86" class="bn c">1</text><rect x="90" y="64" width="360" height="36" rx="8" class="n-neutral"/><text x="106" y="87" class="m" style="fill:var(--ink)">BEGIN ISOLATION LEVEL ...</text><rect x="470" y="64" width="360" height="36" rx="8" class="n-neutral"/><text x="486" y="87" class="m" style="fill:var(--ink)">BEGIN ISOLATION LEVEL ...</text><circle cx="40" cy="132" r="12" class="b-info"/><text x="40" y="136" class="bn c">2</text><rect x="90" y="114" width="360" height="36" rx="8" class="n-neutral"/><text x="106" y="137" class="m" style="fill:var(--ink)">SELECT count(*) ... shift_id = 1  → 2</text><rect x="470" y="114" width="360" height="36" rx="8" class="n-neutral"/><text x="486" y="137" class="m" style="fill:var(--ink)">SELECT count(*) ... shift_id = 1  → 2</text><circle cx="40" cy="182" r="12" class="b-info"/><text x="40" y="186" class="bn c">3</text><rect x="90" y="164" width="360" height="36" rx="8" class="n-neutral"/><text x="106" y="187" class="m" style="fill:var(--ink)">UPDATE on_call SET active = false (alicia)</text><rect x="470" y="164" width="360" height="36" rx="8" class="n-neutral"/><text x="486" y="187" class="m" style="fill:var(--ink)">UPDATE on_call SET active = false (bruno)</text><circle cx="40" cy="232" r="12" class="b-info"/><text x="40" y="236" class="bn c">4</text><rect x="90" y="214" width="360" height="36" rx="8" class="n-neutral"/><text x="106" y="237" class="m" style="fill:var(--ink)">COMMIT</text><rect x="470" y="214" width="360" height="36" rx="8" class="n-neutral"/><text x="486" y="237" class="m" style="fill:var(--ink)">COMMIT</text><rect x="870" y="64" width="200" height="86" rx="8" class="n-crit"/><text x="886" y="90" class="t">REPEATABLE READ</text><text x="886" y="110" class="s">ambas confirman: filas distintas,</text><text x="886" y="127" class="s">sin conflicto de escritura</text><text x="886" y="143" class="flow-crit">nadie queda de guardia</text><rect x="870" y="164" width="200" height="86" rx="8" class="n-ai"/><text x="886" y="190" class="t">SERIALIZABLE (SSI)</text><text x="886" y="210" class="s">detecta el ciclo lectura/escritura</text><text x="886" y="227" class="s">y aborta una con 40001</text><text x="886" y="243" class="flow-acc">la app reintenta todo</text><path d="M832 232 H866" class="e-ok" marker-end="url(#ws-ao)"/><path d="M832 232 V82 H866" class="e-crit" marker-end="url(#ws-ac)"/><text x="40" y="290" class="flow">Regla: al menos un médico de guardia. Cada transacción leyó un estado válido (2) y modificó una fila distinta.</text><text x="40" y="308" class="flow">Sin detección de dependencias entre lectura y escritura, la regla que depende de un conjunto de filas se rompe.</text></svg></div><figcaption><span class="key"><span class="sw crit"></span>Resultado en REPEATABLE READ</span><span class="key"><span class="sw ai"></span>Resultado en SERIALIZABLE</span><span>Caso de la sección 19.8. La alternativa sin SERIALIZABLE es bloquear el conjunto de filas o usar una restricción.</span></figcaption></figure>
+<div class="table-scroll"><table><thead><tr><th>Nivel en PostgreSQL</th><th>Qué ve</th><th>Permite</th></tr></thead><tbody><tr><td>Read Committed (por defecto)</td><td>Lo confirmado al iniciar cada sentencia</td><td>Non-repeatable reads y phantoms</td></tr><tr><td>Repeatable Read</td><td>Snapshot fijo de la transacción; en PostgreSQL también evita phantoms</td><td>Write skew. Si dos transacciones actualizan la misma fila, una falla con <code>40001</code></td></tr><tr><td>Serializable</td><td>Snapshot fijo + detección de dependencias</td><td>Nada de lo anterior; exige reintentos</td></tr></tbody></table></div>
+<pre class="code txt" data-lang="text"><code>for intento in 1..N:
+    try:
+        BEGIN ISOLATION LEVEL SERIALIZABLE
+        ... lógica ...
+        COMMIT
+        break
+    except SerializationFailure (40001):
+        ROLLBACK
+        esperar con backoff + jitter</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Se reintenta <strong>toda</strong> la transacción, no solo la última sentencia. Nada de efectos externos (correos, llamadas a APIs) dentro de una transacción que se puede reintentar. Las de solo lectura se marcan <code>READ ONLY</code> (y <code>DEFERRABLE</code> para reportes largos) para reducir abortos; los índices adecuados reducen falsos positivos, porque sin índice SSI rastrea a nivel de página o relación.</p></div>
+<p>Alternativas: <code>SELECT ... FOR UPDATE</code>, actualización condicional atómica, restricciones (<code>CHECK</code>, <code>UNIQUE</code>, <code>EXCLUDE</code>) y bloqueos consultivos (<code>pg_advisory_xact_lock</code>). <code>SERIALIZABLE</code> conviene cuando la regla depende de <strong>un conjunto de filas</strong> (predicado) y es difícil saber qué bloquear.</p>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §19.8</p><p class="qtext">Regla: al menos un médico de guardia. Alicia y Bruno, ambos de guardia, se quitan a la vez en transacciones concurrentes: cada una cuenta 2 y actualiza su propia fila. ¿Qué nivel de aislamiento de PostgreSQL evita que queden 0?</p><ul class="opts"><li><b>A.</b> <code>READ COMMITTED</code>.</li><li><b>B.</b> <code>REPEATABLE READ</code>.</li><li><b>C.</b> <code>SERIALIZABLE</code>.</li><li><b>D.</b> <code>READ UNCOMMITTED</code>.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> Es el nivel por defecto y permite esta anomalía.</li><li><b>B · incorrecta.</b> En PostgreSQL evita phantoms, pero permite write skew: las filas modificadas son distintas, así que no hay conflicto de escritura.</li><li><b>C · correcta.</b> Correcta. SSI detecta el ciclo de dependencias lectura/escritura y aborta una con <code>40001</code>.</li><li><b>D · incorrecta.</b> En PostgreSQL equivale a <code>READ COMMITTED</code>.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §19.8</p><p class="qtext">Un equipo adopta <code>SERIALIZABLE</code>. ¿Cuál de estas prácticas es correcta?</p><ul class="opts"><li><b>A.</b> Eliminar índices para que SSI rastree menos objetos.</li><li><b>B.</b> Enviar el correo de confirmación dentro de la transacción para que sea atómico con los datos.</li><li><b>C.</b> Marcar el reporte largo de solo lectura como <code>READ ONLY DEFERRABLE</code>.</li><li><b>D.</b> Alargar las transacciones para agrupar más trabajo y reintentar menos.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> Al revés: sin índice SSI rastrea a nivel de página o relación y aumentan los falsos positivos.</li><li><b>B · incorrecta.</b> Si la transacción se reintenta, el correo se envía dos veces; los efectos externos no son transaccionales.</li><li><b>C · correcta.</b> Correcta. Reduce los abortos de transacciones de solo lectura en SSI.</li><li><b>D · incorrecta.</b> Transacciones largas aumentan la probabilidad de conflicto; se recomiendan cortas.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Qué es el write skew? Da un ejemplo.</td><td>Dos transacciones leen el mismo estado válido y modifican filas distintas, rompiendo una regla sobre el conjunto. Ejemplo: dos médicos de guardia se quitan a la vez y no queda ninguno.</td></tr><tr><td>¿Cómo implementa PostgreSQL <code>SERIALIZABLE</code>?</td><td>Con SSI: snapshot como en Repeatable Read más rastreo de dependencias de lectura/escritura; ante un patrón no serializable aborta una transacción con <code>SQLSTATE 40001</code>.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-7-funciones-de-ventana-over-partition.html"><span>Anterior</span>7.7 Funciones de ventana: OVER (PARTITION BY ...)</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-9-caso-inicializar-una-replica-cdc.html"><span>Siguiente</span>7.9 Caso: inicializar una réplica CDC con escrituras concurrentes</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §19.8, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

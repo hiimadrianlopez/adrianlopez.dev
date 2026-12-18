@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.13 Tabla de decisión: qué usar según la pregunta · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.13 Tabla de decisión: qué usar según la pregunta</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="../2-limpieza-validacion/2-1-patrones-y-limpieza-de-texto.html">Siguiente: 2.1</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.13 · §21.7–21.8 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Lee qué forma pide la pregunta y elige la operación con una tabla</h1>
+  <p class="en">Tabla de decisión: qué usar según la pregunta</p>
+  <p class="lede">Lección 1.13 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§21.7–21.8); el SQL y sus resultados se copian tal cual. Incluye 1 pregunta de autoevaluación y una tabla de repaso con 14 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-12-funciones-de-ventana-y-sql.html"><span>Anterior</span>1.12 Funciones de ventana y SQL avanzado de PostgreSQL</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../2-limpieza-validacion/2-1-patrones-y-limpieza-de-texto.html"><span>Siguiente</span>2.1 Patrones y limpieza de texto</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Tabla de decisión: qué usar según la pregunta</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<div class="table-scroll"><table><thead><tr><th>La pregunta pide...</th><th>Usa</th><th>Familia</th></tr></thead><tbody><tr><td>Solo filas con coincidencia en ambas tablas</td><td><code>INNER JOIN</code></td><td>Join</td></tr><tr><td>Todas las filas de A, con datos de B si existen</td><td><code>LEFT JOIN</code></td><td>Join</td></tr><tr><td>Todas las filas de ambas, coincidan o no</td><td><code>FULL JOIN</code></td><td>Join</td></tr><tr><td>Todas las combinaciones posibles</td><td><code>CROSS JOIN</code></td><td>Join</td></tr><tr><td>Relacionar filas de la misma tabla (jefe, pares)</td><td><code>SELF JOIN</code> (<a href="1-9-autouniones-self-join-unir-una.html">autouniones</a>)</td><td>Join</td></tr><tr><td>Filas de A que tienen pareja en B, sin repetir</td><td><code>EXISTS</code> / <code>IN</code> (semi join)</td><td>Filtro</td></tr><tr><td>Filas de A que no tienen pareja en B</td><td><code>NOT EXISTS</code> / <code>LEFT JOIN IS NULL</code> (anti join)</td><td>Filtro</td></tr><tr><td>Apilar dos tablas con las mismas columnas, sin duplicados</td><td><code>UNION</code></td><td>Conjunto</td></tr><tr><td>Apilar dos tablas con las mismas columnas, todo</td><td><code>UNION ALL</code></td><td>Conjunto</td></tr><tr><td>Filas presentes en ambas consultas</td><td><code>INTERSECT</code></td><td>Conjunto</td></tr><tr><td>Filas de la primera consulta que no están en la segunda</td><td><code>EXCEPT</code></td><td>Conjunto</td></tr><tr><td>Un valor calculado de otra tabla para cada fila</td><td>Subconsulta en <code>SELECT</code></td><td>Subconsulta</td></tr><tr><td>Filtrar contra un agregado o una lista de otra tabla</td><td>Subconsulta en <code>WHERE</code></td><td>Subconsulta</td></tr><tr><td>Agregar primero y luego trabajar con el resultado</td><td>Subconsulta en <code>FROM</code> o CTE</td><td>Subconsulta</td></tr></tbody></table></div>
+<p>La columna "Familia" es elaboración propia: un join añade columnas, un filtro (semi o anti join) deja solo filas de A, una operación de conjunto apila o compara filas completas y una subconsulta da un valor, una lista o una tabla.</p>
+<h3 class="sub">Preguntas de práctica de la sección 21.8</h3>
+<ol><li><strong>¿Cuántas filas devuelve <code>customers FULL JOIN orders</code>?</strong> 7: 3 parejas, 2 clientes sin pedido y 2 pedidos sin cliente.</li><li><strong>¿Y <code>customers CROSS JOIN orders</code>?</strong> 20 (4 × 5).</li><li><strong>¿Qué devuelve <code>SELECT * FROM customers, orders</code> sin <code>WHERE</code>?</strong> El producto cartesiano: 20 filas, igual que <code>CROSS JOIN</code>.</li><li><strong>¿Por qué <code>NOT IN (SELECT customer_id FROM orders)</code> no devuelve a Marta ni a Jorge?</strong> Porque la subconsulta contiene un <code>NULL</code> (pedido 105) y toda comparación con <code>NULL</code> es <code>UNKNOWN</code>.</li><li><strong>¿Qué diferencia hay entre <code>EXISTS</code> e <code>INNER JOIN</code> para "clientes con pedidos"?</strong> <code>EXISTS</code> devuelve cada cliente una vez; el join repite a Ana por cada pedido.</li><li><strong>¿Cuántas filas da <code>web_customers UNION ALL store_customers</code>? ¿Y con <code>UNION</code>?</strong> 7 y 4.</li><li><strong>¿Qué da <code>store_customers EXCEPT web_customers</code>?</strong> <code>4 | Jorge</code>.</li><li><strong>Una subconsulta en <code>SELECT</code> devuelve dos filas para un cliente. ¿Qué pasa?</strong> Error: debe devolver un solo valor.</li><li><strong>¿Por qué en <code>LEFT JOIN ... WHERE o.order_id IS NULL</code> se usa la clave de <code>orders</code> y no <code>o.amount</code>?</strong> Porque <code>amount</code> podría ser <code>NULL</code> en un pedido real y se confundiría con "sin pareja".</li><li><strong>¿Qué pasa si escribes <code>FROM a, b JOIN c ON c.x = a.x</code>?</strong> Error en PostgreSQL: el <code>JOIN</code> se evalúa antes que la coma y en el <code>ON</code> no se ve <code>a</code>.</li></ol>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §21.7</p><p class="qtext">"Para cada cliente, muestra su nombre y su pedido más alto", con los clientes sin pedidos incluidos. ¿Qué opción cumple sin multiplicar filas?</p><ul class="opts"><li><b>A.</b> <code>CROSS JOIN orders</code> y <code>MAX</code> sin <code>GROUP BY</code>.</li><li><b>B.</b> Subconsulta escalar en <code>SELECT</code>: <code>(SELECT MAX(amount) FROM orders o WHERE o.customer_id = c.customer_id)</code>.</li><li><b>C.</b> <code>INNER JOIN orders</code> sin agrupar.</li><li><b>D.</b> <code>UNION</code> de customers y orders.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Daría un solo máximo global.</li><li><b>B · correcta.</b> Correcta. Verificado: Ana 120, Luis 200, Marta NULL, Jorge NULL.</li><li><b>C · incorrecta.</b> Repite a Ana y elimina a Marta y Jorge.</li><li><b>D · incorrecta.</b> Tienen columnas distintas.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las filas resumen la propia lección (no tiene flashcards asignadas).</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Solo filas con coincidencia en ambas tablas</td><td><code>INNER JOIN</code> · Join</td></tr><tr><td>Todas las filas de A, con datos de B si existen</td><td><code>LEFT JOIN</code> · Join</td></tr><tr><td>Todas las filas de ambas, coincidan o no</td><td><code>FULL JOIN</code> · Join</td></tr><tr><td>Todas las combinaciones posibles</td><td><code>CROSS JOIN</code> · Join</td></tr><tr><td>Relacionar filas de la misma tabla (jefe, pares)</td><td><code>SELF JOIN</code> (<a href="1-9-autouniones-self-join-unir-una.html">autouniones</a>) · Join</td></tr><tr><td>Filas de A que tienen pareja en B, sin repetir</td><td><code>EXISTS</code> / <code>IN</code> (semi join) · Filtro</td></tr><tr><td>Filas de A que no tienen pareja en B</td><td><code>NOT EXISTS</code> / <code>LEFT JOIN IS NULL</code> (anti join) · Filtro</td></tr><tr><td>Apilar dos tablas con las mismas columnas, sin duplicados</td><td><code>UNION</code> · Conjunto</td></tr><tr><td>Apilar dos tablas con las mismas columnas, todo</td><td><code>UNION ALL</code> · Conjunto</td></tr><tr><td>Filas presentes en ambas consultas</td><td><code>INTERSECT</code> · Conjunto</td></tr><tr><td>Filas de la primera consulta que no están en la segunda</td><td><code>EXCEPT</code> · Conjunto</td></tr><tr><td>Un valor calculado de otra tabla para cada fila</td><td>Subconsulta en <code>SELECT</code> · Subconsulta</td></tr><tr><td>Filtrar contra un agregado o una lista de otra tabla</td><td>Subconsulta en <code>WHERE</code> · Subconsulta</td></tr><tr><td>Agregar primero y luego trabajar con el resultado</td><td>Subconsulta en <code>FROM</code> o CTE · Subconsulta</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-12-funciones-de-ventana-y-sql.html"><span>Anterior</span>1.12 Funciones de ventana y SQL avanzado de PostgreSQL</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../2-limpieza-validacion/2-1-patrones-y-limpieza-de-texto.html"><span>Siguiente</span>2.1 Patrones y limpieza de texto</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §21.7–21.8, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

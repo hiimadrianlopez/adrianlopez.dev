@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.6 Semi joins y anti joins · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.6 Semi joins y anti joins</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-7-union-union-all-intersect-y.html">Siguiente: 1.7</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.6 · §21.4 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Un semi join filtra por lo que sí tiene pareja y un anti join por lo que no</h1>
+  <p class="en">Semi joins y anti joins</p>
+  <p class="lede">Lección 1.6 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§21.4); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-5-cross-join-y-from-tabla1.html"><span>Anterior</span>1.5 CROSS JOIN y FROM tabla1, tabla2</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-7-union-union-all-intersect-y.html"><span>Siguiente</span>1.7 UNION, UNION ALL, INTERSECT y EXCEPT</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Semi joins y anti joins</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>No son palabras clave de SQL, sino <strong>patrones</strong>. <strong>Semi join:</strong> filas de A que <strong>tienen</strong> al menos una pareja en B; devuelve columnas solo de A y <strong>sin repetir</strong> filas. <strong>Anti join:</strong> filas de A que <strong>no tienen</strong> ninguna pareja en B.</p>
+<div class="vcase"><div class="vfigs"><div class="vside"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn14" class="venn"><title id="vn14">Semi join: EXISTS / IN: columnas de customers, sin repetir, 2 filas</title><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">Semi join</p><p class="vn">2 filas</p></div></div><div class="vbody"><h4>Semi join: clientes que sí tienen pedidos</h4><p><code>EXISTS</code> (recomendado) e <code>IN</code> dan el mismo resultado. La zona común se pinta con el color de customers porque solo salen columnas de customers.</p><pre class="code" data-lang="sql"><code>-- Con EXISTS (recomendado)
+SELECT c.name
+FROM customers c
+WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)
+ORDER BY c.customer_id;
+-- Ana
+-- Luis
+
+-- Con IN: mismo resultado
+SELECT name FROM customers
+WHERE customer_id IN (SELECT customer_id FROM orders)
+ORDER BY customer_id;
+-- Ana
+-- Luis</code></pre></div></div>
+<div class="vcase"><div class="vfigs"><div class="vside"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn15" class="venn"><title id="vn15">INNER JOIN: solo las parejas, 3 filas</title><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-m"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">INNER JOIN</p><p class="vn">3 filas</p></div></div><div class="vbody"><h4>Diferencia con un INNER JOIN</h4><p>El join repite a Ana (tiene dos pedidos); el semi join no.</p><pre class="code" data-lang="sql"><code>SELECT c.name
+FROM customers c
+JOIN orders o ON o.customer_id = c.customer_id
+ORDER BY c.customer_id;
+-- Ana
+-- Ana   &lt;- repetida
+-- Luis</code></pre></div></div>
+<div class="vcase"><div class="vfigs"><div class="vside"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn16" class="venn"><title id="vn16">Anti join izquierdo: NOT EXISTS o LEFT JOIN ... IS NULL, 2 filas</title><path d="M114.0 23.6 A50 50 0 1 0 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">Anti join izquierdo</p><p class="vn">2 filas</p></div></div><div class="vbody"><h4>Anti join: clientes sin pedidos</h4><p>Tres formas correctas; las tres devuelven a Marta y Jorge (o sus ids, 3 y 4).</p><pre class="code" data-lang="sql"><code>-- 1. NOT EXISTS (la más segura y clara)
+SELECT c.name
+FROM customers c
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)
+ORDER BY c.customer_id;
+
+-- 2. LEFT JOIN + IS NULL
+SELECT c.name
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+WHERE o.order_id IS NULL
+ORDER BY c.customer_id;
+
+-- 3. EXCEPT (compara filas completas; solo para las columnas clave)
+SELECT customer_id FROM customers
+EXCEPT
+SELECT customer_id FROM orders
+ORDER BY 1;</code></pre></div></div>
+<p>Cómo funciona <code>LEFT JOIN + IS NULL</code>, paso a paso. En el <code>IS NULL</code> usa una columna de la tabla derecha que <strong>nunca</strong> es <code>NULL</code> cuando hay pareja (su clave primaria); si eliges una columna que puede ser <code>NULL</code> por sí misma, se cuelan falsos positivos.</p>
+<pre class="code txt" data-lang="text"><code>Paso 1: LEFT JOIN                 Paso 2: WHERE o.order_id IS NULL
+name  | order_id                  name  | order_id
+Ana   | 101                       Marta | NULL
+Ana   | 102                       Jorge | NULL
+Luis  | 103
+Marta | NULL    &lt;- se queda
+Jorge | NULL    &lt;- se queda</code></pre>
+<h3 class="sub">La trampa de NOT IN con NULL</h3>
+<pre class="code" data-lang="sql"><code>SELECT name FROM customers
+WHERE customer_id NOT IN (SELECT customer_id FROM orders);
+-- 0 filas</code></pre>
+<p>La subconsulta devuelve <code>1, 1, 2, 5, NULL</code>. Para Marta, la condición es <code>3 &lt;&gt; 1 AND 3 &lt;&gt; 2 AND 3 &lt;&gt; 5 AND 3 &lt;&gt; NULL</code>, y la última parte es <code>UNKNOWN</code>, así que nadie pasa el filtro. Soluciones: excluir los <code>NULL</code> de la subconsulta o, mejor, usar <code>NOT EXISTS</code>.</p>
+<pre class="code" data-lang="sql"><code>-- Excluir los NULL de la subconsulta
+SELECT name FROM customers
+WHERE customer_id NOT IN (SELECT customer_id FROM orders
+                          WHERE customer_id IS NOT NULL)
+ORDER BY customer_id;
+-- Marta
+-- Jorge</code></pre>
+<div class="vcase"><div class="vfigs"><div class="vside"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn17" class="venn"><title id="vn17">Anti join derecho: orders LEFT JOIN customers ... IS NULL, 2 filas</title><path d="M114.0 23.6 A50 50 0 1 1 114.0 100.4 A50 50 0 0 0 114.0 23.6Z" class="vz-r"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">Anti join derecho</p><p class="vn">2 filas</p></div></div><div class="vbody"><h4>Anti join en la otra dirección: pedidos huérfanos</h4><p>Es la consulta de <strong>integridad referencial</strong> de la sección 20.6.</p><pre class="code" data-lang="sql"><code>SELECT o.order_id, o.customer_id
+FROM orders o
+LEFT JOIN customers c ON c.customer_id = o.customer_id
+WHERE c.customer_id IS NULL
+ORDER BY o.order_id;
+-- 104 | 5
+-- 105 | NULL</code></pre></div></div>
+<div class="vcase"><div class="vfigs"><div class="vside"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn18" class="venn"><title id="vn18">Anti join completo: FULL JOIN WHERE una clave IS NULL, 4 filas</title><path d="M114.0 23.6 A50 50 0 1 0 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><path d="M114.0 23.6 A50 50 0 1 1 114.0 100.4 A50 50 0 0 0 114.0 23.6Z" class="vz-r"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">Anti join completo</p><p class="vn">4 filas</p></div></div><div class="vbody"><h4>Anti join completo: lo que no tiene pareja en ningún lado</h4><p>No es una palabra clave: es <code>FULL JOIN ... WHERE a.key IS NULL OR b.key IS NULL</code>, usando en cada lado una columna que nunca es <code>NULL</code> cuando hay pareja. Da las 2 filas solo izquierda más las 2 solo derecha. Consulta de elaboración propia, verificada en PostgreSQL.</p><pre class="code" data-lang="sql"><code>-- Elaboración propia, verificada en PostgreSQL: filas sin pareja en cualquiera de los dos lados
+SELECT c.name, o.order_id
+FROM customers c
+FULL JOIN orders o ON o.customer_id = c.customer_id
+WHERE c.customer_id IS NULL OR o.order_id IS NULL
+ORDER BY o.order_id, c.customer_id;</code></pre>
+<pre class="code txt" data-lang="text"><code>name  | order_id
+NULL  | 104
+NULL  | 105
+Marta | NULL
+Jorge | NULL</code></pre></div></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>NOT IN (SELECT customer_id FROM orders)</code> devuelve <strong>0 filas</strong> porque la subconsulta contiene un <code>NULL</code> (pedido 105). <code>NOT EXISTS</code> y <code>LEFT JOIN ... IS NULL</code> devuelven a Marta y Jorge.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §21.4</p><p class="qtext">¿Cuántas filas devuelve esta consulta con los datos de 21.1?</p><pre class="code" data-lang="sql"><code>SELECT c.name
+FROM customers c
+WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)
+ORDER BY c.customer_id;</code></pre><ul class="opts"><li><b>A.</b> 3: Ana, Ana y Luis.</li><li><b>B.</b> 2: Ana y Luis.</li><li><b>C.</b> 4: todos los clientes.</li><li><b>D.</b> 0, por el pedido con <code>customer_id</code> NULL.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Es lo que devuelve un <code>INNER JOIN</code>; <code>EXISTS</code> no repite filas de customers.</li><li><b>B · correcta.</b> Correcta. Semi join: cada cliente con pedidos sale una sola vez.</li><li><b>C · incorrecta.</b> Marta y Jorge no tienen pedidos.</li><li><b>D · incorrecta.</b> <code>EXISTS</code> no tiene el problema de <code>NOT IN</code> con <code>NULL</code>.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §21.4</p><p class="qtext">¿Qué devuelve esta consulta con los datos de 21.1?</p><pre class="code" data-lang="sql"><code>SELECT name FROM customers
+WHERE customer_id NOT IN (SELECT customer_id FROM orders);</code></pre><ul class="opts"><li><b>A.</b> Marta y Jorge.</li><li><b>B.</b> Los cuatro clientes.</li><li><b>C.</b> Error: <code>NOT IN</code> no admite subconsultas.</li><li><b>D.</b> 0 filas.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Es lo que se espera, pero el <code>NULL</code> del pedido 105 lo impide.</li><li><b>B · incorrecta.</b> Ana y Luis están en la lista y los otros dos chocan con el <code>NULL</code>.</li><li><b>C · incorrecta.</b> Las admite.</li><li><b>D · correcta.</b> Correcta. La lista contiene <code>NULL</code>: <code>3 &lt;&gt; NULL</code> es <code>UNKNOWN</code> y ninguna fila pasa el filtro.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §21.4</p><p class="qtext">Necesitas los clientes que nunca han hecho un pedido. ¿Qué opción es correcta y segura con <code>NULL</code>?</p><ul class="opts"><li><b>A.</b> <code>INNER JOIN orders ... WHERE o.order_id IS NULL</code></li><li><b>B.</b> <code>WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)</code></li><li><b>C.</b> <code>WHERE customer_id NOT IN (SELECT customer_id FROM orders)</code></li><li><b>D.</b> <code>WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id &lt;&gt; c.customer_id)</code></li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Un <code>INNER JOIN</code> nunca deja filas sin pareja: devuelve 0 filas.</li><li><b>B · correcta.</b> Correcta. Anti join: Marta y Jorge.</li><li><b>C · incorrecta.</b> Devuelve 0 filas por el <code>NULL</code> del pedido 105.</li><li><b>D · incorrecta.</b> Casi todos los clientes tienen algún pedido de otro cliente: devuelve los cuatro.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Semi join frente a anti join</td><td>Semi: filas de A que tienen pareja en B (<code>EXISTS</code>, <code>IN</code>). Anti: filas de A sin pareja en B (<code>NOT EXISTS</code>, <code>LEFT JOIN ... IS NULL</code>). Ambos devuelven solo columnas de A, sin repetir.</td></tr><tr><td>Tres formas correctas de un anti join</td><td><code>NOT EXISTS</code>, <code>LEFT JOIN ... WHERE b.pk IS NULL</code> y <code>EXCEPT</code> sobre las columnas clave.</td></tr><tr><td>¿Por qué <code>NOT IN (SELECT customer_id FROM orders)</code> devuelve 0 filas?</td><td>La subconsulta incluye un <code>NULL</code> (pedido 105): <code>3 &lt;&gt; NULL</code> es <code>UNKNOWN</code> y ninguna fila pasa. Usa <code>NOT EXISTS</code> o filtra <code>IS NOT NULL</code>.</td></tr><tr><td>En <code>LEFT JOIN ... WHERE o.??? IS NULL</code>, ¿qué columna usas?</td><td>La clave primaria de la tabla derecha (<code>o.order_id</code>), que nunca es <code>NULL</code> si hay pareja. Una columna que puede ser <code>NULL</code> (<code>amount</code>) da falsos positivos.</td></tr><tr><td>¿Cómo obtienes las filas sin pareja en cualquiera de los dos lados?</td><td><code>FULL JOIN ... WHERE c.customer_id IS NULL OR o.order_id IS NULL</code>: Marta, Jorge, 104 y 105 (4 filas).</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-5-cross-join-y-from-tabla1.html"><span>Anterior</span>1.5 CROSS JOIN y FROM tabla1, tabla2</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-7-union-union-all-intersect-y.html"><span>Siguiente</span>1.7 UNION, UNION ALL, INTERSECT y EXCEPT</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §21.4, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Referencia rápida · Módulo 2 (Limpieza y validación en SQL) · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">Referencia rápida · Módulo 2</a>
+  <a href="2-1-patrones-y-limpieza-de-texto.html">2.1</a>
+  <a href="2-2-conversion-de-tipos.html">2.2</a>
+  <a href="2-3-fechas-y-horas.html">2.3</a>
+  <a href="2-4-valores-faltantes-identificar-y-reemplazar.html">2.4</a>
+  <a href="2-5-validacion-de-datos.html">2.5</a>
+  <a href="2-6-agregar-numeros-categorias-y-fechas.html">2.6</a>
+  <a href="../3-diseno-modelado/3-quick-reference.html">Siguiente: Referencia rápida 3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 2 de 7 · Referencia rápida · actualizado el 18 de diciembre de 2026</p>
+  <h1>Limpieza y validación en SQL en una página: la idea central, lo que hay que recordar y las trampas de cada lección</h1>
+  <p class="lede">Bloque 1 del temario oficial y base del práctico DE501P: texto, tipos, fechas, faltantes, validación y agregación. Una pestaña por lección, con su diagrama principal, los conceptos de su tabla de repaso y sus trampas de examen. Para el detalle y el SQL completo, abre la lección.</p>
+</header>
+
+<section id="pestanas">
+  <div class="section-head">
+    <h2>6 pestañas cubren el módulo</h2>
+    <p>Haz clic en el nombre de una pestaña o en "Siguiente" al pie de cada panel.</p>
+  </div>
+  <div class="tabs">
+    <input type="radio" name="qr" id="qr-1" checked>
+    <input type="radio" name="qr" id="qr-2">
+    <input type="radio" name="qr" id="qr-3">
+    <input type="radio" name="qr" id="qr-4">
+    <input type="radio" name="qr" id="qr-5">
+    <input type="radio" name="qr" id="qr-6">
+    <nav class="tab-list" aria-label="Pestañas de la referencia rápida">
+      <label for="qr-1"><span class="tn">1</span>Patrones y limpieza de texto</label>
+      <label for="qr-2"><span class="tn">2</span>Conversión de tipos</label>
+      <label for="qr-3"><span class="tn">3</span>Fechas y horas</label>
+      <label for="qr-4"><span class="tn">4</span>Valores faltantes: identificar y reemplazar</label>
+      <label for="qr-5"><span class="tn">5</span>Validación de datos</label>
+      <label for="qr-6"><span class="tn">6</span>Agregar números, categorías y fechas por grupo</label>
+    </nav>
+    <div class="tab-panel">
+      <p class="step">1 de 6 · lección 2.1 · §20.1–20.2</p>
+      <div class="section-head"><h3>Antes de comparar o agrupar texto, normalízalo: <code>'CDMX '</code> no es <code>'cdmx'</code></h3><p class="en">Patrones y limpieza de texto</p></div>
+      
+      <ul class="recall"><li><strong>¿Qué devuelve <code>SELECT 'Ana' LIKE 'a%';</code> y cómo lo corriges?</strong> <code>false</code>: <code>LIKE</code> distingue mayúsculas. <code>'Ana' ILIKE 'a%'</code> o <code>LOWER('Ana') LIKE 'a%'</code> devuelven <code>true</code>.</li><li><strong><code>%</code> frente a <code>_</code> en <code>LIKE</code></strong> <code>%</code> equivale a cero o más caracteres; <code>_</code> a exactamente uno. <code>LIKE '_a%'</code> busca la <code>a</code> en la segunda posición.</li><li><strong><code>~</code>, <code>~*</code>, <code>!~</code> y <code>!~*</code></strong> Expresión regular POSIX: <code>~</code> distingue mayúsculas, <code>~*</code> no; <code>!~</code> y <code>!~*</code> niegan.</li><li><strong>¿Qué devuelve <code>LIKE</code> cuando la columna es <code>NULL</code>?</strong> <code>NULL</code>: la fila no aparece ni con el filtro ni con su negación (<code>NOT LIKE</code>).</li><li><strong><code>'ana' || NULL</code> frente a <code>CONCAT('ana', NULL)</code></strong> <code>||</code> devuelve <code>NULL</code> si cualquier operando es <code>NULL</code>; <code>CONCAT</code> ignora los <code>NULL</code> y devuelve <code>'ana'</code>.</li><li><strong>¿Qué hace <code>SPLIT_PART(LOWER(email), '@', 2)</code> con <code>'ANA@MAIL.COM'</code>?</strong> Devuelve <code>'mail.com'</code>: el segundo trozo al partir por <code>@</code>, ya en minúsculas.</li></ul>
+      <div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>WHERE name LIKE 'a%'</code> no encuentra <code>'Ana'</code>: usa <code>ILIKE</code> o <code>LOWER(name) LIKE 'a%'</code>. <code>LIKE '_a%'</code> busca la <code>a</code> en la <strong>segunda</strong> posición, no "contiene a". Y con <code>NULL</code>, <code>LIKE</code> devuelve <code>NULL</code>: el cliente 3 (correo nulo) no aparece ni con <code>LIKE '%@%'</code> ni con <code>NOT LIKE '%@%'</code>.</p></div><div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Un <code>GROUP BY city</code> sin limpiar cuenta <code>cdmx</code>, <code>CDMX </code> y <code>Ciudad de México</code> como tres ciudades distintas. <code>'ana' || NULL</code> es <code>NULL</code>; <code>CONCAT('ana', NULL)</code> es <code>'ana'</code>.</p></div>
+      <p><a href="2-1-patrones-y-limpieza-de-texto.html">Abrir la lección 2.1 completa</a></p>
+      <div class="panel-nav"><span></span><label for="qr-2">Siguiente: Conversión de tipos</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">2 de 6 · lección 2.2 · §20.3</p>
+      <div class="section-head"><h3>Valida con un patrón antes de convertir: un solo <code>'N/A'</code> aborta toda la consulta</h3><p class="en">Conversión de tipos</p></div>
+      
+      <ul class="recall"><li><strong><code>CAST(x AS integer)</code> frente a <code>x::integer</code></strong> Hacen lo mismo: <code>CAST</code> es SQL estándar y <code>::</code> la forma abreviada de PostgreSQL.</li><li><strong>¿Cómo conviertes <code>age</code> (texto con <code>'N/A'</code> y <code>'-5'</code>) a entero sin que falle?</strong> <code>CASE WHEN age ~ '^[0-9]+$' THEN age::int END</code>: lo que no pasa el patrón queda en <code>NULL</code> (34, NULL, 29, 41, NULL).</li><li><strong>¿Qué devuelve <code>SELECT 7 / 2, 7 / 2.0;</code>?</strong> <code>3</code> y <code>3.5000000000000000</code>: con dos enteros la división es entera.</li><li><strong>¿Por qué falla <code>ROUND(AVG(x), 2)</code> si <code>x</code> es <code>double precision</code>?</strong> <code>ROUND(valor, decimales)</code> requiere <code>numeric</code>. Patrón seguro: <code>ROUND(AVG(x)::numeric, 2)</code>.</li><li><strong><code>TO_DATE</code> frente a <code>TO_CHAR</code></strong> <code>TO_DATE('15/02/2024', 'DD/MM/YYYY')</code> convierte texto a fecha; <code>TO_CHAR(fecha, 'YYYY-MM')</code> convierte fecha o número a texto con formato.</li></ul>
+      <div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>COALESCE(price::numeric, 0)</code> <strong>no</strong> evita el error: la conversión se evalúa antes y falla con <code>'N/A'</code>. Las salidas válidas son un <code>CASE WHEN price ~ '^[0-9]+(\.[0-9]+)?$' THEN price::numeric END</code> o <code>NULLIF(price, 'N/A')::numeric</code> si <code>'N/A'</code> es el único valor inválido. PostgreSQL no tiene <code>TRY_CAST</code>.</p></div>
+      <p><a href="2-2-conversion-de-tipos.html">Abrir la lección 2.2 completa</a></p>
+      <div class="panel-nav"><label for="qr-1">Anterior: Patrones y limpieza de texto</label><label for="qr-3">Siguiente: Fechas y horas</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">3 de 6 · lección 2.3 · §20.4</p>
+      <div class="section-head"><h3>Agrupa por <code>DATE_TRUNC</code> y filtra rangos con <code>&gt;=</code> y <code>&lt;</code>, nunca con <code>BETWEEN</code> sobre timestamps</h3><p class="en">Fechas y horas</p></div>
+      
+      <ul class="recall"><li><strong><code>EXTRACT(MONTH ...)</code> frente a <code>DATE_TRUNC('month', ...)</code> para agrupar</strong> <code>EXTRACT</code> devuelve solo el número de mes y mezcla enero de 2023 con enero de 2024; <code>DATE_TRUNC</code> recorta al inicio del mes y conserva el año.</li><li><strong>¿Qué tipo devuelve <code>date - date</code> y <code>timestamp - timestamp</code>?</strong> <code>date - date</code>: un entero de días. <code>timestamp - timestamp</code>: un <code>interval</code>.</li><li><strong>¿Por qué no filtrar un <code>timestamp</code> con <code>BETWEEN '2024-03-01' AND '2024-03-31'</code>?</strong> Excluye todo lo ocurrido el 31 después de medianoche. Usa <code>&gt;= '2024-03-01' AND &lt; '2024-04-01'</code>.</li><li><strong>¿Qué número da <code>EXTRACT(DOW ...)</code> para el domingo?</strong> 0 (domingo = 0, sábado = 6).</li></ul>
+      <div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>WHERE created_at BETWEEN '2024-03-01' AND '2024-03-31'</code> con un <code>timestamp</code> excluye todo lo ocurrido el 31 después de medianoche (<code>'2024-03-31 15:00'</code> queda fuera). Usa <code>created_at &gt;= '2024-03-01' AND created_at &lt; '2024-04-01'</code>.</p></div><div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>EXTRACT(MONTH ...)</code> agrupa enero de 2023 con enero de 2024; <code>DATE_TRUNC('month', ...)</code> los separa. Y fechas guardadas como texto <code>DD/MM/YYYY</code> se ordenan alfabéticamente: en <code>customers_raw</code>, <code>ORDER BY signup_date</code> pone primero <code>'15/02/2024'</code> (cliente 2) antes que <code>'2024-01-15'</code>. Convierte primero.</p></div>
+      <p><a href="2-3-fechas-y-horas.html">Abrir la lección 2.3 completa</a></p>
+      <div class="panel-nav"><label for="qr-2">Anterior: Conversión de tipos</label><label for="qr-4">Siguiente: Valores faltantes: identificar y reemplazar</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">4 de 6 · lección 2.4 · §20.5</p>
+      <div class="section-head"><h3>Un faltante no siempre es NULL: busca <code>''</code>, <code>'N/A'</code> y centinelas antes de contar</h3><p class="en">Valores faltantes: identificar y reemplazar</p></div>
+      
+      <ul class="recall"><li><strong>Cinco formas de "sin dato" que no son <code>NULL</code></strong> <code>''</code>, <code>'N/A'</code>, <code>'null'</code>, <code>-1</code>, <code>0</code> o <code>'1900-01-01'</code> usados como centinela.</li><li><strong>¿Para qué sirven <code>NULLIF</code> y <code>COALESCE</code> al limpiar faltantes?</strong> <code>NULLIF(x, '')</code> convierte un centinela en <code>NULL</code>; <code>COALESCE(x, reemplazo)</code> rellena el <code>NULL</code> con un valor.</li><li><strong><code>COUNT(email)</code> = total de filas, pero hay correos vacíos. ¿Cómo los detectas?</strong> <code>COUNT(*) FILTER (WHERE TRIM(email) = '')</code>; <code>COUNT(col)</code> cuenta <code>''</code>. Luego <code>NULLIF(TRIM(email), '')</code> para tratarlos como faltantes.</li><li><strong>¿Media, mediana o moda para rellenar faltantes?</strong> Media: numéricos sin outliers fuertes. Mediana: sesgados o con outliers. Moda: categorías. Valor fijo solo si la regla de negocio lo dice.</li><li><strong>¿Por qué la orden 104 sigue en <code>NULL</code> tras rellenar con la media de su canal?</strong> Su canal (<code>store</code>) no tiene ningún importe para promediar. Hace falta un respaldo, como la mediana global (120).</li><li><strong>¿Cómo encuentras órdenes sin cliente (integridad referencial)?</strong> <code>LEFT JOIN customers_raw c ON c.customer_id = o.customer_id WHERE c.customer_id IS NULL</code>: devuelve la orden 106 (cliente 9).</li></ul>
+      <div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>COUNT(col)</code> no cuenta <code>NULL</code>, pero sí cuenta <code>''</code>: una columna puede tener "cero nulos" y estar llena de cadenas vacías. Y el relleno por grupo deja <code>NULL</code> si el grupo entero es nulo: la orden 104 (canal <code>store</code>) sigue vacía con la media de su canal; con la mediana global (<code>PERCENTILE_CONT(0.5)</code> de 50, 80, 120, 200, 300) queda en 120.</p></div>
+      <p><a href="2-4-valores-faltantes-identificar-y-reemplazar.html">Abrir la lección 2.4 completa</a></p>
+      <div class="panel-nav"><label for="qr-3">Anterior: Fechas y horas</label><label for="qr-5">Siguiente: Validación de datos</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">5 de 6 · lección 2.5 · §20.6</p>
+      <div class="section-head"><h3>Cada regla de calidad es una consulta que devuelve las filas que fallan</h3><p class="en">Validación de datos</p></div>
+      
+      <ul class="recall"><li><strong>¿Cómo validas que <code>customer_id</code> sea único?</strong> <code>GROUP BY customer_id HAVING COUNT(*) &gt; 1</code> debe devolver cero filas; para impedirlo, <code>PRIMARY KEY</code> o <code>UNIQUE</code>.</li><li><strong>Las cinco familias de validación</strong> Rango, unicidad, consistencia (dominio permitido), integridad referencial y tipos; como consulta que devuelve las filas que fallan o como restricción.</li></ul>
+      <div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>NOT IN (SELECT customer_id FROM customers_raw)</code> funciona aquí solo porque esa columna no tiene <code>NULL</code>; para huérfanos, <code>LEFT JOIN ... WHERE c.customer_id IS NULL</code> o <code>NOT EXISTS</code> son las formas robustas (sección 2.3).</p></div>
+      <p><a href="2-5-validacion-de-datos.html">Abrir la lección 2.5 completa</a></p>
+      <div class="panel-nav"><label for="qr-4">Anterior: Valores faltantes: identificar y reemplazar</label><label for="qr-6">Siguiente: Agregar números, categorías y fechas por grupo</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">6 de 6 · lección 2.6 · §20.7</p>
+      <div class="section-head"><h3><code>COUNT(*)</code> cuenta filas; <code>COUNT(col)</code> y <code>AVG(col)</code> solo ven los no nulos</h3><p class="en">Agregar números, categorías y fechas por grupo</p></div>
+      
+      <ul class="recall"><li><strong><code>COUNT(*)</code> frente a <code>COUNT(amount)</code> en el canal <code>store</code></strong> <code>COUNT(*)</code> = 1 (cuenta filas); <code>COUNT(amount)</code> = 0 (no cuenta el <code>NULL</code>). <code>AVG(amount)</code> da <code>NULL</code>.</li><li><strong>Dos formas de agregación condicional</strong> <code>SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END)</code> o <code>SUM(amount) FILTER (WHERE status = 'paid')</code>.</li><li><strong>Requisitos de un operador de conjunto</strong> Mismo número de columnas, tipos compatibles y mismo orden. Los nombres salen de la primera consulta y <code>ORDER BY</code> va una vez, al final.</li><li><strong>Promedio de <code>amount</code> en <code>orders</code> con un <code>NULL</code>: ¿150 o 125?</strong> 150: <code>AVG</code> ignora el <code>NULL</code> (750 / 5). 125 sería <code>AVG(COALESCE(amount, 0))</code>.</li></ul>
+      <div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>COUNT(*)</code> y <code>COUNT(amount)</code> difieren cuando hay <code>NULL</code> (en <code>store</code>, 1 frente a 0) y <code>AVG(amount)</code> divide solo entre los no nulos: el promedio global es 750 / 5 = 150, no 750 / 6 = 125.</p></div>
+      <p><a href="2-6-agregar-numeros-categorias-y-fechas.html">Abrir la lección 2.6 completa</a></p>
+      <div class="panel-nav"><label for="qr-5">Anterior: Validación de datos</label><span></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="lecciones">
+  <div class="section-head"><h2>Lecciones del módulo</h2><p>Cada lección tiene el SQL de la guía, autoevaluación y tabla de repaso.</p></div>
+  <ul class="lesson-index"><li><a href="2-1-patrones-y-limpieza-de-texto.html">2.1 Patrones y limpieza de texto</a> <span class="muted">Antes de comparar o agrupar texto, normalízalo: <code>'CDMX '</code> no es <code>'cdmx'</code></span></li><li><a href="2-2-conversion-de-tipos.html">2.2 Conversión de tipos</a> <span class="muted">Valida con un patrón antes de convertir: un solo <code>'N/A'</code> aborta toda la consulta</span></li><li><a href="2-3-fechas-y-horas.html">2.3 Fechas y horas</a> <span class="muted">Agrupa por <code>DATE_TRUNC</code> y filtra rangos con <code>&gt;=</code> y <code>&lt;</code>, nunca con <code>BETWEEN</code> sobre timestamps</span></li><li><a href="2-4-valores-faltantes-identificar-y-reemplazar.html">2.4 Valores faltantes: identificar y reemplazar</a> <span class="muted">Un faltante no siempre es NULL: busca <code>''</code>, <code>'N/A'</code> y centinelas antes de contar</span></li><li><a href="2-5-validacion-de-datos.html">2.5 Validación de datos</a> <span class="muted">Cada regla de calidad es una consulta que devuelve las filas que fallan</span></li><li><a href="2-6-agregar-numeros-categorias-y-fechas.html">2.6 Agregar números, categorías y fechas por grupo</a> <span class="muted"><code>COUNT(*)</code> cuenta filas; <code>COUNT(col)</code> y <code>AVG(col)</code> solo ven los no nulos</span></li></ul>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code>, revisada el 18 de diciembre de 2026. Resumen de elaboración propia a partir de las lecciones del módulo.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

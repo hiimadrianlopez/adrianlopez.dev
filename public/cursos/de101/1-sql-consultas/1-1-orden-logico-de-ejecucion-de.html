@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.1 Orden lógico de ejecución de una consulta · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.1 Orden lógico de ejecución de una consulta</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-2-sql-join-agregaciones-y-null.html">Siguiente: 1.2</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.1 · §18 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>SELECT se escribe primero pero se evalúa en el quinto paso</h1>
+  <p class="en">Orden lógico de ejecución de una consulta</p>
+  <p class="lede">Lección 1.1 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§18); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><span></span><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-2-sql-join-agregaciones-y-null.html"><span>Siguiente</span>1.2 SQL: JOIN, agregaciones y NULL</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Orden lógico de ejecución de una consulta</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>El orden en que escribes las cláusulas no es el orden lógico en que se interpretan. Esa diferencia explica por qué <code>WHERE</code> no ve los alias, por qué <code>HAVING</code> sí filtra agregados y por qué <code>ORDER BY</code> sí puede usar alias. El diagrama se lee de arriba abajo: cada línea une una cláusula escrita con su paso lógico.</p>
+<figure><div class="diagram-scroll"><svg viewBox="0 0 1080 290" role="img" aria-labelledby="ord-t"><title id="ord-t">Orden en que se escribe una consulta SQL frente a su orden lógico de evaluación</title><defs><marker id="ord-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="ord-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker><marker id="ord-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="ord-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs><text x="10" y="24" class="lane">Así se escribe</text><rect x="88" y="36" width="118" height="40" rx="8" class="n-neutral"/><text x="147.0" y="61" class="t c">SELECT</text><rect x="219" y="36" width="118" height="40" rx="8" class="n-neutral"/><text x="278.0" y="61" class="t c">FROM / JOIN</text><rect x="350" y="36" width="118" height="40" rx="8" class="n-neutral"/><text x="409.0" y="61" class="t c">WHERE</text><rect x="481" y="36" width="118" height="40" rx="8" class="n-neutral"/><text x="540.0" y="61" class="t c">GROUP BY</text><rect x="612" y="36" width="118" height="40" rx="8" class="n-neutral"/><text x="671.0" y="61" class="t c">HAVING</text><rect x="743" y="36" width="118" height="40" rx="8" class="n-neutral"/><text x="802.0" y="61" class="t c">ORDER BY</text><rect x="874" y="36" width="118" height="40" rx="8" class="n-neutral"/><text x="933.0" y="61" class="t c">LIMIT / OFFSET</text><rect x="22" y="162" width="118" height="60" rx="8" class="n-info"/><text x="81.0" y="188" class="t c">FROM / JOIN</text><text x="81.0" y="207" class="s c">define fuentes</text><circle cx="34" cy="162" r="11" class="b-acc"/><text x="34" y="166" class="bn c">1</text><path d="M141 192 H151" class="e" marker-end="url(#ord-a)"/><rect x="153" y="162" width="118" height="60" rx="8" class="n-crit"/><text x="212.0" y="188" class="t c">WHERE</text><text x="212.0" y="207" class="s c">filtra filas</text><circle cx="165" cy="162" r="11" class="b-acc"/><text x="165" y="166" class="bn c">2</text><path d="M272 192 H282" class="e" marker-end="url(#ord-a)"/><rect x="284" y="162" width="118" height="60" rx="8" class="n-info"/><text x="343.0" y="188" class="t c">GROUP BY</text><text x="343.0" y="207" class="s c">forma grupos</text><circle cx="296" cy="162" r="11" class="b-acc"/><text x="296" y="166" class="bn c">3</text><path d="M403 192 H413" class="e" marker-end="url(#ord-a)"/><rect x="415" y="162" width="118" height="60" rx="8" class="n-info"/><text x="474.0" y="188" class="t c">HAVING</text><text x="474.0" y="207" class="s c">filtra grupos</text><circle cx="427" cy="162" r="11" class="b-acc"/><text x="427" y="166" class="bn c">4</text><path d="M534 192 H544" class="e" marker-end="url(#ord-a)"/><rect x="546" y="162" width="118" height="60" rx="8" class="n-art"/><text x="605.0" y="188" class="t c">SELECT</text><text x="605.0" y="207" class="s c">proyecta y crea alias</text><circle cx="558" cy="162" r="11" class="b-acc"/><text x="558" y="166" class="bn c">5</text><path d="M665 192 H675" class="e" marker-end="url(#ord-a)"/><rect x="677" y="162" width="118" height="60" rx="8" class="n-human"/><text x="736.0" y="188" class="t c">DISTINCT</text><text x="736.0" y="207" class="s c">quita duplicados</text><circle cx="689" cy="162" r="11" class="b-acc"/><text x="689" y="166" class="bn c">6</text><path d="M796 192 H806" class="e" marker-end="url(#ord-a)"/><rect x="808" y="162" width="118" height="60" rx="8" class="n-info"/><text x="867.0" y="188" class="t c">ORDER BY</text><text x="867.0" y="207" class="s c">ordena la salida</text><circle cx="820" cy="162" r="11" class="b-acc"/><text x="820" y="166" class="bn c">7</text><path d="M927 192 H937" class="e" marker-end="url(#ord-a)"/><rect x="939" y="162" width="118" height="60" rx="8" class="n-info"/><text x="998.0" y="188" class="t c">LIMIT / OFFSET</text><text x="998.0" y="207" class="s c">recorta la salida</text><circle cx="951" cy="162" r="11" class="b-acc"/><text x="951" y="166" class="bn c">8</text><path d="M147.0 77 L605.0 148" class="e-acc" marker-end="url(#ord-aa)"/><path d="M278.0 77 L81.0 148" class="e-dash" marker-end="url(#ord-a)"/><path d="M409.0 77 L212.0 148" class="e-dash" marker-end="url(#ord-a)"/><path d="M540.0 77 L343.0 148" class="e-dash" marker-end="url(#ord-a)"/><path d="M671.0 77 L474.0 148" class="e-dash" marker-end="url(#ord-a)"/><path d="M802.0 77 L867.0 148" class="e-dash" marker-end="url(#ord-a)"/><path d="M933.0 77 L998.0 148" class="e-dash" marker-end="url(#ord-a)"/><text x="22" y="268" class="lane">Orden lógico</text><text x="212.0" y="248" class="flow-crit c">aquí aún no existe el alias de SELECT</text><text x="474.0" y="268" class="flow c">puede filtrar SUM, COUNT, AVG</text><text x="605.0" y="248" class="flow c">las ventanas se calculan aquí</text><text x="867.0" y="268" class="flow-acc c">aquí sí se pueden usar alias</text></svg></div><figcaption><span class="key"><span class="sw art"></span>SELECT: se escribe primero, se evalúa en el paso 5</span><span class="key"><span class="sw crit"></span>WHERE: filtra filas, no ve alias ni agregados</span><span class="key"><span class="sw info"></span>Resto de cláusulas</span><span class="key"><span class="sw dash"></span>Línea punteada: misma cláusula en ambos órdenes</span><span>Orden lógico conceptual (sección 18). El optimizador puede ejecutar físicamente en otro orden si conserva el resultado.</span></figcaption></figure>
+<div class="table-scroll"><table><thead><tr><th>Cláusula</th><th>Pregunta que responde</th><th>Función</th></tr></thead><tbody><tr><td><code>FROM</code> / <code>JOIN</code> + <code>ON</code></td><td>¿De dónde vienen y cómo se relacionan?</td><td>Define fuentes y combina filas</td></tr><tr><td><code>WHERE</code></td><td>¿Qué filas entran?</td><td>Filtra antes de agrupar</td></tr><tr><td><code>GROUP BY</code></td><td>¿Cómo se forman los grupos?</td><td>Agrupa</td></tr><tr><td><code>HAVING</code></td><td>¿Qué grupos sobreviven?</td><td>Filtra agregaciones</td></tr><tr><td><code>SELECT</code></td><td>¿Qué columnas calculo o muestro?</td><td>Proyecta expresiones y alias</td></tr><tr><td><code>DISTINCT</code></td><td>¿Qué duplicados elimino?</td><td>Deduplica la salida</td></tr><tr><td><code>ORDER BY</code></td><td>¿En qué orden salen?</td><td>Ordena</td></tr><tr><td><code>LIMIT</code> / <code>OFFSET</code></td><td>¿Cuántas filas devuelvo u omito?</td><td>Limita y desplaza</td></tr></tbody></table></div>
+<pre class="code" data-lang="sql"><code>SELECT customer_id, SUM(amount) AS total_paid
+FROM orders
+WHERE status = 'paid'
+GROUP BY customer_id
+HAVING SUM(amount) &gt; 1000
+ORDER BY total_paid DESC
+LIMIT 5;</code></pre>
+<div class="box note"><p class="eyebrow">Nota</p><p>Con la tabla de ejemplo de la guía (pedidos 1 a 7), esta consulta devuelve dos filas: cliente 30 con 2200 y cliente 10 con 1300. El cliente 20 queda fuera porque su pedido de 900 está <code>pending</code> (solo suma 400) y el 40 porque su pedido está <code>cancelled</code>. Cálculo propio sobre los datos de la guía.</p></div>
+<pre class="code" data-lang="sql"><code>-- Falla: el alias todavía no existe en la fase de WHERE
+SELECT amount * 1.16 AS total_with_tax
+FROM orders
+WHERE total_with_tax &gt; 1000;
+
+-- Opción 1: repetir la expresión.  Opción 2: CTE
+WITH calculated AS (
+    SELECT order_id, amount * 1.16 AS total_with_tax
+    FROM orders
+)
+SELECT * FROM calculated WHERE total_with_tax &gt; 1000;</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Sin <code>ORDER BY</code> no hay orden garantizado, aunque en tus pruebas parezca estable. Para paginar con <code>LIMIT</code>/<code>OFFSET</code> ordena de forma determinista, con una clave única como último criterio (<code>ORDER BY created_at DESC, order_id DESC</code>). En conjuntos grandes, la paginación por cursor (keyset) suele ser más eficiente que un <code>OFFSET</code> grande.</p></div>
+<ul><li><code>UNION</code> combina y elimina duplicados; <code>UNION ALL</code> no los elimina y suele costar menos. Ambas exigen el mismo número de columnas y tipos compatibles. Cuándo la respuesta es <code>FULL JOIN</code> y cuándo <code>UNION</code>: <a href="1-8-full-join-frente-a-union.html">tema destacado de la sección 20</a>.</li><li><code>CASE</code> es una expresión, no una cláusula: puede aparecer en <code>SELECT</code>, <code>WHERE</code>, <code>ORDER BY</code>.</li><li>Una CTE (<code>WITH</code>) mejora la legibilidad; PostgreSQL puede integrarla en la consulta (inline) en lugar de materializarla.</li><li>Es el orden lógico conceptual: el optimizador puede reordenar físicamente, usar índices o empujar filtros mientras conserve el resultado.</li></ul>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §18.2</p><p class="qtext">Con la tabla <code>orders</code> de la guía (1: cliente 10, paid, 500 · 2: 10, paid, 800 · 3: 20, pending, 900 · 4: 20, paid, 400 · 5: 30, paid, 1500 · 6: 30, paid, 700 · 7: 40, cancelled, 2000), ¿qué devuelve esta consulta?</p><pre class="code" data-lang="sql"><code>SELECT customer_id, SUM(amount) AS total_paid
+FROM orders
+WHERE status = 'paid'
+GROUP BY customer_id
+HAVING SUM(amount) &gt; 1000
+ORDER BY total_paid DESC
+LIMIT 5;</code></pre><ul class="opts"><li><b>A.</b> Cliente 40 con 2000, cliente 30 con 2200 y cliente 10 con 1300.</li><li><b>B.</b> Cliente 10 con 1300 y cliente 30 con 2200, en ese orden.</li><li><b>C.</b> Cliente 30 con 2200 y cliente 10 con 1300.</li><li><b>D.</b> Cliente 30 con 2200 y cliente 20 con 1300.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> El pedido del cliente 40 está <code>cancelled</code>; <code>WHERE</code> lo descarta antes de que <code>HAVING</code> vea su total.</li><li><b>B · incorrecta.</b> Las filas son correctas pero el orden no: <code>ORDER BY total_paid DESC</code> pone primero 2200.</li><li><b>C · correcta.</b> Correcta. <code>WHERE</code> deja solo pagados; <code>GROUP BY</code> suma 1300 (10), 400 (20) y 2200 (30); <code>HAVING &gt; 1000</code> elimina al 20; <code>ORDER BY DESC</code> ordena; <code>LIMIT 5</code> no recorta nada.</li><li><b>D · incorrecta.</b> El cliente 20 solo suma 400: su pedido de 900 está <code>pending</code> y <code>WHERE status = 'paid'</code> lo elimina antes de agrupar.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §18.3</p><p class="qtext">Esta consulta falla con "column total_with_tax does not exist". ¿Qué explica el error y cuál es una corrección válida?</p><pre class="code" data-lang="sql"><code>SELECT amount * 1.16 AS total_with_tax
+FROM orders
+WHERE total_with_tax &gt; 1000;</code></pre><ul class="opts"><li><b>A.</b> Falta <code>GROUP BY</code>; cualquier columna calculada exige agrupar.</li><li><b>B.</b> Hay que mover la condición a <code>HAVING total_with_tax &gt; 1000</code> sin más cambios.</li><li><b>C.</b> Los alias solo funcionan entre comillas dobles: <code>WHERE "total_with_tax" &gt; 1000</code>.</li><li><b>D.</b> <code>WHERE</code> se evalúa antes que <code>SELECT</code>, así que el alias aún no existe; se repite la expresión (<code>WHERE amount * 1.16 &gt; 1000</code>) o se usa una CTE.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> No hay agregación; una expresión por fila no requiere <code>GROUP BY</code>.</li><li><b>B · incorrecta.</b> <code>HAVING</code> filtra grupos y tampoco ve los alias de <code>SELECT</code> en SQL estándar; además aquí no hay grupos.</li><li><b>C · incorrecta.</b> Las comillas solo cambian cómo se cita el identificador; el alias sigue sin existir en esa fase.</li><li><b>D · correcta.</b> Correcta. Es consecuencia directa del orden lógico: el alias nace en el paso de <code>SELECT</code>, después de <code>WHERE</code>.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §18.4</p><p class="qtext">Un desarrollador escribe <code>WHERE SUM(amount) &gt; 1000</code> para quedarse con los clientes cuyo total supera 1000 y obtiene un error. ¿Qué debe hacer?</p><ul class="opts"><li><b>A.</b> Escribir <code>GROUP BY customer_id</code> y <code>HAVING amount &gt; 1000</code>.</li><li><b>B.</b> Usar <code>ORDER BY SUM(amount) DESC LIMIT 1000</code>.</li><li><b>C.</b> Usar <code>GROUP BY customer_id HAVING SUM(amount) &gt; 1000</code>.</li><li><b>D.</b> Envolver la condición en una función de ventana dentro del mismo <code>WHERE</code>.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> Falta la agregación: <code>amount</code> no es una columna agrupada y el requisito es sobre el total, no sobre cada pago.</li><li><b>B · incorrecta.</b> Eso limita a 1000 filas, no filtra por un total mayor a 1000.</li><li><b>C · correcta.</b> Correcta. <code>WHERE</code> trabaja con filas individuales antes de agrupar; el filtro sobre el agregado va en <code>HAVING</code>.</li><li><b>D · incorrecta.</b> Las funciones de ventana tampoco se permiten en <code>WHERE</code>; se evalúan después.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Cuál es el orden lógico de una consulta típica?</td><td><code>FROM</code>/<code>JOIN</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> → <code>DISTINCT</code> → <code>ORDER BY</code> → <code>LIMIT</code>/<code>OFFSET</code>.</td></tr><tr><td>¿Por qué <code>WHERE</code> no puede usar un alias definido en <code>SELECT</code>?</td><td>Porque <code>SELECT</code> se evalúa después de <code>WHERE</code>: el alias aún no existe. Repite la expresión o usa una CTE/subconsulta. <code>ORDER BY</code> sí ve el alias.</td></tr><tr><td><code>WHERE</code> frente a <code>HAVING</code></td><td><code>WHERE</code> filtra filas antes de agrupar; <code>HAVING</code> filtra grupos después de agregar (por ejemplo <code>HAVING SUM(amount) &gt; 1000</code>). Pueden coexistir.</td></tr><tr><td>¿Se puede confiar en el orden de filas sin <code>ORDER BY</code>?</td><td>No. Para paginar, ordena de forma determinista con una clave única al final; en conjuntos grandes, la paginación por cursor (keyset) suele ser mejor que un <code>OFFSET</code> grande.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><span></span><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-2-sql-join-agregaciones-y-null.html"><span>Siguiente</span>1.2 SQL: JOIN, agregaciones y NULL</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §18, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

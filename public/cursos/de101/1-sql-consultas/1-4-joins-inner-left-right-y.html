@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.4 Joins: INNER, LEFT, RIGHT y FULL · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.4 Joins: INNER, LEFT, RIGHT y FULL</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-5-cross-join-y-from-tabla1.html">Siguiente: 1.5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.4 · §21.1–21.2 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Cada join conserva una zona distinta: parejas, solo izquierda o solo derecha</h1>
+  <p class="en">Joins: INNER, LEFT, RIGHT y FULL</p>
+  <p class="lede">Lección 1.4 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§21.1–21.2); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-3-combinar-tablas-por-columnas-o.html"><span>Anterior</span>1.3 Combinar tablas por columnas o por filas</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-5-cross-join-y-from-tabla1.html"><span>Siguiente</span>1.5 CROSS JOIN y FROM tabla1, tabla2</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Joins: INNER, LEFT, RIGHT y FULL</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Todos los ejemplos de esta sección usan <strong>los mismos datos</strong>, para comparar resultados lado a lado: cuatro clientes y cinco pedidos, uno de un cliente que no existe (104, cliente 5) y otro sin cliente (105, <code>customer_id</code> NULL).</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE customers (customer_id int, name text);
+INSERT INTO customers VALUES
+(1, 'Ana'), (2, 'Luis'), (3, 'Marta'), (4, 'Jorge');
+
+CREATE TABLE orders (order_id int, customer_id int, amount numeric);
+INSERT INTO orders VALUES
+(101, 1,    120),
+(102, 1,     80),
+(103, 2,    200),
+(104, 5,     50),   -- cliente 5 no existe en customers
+(105, NULL,  30);   -- pedido sin cliente</code></pre>
+<p>Antes de cualquier join, mira qué fila se empareja con cuál por <code>customer_id</code>. Todo lo demás se explica con tres grupos: <strong>3 parejas</strong> (Ana dos veces, Luis una), <strong>solo izquierda</strong> (Marta y Jorge) y <strong>solo derecha</strong> (pedidos 104 y 105).</p>
+<figure><div class="diagram-scroll"><svg viewBox="0 0 900 330" role="img" aria-labelledby="pmap-t"><title id="pmap-t">Mapa de emparejamiento por customer_id: Ana con los pedidos 101 y 102, Luis con el 103; Marta, Jorge, 104 y 105 sin pareja</title><text x="60" y="26" class="lane">customers</text><text x="560" y="26" class="lane">orders</text><rect x="60" y="44" width="220" height="40" rx="8" class="n-info"/><text x="78" y="69" class="m" style="fill:var(--ink)">1</text><text x="104" y="69" class="t">Ana</text><rect x="60" y="100" width="220" height="40" rx="8" class="n-info"/><text x="78" y="125" class="m" style="fill:var(--ink)">2</text><text x="104" y="125" class="t">Luis</text><rect x="60" y="156" width="220" height="40" rx="8" class="vz-lo"/><text x="78" y="181" class="m" style="fill:var(--ink)">3</text><text x="104" y="181" class="t">Marta</text><text x="268" y="181" class="s" text-anchor="end">sin pedidos</text><rect x="60" y="212" width="220" height="40" rx="8" class="vz-lo"/><text x="78" y="237" class="m" style="fill:var(--ink)">4</text><text x="104" y="237" class="t">Jorge</text><text x="268" y="237" class="s" text-anchor="end">sin pedidos</text><rect x="560" y="44" width="280" height="38" rx="8" class="n-ai"/><text x="576" y="68" class="m" style="fill:var(--ink)">101</text><text x="626" y="68" class="m" style="fill:var(--ink)">cliente 1</text><text x="740" y="68" class="m" style="fill:var(--ink)">120</text><rect x="560" y="94" width="280" height="38" rx="8" class="n-ai"/><text x="576" y="118" class="m" style="fill:var(--ink)">102</text><text x="626" y="118" class="m" style="fill:var(--ink)">cliente 1</text><text x="740" y="118" class="m" style="fill:var(--ink)">80</text><rect x="560" y="144" width="280" height="38" rx="8" class="n-ai"/><text x="576" y="168" class="m" style="fill:var(--ink)">103</text><text x="626" y="168" class="m" style="fill:var(--ink)">cliente 2</text><text x="740" y="168" class="m" style="fill:var(--ink)">200</text><rect x="560" y="194" width="280" height="38" rx="8" class="vz-ro"/><text x="576" y="218" class="m" style="fill:var(--ink)">104</text><text x="626" y="218" class="m" style="fill:var(--ink)">cliente 5</text><text x="740" y="218" class="m" style="fill:var(--ink)">50</text><rect x="560" y="244" width="280" height="38" rx="8" class="vz-ro"/><text x="576" y="268" class="m" style="fill:var(--ink)">105</text><text x="626" y="268" class="m" style="fill:var(--ink)">NULL</text><text x="740" y="268" class="m" style="fill:var(--ink)">30</text><path d="M280 64 C420 64 420 63 560 63" class="vlink"/><circle cx="280" cy="64" r="5" class="vdot"/><circle cx="560" cy="63" r="5" class="vdot"/><path d="M280 64 C420 64 420 113 560 113" class="vlink"/><circle cx="280" cy="64" r="5" class="vdot"/><circle cx="560" cy="113" r="5" class="vdot"/><path d="M280 120 C420 120 420 163 560 163" class="vlink"/><circle cx="280" cy="120" r="5" class="vdot"/><circle cx="560" cy="163" r="5" class="vdot"/><text x="550" y="218" class="s" text-anchor="end">cliente 5 no existe</text><text x="550" y="268" class="s" text-anchor="end">NULL nunca empareja</text><text x="450" y="310" class="flow c">3 parejas · solo izquierda: Marta y Jorge · solo derecha: 104 y 105</text></svg></div><figcaption><span class="key"><span class="sw info"></span>Fila de customers</span><span class="key"><span class="sw ai"></span>Fila de orders</span><span class="key"><span class="sw violet"></span>Pareja por customer_id</span><span class="key"><span class="sw dash"></span>Fila sin pareja</span><span>Datos de la sección 21.1.</span></figcaption></figure>
+<p>Cada diagrama sombrea las zonas que conserva cada patrón, siempre con customers a la izquierda y orders a la derecha. El número es el de filas que devuelve con estos datos.</p>
+<figure class="vgrid-fig"><div class="vgrid"><div class="vcell"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn1" class="venn"><title id="vn1">INNER JOIN: solo las parejas, 3 filas</title><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-m"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">INNER JOIN</p><p class="vn">3 filas</p><p class="vhow">solo las parejas</p></div><div class="vcell"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn2" class="venn"><title id="vn2">LEFT JOIN: todo customers, 5 filas</title><path d="M114.0 23.6 A50 50 0 1 0 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-m"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">LEFT JOIN</p><p class="vn">5 filas</p><p class="vhow">todo customers</p></div><div class="vcell"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn3" class="venn"><title id="vn3">RIGHT JOIN: todo orders, 5 filas</title><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-m"/><path d="M114.0 23.6 A50 50 0 1 1 114.0 100.4 A50 50 0 0 0 114.0 23.6Z" class="vz-r"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">RIGHT JOIN</p><p class="vn">5 filas</p><p class="vhow">todo orders</p></div><div class="vcell"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn4" class="venn"><title id="vn4">FULL JOIN: todo de ambos lados, 7 filas</title><path d="M114.0 23.6 A50 50 0 1 0 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-m"/><path d="M114.0 23.6 A50 50 0 1 1 114.0 100.4 A50 50 0 0 0 114.0 23.6Z" class="vz-r"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">FULL JOIN</p><p class="vn">7 filas</p><p class="vhow">todo de ambos lados</p></div><div class="vcell"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn5" class="venn"><title id="vn5">Semi join: EXISTS / IN: columnas de customers, sin repetir, 2 filas</title><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">Semi join</p><p class="vn">2 filas</p><p class="vhow">EXISTS / IN: columnas de customers, sin repetir</p></div><div class="vcell"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn6" class="venn"><title id="vn6">Anti join izquierdo: NOT EXISTS o LEFT JOIN ... IS NULL, 2 filas</title><path d="M114.0 23.6 A50 50 0 1 0 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">Anti join izquierdo</p><p class="vn">2 filas</p><p class="vhow">NOT EXISTS o LEFT JOIN ... IS NULL</p></div><div class="vcell"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn7" class="venn"><title id="vn7">Anti join derecho: orders LEFT JOIN customers ... IS NULL, 2 filas</title><path d="M114.0 23.6 A50 50 0 1 1 114.0 100.4 A50 50 0 0 0 114.0 23.6Z" class="vz-r"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">Anti join derecho</p><p class="vn">2 filas</p><p class="vhow">orders LEFT JOIN customers ... IS NULL</p></div><div class="vcell"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn8" class="venn"><title id="vn8">Anti join completo: FULL JOIN WHERE una clave IS NULL, 4 filas</title><path d="M114.0 23.6 A50 50 0 1 0 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><path d="M114.0 23.6 A50 50 0 1 1 114.0 100.4 A50 50 0 0 0 114.0 23.6Z" class="vz-r"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">Anti join completo</p><p class="vn">4 filas</p><p class="vhow">FULL JOIN WHERE una clave IS NULL</p></div><div class="vcell"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn9" class="venn"><title id="vn9">CROSS JOIN: cada fila de customers con cada fila de orders, 4 por 5 = 20 filas</title><rect x="54" y="14" width="22" height="20" rx="3" class="vz-x"/><rect x="80" y="14" width="22" height="20" rx="3" class="vz-x"/><rect x="106" y="14" width="22" height="20" rx="3" class="vz-x"/><rect x="132" y="14" width="22" height="20" rx="3" class="vz-x"/><rect x="158" y="14" width="22" height="20" rx="3" class="vz-x"/><rect x="54" y="38" width="22" height="20" rx="3" class="vz-x"/><rect x="80" y="38" width="22" height="20" rx="3" class="vz-x"/><rect x="106" y="38" width="22" height="20" rx="3" class="vz-x"/><rect x="132" y="38" width="22" height="20" rx="3" class="vz-x"/><rect x="158" y="38" width="22" height="20" rx="3" class="vz-x"/><rect x="54" y="62" width="22" height="20" rx="3" class="vz-x"/><rect x="80" y="62" width="22" height="20" rx="3" class="vz-x"/><rect x="106" y="62" width="22" height="20" rx="3" class="vz-x"/><rect x="132" y="62" width="22" height="20" rx="3" class="vz-x"/><rect x="158" y="62" width="22" height="20" rx="3" class="vz-x"/><rect x="54" y="86" width="22" height="20" rx="3" class="vz-x"/><rect x="80" y="86" width="22" height="20" rx="3" class="vz-x"/><rect x="106" y="86" width="22" height="20" rx="3" class="vz-x"/><rect x="132" y="86" width="22" height="20" rx="3" class="vz-x"/><rect x="158" y="86" width="22" height="20" rx="3" class="vz-x"/><text x="40" y="66" class="vlab" text-anchor="end">4</text><text x="117" y="128" class="vlab c">5</text></svg><p class="vname">CROSS JOIN</p><p class="vn">20 filas</p><p class="vhow">todas las combinaciones (4 × 5)</p></div></div><figcaption><span class="key"><span class="sw vl"></span>Solo izquierda</span><span class="key"><span class="sw vm"></span>Coinciden (en ambas)</span><span class="key"><span class="sw vr"></span>Solo derecha</span><span>Filas con los datos de la sección 21.</span></figcaption></figure>
+<div class="vcase"><div class="vfigs"><div class="vside"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn10" class="venn"><title id="vn10">INNER JOIN: solo las parejas, 3 filas</title><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-m"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">INNER JOIN</p><p class="vn">3 filas</p></div></div><div class="vbody"><h4>INNER JOIN: solo las parejas</h4><p>Ana sale dos veces porque tiene dos pedidos: un join <strong>repite</strong> la fila de un lado por cada coincidencia del otro.</p><pre class="code" data-lang="sql"><code>SELECT c.name, o.order_id, o.amount
+FROM customers c
+INNER JOIN orders o ON o.customer_id = c.customer_id
+ORDER BY o.order_id;</code></pre>
+<pre class="code txt" data-lang="text"><code>name | order_id | amount
+Ana  | 101      | 120
+Ana  | 102      | 80
+Luis | 103      | 200</code></pre></div></div>
+<div class="vcase"><div class="vfigs"><div class="vside"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn11" class="venn"><title id="vn11">LEFT JOIN: todo customers, 5 filas</title><path d="M114.0 23.6 A50 50 0 1 0 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-m"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">LEFT JOIN</p><p class="vn">5 filas</p></div></div><div class="vbody"><h4>LEFT JOIN: todo lo de la izquierda</h4><p>Marta y Jorge no tienen pareja: las columnas de <code>orders</code> quedan en <code>NULL</code>.</p><pre class="code" data-lang="sql"><code>SELECT c.name, o.order_id, o.amount
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+ORDER BY c.customer_id, o.order_id;</code></pre>
+<pre class="code txt" data-lang="text"><code>name  | order_id | amount
+Ana   | 101      | 120
+Ana   | 102      | 80
+Luis  | 103      | 200
+Marta | NULL     | NULL     &lt;- sin pareja: columnas de orders en NULL
+Jorge | NULL     | NULL</code></pre></div></div>
+<div class="vcase"><div class="vfigs"><div class="vside"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn12" class="venn"><title id="vn12">RIGHT JOIN: todo orders, 5 filas</title><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-m"/><path d="M114.0 23.6 A50 50 0 1 1 114.0 100.4 A50 50 0 0 0 114.0 23.6Z" class="vz-r"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">RIGHT JOIN</p><p class="vn">5 filas</p></div></div><div class="vbody"><h4>RIGHT JOIN: todo lo de la derecha</h4><p><code>A RIGHT JOIN B</code> equivale a <code>B LEFT JOIN A</code>. En la práctica casi siempre se escribe como <code>LEFT JOIN</code> cambiando el orden de las tablas.</p><pre class="code" data-lang="sql"><code>SELECT c.name, o.order_id, o.amount
+FROM customers c
+RIGHT JOIN orders o ON o.customer_id = c.customer_id
+ORDER BY o.order_id;</code></pre>
+<pre class="code txt" data-lang="text"><code>name | order_id | amount
+Ana  | 101      | 120
+Ana  | 102      | 80
+Luis | 103      | 200
+NULL | 104      | 50       &lt;- cliente 5 no existe
+NULL | 105      | 30       &lt;- customer_id NULL</code></pre></div></div>
+<div class="vcase"><div class="vfigs"><div class="vside"><svg viewBox="0 0 228 140" role="img" aria-labelledby="vn13" class="venn"><title id="vn13">FULL JOIN: todo de ambos lados, 7 filas</title><path d="M114.0 23.6 A50 50 0 1 0 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-l"/><path d="M114.0 23.6 A50 50 0 0 1 114.0 100.4 A50 50 0 0 1 114.0 23.6Z" class="vz-m"/><path d="M114.0 23.6 A50 50 0 1 1 114.0 100.4 A50 50 0 0 0 114.0 23.6Z" class="vz-r"/><circle cx="82" cy="62" r="50" class="vc"/><circle cx="146" cy="62" r="50" class="vc"/><text x="64" y="132" class="vlab c">customers</text><text x="164" y="132" class="vlab c">orders</text></svg><p class="vname">FULL JOIN</p><p class="vn">7 filas</p></div></div><div class="vbody"><h4>FULL JOIN: todo de ambos lados</h4><p>3 parejas + 2 solo izquierda + 2 solo derecha = 7 filas. Cuándo elegir <code>FULL JOIN</code> y cuándo <code>UNION</code>: <a href="1-8-full-join-frente-a-union.html">FULL JOIN frente a UNION</a>.</p><pre class="code" data-lang="sql"><code>SELECT c.name, o.order_id, o.amount
+FROM customers c
+FULL JOIN orders o ON o.customer_id = c.customer_id
+ORDER BY o.order_id, c.customer_id;</code></pre>
+<pre class="code txt" data-lang="text"><code>name  | order_id | amount
+Ana   | 101      | 120
+Ana   | 102      | 80
+Luis  | 103      | 200
+NULL  | 104      | 50       &lt;- solo derecha
+NULL  | 105      | 30       &lt;- solo derecha
+Marta | NULL     | NULL     &lt;- solo izquierda
+Jorge | NULL     | NULL     &lt;- solo izquierda</code></pre></div></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Un filtro en el <code>WHERE</code> sobre la tabla derecha de un <code>LEFT JOIN</code> elimina las filas sin pareja: <code>LEFT JOIN orders o ON ... WHERE o.amount &gt; 100</code> devuelve solo Ana (101) y Luis (103) y pierde a Marta y Jorge. Si el filtro va en el <code>ON</code> (<code>ON o.customer_id = c.customer_id AND o.amount &gt; 100</code>), Marta y Jorge siguen con <code>NULL</code>. Ejemplo de elaboración propia, verificado en PostgreSQL.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §21.2</p><p class="qtext">Con customers (Ana, Luis, Marta, Jorge) y orders (101 y 102 de Ana, 103 de Luis, 104 del cliente 5, 105 sin cliente), ¿cuántas filas devuelve <code>customers c FULL JOIN orders o ON o.customer_id = c.customer_id</code>?</p><ul class="opts"><li><b>A.</b> 3</li><li><b>B.</b> 5</li><li><b>C.</b> 9</li><li><b>D.</b> 7</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Es el <code>INNER JOIN</code>: solo las parejas.</li><li><b>B · incorrecta.</b> Es el <code>LEFT JOIN</code> (o el <code>RIGHT JOIN</code>): solo conserva un lado sin pareja.</li><li><b>C · incorrecta.</b> Sumar 4 + 5 cuenta dos veces a Ana y Luis; el join los combina en filas emparejadas.</li><li><b>D · correcta.</b> Correcta. 3 parejas + 2 clientes sin pedido + 2 pedidos sin cliente.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §21.2</p><p class="qtext">Con los mismos datos, ¿cuántas filas devuelve <code>customers CROSS JOIN orders</code>?</p><ul class="opts"><li><b>A.</b> 20</li><li><b>B.</b> 3</li><li><b>C.</b> 9</li><li><b>D.</b> 7</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. Cada uno de los 4 clientes con cada uno de los 5 pedidos: 4 × 5.</li><li><b>B · incorrecta.</b> Es el <code>INNER JOIN</code>; <code>CROSS JOIN</code> no tiene condición de unión.</li><li><b>C · incorrecta.</b> <code>CROSS JOIN</code> multiplica, no suma.</li><li><b>D · incorrecta.</b> Es el <code>FULL JOIN</code>.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §21.2</p><p class="qtext">¿Qué devuelve esta consulta?</p><pre class="code" data-lang="sql"><code>SELECT c.name, o.order_id, o.amount
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+ORDER BY c.customer_id, o.order_id;</code></pre><ul class="opts"><li><b>A.</b> Ana 101, Ana 102, Luis 103.</li><li><b>B.</b> Ana 101, Luis 103.</li><li><b>C.</b> Ana 101, Ana 102, Luis 103, NULL 104, NULL 105.</li><li><b>D.</b> Ana 101, Ana 102, Luis 103, Marta NULL, Jorge NULL.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Eso es un <code>INNER JOIN</code>.</li><li><b>B · incorrecta.</b> Un <code>LEFT JOIN</code> no quita a Ana su segundo pedido ni elimina a los clientes sin pareja.</li><li><b>C · incorrecta.</b> Eso es un <code>RIGHT JOIN</code>: conserva todos los pedidos.</li><li><b>D · correcta.</b> Correcta. <code>LEFT JOIN</code> conserva todos los clientes; los que no tienen pedidos quedan con <code>NULL</code>.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Con customers (4) y orders (5) de la sección 21.1: filas de INNER, LEFT, RIGHT, FULL y CROSS JOIN</td><td>INNER 3, LEFT 5, RIGHT 5, FULL 7 y CROSS 20 (4 × 5).</td></tr><tr><td>¿Por qué Ana sale dos veces en el <code>INNER JOIN</code> de customers con orders?</td><td>Porque tiene dos pedidos: un join repite la fila de un lado por cada coincidencia del otro.</td></tr><tr><td>¿Por qué el pedido 105 (<code>customer_id</code> NULL) nunca se empareja?</td><td><code>NULL = 1</code> no es verdadero (es <code>UNKNOWN</code>): <code>NULL</code> nunca empareja en un <code>ON</code>.</td></tr><tr><td><code>A RIGHT JOIN B</code> equivale a...</td><td><code>B LEFT JOIN A</code>. Por eso casi siempre se escribe <code>LEFT JOIN</code> cambiando el orden de las tablas.</td></tr><tr><td>¿Qué es un <code>CROSS JOIN</code> y cuántas filas da?</td><td>Empareja cada fila de una tabla con cada fila de la otra, sin <code>ON</code>: <code>filas_A × filas_B</code> (talla × color: 2 × 3 = 6).</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-3-combinar-tablas-por-columnas-o.html"><span>Anterior</span>1.3 Combinar tablas por columnas o por filas</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-5-cross-join-y-from-tabla1.html"><span>Siguiente</span>1.5 CROSS JOIN y FROM tabla1, tabla2</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §21.1–21.2, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

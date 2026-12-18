@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7.5 VACUUM FULL, dead tuples y degradación de rendimiento · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">7.5 VACUUM FULL, dead tuples y degradación de rendimiento</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="7-quick-reference.html">Referencia rápida 7</a>
+  <a href="7-6-tipos-de-medidas-y-medidas.html">Siguiente: 7.6</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 7 · Lección 7.5 · §19.5 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Primero se busca qué retiene el horizonte de limpieza; VACUUM FULL viene al final</h1>
+  <p class="en">VACUUM FULL, dead tuples y degradación de rendimiento</p>
+  <p class="lede">Lección 7.5 del módulo "Profundización (sección 19)". El contenido sale de la guía integral de estudio DE101 (§19.5); el SQL y sus resultados se copian tal cual. Incluye 3 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-4-correlacion-de-pearson.html"><span>Anterior</span>7.4 Correlación de Pearson</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-6-tipos-de-medidas-y-medidas.html"><span>Siguiente</span>7.6 Tipos de medidas y medidas semi-aditivas</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>VACUUM FULL, dead tuples y degradación de rendimiento</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Si las dead tuples no se limpian a tiempo aparecen bloat de tabla y de índices, sequential scans más lentos, peor uso de caché, estadísticas desactualizadas y, a largo plazo, riesgo de wraparound de identificadores de transacción.</p>
+<pre class="code" data-lang="sql"><code>SELECT relname, n_live_tup, n_dead_tup,
+       round(100.0 * n_dead_tup / NULLIF(n_live_tup + n_dead_tup, 0), 2) AS dead_pct,
+       last_autovacuum, last_autoanalyze, autovacuum_count
+FROM pg_stat_user_tables
+ORDER BY n_dead_tup DESC
+LIMIT 20;
+
+-- Transacciones largas que impiden limpiar
+SELECT pid, state, xact_start, now() - xact_start AS duration, query
+FROM pg_stat_activity
+WHERE xact_start IS NOT NULL
+ORDER BY xact_start LIMIT 10;</code></pre>
+<p>También retienen el horizonte de limpieza los slots de replicación inactivos (<code>pg_replication_slots</code>) y las transacciones preparadas (<code>pg_prepared_xacts</code>). <code>pgstattuple</code> mide el bloat con precisión.</p>
+<div class="table-scroll"><table><thead><tr><th></th><th>VACUUM</th><th>VACUUM FULL</th></tr></thead><tbody><tr><td>Qué hace</td><td>Marca el espacio de dead tuples como reutilizable dentro del mismo archivo</td><td>Reescribe la tabla en un archivo nuevo y compacto y reconstruye índices</td></tr><tr><td>Espacio al sistema operativo</td><td>En general no (solo páginas vacías al final)</td><td>Sí</td></tr><tr><td>Bloqueo</td><td>No bloquea lecturas ni escrituras normales</td><td><code>ACCESS EXCLUSIVE</code>: nadie lee ni escribe mientras dura</td></tr><tr><td>Requisitos</td><td>Ninguno especial</td><td>Espacio en disco extra para la copia y ventana de mantenimiento</td></tr></tbody></table></div>
+<pre class="code" data-lang="sql"><code>-- Autovacuum más agresivo para una tabla con muchas actualizaciones
+ALTER TABLE public.orders SET (
+    autovacuum_vacuum_scale_factor = 0.02,
+    autovacuum_analyze_scale_factor = 0.01,
+    autovacuum_vacuum_cost_limit = 2000
+);</code></pre>
+<ul><li><strong>Sí usar <code>VACUUM FULL</code>:</strong> tras borrar una gran proporción de la tabla, cuando hay que recuperar disco y se tolera una ventana con la tabla bloqueada.</li><li><strong>Antes o en su lugar:</strong> encontrar la causa, ajustar autovacuum, <code>VACUUM (VERBOSE, ANALYZE)</code> manual, <code>pg_repack</code> o <code>REINDEX CONCURRENTLY</code> para compactar sin bloqueo prolongado, y en tablas de eventos con retención, particionar por fecha y hacer <code>DROP</code>/<code>DETACH PARTITION</code> en lugar de <code>DELETE</code> masivos.</li></ul>
+<p class="question exam"><span>Tabla con muchas actualizaciones, cada vez más lenta, <code>n_dead_tup</code> crece sin parar con autovacuum activo: primero buscar <strong>transacciones largas o slots que retienen el horizonte</strong> y ajustar autovacuum; no ejecutar <code>VACUUM FULL</code> en producción en horario laboral.</span></p>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §19.5</p><p class="qtext">Tras borrar el 70 % de una tabla histórica hay que devolver espacio al sistema operativo. Existe una ventana de mantenimiento nocturna y espacio en disco libre suficiente. ¿Qué haces?</p><ul class="opts"><li><b>A.</b> <code>REINDEX</code> de todos los índices.</li><li><b>B.</b> <code>VACUUM</code> normal: devuelve todo el espacio al sistema operativo sin bloquear.</li><li><b>C.</b> <code>ANALYZE</code> para que el optimizador ignore las páginas vacías.</li><li><b>D.</b> <code>VACUUM FULL</code> en la ventana de mantenimiento, sabiendo que toma <code>ACCESS EXCLUSIVE</code> y necesita espacio para la copia.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Reconstruye índices inflados, pero no compacta la tabla.</li><li><b>B · incorrecta.</b> <code>VACUUM</code> marca el espacio como reutilizable dentro del archivo; en general no lo devuelve al SO (solo páginas vacías al final).</li><li><b>C · incorrecta.</b> <code>ANALYZE</code> actualiza estadísticas; no compacta ni libera espacio.</li><li><b>D · correcta.</b> Correcta. Es el caso de uso legítimo: gran proporción borrada, necesidad de recuperar disco y tolerancia al bloqueo. <code>pg_repack</code> es la alternativa sin bloqueo prolongado.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §19.5</p><p class="qtext">Una tabla con muchas actualizaciones se vuelve lenta y <code>n_dead_tup</code> crece sin parar aunque autovacuum está activo. ¿Qué haces primero?</p><ul class="opts"><li><b>A.</b> Desactivar autovacuum porque consume recursos.</li><li><b>B.</b> Buscar transacciones largas, slots de replicación inactivos o transacciones preparadas que retienen el horizonte de limpieza, y ajustar autovacuum para la tabla.</li><li><b>C.</b> Ejecutar <code>VACUUM FULL</code> en horario laboral para limpiar de inmediato.</li><li><b>D.</b> Aumentar <code>shared_buffers</code>.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Empeora el bloat y aumenta el riesgo de wraparound.</li><li><b>B · correcta.</b> Correcta. Si algo mantiene viejo el horizonte, autovacuum no puede eliminar esas versiones por mucho que corra.</li><li><b>C · incorrecta.</b> Bloquea la tabla para lecturas y escrituras y no ataca la causa: lo que impide limpiar seguiría ahí.</li><li><b>D · incorrecta.</b> Más caché no elimina dead tuples ni corrige la causa.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §19.5</p><p class="qtext">Una tabla de eventos conserva 30 días y cada noche se ejecuta <code>DELETE FROM events WHERE created_at &lt; now() - interval '30 days'</code>, borrando millones de filas y generando bloat. ¿Qué diseño es mejor?</p><ul class="opts"><li><b>A.</b> Añadir un BRIN sobre <code>created_at</code>.</li><li><b>B.</b> Particionar por fecha y hacer <code>DROP</code> o <code>DETACH PARTITION</code> de las particiones antiguas.</li><li><b>C.</b> Programar <code>VACUUM FULL</code> justo después de cada <code>DELETE</code>.</li><li><b>D.</b> <code>TRUNCATE</code> de la tabla completa cada 30 días.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Acelera la búsqueda de filas a borrar, pero no evita el bloat del <code>DELETE</code> masivo.</li><li><b>B · correcta.</b> Correcta. Eliminar una partición completa no genera dead tuples fila a fila.</li><li><b>C · incorrecta.</b> Bloquea la tabla cada noche y sigue generando millones de dead tuples.</li><li><b>D · incorrecta.</b> Borra también los datos recientes que deben conservarse.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Por qué <code>payload-&gt;&gt;'status' = 'approved'</code> no usa un GIN sobre <code>payload</code>?</td><td>Ese operador no está soportado por la clase de operadores GIN. Conviene un B-tree de expresión: <code>CREATE INDEX ... ON events ((payload-&gt;&gt;'status'))</code>.</td></tr><tr><td><code>VACUUM</code> frente a <code>VACUUM FULL</code></td><td><code>VACUUM</code> marca espacio reutilizable sin bloquear lecturas ni escrituras y en general no devuelve espacio al SO. <code>VACUUM FULL</code> reescribe la tabla, devuelve espacio al SO, toma <code>ACCESS EXCLUSIVE</code> y necesita disco extra.</td></tr><tr><td><code>n_dead_tup</code> crece sin parar con autovacuum activo. ¿Qué revisas primero?</td><td>Lo que retiene el horizonte de limpieza: transacciones largas (<code>pg_stat_activity</code>), slots de replicación inactivos y transacciones preparadas. Luego ajustar autovacuum por tabla.</td></tr><tr><td>Alternativa a un <code>DELETE</code> masivo diario para la retención de eventos</td><td>Particionar por fecha y hacer <code>DROP</code> o <code>DETACH PARTITION</code> de las particiones antiguas, evitando generar millones de dead tuples.</td></tr><tr><td>¿Qué riesgo tiene un slot de replicación lógica que nadie consume?</td><td>Retiene WAL indefinidamente y puede llenar el disco del origen; también retiene el horizonte de limpieza. Hay que vigilar <code>pg_replication_slots</code>.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-4-correlacion-de-pearson.html"><span>Anterior</span>7.4 Correlación de Pearson</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-6-tipos-de-medidas-y-medidas.html"><span>Siguiente</span>7.6 Tipos de medidas y medidas semi-aditivas</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §19.5, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

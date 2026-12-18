@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7.4 Correlación de Pearson · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">7.4 Correlación de Pearson</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="7-quick-reference.html">Referencia rápida 7</a>
+  <a href="7-5-vacuum-full-dead-tuples-y.html">Siguiente: 7.5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 7 · Lección 7.4 · §19.4 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>r ≈ 0 solo descarta una relación lineal</h1>
+  <p class="en">Correlación de Pearson</p>
+  <p class="lede">Lección 7.4 del módulo "Profundización (sección 19)". El contenido sale de la guía integral de estudio DE101 (§19.4); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 2 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-3-tipos-de-cdc.html"><span>Anterior</span>7.3 Tipos de CDC</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-5-vacuum-full-dead-tuples-y.html"><span>Siguiente</span>7.5 VACUUM FULL, dead tuples y degradación de rendimiento</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Correlación de Pearson</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p><code>r = cov(X, Y) / (desv_X * desv_Y)</code> va de -1 a 1 y mide fuerza y dirección de la relación <strong>lineal</strong>. Cerca de cero indica poca asociación lineal, pero no descarta relaciones cuadráticas, cíclicas, por tramos o condicionadas a otra variable.</p>
+<figure><div class="diagram-scroll sm"><svg viewBox="0 0 560 300" role="img" aria-labelledby="prs-t"><title id="prs-t">Siete puntos con Y igual a X al cuadrado: dependencia total y correlación de Pearson igual a cero</title><defs><marker id="prs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="prs-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker><marker id="prs-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="prs-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs><line x1="70" y1="250" x2="510" y2="250" class="grid-line"/><text x="60" y="254" class="s" text-anchor="end">0</text><line x1="70" y1="206" x2="510" y2="206" class="grid-line"/><text x="60" y="210" class="s" text-anchor="end">2</text><line x1="70" y1="162" x2="510" y2="162" class="grid-line"/><text x="60" y="166" class="s" text-anchor="end">4</text><line x1="70" y1="118" x2="510" y2="118" class="grid-line"/><text x="60" y="122" class="s" text-anchor="end">6</text><line x1="70" y1="74" x2="510" y2="74" class="grid-line"/><text x="60" y="78" class="s" text-anchor="end">8</text><path d="M70 250 H514" class="e" marker-end="url(#prs-a)"/><path d="M290 262 V34" class="e" marker-end="url(#prs-a)"/><text x="80" y="270" class="s c">-3</text><text x="150" y="270" class="s c">-2</text><text x="220" y="270" class="s c">-1</text><text x="290" y="270" class="s c">0</text><text x="360" y="270" class="s c">1</text><text x="430" y="270" class="s c">2</text><text x="500" y="270" class="s c">3</text><path d="M80.0 52.0 L87.0 65.0 L94.0 77.5 L101.0 89.6 L108.0 101.3 L115.0 112.5 L122.0 123.3 L129.0 133.6 L136.0 143.5 L143.0 153.0 L150.0 162.0 L157.0 170.6 L164.0 178.7 L171.0 186.4 L178.0 193.7 L185.0 200.5 L192.0 206.9 L199.0 212.8 L206.0 218.3 L213.0 223.4 L220.0 228.0 L227.0 232.2 L234.0 235.9 L241.0 239.2 L248.0 242.1 L255.0 244.5 L262.0 246.5 L269.0 248.0 L276.0 249.1 L283.0 249.8 L290.0 250.0 L297.0 249.8 L304.0 249.1 L311.0 248.0 L318.0 246.5 L325.0 244.5 L332.0 242.1 L339.0 239.2 L346.0 235.9 L353.0 232.2 L360.0 228.0 L367.0 223.4 L374.0 218.3 L381.0 212.8 L388.0 206.9 L395.0 200.5 L402.0 193.7 L409.0 186.4 L416.0 178.7 L423.0 170.6 L430.0 162.0 L437.0 153.0 L444.0 143.5 L451.0 133.6 L458.0 123.3 L465.0 112.5 L472.0 101.3 L479.0 89.6 L486.0 77.5 L493.0 65.0 L500.0 52.0" class="e-dash"/><path d="M80 162 H500" class="e-acc"/><circle cx="80" cy="52" r="6" class="b-violet"/><circle cx="150" cy="162" r="6" class="b-violet"/><circle cx="220" cy="228" r="6" class="b-violet"/><circle cx="290" cy="250" r="6" class="b-violet"/><circle cx="360" cy="228" r="6" class="b-violet"/><circle cx="430" cy="162" r="6" class="b-violet"/><circle cx="500" cy="52" r="6" class="b-violet"/><text x="302" y="122" class="flow-acc">ajuste lineal:</text><text x="302" y="138" class="flow-acc">pendiente 0, r = 0</text><text x="300" y="40" class="t">Y = X²</text><text x="520" y="242" class="s" text-anchor="end">X</text><text x="280" y="292" class="flow c">dependencia total, pero simétrica y no lineal</text></svg></div><figcaption><span class="key"><span class="sw violet"></span>Observaciones (X de -3 a 3)</span><span class="key"><span class="sw art"></span>Recta de mejor ajuste: plana</span><span>Ejemplo de la sección 19.4. Un scatter plot revela la relación que r = 0 oculta.</span></figcaption></figure>
+<ul><li><strong>Outliers:</strong> un solo valor extremo puede inflar o anular <code>r</code>. <strong>Rango restringido:</strong> mirar solo una parte del rango oculta la relación.</li><li><strong>Correlación no es causalidad</strong> y la correlación agregada puede invertirse por subgrupos (Simpson).</li><li><strong>Fuerza no es pendiente:</strong> <code>r</code> mide qué tan bien se ajustan los puntos a una recta, no cuánto cambia <code>Y</code> por unidad de <code>X</code>.</li><li><strong>Spearman</strong> mide relación monotónica por rangos y es más robusta a outliers. Con <code>Y = X²</code> y <code>X</code> solo positivo, Spearman es 1 y Pearson es alto pero menor que 1.</li></ul>
+<pre class="code" data-lang="sql"><code>SELECT corr(ad_spend, revenue) AS pearson_r
+FROM campaign_results;
+-- pandas: df['x'].corr(df['y'])  y  df['x'].corr(df['y'], method='spearman')</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>"Pearson ≈ 0, entonces las variables son independientes" es el distractor clásico. Mira el scatter plot antes de concluir.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §10.3, §19.4</p><p class="qtext">Un analista obtiene r de Pearson = 0,02 entre la desviación de la temperatura respecto a 20 °C y el consumo eléctrico, y concluye que son independientes. ¿Qué es correcto?</p><ul class="opts"><li><b>A.</b> r ≈ 0 solo descarta una relación lineal; puede haber una relación fuerte no lineal (por ejemplo en U) que un scatter plot mostraría.</li><li><b>B.</b> r ≈ 0 prueba que no hay relación causal.</li><li><b>C.</b> r ≈ 0 indica que la pendiente es pequeña pero la relación es fuerte.</li><li><b>D.</b> Tiene razón: r cercano a 0 demuestra independencia.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. Es la idea clave de la sección 19.4.</li><li><b>B · incorrecta.</b> Correlación (o su ausencia) no demuestra ni descarta causalidad.</li><li><b>C · incorrecta.</b> Fuerza no es pendiente: <code>r</code> mide ajuste a una recta, no cuánto cambia Y por unidad de X.</li><li><b>D · incorrecta.</b> Solo indica poca asociación lineal.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §19.4</p><p class="qtext">¿Cuál de estos conjuntos tiene dependencia total entre X e Y pero r de Pearson igual a 0? (X = −3, −2, −1, 0, 1, 2, 3)</p><ul class="opts"><li><b>A.</b> Y = 2X + 1.</li><li><b>B.</b> Y = X².</li><li><b>C.</b> Y = −X.</li><li><b>D.</b> Y = X³.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Relación lineal positiva perfecta: r = 1.</li><li><b>B · correcta.</b> Correcta. Valores 9, 4, 1, 0, 1, 4, 9: relación simétrica no lineal, recta de ajuste plana, r = 0.</li><li><b>C · incorrecta.</b> Relación lineal negativa perfecta: r = −1.</li><li><b>D · incorrecta.</b> Es monotónica creciente y antisimétrica: r es alto y positivo.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §19.4</p><p class="qtext">Con Y = X² y X solo positivo (1 a 10), ¿qué esperas de Pearson y Spearman?</p><ul class="opts"><li><b>A.</b> Ambos 0.</li><li><b>B.</b> Spearman = 1 y Pearson alto pero menor que 1.</li><li><b>C.</b> Ambos exactamente 1.</li><li><b>D.</b> Pearson = 1 y Spearman menor que 1.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> En el tramo positivo la relación es creciente; ninguno es 0.</li><li><b>B · correcta.</b> Correcta. La relación es monotónica (Spearman, basado en rangos, es 1) pero no lineal.</li><li><b>C · incorrecta.</b> Pearson no llega a 1 porque los puntos no están en una recta.</li><li><b>D · incorrecta.</b> Pearson solo es 1 con relación lineal perfecta.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Ejemplo de dependencia total con Pearson = 0</td><td>X = -3..3 e Y = X² (9, 4, 1, 0, 1, 4, 9): relación simétrica y no lineal; la recta de ajuste es plana.</td></tr><tr><td>Pearson frente a Spearman</td><td>Pearson: relación lineal, usa valores, sensible a outliers. Spearman: relación monotónica por rangos, más robusta. Con Y = X² y X positivo, Spearman = 1 y Pearson alto pero &lt; 1.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-3-tipos-de-cdc.html"><span>Anterior</span>7.3 Tipos de CDC</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-5-vacuum-full-dead-tuples-y.html"><span>Siguiente</span>7.5 VACUUM FULL, dead tuples y degradación de rendimiento</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §19.4, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

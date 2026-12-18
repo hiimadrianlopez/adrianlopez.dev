@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.3 Combinar tablas por columnas o por filas · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.3 Combinar tablas por columnas o por filas</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-4-joins-inner-left-right-y.html">Siguiente: 1.4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.3 · §20.8 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>JOIN añade columnas; UNION, INTERSECT y EXCEPT apilan filas</h1>
+  <p class="en">Combinar tablas por columnas o por filas</p>
+  <p class="lede">Lección 1.3 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§20.8); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 1 concepto.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-2-sql-join-agregaciones-y-null.html"><span>Anterior</span>1.2 SQL: JOIN, agregaciones y NULL</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-4-joins-inner-left-right-y.html"><span>Siguiente</span>1.4 Joins: INNER, LEFT, RIGHT y FULL</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Combinar tablas por columnas o por filas</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p><strong>Por columnas (JOIN):</strong> agrega columnas de otra tabla emparejando filas por una clave (sección 2.1). <strong>Por filas (operadores de conjunto):</strong> apila resultados con el mismo número de columnas y tipos compatibles, en el mismo orden; los nombres de columna salen de la primera consulta.</p>
+<div class="table-scroll"><table><thead><tr><th>Operador</th><th>Resultado</th><th>Con <code>orders</code> (web frente a app)</th></tr></thead><tbody><tr><td><code>UNION</code></td><td>Apila y elimina duplicados</td><td>1, 2, 4, 9</td></tr><tr><td><code>UNION ALL</code></td><td>Apila y conserva duplicados (más barato)</td><td>1, 2, 4, 1, 9 (el 1 dos veces)</td></tr><tr><td><code>INTERSECT</code></td><td>Filas presentes en ambas</td><td>1</td></tr><tr><td><code>EXCEPT</code></td><td>Filas de la primera que no están en la segunda</td><td>2 y 4</td></tr></tbody></table></div>
+<pre class="code" data-lang="sql"><code>-- Clientes de dos sistemas en una sola lista
+SELECT customer_id, email FROM crm_customers
+UNION ALL
+SELECT customer_id, email FROM shop_customers;
+
+-- Clientes que compraron en web y también en app
+SELECT customer_id FROM orders WHERE channel = 'web'
+INTERSECT
+SELECT customer_id FROM orders WHERE channel = 'app';     -- 1
+
+-- Clientes que compraron en web pero nunca en app
+SELECT customer_id FROM orders WHERE channel = 'web'
+EXCEPT
+SELECT customer_id FROM orders WHERE channel = 'app';     -- 2 y 4</code></pre>
+<p>¿FULL JOIN o UNION? Las dos conservan todo lo de ambas tablas, pero no devuelven lo mismo: tiene su propio tema, <a href="1-8-full-join-frente-a-union.html">FULL JOIN frente a UNION</a>.</p>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>UNION</code> con columnas en distinto orden no da error si los tipos son compatibles, pero mezcla datos (correo debajo de nombre). <code>ORDER BY</code> va una sola vez, al final de toda la combinación. Para "filas de A que no están en B" valen <code>EXCEPT</code>, <code>NOT EXISTS</code> o <code>LEFT JOIN ... IS NULL</code>; <code>EXCEPT</code> compara filas completas y elimina duplicados.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.8</p><p class="qtext">Se buscan los clientes que compraron en <code>web</code> pero nunca en <code>app</code>. ¿Qué devuelve la consulta? (Web: clientes 1, 2 y 4. App: clientes 1 y 9.)</p><pre class="code" data-lang="sql"><code>SELECT customer_id FROM orders WHERE channel = 'web'
+EXCEPT
+SELECT customer_id FROM orders WHERE channel = 'app';</code></pre><ul class="opts"><li><b>A.</b> 1.</li><li><b>B.</b> 1, 2, 4 y 9.</li><li><b>C.</b> 2, 4 y 9.</li><li><b>D.</b> 2 y 4.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Ese es el resultado de <code>INTERSECT</code>: clientes presentes en ambos canales.</li><li><b>B · incorrecta.</b> Ese es el resultado de <code>UNION</code>.</li><li><b>C · incorrecta.</b> El 9 solo está en la segunda consulta; <code>EXCEPT</code> no devuelve filas de la segunda.</li><li><b>D · correcta.</b> Correcta. <code>EXCEPT</code> deja las filas de la primera consulta que no están en la segunda.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.8</p><p class="qtext">Necesitas una sola lista de clientes a partir de dos tablas (<code>crm_customers</code> y <code>shop_customers</code>) sin repetir a quien esté en ambas. ¿Qué operador?</p><ul class="opts"><li><b>A.</b> <code>UNION</code>.</li><li><b>B.</b> <code>UNION ALL</code>.</li><li><b>C.</b> <code>FULL OUTER JOIN</code>.</li><li><b>D.</b> <code>INTERSECT</code>.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. Apila y elimina duplicados.</li><li><b>B · incorrecta.</b> Conserva los duplicados: quien esté en ambas tablas aparecería dos veces. Solo conviene si se sabe que no hay solapamiento (es más barato).</li><li><b>C · incorrecta.</b> Combina por columnas, no apila filas; además produciría dos columnas de cada atributo.</li><li><b>D · incorrecta.</b> Devolvería solo los clientes presentes en ambas tablas.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.8</p><p class="qtext">Un <code>UNION ALL</code> apila <code>SELECT customer_id, full_name</code> con <code>SELECT customer_id, email</code> y no da error, pero la columna <code>full_name</code> del resultado mezcla nombres y correos. ¿Qué pasó?</p><ul class="opts"><li><b>A.</b> Los operadores de conjunto emparejan columnas por posición, no por nombre; al ser tipos compatibles (texto) no hay error, pero se mezclan datos.</li><li><b>B.</b> <code>UNION ALL</code> exige que las columnas se llamen igual.</li><li><b>C.</b> Faltaba un <code>ORDER BY</code> en cada consulta.</li><li><b>D.</b> PostgreSQL convirtió los correos a nombres.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. El nombre de la columna sale de la primera consulta y la segunda solo aporta valores en el mismo orden.</li><li><b>B · incorrecta.</b> No lo exige; por eso el error pasa inadvertido.</li><li><b>C · incorrecta.</b> <code>ORDER BY</code> va una vez al final y no cambia cómo se emparejan las columnas.</li><li><b>D · incorrecta.</b> No hay conversión: los valores se apilan tal cual.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td><code>UNION</code>, <code>UNION ALL</code>, <code>INTERSECT</code> y <code>EXCEPT</code></td><td><code>UNION</code> apila sin duplicados; <code>UNION ALL</code> conserva duplicados; <code>INTERSECT</code> deja lo común; <code>EXCEPT</code> lo de la primera que no está en la segunda.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-2-sql-join-agregaciones-y-null.html"><span>Anterior</span>1.2 SQL: JOIN, agregaciones y NULL</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-4-joins-inner-left-right-y.html"><span>Siguiente</span>1.4 Joins: INNER, LEFT, RIGHT y FULL</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.8, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

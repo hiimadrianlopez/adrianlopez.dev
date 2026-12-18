@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7.1 Índices GIN y BRIN · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">7.1 Índices GIN y BRIN</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="7-quick-reference.html">Referencia rápida 7</a>
+  <a href="7-2-watermarks-tipos-y-uso.html">Siguiente: 7.2</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 7 · Lección 7.1 · §19.1 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>GIN responde "¿qué filas contienen esto?"; BRIN descarta bloques por min/max</h1>
+  <p class="en">Índices GIN y BRIN</p>
+  <p class="lede">Lección 7.1 del módulo "Profundización (sección 19)". El contenido sale de la guía integral de estudio DE101 (§19.1); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../6-analisis-exploratorio/6-2-visualizaciones-elegir-e-interpretar.html"><span>Anterior</span>6.2 Visualizaciones: elegir e interpretar</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-2-watermarks-tipos-y-uso.html"><span>Siguiente</span>7.2 Watermarks: tipos y uso</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Índices GIN y BRIN</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p><strong>GIN</strong> (Generalized Inverted Index) es un índice invertido: guarda "elemento → filas que lo contienen". Sirve para contención y existencia de claves en <code>JSONB</code> (<code>@&gt;</code>, <code>?</code>, <code>?|</code>, <code>?&amp;</code>), arrays (<code>@&gt;</code>, <code>&lt;@</code>, <code>&amp;&amp;</code>), texto completo (<code>tsvector @@ tsquery</code>) y <code>LIKE '%texto%'</code>/<code>ILIKE</code> con <code>pg_trgm</code>. <strong>BRIN</strong> (Block Range Index) divide la tabla en rangos de bloques físicos (128 páginas por defecto, <code>pages_per_range</code>) y guarda un resumen por rango, típicamente mínimo y máximo.</p>
+<figure><div class="diagram-scroll"><svg viewBox="0 0 1080 345" role="img" aria-labelledby="gb-t"><title id="gb-t">GIN como índice invertido frente a BRIN con resúmenes mínimo y máximo por rango de bloques</title><defs><marker id="gb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="gb-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker><marker id="gb-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-ok"/></marker><marker id="gb-ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-crit"/></marker></defs><rect x="10" y="8" width="520" height="328" rx="10" class="z"/><text x="28" y="36" class="t-lg">GIN: índice invertido</text><text x="30" y="66" class="lane">Tabla: fila → valor</text><text x="318" y="66" class="lane">Índice: elemento → filas</text><rect x="30" y="80" width="200" height="48" rx="8" class="n-human"/><text x="46" y="101" class="t">fila 1</text><text x="46" y="118" class="m">tags {outdoor, sale}</text><rect x="30" y="140" width="200" height="48" rx="8" class="n-human"/><text x="46" y="161" class="t">fila 2</text><text x="46" y="178" class="m">tags {sale}</text><rect x="30" y="200" width="200" height="48" rx="8" class="n-human"/><text x="46" y="221" class="t">fila 3</text><text x="46" y="238" class="m">tags {outdoor, kids}</text><rect x="318" y="80" width="192" height="48" rx="8" class="n-art"/><text x="334" y="101" class="t">outdoor</text><text x="334" y="118" class="s">filas 1, 3</text><rect x="318" y="140" width="192" height="48" rx="8" class="n-violet"/><text x="334" y="161" class="t">sale</text><text x="334" y="178" class="s">filas 1, 2</text><rect x="318" y="200" width="192" height="48" rx="8" class="n-violet"/><text x="334" y="221" class="t">kids</text><text x="334" y="238" class="s">fila 3</text><path d="M316 104 L232 104" class="e-acc" marker-end="url(#gb-aa)"/><path d="M316 110 L232 218" class="e-acc" marker-end="url(#gb-aa)"/><path d="M316 158 L232 110" class="e" marker-end="url(#gb-a)"/><path d="M316 164 L232 164" class="e" marker-end="url(#gb-a)"/><path d="M316 224 L232 224" class="e" marker-end="url(#gb-a)"/><text x="30" y="282" class="m">WHERE tags @&gt; ARRAY['outdoor']</text><text x="30" y="302" class="flow-acc">lee solo la lista de outdoor: filas 1 y 3</text><text x="30" y="320" class="flow">contención y pertenencia; no sirve para rangos ni para ordenar</text><rect x="550" y="8" width="520" height="328" rx="10" class="z"/><text x="568" y="36" class="t-lg">BRIN: mínimo y máximo por rango</text><text x="570" y="60" class="m">WHERE created_at entre 04-dic y 05-dic</text><rect x="570" y="74" width="230" height="40" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/><text x="586" y="99" class="t">Rango 1</text><text x="660" y="99" class="s">págs 0–127</text><text x="814" y="99" class="s">min 01-dic · max 03-dic</text><text x="1056" y="99" class="flow" text-anchor="end">se descarta</text><rect x="570" y="122" width="230" height="40" rx="8" class="n-ai"/><text x="586" y="147" class="t">Rango 2</text><text x="660" y="147" class="s">págs 128–255</text><text x="814" y="147" class="s">min 03-dic · max 06-dic</text><text x="1056" y="147" class="flow-acc" text-anchor="end">se lee</text><rect x="570" y="170" width="230" height="40" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/><text x="586" y="195" class="t">Rango 3</text><text x="660" y="195" class="s">págs 256–383</text><text x="814" y="195" class="s">min 06-dic · max 09-dic</text><text x="1056" y="195" class="flow" text-anchor="end">se descarta</text><rect x="570" y="218" width="230" height="40" rx="8" class="n-neutral" style="stroke-dasharray:5 4"/><text x="586" y="243" class="t">Rango 4</text><text x="660" y="243" class="s">págs 384–511</text><text x="814" y="243" class="s">min 09-dic · max 12-dic</text><text x="1056" y="243" class="flow" text-anchor="end">se descarta</text><text x="570" y="282" class="flow-acc">orden físico correlacionado: solo se lee el rango 2</text><text x="570" y="302" class="flow-crit">datos desordenados: cada rango cubre 01–12 dic y se leen todos</text><text x="570" y="320" class="flow">índice diminuto y con pérdida: luego revisa filas (recheck)</text></svg></div><figcaption><span class="key"><span class="sw art"></span>Elemento consultado (GIN)</span><span class="key"><span class="sw ai"></span>Rango candidato que se lee (BRIN)</span><span class="key"><span class="sw dash"></span>Rango descartado</span><span>Ilustrativo: 128 páginas es el valor por defecto de pages_per_range; fechas y tags inventados para el ejemplo (sección 19.1).</span></figcaption></figure>
+<pre class="code" data-lang="sql"><code>-- jsonb_ops (por defecto): @&gt;, ?, ?|, ?&amp; y jsonpath. Más grande
+CREATE INDEX idx_events_payload ON events USING GIN (payload);
+
+-- jsonb_path_ops: solo @&gt; y jsonpath. Más pequeño y rápido para contención
+CREATE INDEX idx_events_payload_path ON events USING GIN (payload jsonb_path_ops);
+
+-- BRIN sobre una tabla de eventos de solo inserción
+CREATE INDEX idx_events_created_brin ON events USING BRIN (created_at)
+WITH (pages_per_range = 64);
+
+-- ¿Será útil BRIN? correlación física cercana a 1 o -1
+SELECT attname, correlation FROM pg_stats
+WHERE tablename = 'events' AND attname = 'created_at';</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>payload-&gt;&gt;'status' = 'approved'</code> no usa un GIN sobre <code>payload</code>. Para ese patrón de igualdad conviene un B-tree de expresión: <code>CREATE INDEX idx_events_status ON events ((payload-&gt;&gt;'status'));</code>. GIN tampoco sirve para rangos (<code>&gt;</code>, <code>&lt;</code>) ni para ordenar.</p></div>
+<div class="table-scroll"><table><thead><tr><th></th><th>GIN</th><th>BRIN</th></tr></thead><tbody><tr><td>Guarda</td><td>Elemento → lista de filas</td><td>Resumen (min/max) por rango de bloques</td></tr><tr><td>Tamaño</td><td>Grande</td><td>Diminuto (kilobytes o pocos MB)</td></tr><tr><td>Escrituras</td><td>Costosas; usa <em>pending list</em> (<code>fastupdate</code>) que se vacía en <code>VACUUM</code> o al llegar a <code>gin_pending_list_limit</code></td><td>Baratas; rangos nuevos sin resumir hasta <code>VACUUM</code>, <code>brin_summarize_new_values()</code> o <code>autosummarize</code></td></tr><tr><td>Precisión</td><td>Exacto para el operador soportado</td><td>Con pérdida: devuelve bloques candidatos y hace <em>recheck</em></td></tr><tr><td>Falla cuando</td><td>Se busca rango u orden</td><td>Los datos están físicamente desordenados (updates frecuentes, cargas fuera de orden)</td></tr></tbody></table></div>
+<p class="question exam"><span>2.000 millones de lecturas de sensores insertadas en orden temporal y consultadas por rangos de fecha, minimizando el espacio del índice: <strong>BRIN</strong> sobre la columna temporal.</span></p>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §19.1</p><p class="qtext">Una tabla de 2.000 millones de lecturas de sensores se inserta en orden temporal y se consulta por rangos de fecha. Se quiere minimizar el espacio del índice. ¿Qué eliges?</p><ul class="opts"><li><b>A.</b> GIN sobre la columna temporal.</li><li><b>B.</b> BRIN sobre la columna temporal.</li><li><b>C.</b> B-tree sobre la columna temporal.</li><li><b>D.</b> Hash sobre la columna temporal.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> GIN es para contención y pertenencia; no sirve para rangos.</li><li><b>B · correcta.</b> Correcta. Con orden físico correlacionado, BRIN guarda solo min/max por rango de bloques: ocupa kilobytes o pocos MB y descarta rangos enteros.</li><li><b>C · incorrecta.</b> Funciona para rangos, pero indexa cada fila y ocupa gigabytes; no minimiza espacio.</li><li><b>D · incorrecta.</b> Un índice hash solo resuelve igualdad; no sirve para rangos.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §19.1</p><p class="qtext">Se creó un BRIN sobre <code>created_at</code> en una tabla con actualizaciones frecuentes y cargas fuera de orden. <code>pg_stats.correlation</code> para la columna es 0,05 y las consultas por rango no mejoran. ¿Por qué?</p><ul class="opts"><li><b>A.</b> Porque <code>pages_per_range</code> es demasiado pequeño.</li><li><b>B.</b> Porque sin correlación física cada rango cubre casi todo el intervalo de fechas, así que no se puede descartar ninguno y se leen casi todos.</li><li><b>C.</b> Porque BRIN no admite operadores de rango como <code>&gt;=</code>.</li><li><b>D.</b> Porque falta ejecutar <code>ANALYZE</code>.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Un valor menor da resúmenes más finos; no compensa que los datos estén desordenados.</li><li><b>B · correcta.</b> Correcta. Correlación cercana a 0 significa rangos solapados: el índice con pérdida devuelve casi todos los bloques como candidatos.</li><li><b>C · incorrecta.</b> Los admite; justamente filtra por rangos comparando con el min/max de cada bloque.</li><li><b>D · incorrecta.</b> <code>ANALYZE</code> actualiza estadísticas; no cambia el orden físico de los datos.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §19.1</p><p class="qtext">Todas las consultas sobre <code>payload</code> usan solo <code>@&gt;</code> (contención) y el GIN por defecto ocupa demasiado. Nunca se consulta existencia de claves con <code>?</code>. ¿Qué opción reduce el índice sin perder esas consultas?</p><ul class="opts"><li><b>A.</b> Sustituirlo por un B-tree de expresión sobre <code>payload-&gt;&gt;'status'</code>.</li><li><b>B.</b> Crear el GIN con <code>jsonb_path_ops</code>.</li><li><b>C.</b> Mantener <code>jsonb_ops</code> porque es la única clase que soporta <code>@&gt;</code>.</li><li><b>D.</b> Sustituirlo por un BRIN sobre <code>payload</code>.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Solo ayudaría a la igualdad sobre esa clave concreta; las consultas de contención con claves variables dejarían de usar índice.</li><li><b>B · correcta.</b> Correcta. <code>jsonb_path_ops</code> solo soporta <code>@&gt;</code> y jsonpath, pero suele ser más pequeño y rápido para contención.</li><li><b>C · incorrecta.</b> Ambas clases soportan <code>@&gt;</code>; <code>jsonb_ops</code> añade <code>?</code>, <code>?|</code> y <code>?&amp;</code> a costa de más tamaño.</li><li><b>D · incorrecta.</b> BRIN no sirve para contención en JSONB.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Qué es un índice invertido (GIN)?</td><td>Guarda "elemento → filas que lo contienen": cada array, documento JSONB o <code>tsvector</code> se descompone en elementos y cada uno apunta a sus filas.</td></tr><tr><td>¿Qué guarda BRIN y cuándo funciona bien?</td><td>Un resumen (típicamente min/max) por rango de bloques (128 páginas por defecto). Funciona en tablas muy grandes con valores correlacionados con el orden físico y consultas por rangos amplios.</td></tr><tr><td>¿Cómo compruebas si BRIN será útil para una columna?</td><td><code>SELECT correlation FROM pg_stats WHERE tablename = ... AND attname = ...</code>: cerca de 1 o -1, buena correlación física; cerca de 0, BRIN servirá poco.</td></tr><tr><td>¿Cuándo usar media ponderada, geométrica y armónica?</td><td>Ponderada: grupos de tamaño distinto (tasas por región según visitas). Geométrica: crecimiento compuesto. Armónica: velocidades o ratios por unidad.</td></tr><tr><td>¿Qué resuelve un watermark con clave compuesta <code>(updated_at, id)</code>?</td><td>Que no se salten filas cuando muchos registros comparten timestamp y el lote se corta a mitad: <code>WHERE (updated_at, id) &gt; (:ts, :id) ORDER BY updated_at, id</code>.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../6-analisis-exploratorio/6-2-visualizaciones-elegir-e-interpretar.html"><span>Anterior</span>6.2 Visualizaciones: elegir e interpretar</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-2-watermarks-tipos-y-uso.html"><span>Siguiente</span>7.2 Watermarks: tipos y uso</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §19.1, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

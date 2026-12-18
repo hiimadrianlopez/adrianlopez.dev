@@ -393,7 +393,7 @@ section.extra figure { margin: 0; }
    adrianlopez.dev · capa de integración con el sitio
    Minimalista, sin sombras. La barra del sitio (.topbar, de core.css) queda fija
    arriba y la navegación del curso (nav.top) se apila justo debajo, así siempre
-   se puede volver a Profile, Los mares tranquilos no hacen buenos marineros o Proyectos.
+   se puede volver a Hello there..., Smooth seas don't make good sailors o Everything's Magic.
    ========================================================= */
 html, body { background: var(--bg); }
 html { scroll-padding-top: calc(var(--bar-h) + 64px); }

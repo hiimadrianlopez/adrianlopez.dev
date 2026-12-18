@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2.5 Validación de datos · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">2.5 Validación de datos</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="2-quick-reference.html">Referencia rápida 2</a>
+  <a href="2-6-agregar-numeros-categorias-y-fechas.html">Siguiente: 2.6</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 2 · Lección 2.5 · §20.6 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Cada regla de calidad es una consulta que devuelve las filas que fallan</h1>
+  <p class="en">Validación de datos</p>
+  <p class="lede">Lección 2.5 del módulo "Limpieza y validación en SQL". El contenido sale de la guía integral de estudio DE101 (§20.6); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 2 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-4-valores-faltantes-identificar-y-reemplazar.html"><span>Anterior</span>2.4 Valores faltantes: identificar y reemplazar</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="2-6-agregar-numeros-categorias-y-fechas.html"><span>Siguiente</span>2.6 Agregar números, categorías y fechas por grupo</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Validación de datos</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>El examen agrupa la validación en familias: <strong>rango</strong> (valores imposibles o fechas futuras), <strong>unicidad</strong> (claves y duplicados lógicos), <strong>consistencia</strong> (valores fuera del dominio), <strong>integridad referencial</strong> (hijos sin padre) y <strong>tipos</strong> (valores que no se pueden convertir).</p>
+<pre class="code" data-lang="sql"><code>-- Rango: importes negativos o absurdos, fechas futuras
+SELECT * FROM orders
+WHERE amount &lt; 0 OR amount &gt; 100000 OR order_date &gt; CURRENT_DATE;
+
+-- Unicidad: claves duplicadas
+SELECT customer_id, COUNT(*)
+FROM customers_raw
+GROUP BY customer_id
+HAVING COUNT(*) &gt; 1;
+
+-- Duplicados lógicos (misma persona con distinto id)
+SELECT LOWER(TRIM(full_name)) AS name_key, COUNT(*)
+FROM customers_raw
+GROUP BY 1
+HAVING COUNT(*) &gt; 1;                         -- 'luis pérez' | 2
+
+-- Consistencia: valores fuera del dominio permitido
+SELECT * FROM orders
+WHERE status NOT IN ('paid', 'refunded', 'cancelled');
+
+-- Integridad referencial: órdenes sin cliente
+SELECT o.*
+FROM orders o
+LEFT JOIN customers_raw c ON c.customer_id = o.customer_id
+WHERE c.customer_id IS NULL;                 -- orden 106
+
+-- Tipos: valores que no se pueden convertir
+SELECT * FROM customers_raw
+WHERE age !~ '^[0-9]+$';                     -- 'N/A' y '-5'</code></pre>
+<p>Resumen de validaciones en una sola consulta, útil para reportes:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    COUNT(*) FILTER (WHERE amount IS NULL)               AS missing_amount,
+    COUNT(*) FILTER (WHERE amount &lt; 0)                   AS negative_amount,
+    COUNT(*) FILTER (WHERE status NOT IN ('paid','refunded','cancelled'))
+                                                         AS bad_status,
+    COUNT(*) - COUNT(DISTINCT order_id)                  AS duplicated_ids
+FROM orders;
+-- 1 | 0 | 0 | 0</code></pre>
+<p>Las mismas reglas, como restricciones, impiden que el dato malo entre:</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE customers_clean (
+    customer_id  int PRIMARY KEY,                          -- unicidad + no nulo
+    email        text UNIQUE
+                 CHECK (email ~* '^[^@\s]+@[^@\s]+\.[a-z]{2,}$'),
+    age          int CHECK (age BETWEEN 0 AND 120),        -- rango
+    city         text NOT NULL DEFAULT 'Desconocida',
+    signup_date  date NOT NULL CHECK (signup_date &lt;= CURRENT_DATE)
+);</code></pre>
+<div class="box tip"><p class="eyebrow">Consejo</p><p>Para el examen práctico (DE501P): lee cada requisito de columna (tipo, valores permitidos, cómo rellenar faltantes, redondeo) y verifica tu salida contra cada uno. El calificador automático compara el resultado exacto.</p></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>NOT IN (SELECT customer_id FROM customers_raw)</code> funciona aquí solo porque esa columna no tiene <code>NULL</code>; para huérfanos, <code>LEFT JOIN ... WHERE c.customer_id IS NULL</code> o <code>NOT EXISTS</code> son las formas robustas (sección 2.3).</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.6</p><p class="qtext">Se validan las relaciones entre <code>orders</code> y <code>customers_raw</code>. ¿Qué devuelve esta consulta?</p><pre class="code" data-lang="sql"><code>SELECT o.*
+FROM orders o
+LEFT JOIN customers_raw c ON c.customer_id = o.customer_id
+WHERE c.customer_id IS NULL;</code></pre><ul class="opts"><li><b>A.</b> La orden 104, porque su importe es nulo.</li><li><b>B.</b> Las órdenes de los clientes 2 y 4, duplicados lógicos.</li><li><b>C.</b> Ninguna fila: todas las órdenes tienen cliente.</li><li><b>D.</b> La orden 106.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> La consulta compara claves de cliente; el importe no interviene.</li><li><b>B · incorrecta.</b> El duplicado lógico es otra validación (por nombre); aquí ambos ids existen.</li><li><b>C · incorrecta.</b> La orden 106 apunta al cliente 9, que no existe.</li><li><b>D · correcta.</b> Correcta. Es la única cuyo <code>customer_id</code> (9) no encuentra fila en <code>customers_raw</code>: un huérfano.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.6</p><p class="qtext">Para encontrar la misma persona registrada con distinto id, ¿qué devuelve esta consulta sobre <code>customers_raw</code>?</p><pre class="code" data-lang="sql"><code>SELECT LOWER(TRIM(full_name)) AS name_key, COUNT(*)
+FROM customers_raw
+GROUP BY 1
+HAVING COUNT(*) &gt; 1;</code></pre><ul class="opts"><li><b>A.</b> Error: no se puede agrupar por una expresión.</li><li><b>B.</b> Ninguna fila: <code>customer_id</code> es distinto en cada fila.</li><li><b>C.</b> <code>luis pérez | 2</code>.</li><li><b>D.</b> <code>ana lópez | 1</code> y <code>luis pérez | 2</code>.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> <code>GROUP BY 1</code> agrupa por la primera expresión del <code>SELECT</code>; es válido.</li><li><b>B · incorrecta.</b> La consulta agrupa por nombre normalizado, no por id.</li><li><b>C · correcta.</b> Correcta. Los clientes 2 y 4 se llaman <code>'Luis Pérez'</code>; <code>LOWER(TRIM(...))</code> los une en un mismo grupo.</li><li><b>D · incorrecta.</b> <code>HAVING COUNT(*) &gt; 1</code> descarta los grupos de una sola fila.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.6</p><p class="qtext">Hay que garantizar que una edad de <code>-5</code> no pueda volver a entrar en <code>customers_clean</code>. ¿Qué opción lo impide en la base de datos?</p><ul class="opts"><li><b>A.</b> <code>age int CHECK (age BETWEEN 0 AND 120)</code>.</li><li><b>B.</b> Una consulta de validación diaria con <code>WHERE age &lt; 0</code>.</li><li><b>C.</b> <code>age int NOT NULL</code>.</li><li><b>D.</b> <code>age int UNIQUE</code>.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. La restricción rechaza la fila al insertarla: la regla vive en la base de datos.</li><li><b>B · incorrecta.</b> Detecta el problema después; no impide que el dato entre.</li><li><b>C · incorrecta.</b> Exige un valor, pero acepta <code>-5</code>.</li><li><b>D · incorrecta.</b> <code>UNIQUE</code> controla duplicados, no rangos.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Cómo validas que <code>customer_id</code> sea único?</td><td><code>GROUP BY customer_id HAVING COUNT(*) &gt; 1</code> debe devolver cero filas; para impedirlo, <code>PRIMARY KEY</code> o <code>UNIQUE</code>.</td></tr><tr><td>Las cinco familias de validación</td><td>Rango, unicidad, consistencia (dominio permitido), integridad referencial y tipos; como consulta que devuelve las filas que fallan o como restricción.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-4-valores-faltantes-identificar-y-reemplazar.html"><span>Anterior</span>2.4 Valores faltantes: identificar y reemplazar</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="2-6-agregar-numeros-categorias-y-fechas.html"><span>Siguiente</span>2.6 Agregar números, categorías y fechas por grupo</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.6, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

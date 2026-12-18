@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Práctica · quiz, flashcards y checklist · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">Práctica</a>
+  <a href="#avance">Avance</a>
+  <a href="#flashcards">Flashcards</a>
+  <a href="#quiz">Quiz</a>
+  <a href="#checklist">Checklist</a>
+  <a href="../trampas-examen.html">Trampas</a>
+</div></nav>
+
+<div class="wrap">
+<header id="avance">
+  <p class="eyebrow">DE101 · Práctica · actualizado el 18 de diciembre de 2026</p>
+  <h1>Practica justificando: 162 preguntas de escenario, 169 flashcards y el checklist de preparación</h1>
+  <p class="lede">El quiz se filtra por módulo o por tema y explica cada opción; las flashcards se voltean y se marcan como sabidas o por repasar; el checklist guarda tu avance. Todo queda en este navegador (localStorage).</p>
+  <div class="box note"><p class="eyebrow">Aviso</p><p>Preguntas y explicaciones de elaboración propia a partir de la guía integral DE101. No reproducen el examen oficial de DataCamp.</p></div>
+  <div class="dash" role="group" aria-label="Tu avance">
+    <div class="progress"><div class="progress-bar"><span id="dash-ck-bar" style="width:0%"></span></div><p id="dash-ck-txt">Checklist</p><p><a href="#checklist">Ir al checklist</a></p></div>
+    <div class="progress"><div class="progress-bar acc"><span id="dash-fc-bar" style="width:0%"></span></div><p id="dash-fc-txt">Flashcards</p><p><a href="#flashcards">Ir a las flashcards</a></p></div>
+    <div class="progress"><div class="progress-bar info"><span id="dash-qz-bar" style="width:0%"></span></div><p id="dash-qz-txt">Quiz</p><p><a href="#quiz">Ir al quiz</a></p></div>
+  </div>
+</header>
+<section id="flashcards">
+  <div class="section-head"><h2>169 tarjetas para comprobar si puedes explicar cada concepto sin mirar</h2>
+  <p>Haz clic en la tarjeta para voltearla; las flechas izquierda y derecha navegan. Marca <b>La sabía</b> o <b>Repasar</b>: las marcas se guardan en este navegador y puedes ver solo las pendientes.</p></div>
+  <div id="fc" tabindex="-1" style="display:grid;gap:14px">
+    <div class="chips" id="fc-chips" role="group" aria-label="Filtrar por tema"></div>
+    <div class="toolbar">
+      <label class="muted" for="fc-view">Mostrar</label>
+      <select class="sel" id="fc-view"><option value="all">Todas</option><option value="review">Solo por repasar</option><option value="unmarked">Solo sin marcar</option><option value="known">Solo las que sabía</option></select>
+      <span class="grow"></span>
+      <button class="btn small" id="fc-shuffle" type="button">Barajar</button>
+      <button class="btn small" id="fc-reset" type="button">Borrar marcas</button>
+    </div>
+    <div class="progress" style="max-width:none"><div class="progress-bar acc"><span id="fc-bar" style="width:0%"></span></div><p id="fc-count" aria-live="polite"></p></div>
+    <div class="fc-stage" id="fc-stage">
+      <button class="fc-card" id="fc-card" type="button" aria-pressed="false" aria-label="Tarjeta: clic para voltear">
+        <div class="fc-face fc-front" id="fc-front"></div>
+        <div class="fc-face fc-back" id="fc-back"></div>
+      </button>
+    </div>
+    <p class="no-results" id="fc-empty" hidden>No hay tarjetas con este filtro. Cambia el tema o la vista.</p>
+    <div class="fc-actions" id="fc-actions">
+      <button class="btn" id="fc-prev" type="button">Anterior</button>
+      <button class="btn warn" id="fc-review" type="button">Repasar</button>
+      <button class="btn ok" id="fc-known" type="button">La sabía</button>
+      <button class="btn" id="fc-next" type="button">Siguiente</button>
+    </div>
+  </div>
+</section>
+<section id="quiz">
+  <div class="section-head"><h2>Quiz de escenarios</h2>
+  <p>Estilo de opción múltiple con cuatro opciones; preguntas y opciones se barajan en cada intento. Incluye las 42 preguntas de autoevaluación de la sección 17 convertidas en escenarios, cubre cada tema de las secciones 19, 20 y 21 y tiene preguntas de "¿qué devuelve esta consulta?" con las tablas de juguete. Filtra por módulo del curso o por conjunto: la guía visual de la sección 21, el temario oficial de DataCamp, la sección 19, los fundamentos o un tema. Antes de responder, aplica la <a href="../puntos-clave.html#regla">regla de escenarios</a>: garantía, punto de fallo, capa, solución completa y trade-off.</p></div>
+  <div class="toolbar">
+    <label class="muted" for="qz-set">Conjunto</label>
+    <select class="sel" id="qz-set"></select>
+    <button class="btn primary small" id="qz-start" type="button">Barajar y empezar</button>
+  </div>
+  <div class="progress" style="max-width:none"><div class="progress-bar info"><span id="qz-bar" style="width:0%"></span></div><p id="qz-prog" aria-live="polite"></p></div>
+  <div id="qz" style="display:grid;gap:14px">
+    <div class="qz-card" id="qz-card">
+      <div id="qz-body" aria-live="polite"></div>
+      <div class="qz-foot"><button class="btn primary" id="qz-next" type="button" disabled>Siguiente</button></div>
+    </div>
+    <div class="qz-card" id="qz-end" hidden>
+      <p class="eyebrow">Resultado</p>
+      <div id="qz-result" style="display:grid;gap:14px"></div>
+      <div class="toolbar"><button class="btn primary" id="qz-restart" type="button">Barajar y reiniciar</button><button class="btn warn" id="qz-retry" type="button">Repetir solo las falladas</button></div>
+    </div>
+  </div>
+</section>
+<section id="checklist">
+  <div class="section-head"><h2>El checklist de las secciones 15, 20 y 21, con tu avance guardado</h2>
+  <p>Marca un tema solo cuando puedas explicarlo sin consultar la guía. El estado se guarda en este navegador (localStorage).</p></div>
+  <div class="toolbar"><div class="progress grow" style="max-width:none"><div class="progress-bar"><span id="ck-bar" style="width:0%"></span></div><p id="ck-txt"></p></div><button class="btn small" id="ck-reset" type="button">Desmarcar todo</button></div>
+  <div class="layers" id="ck-groups"></div>
+</section>
+<footer><p>Fuente: <code>DE101_guia_integral_estudio.md</code>, revisada el 18 de diciembre de 2026. Las preguntas de "¿qué devuelve esta consulta?" usan las tablas de la guía y se verificaron en PostgreSQL (PGlite 0.6.3).</p></footer>
+</div>
+<script src="de101-data.js"></script>
+<script src="practica.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

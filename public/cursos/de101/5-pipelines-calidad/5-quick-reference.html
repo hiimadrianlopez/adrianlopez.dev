@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Referencia rápida · Módulo 5 (Pipelines, calidad y cloud) · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">Referencia rápida · Módulo 5</a>
+  <a href="5-1-cdc-etl-elt-e-incrementalidad.html">5.1</a>
+  <a href="5-2-calidad-de-datos-observabilidad-y.html">5.2</a>
+  <a href="5-3-formatos-almacenamiento-y-aws.html">5.3</a>
+  <a href="5-4-tiempo-y-temas-complementarios.html">5.4</a>
+  <a href="../6-analisis-exploratorio/6-quick-reference.html">Siguiente: Referencia rápida 6</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 5 de 7 · Referencia rápida · actualizado el 18 de diciembre de 2026</p>
+  <h1>Pipelines, calidad y cloud en una página: la idea central, lo que hay que recordar y las trampas de cada lección</h1>
+  <p class="lede">CDC, ETL/ELT, watermarks, idempotencia, calidad de datos, formatos, AWS y tiempo. Una pestaña por lección, con su diagrama principal, los conceptos de su tabla de repaso y sus trampas de examen. Para el detalle y el SQL completo, abre la lección.</p>
+</header>
+
+<section id="pestanas">
+  <div class="section-head">
+    <h2>4 pestañas cubren el módulo</h2>
+    <p>Haz clic en el nombre de una pestaña o en "Siguiente" al pie de cada panel.</p>
+  </div>
+  <div class="tabs">
+    <input type="radio" name="qr" id="qr-1" checked>
+    <input type="radio" name="qr" id="qr-2">
+    <input type="radio" name="qr" id="qr-3">
+    <input type="radio" name="qr" id="qr-4">
+    <nav class="tab-list" aria-label="Pestañas de la referencia rápida">
+      <label for="qr-1"><span class="tn">1</span>CDC, ETL/ELT e incrementalidad</label>
+      <label for="qr-2"><span class="tn">2</span>Calidad de datos, observabilidad y auditoría</label>
+      <label for="qr-3"><span class="tn">3</span>Formatos, almacenamiento y AWS</label>
+      <label for="qr-4"><span class="tn">4</span>Tiempo y temas complementarios</label>
+    </nav>
+    <div class="tab-panel">
+      <p class="step">1 de 4 · lección 5.1 · §6</p>
+      <div class="section-head"><h3>Diseña para duplicados: la entrega es al menos una vez</h3><p class="en">CDC, ETL/ELT e incrementalidad</p></div>
+      
+      <ul class="recall"><li><strong>¿Qué debe permitir interpretar un evento CDC?</strong> Clave primaria, operación (I/U/D), datos anteriores y/o nuevos, posición en el log y metadatos de origen (timestamp, transacción, ID de evento).</li><li><strong>Patrones de idempotencia ante entrega at-least-once</strong> ID único de evento, restricción de unicidad, <code>UPSERT</code>/<code>MERGE</code> con clave estable, registro de eventos procesados en la misma transacción y control de versión.</li><li><strong>DLQ frente a reintento</strong> El reintento (con backoff y jitter) resuelve errores transitorios. La DLQ aparta lo que no se puede procesar tras el límite; no arregla nada: requiere alerta, clasificación, corrección y replay.</li><li><strong>ETL frente a ELT</strong> ETL transforma antes de cargar (útil para filtrar antes). ELT carga y transforma en el destino, aprovechando su cómputo; común en almacenes modernos.</li></ul>
+      <div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Un watermark temporal no equivale a CDC basado en log: el log captura operaciones (incluidos deletes) y orden con más fidelidad.</p></div><div class="box anti"><p class="eyebrow">Trampa de examen</p><p>No asumas "exactly once" de extremo a extremo. Desactivar reintentos para evitar duplicados provoca pérdidas; la solución es la idempotencia: ID de evento, restricción de unicidad, <code>UPSERT</code>/<code>MERGE</code> con clave estable y control de versión para no aplicar un evento viejo después de uno nuevo.</p></div>
+      <p><a href="5-1-cdc-etl-elt-e-incrementalidad.html">Abrir la lección 5.1 completa</a></p>
+      <div class="panel-nav"><span></span><label for="qr-2">Siguiente: Calidad de datos, observabilidad y auditoría</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">2 de 4 · lección 5.2 · §7, 12.6, 13</p>
+      <div class="section-head"><h3>Una carga técnicamente exitosa puede ser incorrecta para el negocio</h3><p class="en">Calidad de datos, observabilidad y auditoría</p></div>
+      
+      <ul class="recall"><li><strong>Las siete dimensiones de calidad de la guía</strong> Completitud, unicidad, validez, consistencia, integridad, oportunidad y exactitud.</li><li><strong>¿Qué registras para reproducir una ejecución ETL meses después?</strong> Commit del código, dependencias, ID de ejecución, versiones de los datos de entrada, parámetros, fecha y entorno, resultados de validación, métricas, estado final e identidad del ejecutor.</li><li><strong>Métricas para saber si un pipeline está sano</strong> Filas leídas/escritas/rechazadas/duplicadas, latencia, tiempo desde el último dato válido, lag y backlog, reintentos y DLQ, duración por etapa y diferencia origen-destino.</li><li><strong>Un timestamp llega sin zona horaria. ¿Qué haces?</strong> No asumir UTC: identificar la zona real de origen, interpretarlo con ella, normalizar a UTC si corresponde y convertir a local al presentar.</li></ul>
+      <div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Un DAG en verde no significa datos correctos: las validaciones de calidad forman parte del flujo. Y versionar solo el código no basta para reproducir una ejecución: registra commit, dependencias, ID de ejecución, versiones de los datos de entrada, parámetros, fecha y entorno, resultados de validación, métricas, estado final e identidad del ejecutor.</p></div>
+      <p><a href="5-2-calidad-de-datos-observabilidad-y.html">Abrir la lección 5.2 completa</a></p>
+      <div class="panel-nav"><label for="qr-1">Anterior: CDC, ETL/ELT e incrementalidad</label><label for="qr-3">Siguiente: Formatos, almacenamiento y AWS</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">3 de 4 · lección 5.3 · §8, 9</p>
+      <div class="section-head"><h3>Formato columnar, particiones sensatas y consumidores que toleran duplicados</h3><p class="en">Formatos, almacenamiento y AWS</p></div>
+      
+      <ul class="recall"><li><strong>¿Por qué Parquet es mejor que CSV para analítica?</strong> Es columnar, guarda tipos y comprime por columnas: lee solo las columnas necesarias. CSV parsea filas completas.</li><li><strong>¿Qué es el small files problem y cómo se corrige?</strong> Muchos archivos pequeños encarecen listado, apertura, planificación y metadatos. Se corrige con compactación controlada respetando particiones y formato.</li><li><strong>¿Qué es el visibility timeout de SQS?</strong> La ventana en que un mensaje recibido no está disponible para otros consumidores. Debe ser compatible con el tiempo de procesamiento; si es menor, el mensaje reaparece y se procesa dos veces.</li><li><strong>SQS Standard frente a FIFO</strong> Standard escala más pero puede entregar duplicados y no garantiza orden estricto. FIFO da orden y deduplicación dentro de sus garantías y límites. En ambos, consumidores idempotentes.</li></ul>
+      <div class="box anti"><p class="eyebrow">Trampa de examen</p><p>No particiones por columnas de cardinalidad alta: crea miles de particiones pequeñas y dispara costos de metadatos. El <strong>small files problem</strong> (muchos archivos pequeños) se corrige con compactación controlada a tamaños adecuados, respetando particiones y formato; concatenar archivos no basta si formato, esquema o particionado no son compatibles.</p></div>
+      <p><a href="5-3-formatos-almacenamiento-y-aws.html">Abrir la lección 5.3 completa</a></p>
+      <div class="panel-nav"><label for="qr-2">Anterior: Calidad de datos, observabilidad y auditoría</label><label for="qr-4">Siguiente: Tiempo y temas complementarios</label></div>
+    </div>
+    <div class="tab-panel">
+      <p class="step">4 de 4 · lección 5.4 · §11, 12</p>
+      <div class="section-head"><h3>Un timestamp sin zona horaria es ambiguo: no asumas UTC</h3><p class="en">Tiempo y temas complementarios</p></div>
+      
+      <ul class="recall"><li><strong>Normalización</strong> 1NF valores atómicos; 2NF sin dependencias parciales de una clave compuesta; 3NF sin dependencias transitivas; BCNF todo determinante es superclave. OLTP normaliza; analítica desnormaliza a propósito.</li><li><strong>Claves</strong> natural (significado de negocio) frente a sustituta (técnica). SCD 2 usa una sustituta por versión y conserva la natural.</li><li><strong>Cardinalidad</strong> un join muchos-a-muchos multiplica filas; valida conteos y sumas antes y después.</li><li><strong>Datos tardíos</strong> distingue tiempo del evento y de ingestión; define ventana de actualización, corrección histórica y reproceso de particiones.</li><li><strong>Evolución de esquemas</strong> añadir una columna opcional es más compatible que eliminar o renombrar; versiona contratos.</li><li><strong>Orquestación</strong> dependencias, reintentos, timeouts, backfills, idempotencia, alertas y SLAs. <strong>Lineage:</strong> de dónde viene un dato y qué depende de él. <strong>Gobernanza:</strong> clasificación, retención, enmascaramiento, control de acceso, auditoría y minimización.</li></ul>
+      
+      <p><a href="5-4-tiempo-y-temas-complementarios.html">Abrir la lección 5.4 completa</a></p>
+      <div class="panel-nav"><label for="qr-3">Anterior: Formatos, almacenamiento y AWS</label><span></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="lecciones">
+  <div class="section-head"><h2>Lecciones del módulo</h2><p>Cada lección tiene el SQL de la guía, autoevaluación y tabla de repaso.</p></div>
+  <ul class="lesson-index"><li><a href="5-1-cdc-etl-elt-e-incrementalidad.html">5.1 CDC, ETL/ELT e incrementalidad</a> <span class="muted">Diseña para duplicados: la entrega es al menos una vez</span></li><li><a href="5-2-calidad-de-datos-observabilidad-y.html">5.2 Calidad de datos, observabilidad y auditoría</a> <span class="muted">Una carga técnicamente exitosa puede ser incorrecta para el negocio</span></li><li><a href="5-3-formatos-almacenamiento-y-aws.html">5.3 Formatos, almacenamiento y AWS</a> <span class="muted">Formato columnar, particiones sensatas y consumidores que toleran duplicados</span></li><li><a href="5-4-tiempo-y-temas-complementarios.html">5.4 Tiempo y temas complementarios</a> <span class="muted">Un timestamp sin zona horaria es ambiguo: no asumas UTC</span></li></ul>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code>, revisada el 18 de diciembre de 2026. Resumen de elaboración propia a partir de las lecciones del módulo.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

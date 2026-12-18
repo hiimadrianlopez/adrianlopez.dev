@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apuntes DE101 · Data Engineer Associate · 7 módulos</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="assets/doc-design.css">
+<link rel="stylesheet" href="assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="index.html">DE101</a>
+  <a class="here" href="#">Portada</a>
+  <a href="#mapa">Mapa</a>
+  <a href="#modulos">Módulos y lecciones</a>
+  <a href="#ruta">Ruta de estudio</a>
+  <a href="#repaso-final">Repaso final</a>
+  <a href="#practica">Práctica</a>
+  <a href="1-sql-consultas/1-1-orden-logico-de-ejecucion-de.html">1.1 Orden lógico de ejecución de una consulta</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Apuntes de estudio · certificación DataCamp Data Engineer Associate (DE101) · actualizado el 18 de diciembre de 2026</p>
+  <h1>Para aprobar DE101 hay que leer bien el SQL: qué filas conserva cada join, qué devuelve cada consulta y qué trampa esconde cada opción</h1>
+  <p class="lede">Curso de repaso en español para el examen cronometrado DE101 y el práctico DE501P de DataCamp. Siete módulos y 41 lecciones sacadas de la guía integral de estudio DE101, con el SQL y sus resultados tal cual, diagramas de Venn para cada combinación de tablas, 50 trampas de examen, 162 preguntas de escenario que explican cada opción, 169 flashcards y un checklist de 65 casillas con tu avance guardado en el navegador.</p>
+  <div class="verdicts">
+    <div class="verdict accent"><b>Empieza por el módulo 1</b><span>El orden lógico de una consulta y qué filas conserva cada join sostienen el resto del examen.</span></div>
+    <div class="verdict"><b>El práctico es limpieza en SQL</b><span>El módulo 2 cubre el bloque 1 del temario oficial: limpiar, validar y devolver exactamente lo pedido.</span></div>
+    <div class="verdict info"><b>Practica justificando</b><span>Cada pregunta explica por qué cada opción es o no la correcta; filtra el quiz por módulo.</span></div>
+  </div>
+  <div class="box note"><p class="eyebrow">Aviso</p><p>Material de preparación elaborado a partir de la guía integral de estudio DE101 y de los temas practicados en simulacros. <strong>No reproduce el examen oficial de DataCamp</strong> ni sus preguntas, ni afirma que su formato o puntaje de aprobación sean estos. El temario se basa en la guía de estudio pública de DataCamp para el examen (versión de marzo de 2024), según la cual Python ya no se evalúa en esta certificación.</p></div>
+</header>
+
+<section id="mapa">
+  <div class="section-head">
+    <h2>El curso se reparte en siete módulos</h2>
+    <p>Arriba, los cuatro módulos de base; abajo, pipelines, análisis y la profundización de la sección 19. Cada módulo tiene su referencia rápida de una página.</p>
+  </div>
+  <figure><div class="diagram-scroll"><svg viewBox="0 0 1090 330" role="img" aria-labelledby="mp-t"><title id="mp-t">DE101 se divide en siete módulos: SQL y consultas (13 lecciones), Limpieza y validación en SQL (6 lecciones), Diseño y modelado de datos (5 lecciones), PostgreSQL y transacciones (2 lecciones), Pipelines, calidad y cloud (4 lecciones), Análisis exploratorio (2 lecciones), Profundización (sección 19) (9 lecciones)</title><rect x="425" y="10" width="240" height="50" rx="8" class="n-human"/><text x="545" y="42" class="t-lg c">DE101 · 41 lecciones</text><path d="M545 60 V85 H127 V108 M545 85 H399 V108 M545 85 H671 V108 M545 85 H943 V108" class="e"/><path d="M20 205 V218 H263 V228 M263 218 H535 V228 M535 218 H807 V228" class="e-dash"/><rect x="10" y="110" width="254" height="92" rx="8" class="n-info"/><circle cx="10" cy="110" r="12" class="b-info"/><text x="10" y="114" class="bn c">1</text><text x="137.0" y="148" class="t c">SQL y consultas</text><text x="137.0" y="174" class="s c">13 lecciones · referencia rápida</text><rect x="282" y="110" width="254" height="92" rx="8" class="n-dc"/><circle cx="282" cy="110" r="12" class="b-dc"/><text x="282" y="114" class="bn c">2</text><text x="409.0" y="148" class="t c">Limpieza y validación en SQL</text><text x="409.0" y="174" class="s c">6 lecciones · referencia rápida</text><rect x="554" y="110" width="254" height="92" rx="8" class="n-violet"/><circle cx="554" cy="110" r="12" class="b-violet"/><text x="554" y="114" class="bn c">3</text><text x="681.0" y="148" class="t c">Diseño y modelado de datos</text><text x="681.0" y="174" class="s c">5 lecciones · referencia rápida</text><rect x="826" y="110" width="254" height="92" rx="8" class="n-gate"/><circle cx="826" cy="110" r="12" class="b-warn"/><text x="826" y="114" class="bn c">4</text><text x="953.0" y="148" class="t c">PostgreSQL y transacciones</text><text x="953.0" y="174" class="s c">2 lecciones · referencia rápida</text><rect x="146" y="230" width="254" height="92" rx="8" class="n-ai"/><circle cx="146" cy="230" r="12" class="b-ok"/><text x="146" y="234" class="bn c">5</text><text x="273.0" y="268" class="t c">Pipelines, calidad y cloud</text><text x="273.0" y="294" class="s c">4 lecciones · referencia rápida</text><rect x="418" y="230" width="254" height="92" rx="8" class="n-vj"/><circle cx="418" cy="230" r="12" class="b-vj"/><text x="418" y="234" class="bn c">6</text><text x="545.0" y="268" class="t c">Análisis exploratorio</text><text x="545.0" y="294" class="s c">2 lecciones · referencia rápida</text><rect x="690" y="230" width="254" height="92" rx="8" class="n-art"/><circle cx="690" cy="230" r="12" class="b-acc"/><text x="690" y="234" class="bn c">7</text><text x="817.0" y="268" class="t c">Profundización (sección 19)</text><text x="817.0" y="294" class="s c">9 lecciones · referencia rápida</text></svg></div><figcaption><span class="key"><span class="sw info"></span>Módulo 1</span><span class="key"><span class="sw dc"></span>Módulo 2</span><span class="key"><span class="sw violet"></span>Módulo 3</span><span class="key"><span class="sw gate"></span>Módulo 4</span><span class="key"><span class="sw ai"></span>Módulo 5</span><span class="key"><span class="sw vj"></span>Módulo 6</span><span class="key"><span class="sw art"></span>Módulo 7</span><span>La línea punteada indica que los módulos 5 a 7 se apoyan en los anteriores.</span></figcaption></figure>
+</section>
+
+<section id="modulos">
+  <div class="section-head">
+    <h2>Módulos y lecciones</h2>
+    <p>Una tarjeta por módulo. Cada lección trae el SQL de la guía, sus diagramas, trampas de examen, autoevaluación y una tabla de repaso; la etiqueta indica cuántas preguntas del quiz le corresponden.</p>
+  </div>
+  <div class="layers three">
+    <article class="layer tone-info" id="m1">
+      <p class="eyebrow">Módulo 1</p>
+      <h3>SQL y consultas</h3>
+      <p>Orden lógico, joins, operaciones de conjunto, subconsultas y ventanas, con la guía visual de la sección 21.</p>
+      <ul class="lesson-list"><li><a href="1-sql-consultas/1-1-orden-logico-de-ejecucion-de.html">1.1 Orden lógico de ejecución de una consulta</a> <span class="pill tone-info">3 preg.</span></li><li><a href="1-sql-consultas/1-2-sql-join-agregaciones-y-null.html">1.2 SQL: JOIN, agregaciones y NULL</a> <span class="pill tone-info">3 preg.</span></li><li><a href="1-sql-consultas/1-3-combinar-tablas-por-columnas-o.html">1.3 Combinar tablas por columnas o por filas</a> <span class="pill tone-info">3 preg.</span></li><li><a href="1-sql-consultas/1-4-joins-inner-left-right-y.html">1.4 Joins: INNER, LEFT, RIGHT y FULL</a> <span class="pill tone-info">6 preg.</span></li><li><a href="1-sql-consultas/1-5-cross-join-y-from-tabla1.html">1.5 CROSS JOIN y FROM tabla1, tabla2</a> <span class="pill tone-info">3 preg.</span></li><li><a href="1-sql-consultas/1-6-semi-joins-y-anti-joins.html">1.6 Semi joins y anti joins</a> <span class="pill tone-info">6 preg.</span></li><li><a href="1-sql-consultas/1-7-union-union-all-intersect-y.html">1.7 UNION, UNION ALL, INTERSECT y EXCEPT</a> <span class="pill tone-info">6 preg.</span></li><li><a href="1-sql-consultas/1-8-full-join-frente-a-union.html">1.8 FULL JOIN frente a UNION: cómo reconocer cuál pide la pregunta</a> <span class="pill tone-info">10 preg.</span></li><li><a href="1-sql-consultas/1-9-autouniones-self-join-unir-una.html">1.9 Autouniones (self join): unir una tabla consigo misma</a> <span class="pill tone-info">8 preg.</span></li><li><a href="1-sql-consultas/1-10-subconsultas.html">1.10 Subconsultas</a> <span class="pill tone-info">5 preg.</span></li><li><a href="1-sql-consultas/1-11-subconsultas-en-select-where-y.html">1.11 Subconsultas en SELECT, WHERE y FROM</a> <span class="pill tone-info">5 preg.</span></li><li><a href="1-sql-consultas/1-12-funciones-de-ventana-y-sql.html">1.12 Funciones de ventana y SQL avanzado de PostgreSQL</a> <span class="pill tone-info">2 preg.</span></li><li><a href="1-sql-consultas/1-13-tabla-de-decision-que-usar.html">1.13 Tabla de decisión: qué usar según la pregunta</a> <span class="pill tone-info">1 preg.</span></li><li><a href="1-sql-consultas/1-quick-reference.html">Referencia rápida del módulo 1</a> <span class="pill tone-violet">resumen</span></li></ul>
+      <p class="foot">Carpeta <code>1-sql-consultas/</code> · 13 lecciones · 61 preguntas</p>
+    </article>
+    <article class="layer tone-dc" id="m2">
+      <p class="eyebrow">Módulo 2</p>
+      <h3>Limpieza y validación en SQL</h3>
+      <p>Bloque 1 del temario oficial y base del práctico DE501P: texto, tipos, fechas, faltantes, validación y agregación.</p>
+      <ul class="lesson-list"><li><a href="2-limpieza-validacion/2-1-patrones-y-limpieza-de-texto.html">2.1 Patrones y limpieza de texto</a> <span class="pill tone-dc">7 preg.</span></li><li><a href="2-limpieza-validacion/2-2-conversion-de-tipos.html">2.2 Conversión de tipos</a> <span class="pill tone-dc">4 preg.</span></li><li><a href="2-limpieza-validacion/2-3-fechas-y-horas.html">2.3 Fechas y horas</a> <span class="pill tone-dc">4 preg.</span></li><li><a href="2-limpieza-validacion/2-4-valores-faltantes-identificar-y-reemplazar.html">2.4 Valores faltantes: identificar y reemplazar</a> <span class="pill tone-dc">5 preg.</span></li><li><a href="2-limpieza-validacion/2-5-validacion-de-datos.html">2.5 Validación de datos</a> <span class="pill tone-dc">4 preg.</span></li><li><a href="2-limpieza-validacion/2-6-agregar-numeros-categorias-y-fechas.html">2.6 Agregar números, categorías y fechas por grupo</a> <span class="pill tone-dc">2 preg.</span></li><li><a href="2-limpieza-validacion/2-quick-reference.html">Referencia rápida del módulo 2</a> <span class="pill tone-violet">resumen</span></li></ul>
+      <p class="foot">Carpeta <code>2-limpieza-validacion/</code> · 6 lecciones · 26 preguntas</p>
+    </article>
+    <article class="layer tone-violet" id="m3">
+      <p class="eyebrow">Módulo 3</p>
+      <h3>Diseño y modelado de datos</h3>
+      <p>ERD, normalización hasta BCNF, modelado dimensional, SCD y almacenamiento en la nube.</p>
+      <ul class="lesson-list"><li><a href="3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html">3.1 Interpretar un esquema de base de datos (ERD)</a> <span class="pill tone-violet">2 preg.</span></li><li><a href="3-diseno-modelado/3-2-normalizacion-de-una-tabla-plana.html">3.2 Normalización: de una tabla plana a 3NF y BCNF</a> <span class="pill tone-violet">9 preg.</span></li><li><a href="3-diseno-modelado/3-3-modelado-dimensional-y-data-warehousing.html">3.3 Modelado dimensional y data warehousing</a> <span class="pill tone-violet">2 preg.</span></li><li><a href="3-diseno-modelado/3-4-slowly-changing-dimensions-tipos-0.html">3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a> <span class="pill tone-violet">7 preg.</span></li><li><a href="3-diseno-modelado/3-5-almacenamiento-y-herramientas-cloud.html">3.5 Almacenamiento y herramientas cloud</a> <span class="pill tone-violet">5 preg.</span></li><li><a href="3-diseno-modelado/3-quick-reference.html">Referencia rápida del módulo 3</a> <span class="pill tone-violet">resumen</span></li></ul>
+      <p class="foot">Carpeta <code>3-diseno-modelado/</code> · 5 lecciones · 25 preguntas</p>
+    </article>
+    <article class="layer" id="m4" style="--c: var(--warn)">
+      <p class="eyebrow">Módulo 4</p>
+      <h3>PostgreSQL y transacciones</h3>
+      <p>Índices, MVCC, VACUUM, EXPLAIN, restricciones, ACID, aislamiento y bloqueos.</p>
+      <ul class="lesson-list"><li><a href="4-postgres-transacciones/4-1-postgresql-indices-mvcc-explain-y.html">4.1 PostgreSQL: índices, MVCC, EXPLAIN y restricciones</a> <span class="pill tone-warn">2 preg.</span></li><li><a href="4-postgres-transacciones/4-2-transacciones-y-concurrencia.html">4.2 Transacciones y concurrencia</a> <span class="pill tone-warn">2 preg.</span></li><li><a href="4-postgres-transacciones/4-quick-reference.html">Referencia rápida del módulo 4</a> <span class="pill tone-violet">resumen</span></li></ul>
+      <p class="foot">Carpeta <code>4-postgres-transacciones/</code> · 2 lecciones · 4 preguntas</p>
+    </article>
+    <article class="layer tone-ok" id="m5">
+      <p class="eyebrow">Módulo 5</p>
+      <h3>Pipelines, calidad y cloud</h3>
+      <p>CDC, ETL/ELT, watermarks, idempotencia, calidad de datos, formatos, AWS y tiempo.</p>
+      <ul class="lesson-list"><li><a href="5-pipelines-calidad/5-1-cdc-etl-elt-e-incrementalidad.html">5.1 CDC, ETL/ELT e incrementalidad</a> <span class="pill tone-ok">3 preg.</span></li><li><a href="5-pipelines-calidad/5-2-calidad-de-datos-observabilidad-y.html">5.2 Calidad de datos, observabilidad y auditoría</a> <span class="pill tone-ok">2 preg.</span></li><li><a href="5-pipelines-calidad/5-3-formatos-almacenamiento-y-aws.html">5.3 Formatos, almacenamiento y AWS</a> <span class="pill tone-ok">2 preg.</span></li><li><a href="5-pipelines-calidad/5-4-tiempo-y-temas-complementarios.html">5.4 Tiempo y temas complementarios</a> <span class="pill tone-muted">lectura</span></li><li><a href="5-pipelines-calidad/5-quick-reference.html">Referencia rápida del módulo 5</a> <span class="pill tone-violet">resumen</span></li></ul>
+      <p class="foot">Carpeta <code>5-pipelines-calidad/</code> · 4 lecciones · 7 preguntas</p>
+    </article>
+    <article class="layer tone-vj" id="m6">
+      <p class="eyebrow">Módulo 6</p>
+      <h3>Análisis exploratorio</h3>
+      <p>Estadística descriptiva, correlación, faltantes, outliers y visualizaciones.</p>
+      <ul class="lesson-list"><li><a href="6-analisis-exploratorio/6-1-analisis-exploratorio-y-estadistica.html">6.1 Análisis exploratorio y estadística</a> <span class="pill tone-vj">3 preg.</span></li><li><a href="6-analisis-exploratorio/6-2-visualizaciones-elegir-e-interpretar.html">6.2 Visualizaciones: elegir e interpretar</a> <span class="pill tone-vj">7 preg.</span></li><li><a href="6-analisis-exploratorio/6-quick-reference.html">Referencia rápida del módulo 6</a> <span class="pill tone-violet">resumen</span></li></ul>
+      <p class="foot">Carpeta <code>6-analisis-exploratorio/</code> · 2 lecciones · 10 preguntas</p>
+    </article>
+    <article class="layer tone-accent" id="m7">
+      <p class="eyebrow">Módulo 7</p>
+      <h3>Profundización (sección 19)</h3>
+      <p>Los nueve temas que deciden las preguntas difíciles de escenario.</p>
+      <ul class="lesson-list"><li><a href="7-profundizacion/7-1-indices-gin-y-brin.html">7.1 Índices GIN y BRIN</a> <span class="pill tone-accent">4 preg.</span></li><li><a href="7-profundizacion/7-2-watermarks-tipos-y-uso.html">7.2 Watermarks: tipos y uso</a> <span class="pill tone-accent">3 preg.</span></li><li><a href="7-profundizacion/7-3-tipos-de-cdc.html">7.3 Tipos de CDC</a> <span class="pill tone-accent">2 preg.</span></li><li><a href="7-profundizacion/7-4-correlacion-de-pearson.html">7.4 Correlación de Pearson</a> <span class="pill tone-accent">3 preg.</span></li><li><a href="7-profundizacion/7-5-vacuum-full-dead-tuples-y.html">7.5 VACUUM FULL, dead tuples y degradación de rendimiento</a> <span class="pill tone-accent">3 preg.</span></li><li><a href="7-profundizacion/7-6-tipos-de-medidas-y-medidas.html">7.6 Tipos de medidas y medidas semi-aditivas</a> <span class="pill tone-accent">4 preg.</span></li><li><a href="7-profundizacion/7-7-funciones-de-ventana-over-partition.html">7.7 Funciones de ventana: OVER (PARTITION BY ...)</a> <span class="pill tone-accent">4 preg.</span></li><li><a href="7-profundizacion/7-8-aislamiento-serializable-en-postgresql.html">7.8 Aislamiento SERIALIZABLE en PostgreSQL</a> <span class="pill tone-accent">2 preg.</span></li><li><a href="7-profundizacion/7-9-caso-inicializar-una-replica-cdc.html">7.9 Caso: inicializar una réplica CDC con escrituras concurrentes</a> <span class="pill tone-accent">4 preg.</span></li><li><a href="7-profundizacion/7-quick-reference.html">Referencia rápida del módulo 7</a> <span class="pill tone-violet">resumen</span></li></ul>
+      <p class="foot">Carpeta <code>7-profundizacion/</code> · 9 lecciones · 29 preguntas</p>
+    </article>
+  </div>
+</section>
+
+<section id="ruta">
+  <div class="section-head">
+    <h2>Ruta de estudio: primero leer consultas, después limpiar y modelar, al final los escenarios difíciles</h2>
+    <p>Un orden sugerido; cada paso termina con el quiz del módulo en la práctica.</p>
+  </div>
+  <div class="layers one">
+    <article class="layer tone-accent">
+      <p class="eyebrow">Orden recomendado</p>
+      <ol class="steps">
+        <li>Módulo 1: orden lógico, joins con sus diagramas de Venn, operaciones de conjunto y subconsultas. Termina con la tabla de decisión.</li>
+        <li>Módulo 2: limpieza y validación en SQL, el núcleo del práctico DE501P.</li>
+        <li>Módulo 3: ERD, normalización, modelado dimensional y SCD.</li>
+        <li>Módulos 4 y 5: PostgreSQL, transacciones, CDC, calidad y cloud.</li>
+        <li>Módulo 6: estadística y gráficos.</li>
+        <li>Módulo 7: la profundización, cuando los fundamentos ya salen sin consultar.</li>
+        <li>Repaso final: trampas, puntos clave, quiz completo y checklist.</li>
+      </ol>
+    </article>
+    <article class="layer tone-info">
+      <p class="eyebrow">Plan de repaso de la guía (sección 16)</p>
+      <div class="table-scroll"><table><thead><tr><th>Sesión</th><th>Enfoque</th><th>Actividad</th></tr></thead><tbody><tr><td>1</td><td>SQL avanzado</td><td>Consultas con ventanas, LATERAL, NULL y agregaciones</td></tr><tr><td>2</td><td>PostgreSQL</td><td>Índices, EXPLAIN, MVCC, VACUUM y restricciones</td></tr><tr><td>3</td><td>Transacciones</td><td>ACID, bloqueos, concurrencia y reintentos</td></tr><tr><td>4</td><td>Modelado dimensional</td><td>Granularidad, SCD, snapshots y aditividad</td></tr><tr><td>5</td><td>CDC y ETL</td><td>Snapshot, offsets, watermark, idempotencia y DLQ</td></tr><tr><td>6</td><td>Cloud y calidad</td><td>Arquitectura AWS, contratos, observabilidad y auditoría</td></tr><tr><td>7</td><td>Estadística</td><td>Distribuciones, faltantes, correlación, leakage y drift</td></tr><tr><td>8</td><td>Simulacro</td><td>Preguntas nuevas con tiempo limitado y revisión de errores</td></tr></tbody></table></div>
+    </article>
+  </div>
+</section>
+
+<section id="repaso-final">
+  <div class="section-head">
+    <h2>Repaso final: trampas, puntos clave y referencias rápidas</h2>
+    <p>Para leer al final, antes del examen. Cada entrada enlaza a su lección.</p>
+  </div>
+  <div class="layers three">
+    <a class="layer" href="trampas-examen.html" style="--c: var(--crit)">
+      <p class="eyebrow">Trampas del examen</p>
+      <h3>50 trampas, por módulo y lección</h3>
+      <p>Las cajas rojas de todas las lecciones en una sola página.</p>
+      <p class="foot">Abre <code>trampas-examen.html</code></p>
+    </a>
+    <a class="layer tone-violet" href="puntos-clave.html">
+      <p class="eyebrow">Puntos clave</p>
+      <h3>La idea central de cada lección y los errores frecuentes</h3>
+      <p>Repasos rápidos de las secciones 19, 20 y 21, errores frecuentes y la regla para preguntas de escenario.</p>
+      <p class="foot">Abre <code>puntos-clave.html</code></p>
+    </a>
+    <article class="layer tone-accent">
+      <p class="eyebrow">Referencias rápidas</p>
+      <h3>Un módulo en una página</h3>
+      <ul><li><a href="1-sql-consultas/1-quick-reference.html">Módulo 1 · SQL y consultas</a></li><li><a href="2-limpieza-validacion/2-quick-reference.html">Módulo 2 · Limpieza y validación en SQL</a></li><li><a href="3-diseno-modelado/3-quick-reference.html">Módulo 3 · Diseño y modelado de datos</a></li><li><a href="4-postgres-transacciones/4-quick-reference.html">Módulo 4 · PostgreSQL y transacciones</a></li><li><a href="5-pipelines-calidad/5-quick-reference.html">Módulo 5 · Pipelines, calidad y cloud</a></li><li><a href="6-analisis-exploratorio/6-quick-reference.html">Módulo 6 · Análisis exploratorio</a></li><li><a href="7-profundizacion/7-quick-reference.html">Módulo 7 · Profundización (sección 19)</a></li></ul>
+    </article>
+  </div>
+</section>
+
+<section id="practica">
+  <div class="section-head">
+    <h2>Practica con 162 preguntas de escenario, 169 flashcards y el checklist</h2>
+    <p>Todo funciona en el navegador, sin conexión, y guarda tu avance en este navegador (localStorage).</p>
+  </div>
+  <div class="layers three">
+    <a class="layer tone-info" href="practica/index.html#quiz">
+      <p class="eyebrow">Quiz</p><h3>162 preguntas, filtrables por módulo</h3>
+      <p>Feedback inmediato, explicación de cada opción, puntaje, repetir las falladas y mejor puntaje.</p>
+      <p class="foot">Abre <code>practica/index.html</code></p>
+    </a>
+    <a class="layer tone-ok" href="practica/index.html#flashcards">
+      <p class="eyebrow">Flashcards</p><h3>169 tarjetas que se voltean</h3>
+      <p>Filtra por módulo o por tema y marca cada una como sabida o por repasar.</p>
+      <p class="foot">Abre <code>practica/index.html#flashcards</code></p>
+    </a>
+    <a class="layer tone-violet" href="practica/index.html#checklist">
+      <p class="eyebrow">Checklist</p><h3>65 casillas del checklist de la guía</h3>
+      <p>Secciones 15, 20 y 21 de la guía. Marca un tema solo cuando puedas explicarlo sin consultarla.</p>
+      <p class="foot">Abre <code>practica/index.html#checklist</code></p>
+    </a>
+  </div>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), revisada el 18 de diciembre de 2026. Temario oficial: guía de estudio pública de DataCamp para el examen Data Engineer Associate (marzo de 2024), resumida en la sección 20 de la guía.</p>
+  <p>Elaboración propia: la organización en módulos, las preguntas de escenario y sus explicaciones, las flashcards, las tablas de repaso y los diagramas. Ningún dato describe el examen oficial.</p>
+</footer>
+
+</div>
+<script src="assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

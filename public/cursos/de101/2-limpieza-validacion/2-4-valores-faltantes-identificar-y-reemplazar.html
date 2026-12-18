@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2.4 Valores faltantes: identificar y reemplazar · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">2.4 Valores faltantes: identificar y reemplazar</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="2-quick-reference.html">Referencia rápida 2</a>
+  <a href="2-5-validacion-de-datos.html">Siguiente: 2.5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 2 · Lección 2.4 · §20.5 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Un faltante no siempre es NULL: busca <code>''</code>, <code>'N/A'</code> y centinelas antes de contar</h1>
+  <p class="en">Valores faltantes: identificar y reemplazar</p>
+  <p class="lede">Lección 2.4 del módulo "Limpieza y validación en SQL". El contenido sale de la guía integral de estudio DE101 (§20.5); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 7 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-3-fechas-y-horas.html"><span>Anterior</span>2.3 Fechas y horas</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="2-5-validacion-de-datos.html"><span>Siguiente</span>2.5 Validación de datos</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Valores faltantes: identificar y reemplazar</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Además de <code>NULL</code> aparecen <code>''</code>, <code>'N/A'</code>, <code>'null'</code>, <code>-1</code>, <code>0</code> o <code>'1900-01-01'</code> usados como "sin dato". <code>NULLIF(x, centinela)</code> los convierte en <code>NULL</code>; <code>COALESCE(x, reemplazo)</code> los rellena.</p>
+<pre class="code" data-lang="sql"><code>-- 1. Contar faltantes por columna
+SELECT
+    COUNT(*)                                    AS total_rows,
+    COUNT(*) - COUNT(email)                     AS email_nulls,
+    COUNT(*) FILTER (WHERE TRIM(city) = '')     AS city_blank,
+    COUNT(*) FILTER (WHERE age !~ '^[0-9]+$')   AS age_invalid
+FROM customers_raw;
+-- 5 | 1 | 1 | 2
+
+-- 2. Convertir centinelas en NULL
+SELECT NULLIF(TRIM(city), '') AS city,
+       NULLIF(age, 'N/A')     AS age
+FROM customers_raw;
+
+-- 3. Reemplazar con un valor fijo
+SELECT order_id, COALESCE(amount, 0) AS amount
+FROM orders;
+
+-- 4. Reemplazar con el promedio de su grupo (canal)
+SELECT order_id, channel,
+       COALESCE(amount,
+                ROUND(AVG(amount) OVER (PARTITION BY channel), 2)) AS amount_filled
+FROM orders;
+-- La orden 104 sigue en NULL: su grupo (store) no tiene ningún importe
+-- para promediar. Hace falta un respaldo, por ejemplo la mediana global.
+
+-- 5. Reemplazar con la mediana global
+SELECT order_id,
+       COALESCE(amount,
+                (SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount)
+                 FROM orders)) AS amount_filled
+FROM orders;</code></pre>
+<div class="table-scroll"><table><thead><tr><th>Estrategia</th><th>Cuándo</th></tr></thead><tbody><tr><td>Valor fijo (<code>0</code>, <code>'Unknown'</code>)</td><td>Cuando la regla de negocio lo dice ("sin descuento = 0"). Rellenar un importe con 0 baja el promedio</td></tr><tr><td>Media del grupo</td><td>Datos numéricos sin outliers fuertes</td></tr><tr><td>Mediana</td><td>Datos numéricos sesgados o con outliers</td></tr><tr><td>Moda (<code>MODE() WITHIN GROUP (ORDER BY col)</code>)</td><td>Categorías</td></tr><tr><td>Dejar <code>NULL</code> o descartar la fila</td><td>Cuando reemplazar inventaría información; documenta la decisión</td></tr></tbody></table></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>COUNT(col)</code> no cuenta <code>NULL</code>, pero sí cuenta <code>''</code>: una columna puede tener "cero nulos" y estar llena de cadenas vacías. Y el relleno por grupo deja <code>NULL</code> si el grupo entero es nulo: la orden 104 (canal <code>store</code>) sigue vacía con la media de su canal; con la mediana global (<code>PERCENTILE_CONT(0.5)</code> de 50, 80, 120, 200, 300) queda en 120.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.5</p><p class="qtext">¿Qué devuelve el conteo de faltantes sobre <code>customers_raw</code>?</p><pre class="code" data-lang="sql"><code>SELECT
+    COUNT(*)                                    AS total_rows,
+    COUNT(*) - COUNT(email)                     AS email_nulls,
+    COUNT(*) FILTER (WHERE TRIM(city) = '')     AS city_blank,
+    COUNT(*) FILTER (WHERE age !~ '^[0-9]+$')   AS age_invalid
+FROM customers_raw;</code></pre><ul class="opts"><li><b>A.</b> <code>5 | 1 | 0 | 2</code>.</li><li><b>B.</b> <code>5 | 0 | 1 | 1</code>.</li><li><b>C.</b> <code>5 | 1 | 1 | 2</code>.</li><li><b>D.</b> <code>5 | 1 | 1 | 1</code>.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> La ciudad del cliente 5 es <code>''</code>: <code>TRIM(city) = ''</code> es verdadero, así que <code>city_blank</code> es 1.</li><li><b>B · incorrecta.</b> El cliente 3 tiene <code>email</code> nulo: <code>COUNT(*) - COUNT(email)</code> es 1. Y hay dos edades inválidas (<code>'N/A'</code> y <code>'-5'</code>).</li><li><b>C · correcta.</b> Correcta. 5 filas, 1 correo nulo, 1 ciudad vacía y 2 edades que no son solo dígitos.</li><li><b>D · incorrecta.</b> <code>'-5'</code> tampoco cumple <code>^[0-9]+$</code>: son 2 edades inválidas.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.5</p><p class="qtext">Se rellenan los importes faltantes con la media de su canal. ¿Qué valor queda en <code>amount_filled</code> para la orden 104 (canal <code>store</code>, importe <code>NULL</code>)?</p><pre class="code" data-lang="sql"><code>SELECT order_id, channel,
+       COALESCE(amount,
+                ROUND(AVG(amount) OVER (PARTITION BY channel), 2)) AS amount_filled
+FROM orders;</code></pre><ul class="opts"><li><b>A.</b> <code>65.00</code>, el promedio de <code>app</code>.</li><li><b>B.</b> <code>0.00</code>.</li><li><b>C.</b> <code>NULL</code>: su canal no tiene ningún importe para promediar, así que hace falta un respaldo (por ejemplo, la mediana global).</li><li><b>D.</b> <code>150.00</code>, el promedio global.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> Cada orden toma el promedio de su propio canal.</li><li><b>B · incorrecta.</b> <code>AVG</code> no convierte un grupo vacío en 0.</li><li><b>C · correcta.</b> Correcta. <code>AVG</code> sobre un grupo sin valores no nulos es <code>NULL</code> y <code>COALESCE(NULL, NULL)</code> sigue siendo <code>NULL</code>.</li><li><b>D · incorrecta.</b> La ventana está particionada por canal; no mira las demás órdenes.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.5</p><p class="qtext">Como respaldo se usa la mediana global de <code>amount</code> (valores no nulos: 120, 80, 200, 300, 50). ¿Con qué valor queda la orden 104?</p><pre class="code" data-lang="sql"><code>SELECT order_id,
+       COALESCE(amount,
+                (SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount)
+                 FROM orders)) AS amount_filled
+FROM orders;</code></pre><ul class="opts"><li><b>A.</b> 200.</li><li><b>B.</b> 150, la media.</li><li><b>C.</b> 120.</li><li><b>D.</b> 125.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> Es el cuarto valor ordenado, no el central.</li><li><b>B · incorrecta.</b> La media es 150; la mediana es el valor central de la lista ordenada.</li><li><b>C · correcta.</b> Correcta. Ordenados: 50, 80, 120, 200, 300; el central es 120. <code>PERCENTILE_CONT</code> ignora el <code>NULL</code>.</li><li><b>D · incorrecta.</b> Es 750 / 6: trataría el <code>NULL</code> como 0 y además sería una media, no una mediana.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Cinco formas de "sin dato" que no son <code>NULL</code></td><td><code>''</code>, <code>'N/A'</code>, <code>'null'</code>, <code>-1</code>, <code>0</code> o <code>'1900-01-01'</code> usados como centinela.</td></tr><tr><td>¿Para qué sirven <code>NULLIF</code> y <code>COALESCE</code> al limpiar faltantes?</td><td><code>NULLIF(x, '')</code> convierte un centinela en <code>NULL</code>; <code>COALESCE(x, reemplazo)</code> rellena el <code>NULL</code> con un valor.</td></tr><tr><td><code>COUNT(email)</code> = total de filas, pero hay correos vacíos. ¿Cómo los detectas?</td><td><code>COUNT(*) FILTER (WHERE TRIM(email) = '')</code>; <code>COUNT(col)</code> cuenta <code>''</code>. Luego <code>NULLIF(TRIM(email), '')</code> para tratarlos como faltantes.</td></tr><tr><td>¿Media, mediana o moda para rellenar faltantes?</td><td>Media: numéricos sin outliers fuertes. Mediana: sesgados o con outliers. Moda: categorías. Valor fijo solo si la regla de negocio lo dice.</td></tr><tr><td>¿Por qué la orden 104 sigue en <code>NULL</code> tras rellenar con la media de su canal?</td><td>Su canal (<code>store</code>) no tiene ningún importe para promediar. Hace falta un respaldo, como la mediana global (120).</td></tr><tr><td>¿Cómo encuentras órdenes sin cliente (integridad referencial)?</td><td><code>LEFT JOIN customers_raw c ON c.customer_id = o.customer_id WHERE c.customer_id IS NULL</code>: devuelve la orden 106 (cliente 9).</td></tr><tr><td>¿Qué compara el calificador del examen práctico DE501P?</td><td>El resultado exacto: columnas, tipos, valores permitidos, relleno de faltantes y redondeo pedidos. Verifica tu salida contra cada requisito.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-3-fechas-y-horas.html"><span>Anterior</span>2.3 Fechas y horas</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="2-5-validacion-de-datos.html"><span>Siguiente</span>2.5 Validación de datos</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.5, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7.2 Watermarks: tipos y uso · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">7.2 Watermarks: tipos y uso</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="7-quick-reference.html">Referencia rápida 7</a>
+  <a href="7-3-tipos-de-cdc.html">Siguiente: 7.3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 7 · Lección 7.2 · §19.2 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>El watermark solo avanza después de confirmar la carga</h1>
+  <p class="en">Watermarks: tipos y uso</p>
+  <p class="lede">Lección 7.2 del módulo "Profundización (sección 19)". El contenido sale de la guía integral de estudio DE101 (§19.2); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-1-indices-gin-y-brin.html"><span>Anterior</span>7.1 Índices GIN y BRIN</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-3-tipos-de-cdc.html"><span>Siguiente</span>7.3 Tipos de CDC</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Watermarks: tipos y uso</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Un watermark registra hasta dónde se procesó una fuente para que la siguiente ejecución continúe desde ahí.</p>
+<div class="table-scroll"><table><thead><tr><th>Tipo</th><th>Úsalo para</th><th>Limitación</th></tr></thead><tbody><tr><td>Timestamp (<code>updated_at</code>)</td><td>Tablas con actualizaciones; simple y común</td><td>Exige que toda modificación toque <code>updated_at</code>; no ve <code>DELETE</code> físicos; transacciones que confirman tarde pueden quedar detrás del watermark</td></tr><tr><td>ID o secuencia</td><td>Tablas de solo inserción (logs, eventos)</td><td>No ve updates ni deletes; las secuencias no garantizan orden de confirmación</td></tr><tr><td>Clave compuesta <code>(updated_at, id)</code></td><td>Muchos registros con el mismo timestamp</td><td>Requiere ordenar por ambas columnas</td></tr><tr><td>Posición del log (LSN, binlog/GTID, offset de Kafka)</td><td>CDC basado en log</td><td>Refleja el orden real de confirmación y captura I/U/D; se guarda como offset del conector</td></tr><tr><td>Event time (streaming)</td><td>Cerrar ventanas en Spark o Flink</td><td><code>max(event_time) - retraso permitido</code>; los eventos más viejos son tardíos</td></tr></tbody></table></div>
+<pre class="code" data-lang="sql"><code>-- Clave compuesta: no salta filas si el lote se corta en un timestamp repetido
+SELECT *
+FROM source_orders
+WHERE (updated_at, order_id) &gt; (:last_ts, :last_id)
+ORDER BY updated_at, order_id
+LIMIT 10000;</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Con <code>updated_at &gt; :wm</code> y lotes con <code>LIMIT</code>, si el corte cae a mitad de un grupo de filas con el mismo timestamp, las restantes se saltan. Mitigación para confirmaciones tardías: ventana de solapamiento (<em>lookback</em>) con deduplicación o <code>new_watermark = now() - margen</code>.</p></div>
+<ol><li>Leer con un límite superior fijo (<code>new_watermark</code>) definido al inicio de la ejecución.</li><li>Escribir los datos en el destino.</li><li>Avanzar el watermark <strong>solo después</strong> de confirmar la carga, idealmente en la misma transacción.</li><li>Hacer la carga idempotente (<code>MERGE</code>/<code>UPSERT</code>) para que reprocesar una ventana no duplique.</li></ol>
+<div class="box note"><p class="eyebrow">Nota</p><p>En streaming, más tolerancia de retraso da resultados más completos a cambio de más latencia y más estado en memoria; los eventos tardíos pueden descartarse o desviarse a un flujo aparte.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §19.2</p><p class="qtext">Se extrae en lotes de 10.000 con <code>WHERE updated_at &gt; :wm ORDER BY updated_at LIMIT 10000</code>. Muchas filas comparten timestamp y algunas nunca llegan al destino. ¿Qué lo corrige?</p><ul class="opts"><li><b>A.</b> Usar un watermark por <code>order_id</code>.</li><li><b>B.</b> Watermark compuesto: <code>WHERE (updated_at, order_id) &gt; (:last_ts, :last_id) ORDER BY updated_at, order_id</code>.</li><li><b>C.</b> Aumentar el tamaño del lote.</li><li><b>D.</b> Cambiar a <code>updated_at &gt;= :wm</code>.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> No detecta actualizaciones de filas ya leídas.</li><li><b>B · correcta.</b> Correcta. La clave de orden estable reanuda exactamente donde se cortó el lote.</li><li><b>C · incorrecta.</b> Reduce la probabilidad, pero el corte a mitad de un timestamp repetido puede seguir ocurriendo.</li><li><b>D · incorrecta.</b> Reprocesa filas y, si hay más de 10.000 con el mismo timestamp, el lote puede no avanzar nunca.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §19.2</p><p class="qtext">Una tabla de eventos usa <code>event_id</code> de una secuencia como watermark. Se observa que el evento 1005 nunca se cargó, aunque el 1006 sí. ¿Qué explicación encaja?</p><ul class="opts"><li><b>A.</b> Las secuencias garantizan orden de confirmación, así que 1005 nunca existió.</li><li><b>B.</b> Falta un índice BRIN sobre <code>event_id</code>.</li><li><b>C.</b> La transacción con 1005 confirmó después de que ya se leyó 1006 y el watermark avanzó; se mitiga con ventana de solapamiento y deduplicación, o con CDC por log.</li><li><b>D.</b> El watermark por ID detecta updates pero no inserts.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> No lo garantizan: el ID se asigna al insertar, no al confirmar.</li><li><b>B · incorrecta.</b> Un índice no cambia qué filas eran visibles en el momento de leer.</li><li><b>C · correcta.</b> Correcta. Un ID menor puede hacerse visible después de uno mayor.</li><li><b>D · incorrecta.</b> Es al revés: sirve para tablas de solo inserción y no ve updates ni deletes.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §19.2</p><p class="qtext">Un job de Spark Structured Streaming usa <code>watermark = max(event_time) - 10 minutos</code>. Se sube el retraso permitido a 60 minutos. ¿Qué efecto esperas?</p><ul class="opts"><li><b>A.</b> Ningún efecto: el watermark solo afecta a la escritura en disco.</li><li><b>B.</b> Menos latencia y menos estado.</li><li><b>C.</b> Se descartan más eventos tardíos.</li><li><b>D.</b> Resultados más completos, con más latencia para cerrar ventanas y más estado en memoria.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Decide cuándo se cierra una ventana y qué eventos se consideran tardíos.</li><li><b>B · incorrecta.</b> Esperar más eventos tardíos retrasa el cierre de ventanas y obliga a guardar más estado.</li><li><b>C · incorrecta.</b> Se descartan menos: la tolerancia es mayor.</li><li><b>D · correcta.</b> Correcta. Es el trade-off del watermark de event time.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td><code>jsonb_ops</code> frente a <code>jsonb_path_ops</code></td><td><code>jsonb_ops</code> (por defecto) soporta <code>@&gt;</code>, <code>?</code>, <code>?|</code>, <code>?&amp;</code> y jsonpath; es más grande. <code>jsonb_path_ops</code> solo soporta <code>@&gt;</code> y jsonpath, pero suele ser más pequeño y rápido para contención.</td></tr><tr><td>Ante un error <code>40001</code>, ¿qué se reintenta y cómo?</td><td>Toda la transacción, con backoff y jitter. Sin efectos externos (correos, APIs) dentro de ella. Las de solo lectura, <code>READ ONLY</code> (y <code>DEFERRABLE</code> para reportes largos).</td></tr><tr><td>Las cuatro reglas de oro del watermark</td><td>1) Límite superior fijo al inicio. 2) Escribir en destino. 3) Avanzar el watermark solo tras confirmar, idealmente en la misma transacción. 4) Carga idempotente.</td></tr><tr><td>¿Qué es el watermark de event time en streaming?</td><td><code>max(event_time) - retraso permitido</code>: hasta dónde se considera completa la información. Lo más viejo es tardío. Más tolerancia = más completitud, latencia y estado.</td></tr><tr><td>¿Por qué falla un watermark por ID de secuencia?</td><td>No ve updates ni deletes, y las secuencias no garantizan orden de confirmación: un ID menor puede confirmarse después de que ya se leyó uno mayor.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-1-indices-gin-y-brin.html"><span>Anterior</span>7.1 Índices GIN y BRIN</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-3-tipos-de-cdc.html"><span>Siguiente</span>7.3 Tipos de CDC</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §19.2, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

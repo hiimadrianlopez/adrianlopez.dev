@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.8 FULL JOIN frente a UNION: cómo reconocer cuál pide la pregunta · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.8 FULL JOIN frente a UNION: cómo reconocer cuál pide la pregunta</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-9-autouniones-self-join-unir-una.html">Siguiente: 1.9</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.8 · §20.8 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>UNION apila filas con las mismas columnas; FULL JOIN pone columnas lado a lado sin perder a nadie</h1>
+  <p class="en">FULL JOIN frente a UNION: cómo reconocer cuál pide la pregunta</p>
+  <p class="lede">Lección 1.8 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§20.8); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 6 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-7-union-union-all-intersect-y.html"><span>Anterior</span>1.7 UNION, UNION ALL, INTERSECT y EXCEPT</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-9-autouniones-self-join-unir-una.html"><span>Siguiente</span>1.9 Autouniones (self join): unir una tabla consigo misma</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>FULL JOIN frente a UNION: cómo reconocer cuál pide la pregunta</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Las dos conservan "todo lo de ambas tablas", y por eso se confunden en el examen. La diferencia está en <strong>la forma</strong> del resultado: <code>UNION</code>/<code>UNION ALL</code> necesita <strong>las mismas columnas</strong> (mismo significado, orden y tipos compatibles) y devuelve <strong>más filas</strong>; <code>FULL JOIN</code> (<code>FULL OUTER JOIN</code>) relaciona <strong>columnas distintas</strong> por una clave y devuelve <strong>más columnas</strong>, con <code>NULL</code> donde falta la pareja.</p>
+<div class="rule-box"><p class="eyebrow">Regla rápida</p><ol><li>¿Las tablas tienen <strong>las mismas columnas</strong> y la pregunta habla de "combinar", "apilar", "consolidar" o "agregar los registros de"? <strong><code>UNION</code> / <code>UNION ALL</code></strong> ("sin repetir" = <code>UNION</code>).</li><li>¿Las tablas tienen <strong>columnas distintas</strong> unidas por una clave y hay que conservar <strong>todas</strong> las filas de <strong>ambas</strong>, tengan o no coincidencia? <strong><code>FULL JOIN</code></strong>.</li><li>¿Solo las coincidencias? <strong><code>INNER JOIN</code></strong>. ¿Todas las de una tabla y las coincidencias de la otra? <strong><code>LEFT JOIN</code></strong>.</li></ol></div>
+<figure><div class="diagram-scroll"><svg viewBox="0 0 1080 400" role="img" aria-labelledby="fj-t"><title id="fj-t">UNION ALL apila las filas de sales_north y sales_south; FULL JOIN pone sus unidades lado a lado por producto con NULL donde falta la pareja</title><defs><marker id="fj-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><text x="20" y="60" class="t">sales_north</text><rect x="20" y="70" width="90" height="28" class="n-neutral"/><text x="65.0" y="88" class="lane c">product</text><rect x="110" y="70" width="90" height="28" class="n-neutral"/><text x="155.0" y="88" class="lane c">units</text><rect x="20" y="98" width="90" height="30" class="n-info"/><text x="65.0" y="117" class="m c" style="fill:var(--ink)">A</text><rect x="110" y="98" width="90" height="30" class="n-info"/><text x="155.0" y="117" class="m c" style="fill:var(--ink)">10</text><rect x="20" y="128" width="90" height="30" class="n-info"/><text x="65.0" y="147" class="m c" style="fill:var(--ink)">B</text><rect x="110" y="128" width="90" height="30" class="n-info"/><text x="155.0" y="147" class="m c" style="fill:var(--ink)">5</text><text x="20" y="186" class="t">sales_south</text><rect x="20" y="196" width="90" height="28" class="n-neutral"/><text x="65.0" y="214" class="lane c">product</text><rect x="110" y="196" width="90" height="28" class="n-neutral"/><text x="155.0" y="214" class="lane c">units</text><rect x="20" y="224" width="90" height="30" class="n-ai"/><text x="65.0" y="243" class="m c" style="fill:var(--ink)">B</text><rect x="110" y="224" width="90" height="30" class="n-ai"/><text x="155.0" y="243" class="m c" style="fill:var(--ink)">7</text><rect x="20" y="254" width="90" height="30" class="n-ai"/><text x="65.0" y="273" class="m c" style="fill:var(--ink)">C</text><rect x="110" y="254" width="90" height="30" class="n-ai"/><text x="155.0" y="273" class="m c" style="fill:var(--ink)">3</text><text x="20" y="26" class="lane">Entradas: mismas columnas</text><text x="300" y="26" class="lane">UNION ALL: apila filas</text><text x="300" y="60" class="m">branch, product, units</text><rect x="300" y="70" width="100" height="28" class="n-neutral"/><text x="350.0" y="88" class="lane c">branch</text><rect x="400" y="70" width="90" height="28" class="n-neutral"/><text x="445.0" y="88" class="lane c">product</text><rect x="490" y="70" width="80" height="28" class="n-neutral"/><text x="530.0" y="88" class="lane c">units</text><rect x="300" y="98" width="100" height="30" class="n-info"/><text x="350.0" y="117" class="m c" style="fill:var(--ink)">north</text><rect x="400" y="98" width="90" height="30" class="n-info"/><text x="445.0" y="117" class="m c" style="fill:var(--ink)">A</text><rect x="490" y="98" width="80" height="30" class="n-info"/><text x="530.0" y="117" class="m c" style="fill:var(--ink)">10</text><rect x="300" y="128" width="100" height="30" class="n-info"/><text x="350.0" y="147" class="m c" style="fill:var(--ink)">north</text><rect x="400" y="128" width="90" height="30" class="n-info"/><text x="445.0" y="147" class="m c" style="fill:var(--ink)">B</text><rect x="490" y="128" width="80" height="30" class="n-info"/><text x="530.0" y="147" class="m c" style="fill:var(--ink)">5</text><rect x="300" y="158" width="100" height="30" class="n-ai"/><text x="350.0" y="177" class="m c" style="fill:var(--ink)">south</text><rect x="400" y="158" width="90" height="30" class="n-ai"/><text x="445.0" y="177" class="m c" style="fill:var(--ink)">B</text><rect x="490" y="158" width="80" height="30" class="n-ai"/><text x="530.0" y="177" class="m c" style="fill:var(--ink)">7</text><rect x="300" y="188" width="100" height="30" class="n-ai"/><text x="350.0" y="207" class="m c" style="fill:var(--ink)">south</text><rect x="400" y="188" width="90" height="30" class="n-ai"/><text x="445.0" y="207" class="m c" style="fill:var(--ink)">C</text><rect x="490" y="188" width="80" height="30" class="n-ai"/><text x="530.0" y="207" class="m c" style="fill:var(--ink)">3</text><text x="300" y="242" class="flow">mismas columnas, más filas:</text><text x="300" y="258" class="flow">la sucursal de abajo va debajo</text><text x="680" y="26" class="lane">FULL JOIN: columnas lado a lado</text><text x="680" y="60" class="m">ON s.product = n.product</text><rect x="680" y="70" width="100" height="28" class="n-neutral"/><text x="730.0" y="88" class="lane c">product</text><rect x="780" y="70" width="125" height="28" class="n-neutral"/><text x="842.5" y="88" class="lane c">units_north</text><rect x="905" y="70" width="125" height="28" class="n-neutral"/><text x="967.5" y="88" class="lane c">units_south</text><rect x="680" y="98" width="100" height="30" class="n-neutral"/><text x="730.0" y="117" class="m c" style="fill:var(--ink)">A</text><rect x="780" y="98" width="125" height="30" class="n-info"/><text x="842.5" y="117" class="m c" style="fill:var(--ink)">10</text><rect x="905" y="98" width="125" height="30" class="n-crit" style="stroke-dasharray:4 3"/><text x="967.5" y="117" class="flow-crit c">NULL</text><rect x="680" y="128" width="100" height="30" class="n-neutral"/><text x="730.0" y="147" class="m c" style="fill:var(--ink)">B</text><rect x="780" y="128" width="125" height="30" class="n-info"/><text x="842.5" y="147" class="m c" style="fill:var(--ink)">5</text><rect x="905" y="128" width="125" height="30" class="n-ai"/><text x="967.5" y="147" class="m c" style="fill:var(--ink)">7</text><rect x="680" y="158" width="100" height="30" class="n-neutral"/><text x="730.0" y="177" class="m c" style="fill:var(--ink)">C</text><rect x="780" y="158" width="125" height="30" class="n-crit" style="stroke-dasharray:4 3"/><text x="842.5" y="177" class="flow-crit c">NULL</text><rect x="905" y="158" width="125" height="30" class="n-ai"/><text x="967.5" y="177" class="m c" style="fill:var(--ink)">3</text><text x="680" y="212" class="flow">más columnas, NULL donde falta la pareja;</text><text x="680" y="228" class="flow">COALESCE(n.product, s.product) da la clave</text><path d="M204 115 H296" class="e" marker-end="url(#fj-a)"/><path d="M204 239 C250 239 250 190 296 190" class="e" marker-end="url(#fj-a)"/><text x="627" y="145" class="flow c">frente a</text><line x1="20" y1="300" x2="1060" y2="300" class="grid-line"/><text x="20" y="326" class="lane">Qué productos conserva cada join desde sales_north</text><rect x="20" y="340" width="246" height="46" rx="8" class="n-neutral"/><text x="34" y="368" class="t">INNER JOIN</text><text x="140" y="361" class="m" style="fill:var(--ink)">B</text><text x="140" y="377" class="s">pierde A y C</text><rect x="282" y="340" width="246" height="46" rx="8" class="n-neutral"/><text x="296" y="368" class="t">LEFT JOIN</text><text x="402" y="361" class="m" style="fill:var(--ink)">A, B</text><text x="402" y="377" class="s">pierde C</text><rect x="544" y="340" width="246" height="46" rx="8" class="n-neutral"/><text x="558" y="368" class="t">RIGHT JOIN</text><text x="664" y="361" class="m" style="fill:var(--ink)">B, C</text><text x="664" y="377" class="s">pierde A</text><rect x="806" y="340" width="246" height="46" rx="8" class="n-dc"/><text x="820" y="368" class="t">FULL JOIN</text><text x="926" y="361" class="m" style="fill:var(--ink)">A, B, C</text><text x="926" y="377" class="s">no pierde nada</text></svg></div><figcaption><span class="key"><span class="sw info"></span>Fila o dato de sales_north</span><span class="key"><span class="sw ai"></span>Fila o dato de sales_south</span><span class="key"><span class="sw crit"></span>NULL: el producto no está en esa sucursal</span><span>Datos y resultados de la sección 20.8, verificados en PostgreSQL.</span></figcaption></figure>
+<pre class="code" data-lang="sql"><code>CREATE TABLE sales_north (product text, units int);
+CREATE TABLE sales_south (product text, units int);
+INSERT INTO sales_north VALUES ('A', 10), ('B', 5);
+INSERT INTO sales_south VALUES ('B', 7), ('C', 3);</code></pre>
+<div class="cols side-by-side"><div class="box"><p><strong>Pregunta tipo UNION:</strong> "Combina las ventas de ambas sucursales en una sola tabla para analizarlas juntas". Mismas columnas: se apilan.</p>
+<pre class="code" data-lang="sql"><code>SELECT 'north' AS branch, product, units FROM sales_north
+UNION ALL
+SELECT 'south' AS branch, product, units FROM sales_south
+ORDER BY branch, product;
+-- north | A | 10
+-- north | B |  5
+-- south | B |  7
+-- south | C |  3</code></pre></div><div class="box"><p><strong>Pregunta tipo FULL JOIN:</strong> "Para cada producto, las unidades del norte y del sur en la misma fila, incluidos los que solo se vendieron en una sucursal". Lado a lado por <code>product</code>.</p>
+<pre class="code" data-lang="sql"><code>SELECT COALESCE(n.product, s.product) AS product,
+       n.units AS units_north,
+       s.units AS units_south
+FROM sales_north n
+FULL JOIN sales_south s ON s.product = n.product
+ORDER BY product;
+-- A | 10   | NULL
+-- B |  5   |  7
+-- C | NULL |  3</code></pre></div></div>
+<div class="table-scroll"><table><thead><tr><th>Join desde <code>sales_north</code></th><th>Productos que quedan</th><th>Se pierde</th></tr></thead><tbody><tr><td><code>INNER JOIN</code></td><td>B (el único en ambas)</td><td>A y C</td></tr><tr><td><code>LEFT JOIN</code></td><td>A y B</td><td>C</td></tr><tr><td><code>RIGHT JOIN</code></td><td>B y C</td><td>A</td></tr><tr><td><code>FULL JOIN</code></td><td>A, B y C</td><td>Nada</td></tr></tbody></table></div>
+<div class="table-scroll"><table><thead><tr><th>La respuesta suele ser <code>FULL JOIN</code> cuando...</th><th>La respuesta suele ser <code>UNION</code> / <code>UNION ALL</code> cuando...</th></tr></thead><tbody><tr><td>Se compara <strong>presupuesto contra gasto real</strong> por cuenta y hay cuentas con presupuesto sin gasto y gastos sin presupuesto</td><td>Hay tablas con la <strong>misma estructura</strong> separadas por periodo (<code>sales_2023</code>, <code>sales_2024</code>), región o sistema</td></tr><tr><td>Se <strong>reconcilian</strong> dos sistemas (CRM contra facturación): qué está en ambos, solo en uno o solo en el otro</td><td>Se juntan listas de un mismo tipo de dato: "todos los correos de clientes y proveedores"</td></tr><tr><td>Se listan <strong>empleados y departamentos</strong>, incluidos empleados sin departamento y departamentos sin empleados</td><td>"Sin repetir" es <code>UNION</code>; si se conservan duplicados o no hay solapamiento, <code>UNION ALL</code> (más barato)</td></tr><tr><td>Se unen dos tablas de hechos ya agregadas por la misma clave (ventas y devoluciones por día, sección 5.1)</td><td>La salida debe tener las mismas columnas y más filas</td></tr></tbody></table></div>
+<pre class="code" data-lang="sql"><code>-- Reconciliación: filas que solo existen en un lado
+SELECT COALESCE(n.product, s.product) AS product,
+       CASE WHEN n.product IS NULL THEN 'solo sur'
+            WHEN s.product IS NULL THEN 'solo norte'
+            ELSE 'ambas' END AS status
+FROM sales_north n
+FULL JOIN sales_south s ON s.product = n.product
+ORDER BY product;
+-- A | solo norte
+-- B | ambas
+-- C | solo sur</code></pre>
+<pre class="code" data-lang="sql"><code>-- Productos vendidos en cualquier sucursal, sin repetir
+SELECT product FROM sales_north
+UNION
+SELECT product FROM sales_south
+ORDER BY product;
+-- A
+-- B
+-- C</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>FULL JOIN</code> deja <code>NULL</code> en la clave del lado sin pareja: usa <code>COALESCE(a.key, b.key)</code> para mostrar una sola columna de clave. Y filtrar en el <code>WHERE</code> una columna de un lado (<code>WHERE n.units &gt; 0</code>) elimina las filas donde ese lado es <code>NULL</code>: el <code>FULL JOIN</code> se comporta como un <code>LEFT JOIN</code> (aquí se pierde C).</p></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>FULL JOIN</code> no "apila" filas: si las tablas tienen las mismas columnas y se quiere una lista única, la respuesta es <code>UNION</code>. <code>UNION</code> no exige los mismos nombres de columna, solo el mismo número y tipos compatibles; los nombres salen de la primera consulta. MySQL no tiene <code>FULL JOIN</code> (PostgreSQL sí); emularlo con <code>LEFT JOIN ... UNION ... RIGHT JOIN</code> es una alternativa válida.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.8</p><p class="qtext">Tienes <code>budget(account, amount)</code> y <code>actual(account, spent)</code>. Hay cuentas con presupuesto sin gasto y gastos sin presupuesto. Quieres ver ambas cifras en la misma fila sin perder ninguna cuenta. ¿Qué usas?</p><ul class="opts"><li><b>A.</b> <code>FULL JOIN</code> por <code>account</code>, con <code>COALESCE(b.account, a.account)</code> para la clave.</li><li><b>B.</b> <code>INNER JOIN</code> por <code>account</code>.</li><li><b>C.</b> <code>LEFT JOIN</code> desde <code>budget</code>.</li><li><b>D.</b> <code>UNION ALL</code> de las dos tablas.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. Columnas distintas lado a lado y ninguna cuenta perdida; el <code>NULL</code> marca la cifra que falta.</li><li><b>B · incorrecta.</b> Solo deja las cuentas que están en ambas tablas: se pierden las que tienen solo presupuesto o solo gasto.</li><li><b>C · incorrecta.</b> Pierde los gastos de cuentas sin presupuesto.</li><li><b>D · incorrecta.</b> Apilaría las filas en las mismas columnas: presupuesto y gasto quedarían en filas distintas, no en la misma fila.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.8</p><p class="qtext">Tienes <code>sales_2023</code> y <code>sales_2024</code> con exactamente las mismas columnas y quieres analizarlas como una sola tabla. ¿Qué usas?</p><ul class="opts"><li><b>A.</b> <code>FULL JOIN</code> por <code>order_id</code>.</li><li><b>B.</b> <code>UNION ALL</code> (o <code>UNION</code> si hay que eliminar filas duplicadas).</li><li><b>C.</b> <code>CROSS JOIN</code>.</li><li><b>D.</b> <code>INNER JOIN</code> por <code>customer_id</code>.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> No hay que poner columnas lado a lado: las ventas de cada año son filas distintas con la misma estructura.</li><li><b>B · correcta.</b> Correcta. No es un join: se apilan filas con las mismas columnas.</li><li><b>C · incorrecta.</b> Produciría todas las combinaciones de ventas de 2023 con ventas de 2024.</li><li><b>D · incorrecta.</b> Solo dejaría clientes con compras en ambos años y duplicaría columnas.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.8</p><p class="qtext">Con <code>sales_north</code> = (A, 10), (B, 5) y <code>sales_south</code> = (B, 7), (C, 3), ¿qué devuelve esta consulta?</p><pre class="code" data-lang="sql"><code>SELECT COALESCE(n.product, s.product) AS product,
+       n.units AS units_north,
+       s.units AS units_south
+FROM sales_north n
+FULL JOIN sales_south s ON s.product = n.product
+ORDER BY product;</code></pre><ul class="opts"><li><b>A.</b> Cuatro filas: A 10, B 5, B 7 y C 3, en dos columnas.</li><li><b>B.</b> <code>A | 10 | NULL</code>, <code>B | 5 | 7</code>, <code>C | NULL | 3</code>.</li><li><b>C.</b> <code>A | 10 | NULL</code>, <code>B | 5 | 7</code>.</li><li><b>D.</b> <code>B | 5 | 7</code>.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Eso es apilar con <code>UNION ALL</code>; <code>FULL JOIN</code> combina B en una sola fila.</li><li><b>B · correcta.</b> Correcta. Resultado verificado: tres productos, cada sucursal en su columna y <code>NULL</code> donde no vendió.</li><li><b>C · incorrecta.</b> Es el resultado de un <code>LEFT JOIN</code> desde el norte: se pierde C.</li><li><b>D · incorrecta.</b> Es el resultado de un <code>INNER JOIN</code>: solo el producto presente en ambas.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td><code>UNION</code> frente a <code>FULL JOIN</code>: ¿qué forma tiene cada resultado?</td><td><code>UNION</code>/<code>UNION ALL</code>: mismas columnas, más filas (apila). <code>FULL JOIN</code>: más columnas lado a lado por una clave, con <code>NULL</code> donde falta la pareja.</td></tr><tr><td>Regla rápida: ¿cuándo la respuesta es <code>FULL JOIN</code> y cuándo <code>UNION</code>?</td><td>Mismas columnas y "combinar, apilar, consolidar": <code>UNION</code>/<code>UNION ALL</code>. Columnas distintas unidas por clave y conservar todas las filas de ambas tablas: <code>FULL JOIN</code>.</td></tr><tr><td><code>sales_north</code> (A, B) y <code>sales_south</code> (B, C) unidas por <code>product</code>: ¿qué conserva cada join?</td><td><code>INNER</code>: B. <code>LEFT</code> desde el norte: A y B. <code>RIGHT</code>: B y C. <code>FULL</code>: A, B y C.</td></tr><tr><td>¿Por qué se usa <code>COALESCE(n.product, s.product)</code> tras un <code>FULL JOIN</code>?</td><td>Porque el lado sin pareja deja la clave en <code>NULL</code>: <code>COALESCE</code> muestra una sola columna de clave completa (A, B, C).</td></tr><tr><td>¿Qué le pasa a un <code>FULL JOIN</code> si filtras <code>WHERE n.units &gt; 0</code>?</td><td>Elimina las filas donde el lado norte es <code>NULL</code> (el producto C): en la práctica se comporta como un <code>LEFT JOIN</code>.</td></tr><tr><td>¿Cómo marcas en una reconciliación qué filas están solo en un lado?</td><td><code>FULL JOIN</code> y <code>CASE WHEN n.product IS NULL THEN 'solo sur' WHEN s.product IS NULL THEN 'solo norte' ELSE 'ambas' END</code>.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-7-union-union-all-intersect-y.html"><span>Anterior</span>1.7 UNION, UNION ALL, INTERSECT y EXCEPT</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-9-autouniones-self-join-unir-una.html"><span>Siguiente</span>1.9 Autouniones (self join): unir una tabla consigo misma</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.8, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

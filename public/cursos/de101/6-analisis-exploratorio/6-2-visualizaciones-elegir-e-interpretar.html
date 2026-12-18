@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>6.2 Visualizaciones: elegir e interpretar · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">6.2 Visualizaciones: elegir e interpretar</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="6-quick-reference.html">Referencia rápida 6</a>
+  <a href="../7-profundizacion/7-1-indices-gin-y-brin.html">Siguiente: 7.1</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 6 · Lección 6.2 · §20.14 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Elige el gráfico por la pregunta: categoría, distribución, tiempo o relación</h1>
+  <p class="en">Visualizaciones: elegir e interpretar</p>
+  <p class="lede">Lección 6.2 del módulo "Análisis exploratorio". El contenido sale de la guía integral de estudio DE101 (§20.14); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 6 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="6-1-analisis-exploratorio-y-estadistica.html"><span>Anterior</span>6.1 Análisis exploratorio y estadística</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../7-profundizacion/7-1-indices-gin-y-brin.html"><span>Siguiente</span>7.1 Índices GIN y BRIN</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Visualizaciones: elegir e interpretar</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<div class="table-scroll"><table><thead><tr><th>Gráfico</th><th>Responde</th><th>Cuidado</th></tr></thead><tbody><tr><td>Barras</td><td>Comparar una medida entre categorías</td><td>Las barras empiezan en cero</td></tr><tr><td>Histograma</td><td>Distribución de una numérica continua en intervalos (bins): forma, sesgo, modas, huecos</td><td>Barras contiguas porque el eje es continuo; no es un gráfico de barras</td></tr><tr><td>Box plot</td><td>Resumen de cinco números; comparar distribuciones entre grupos</td><td>Los puntos fuera de los bigotes son <em>posibles</em> outliers: investígalos</td></tr><tr><td>Línea</td><td>Evolución en el tiempo: tendencia, estacionalidad, picos</td><td>No para categorías sin orden</td></tr><tr><td>Dispersión (scatterplot)</td><td>Relación entre dos numéricas: dirección, forma, fuerza, outliers</td><td>Una tendencia clara no prueba causalidad</td></tr><tr><td>Heatmap</td><td>Matriz con color por valor: correlaciones (-1 a 1) o intensidad (día × hora)</td><td>Correlación cercana a 0 = poca relación <strong>lineal</strong>, no ausencia de relación</td></tr><tr><td>Tabla dinámica (pivot)</td><td>Medida agregada en el cruce de dos categorías (región × trimestre)</td><td>En SQL, agregación condicional</td></tr></tbody></table></div>
+<p>Un box plot se lee de izquierda a derecha: la caja va de Q1 a Q3 (el IQR), la línea interior es la mediana, los bigotes llegan hasta el último dato dentro de 1.5 × IQR y los puntos de fuera son posibles outliers.</p>
+<figure><div class="diagram-scroll"><svg viewBox="0 0 1080 318" role="img" aria-labelledby="bx-t"><title id="bx-t">Anatomía de un box plot: Q1, mediana, Q3, bigotes hasta 1.5 veces el IQR y posibles outliers, con sesgo a la derecha</title><defs><marker id="bx-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="bx-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker></defs><path d="M80 240 H994" class="e" marker-end="url(#bx-a)"/><line x1="80" y1="236" x2="80" y2="244" class="grid-line"/><text x="80" y="260" class="s c">0</text><line x1="170" y1="236" x2="170" y2="244" class="grid-line"/><text x="170" y="260" class="s c">10</text><line x1="260" y1="236" x2="260" y2="244" class="grid-line"/><text x="260" y="260" class="s c">20</text><line x1="350" y1="236" x2="350" y2="244" class="grid-line"/><text x="350" y="260" class="s c">30</text><line x1="440" y1="236" x2="440" y2="244" class="grid-line"/><text x="440" y="260" class="s c">40</text><line x1="530" y1="236" x2="530" y2="244" class="grid-line"/><text x="530" y="260" class="s c">50</text><line x1="620" y1="236" x2="620" y2="244" class="grid-line"/><text x="620" y="260" class="s c">60</text><line x1="710" y1="236" x2="710" y2="244" class="grid-line"/><text x="710" y="260" class="s c">70</text><line x1="800" y1="236" x2="800" y2="244" class="grid-line"/><text x="800" y="260" class="s c">80</text><line x1="890" y1="236" x2="890" y2="244" class="grid-line"/><text x="890" y="260" class="s c">90</text><line x1="980" y1="236" x2="980" y2="244" class="grid-line"/><text x="980" y="260" class="s c">100</text><text x="990" y="282" class="s" text-anchor="end">minutos de entrega (valores ilustrativos)</text><path d="M188 150 H260" class="e"/><path d="M188 134 V166" class="e"/><path d="M440 150 H656" class="e"/><path d="M656 134 V166" class="e"/><rect x="260" y="122" width="180" height="56" rx="3" class="n-dc"/><path d="M332 122 V178" class="e-acc" style="stroke-width:3"/><path d="M710 96 V214" class="e-dash"/><text x="710" y="72" class="flow c">valla superior</text><text x="710" y="88" class="m c">Q3 + 1.5 × IQR = 70</text><circle cx="845" cy="150" r="7" class="b-crit"/><circle cx="908" cy="150" r="7" class="b-crit"/><text x="876.5" y="128" class="flow-crit c">posibles outliers</text><text x="876.5" y="180" class="s c">85 y 92: investigar</text><path d="M260 112 V104 H440 V112" class="e"/><text x="350.0" y="96" class="flow c">IQR = Q3 − Q1 = 20</text><text x="252" y="104" class="t" text-anchor="end">Q1 = 20</text><text x="252" y="120" class="s" text-anchor="end">percentil 25</text><text x="448" y="104" class="t">Q3 = 40</text><text x="448" y="120" class="s">percentil 75</text><text x="332" y="198" class="flow-acc c">mediana = 28</text><text x="188" y="198" class="s c">bigote inferior: mín. 12</text><text x="548.0" y="140" class="s c">bigote superior</text><text x="660" y="198" class="s" text-anchor="end">último dato dentro: 64</text><text x="20" y="30" class="lane">Cómo se lee</text><text x="20" y="50" class="flow">Valla inferior: Q1 − 1.5 × IQR = −10, ningún dato por debajo. Bigote superior largo y mediana cerca de Q1: sesgo a la derecha (media &gt; mediana).</text><text x="20" y="304" class="flow">El bigote termina en el último dato dentro de la valla, no en la valla misma; lo que queda fuera se dibuja como punto.</text></svg></div><figcaption><span class="key"><span class="sw dc"></span>Caja: de Q1 a Q3 (IQR)</span><span class="key"><span class="sw art"></span>Mediana</span><span class="key"><span class="sw crit"></span>Posibles outliers</span><span class="key"><span class="sw dash"></span>Valla Q3 + 1.5 × IQR</span><span>Valores ilustrativos de elaboración propia (sección 20.14).</span></figcaption></figure>
+<ul><li><strong>Sesgo a la derecha (positivo):</strong> cola larga hacia valores altos; media &gt; mediana (ingresos, tiempos de respuesta). En el box plot, el bigote superior es más largo y la mediana queda cerca de Q1.</li><li><strong>Sesgo a la izquierda:</strong> cola hacia valores bajos; media &lt; mediana. <strong>Simétrica:</strong> media ≈ mediana. <strong>Bimodal:</strong> dos picos; suele indicar dos poblaciones mezcladas.</li></ul>
+<p>Tabla dinámica en SQL, canal × mes:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    channel,
+    SUM(amount) FILTER (WHERE DATE_TRUNC('month', order_date) = '2024-01-01') AS jan,
+    SUM(amount) FILTER (WHERE DATE_TRUNC('month', order_date) = '2024-02-01') AS feb,
+    SUM(amount) FILTER (WHERE DATE_TRUNC('month', order_date) = '2024-03-01') AS mar
+FROM orders
+GROUP BY channel
+ORDER BY channel;
+-- app   | NULL   |  80.00 |  50.00
+-- store | NULL   |  NULL  |  NULL
+-- web   | 120.00 | 200.00 | 300.00</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Para comparar la distribución de un importe entre cinco regiones, el box plot es mejor que cinco promedios en barras: muestra mediana, dispersión y outliers de cada grupo.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.14</p><p class="qtext">Quieres ver si el tiempo de entrega tiene outliers y comparar su dispersión entre tres almacenes. ¿Qué gráfico?</p><ul class="opts"><li><b>A.</b> Barras con el promedio por almacén.</li><li><b>B.</b> Un gráfico de pastel.</li><li><b>C.</b> Un gráfico de línea.</li><li><b>D.</b> Un box plot por almacén.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Un promedio oculta la dispersión y los outliers.</li><li><b>B · incorrecta.</b> Muestra proporciones de un total, no distribuciones.</li><li><b>C · incorrecta.</b> Es para evolución en el tiempo; los almacenes no tienen orden.</li><li><b>D · correcta.</b> Correcta. Muestra mediana, IQR, bigotes y posibles outliers de cada grupo lado a lado.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.14</p><p class="qtext">¿Qué gráfico muestra la correlación entre diez variables numéricas a la vez?</p><ul class="opts"><li><b>A.</b> Diez histogramas.</li><li><b>B.</b> Un gráfico de barras apiladas.</li><li><b>C.</b> Un scatterplot.</li><li><b>D.</b> Un heatmap de la matriz de correlación.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Cada histograma muestra una variable sola, no su relación con las demás.</li><li><b>B · incorrecta.</b> Compara composición por categoría, no correlaciones.</li><li><b>C · incorrecta.</b> Compara solo dos variables a la vez (harían falta 45 gráficos).</li><li><b>D · correcta.</b> Correcta. Cada celda colorea la correlación (-1 a 1) entre un par de variables.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.14</p><p class="qtext">En un histograma de tiempos de respuesta, la cola se extiende hacia la derecha. ¿Cómo se ordenan media y mediana?</p><ul class="opts"><li><b>A.</b> Media &lt; mediana.</li><li><b>B.</b> No se puede saber sin los datos exactos.</li><li><b>C.</b> Media = mediana.</li><li><b>D.</b> Media &gt; mediana (sesgo positivo).</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Eso corresponde a una cola hacia la izquierda.</li><li><b>B · incorrecta.</b> La forma ya indica el orden en una distribución unimodal sesgada.</li><li><b>C · incorrecta.</b> Ocurre (aproximadamente) en distribuciones simétricas.</li><li><b>D · correcta.</b> Correcta. Los valores altos de la cola arrastran la media; la mediana queda más cerca del grueso de los datos.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Histograma frente a gráfico de barras</td><td>Histograma: distribución de una variable numérica en intervalos, barras contiguas. Barras: una medida por categoría.</td></tr><tr><td>Partes de un box plot</td><td>Caja de Q1 a Q3 (IQR), línea de la mediana, bigotes hasta el último dato dentro de 1.5 × IQR y puntos fuera como posibles outliers.</td></tr><tr><td>Con Q1 = 20 y Q3 = 40, ¿desde qué valor un punto es posible outlier por arriba?</td><td>IQR = 20; valla superior = Q3 + 1.5 × 20 = 70. Un valor mayor que 70 queda fuera del bigote.</td></tr><tr><td>Cola larga hacia la derecha: ¿cómo se ordenan media y mediana?</td><td>Media &gt; mediana (sesgo positivo). En el box plot, el bigote superior es más largo.</td></tr><tr><td>¿Qué gráfico para correlación entre diez variables, una serie temporal y outliers por grupo?</td><td>Heatmap de la matriz de correlación; gráfico de línea; box plot por grupo.</td></tr><tr><td>¿Cómo construyes una tabla dinámica en SQL?</td><td>Con agregación condicional: una columna por categoría, por ejemplo <code>SUM(amount) FILTER (WHERE DATE_TRUNC('month', order_date) = '2024-01-01') AS jan</code>, agrupando por la otra.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="6-1-analisis-exploratorio-y-estadistica.html"><span>Anterior</span>6.1 Análisis exploratorio y estadística</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../7-profundizacion/7-1-indices-gin-y-brin.html"><span>Siguiente</span>7.1 Índices GIN y BRIN</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.14, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

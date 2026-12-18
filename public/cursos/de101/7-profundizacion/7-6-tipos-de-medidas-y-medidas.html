@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7.6 Tipos de medidas y medidas semi-aditivas · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">7.6 Tipos de medidas y medidas semi-aditivas</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="7-quick-reference.html">Referencia rápida 7</a>
+  <a href="7-7-funciones-de-ventana-over-partition.html">Siguiente: 7.7</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 7 · Lección 7.6 · §19.6 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Un saldo se suma entre cuentas, nunca a lo largo del tiempo</h1>
+  <p class="en">Tipos de medidas y medidas semi-aditivas</p>
+  <p class="lede">Lección 7.6 del módulo "Profundización (sección 19)". El contenido sale de la guía integral de estudio DE101 (§19.6); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 2 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-5-vacuum-full-dead-tuples-y.html"><span>Anterior</span>7.5 VACUUM FULL, dead tuples y degradación de rendimiento</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-7-funciones-de-ventana-over-partition.html"><span>Siguiente</span>7.7 Funciones de ventana: OVER (PARTITION BY ...)</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Tipos de medidas y medidas semi-aditivas</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<div class="table-scroll"><table><thead><tr><th>Medida</th><th>Se suma por</th><th>Ejemplos</th></tr></thead><tbody><tr><td>Aditiva</td><td>Todas las dimensiones</td><td>Importe de ventas, unidades, costo</td></tr><tr><td>Semi-aditiva</td><td>Algunas dimensiones, no el tiempo</td><td>Saldo, inventario disponible, empleados activos, clientes suscritos</td></tr><tr><td>No aditiva</td><td>Ninguna</td><td>Porcentajes, ratios, márgenes, precios unitarios, promedios ya calculados, conteos distintos</td></tr></tbody></table></div>
+<p>Con saldos A = 100 y B = 200 el 2026-12-01, y A = 150 y B = 200 el 2026-12-02: el total del banco el día 1 es 300 (sumar entre cuentas es válido), pero "saldo de A en diciembre = 100 + 150 = 250" no tiene sentido. Un saldo es una foto, no un flujo. En el tiempo se usa el <strong>cierre</strong> (último valor), la <strong>apertura</strong> (primero), el <strong>promedio</strong> o el mínimo/máximo del periodo. Las tablas <em>periodic snapshot</em> suelen tener medidas semi-aditivas.</p>
+<pre class="code" data-lang="sql"><code>-- Saldo total de cierre de cada mes
+WITH ranked AS (
+    SELECT account_id,
+           DATE_TRUNC('month', balance_date) AS month,
+           balance,
+           ROW_NUMBER() OVER (
+               PARTITION BY account_id, DATE_TRUNC('month', balance_date)
+               ORDER BY balance_date DESC
+           ) AS rn
+    FROM fact_account_balance
+)
+SELECT month, SUM(balance) AS total_closing_balance
+FROM ranked
+WHERE rn = 1
+GROUP BY month
+ORDER BY month;</code></pre>
+<pre class="code" data-lang="sql"><code>-- No aditiva: recalcular desde los componentes, no promediar
+SELECT AVG(margin_pct) FROM store_results;                         -- incorrecto
+SELECT SUM(profit) / NULLIF(SUM(revenue), 0) AS margin_pct
+FROM store_results;                                                -- correcto
+
+-- Media ponderada de una tasa
+SELECT SUM(conversion_rate * visits) / NULLIF(SUM(visits), 0)
+FROM conversion_by_region;</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>COUNT(DISTINCT customer_id)</code> por mes no se suma para obtener el total anual: un cliente puede aparecer en varios meses. Hay que recalcular el conteo distinto sobre el año.</p></div>
+<div class="table-scroll"><table><thead><tr><th>Media</th><th>Cálculo</th><th>Cuándo</th></tr></thead><tbody><tr><td>Aritmética</td><td>suma / n</td><td>La habitual</td></tr><tr><td>Ponderada</td><td><code>SUM(valor * peso) / SUM(peso)</code></td><td>Grupos de tamaños distintos (tasas por región según volumen); equivale a recalcular desde numerador y denominador</td></tr><tr><td>Geométrica</td><td>raíz n-ésima del producto</td><td>Tasas de crecimiento compuesto</td></tr><tr><td>Armónica</td><td>n / suma de inversos</td><td>Velocidades o ratios por unidad</td></tr></tbody></table></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §19.6</p><p class="qtext">Con <code>fact_account_balance</code> (un saldo por cuenta y día) se pide el saldo total de cierre de cada mes. ¿Qué cálculo es correcto?</p><ul class="opts"><li><b>A.</b> <code>MAX(balance)</code> por cuenta y mes, y luego sumar.</li><li><b>B.</b> <code>SUM(balance)</code> agrupando por mes.</li><li><b>C.</b> <code>AVG(balance)</code> por mes multiplicado por el número de cuentas.</li><li><b>D.</b> Por cuenta y mes, el último saldo (<code>ROW_NUMBER ... ORDER BY balance_date DESC</code>, <code>rn = 1</code>), y sumar esos cierres por mes.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> El máximo del mes no es el cierre; un saldo puede bajar al final.</li><li><b>B · incorrecta.</b> Suma todos los días de todas las cuentas: trata un saldo como un flujo.</li><li><b>C · incorrecta.</b> Da un saldo promedio aproximado, no el saldo de cierre.</li><li><b>D · correcta.</b> Correcta. Cierre por cuenta (último valor del periodo) y después suma entre cuentas, que sí es válida.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §5.2, §19.6</p><p class="qtext">Cada tienda tiene <code>profit</code>, <code>revenue</code> y <code>margin_pct</code>. Se pide el margen de la cadena. ¿Qué expresión es correcta?</p><ul class="opts"><li><b>A.</b> <code>SUM(margin_pct)</code>.</li><li><b>B.</b> La mediana de <code>margin_pct</code>.</li><li><b>C.</b> <code>AVG(margin_pct)</code>.</li><li><b>D.</b> <code>SUM(profit) / NULLIF(SUM(revenue), 0)</code>.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Sumar porcentajes no tiene sentido: es una medida no aditiva.</li><li><b>B · incorrecta.</b> Sigue ignorando el peso de cada tienda.</li><li><b>C · incorrecta.</b> Promedia márgenes sin ponderar por ingresos: una tienda pequeña pesa igual que una grande.</li><li><b>D · correcta.</b> Correcta. Las no aditivas se recalculan desde sus componentes aditivos; <code>NULLIF</code> evita dividir entre cero.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §19.6</p><p class="qtext">Un tablero suma los clientes activos distintos de cada mes para mostrar los clientes activos del año. ¿Cuál es el problema?</p><ul class="opts"><li><b>A.</b> El conteo distinto es no aditivo: hay que recalcular <code>COUNT(DISTINCT customer_id)</code> sobre todo el año.</li><li><b>B.</b> Debería promediar los conteos mensuales.</li><li><b>C.</b> Ninguno, <code>COUNT(DISTINCT)</code> es aditivo.</li><li><b>D.</b> Debería usar <code>COUNT(*)</code> en lugar de <code>COUNT(DISTINCT)</code>.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. La suma de conteos mensuales sobrecuenta a los clientes recurrentes.</li><li><b>B · incorrecta.</b> El promedio mensual no responde cuántos clientes distintos hubo en el año.</li><li><b>C · incorrecta.</b> No lo es: un mismo cliente activo en varios meses aparece en varios conteos.</li><li><b>D · incorrecta.</b> Contaría eventos, no clientes.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Cómo calculas el saldo total de cierre de mes a partir de saldos diarios?</td><td>Por cuenta y mes, toma el último saldo (<code>ROW_NUMBER ... ORDER BY balance_date DESC</code>, <code>rn = 1</code>) y suma esos cierres entre cuentas.</td></tr><tr><td>¿Por qué no sumas <code>COUNT(DISTINCT customer_id)</code> mensual para el total anual?</td><td>Un cliente puede aparecer en varios meses y se contaría varias veces. Se recalcula el conteo distinto sobre el año.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-5-vacuum-full-dead-tuples-y.html"><span>Anterior</span>7.5 VACUUM FULL, dead tuples y degradación de rendimiento</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-7-funciones-de-ventana-over-partition.html"><span>Siguiente</span>7.7 Funciones de ventana: OVER (PARTITION BY ...)</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §19.6, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

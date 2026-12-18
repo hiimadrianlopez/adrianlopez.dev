@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5.2 Calidad de datos, observabilidad y auditoría · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">5.2 Calidad de datos, observabilidad y auditoría</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="5-quick-reference.html">Referencia rápida 5</a>
+  <a href="5-3-formatos-almacenamiento-y-aws.html">Siguiente: 5.3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 5 · Lección 5.2 · §7, 12.6, 13 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Una carga técnicamente exitosa puede ser incorrecta para el negocio</h1>
+  <p class="en">Calidad de datos, observabilidad y auditoría</p>
+  <p class="lede">Lección 5.2 del módulo "Pipelines, calidad y cloud". El contenido sale de la guía integral de estudio DE101 (§7, 12.6, 13); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="5-1-cdc-etl-elt-e-incrementalidad.html"><span>Anterior</span>5.1 CDC, ETL/ELT e incrementalidad</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-3-formatos-almacenamiento-y-aws.html"><span>Siguiente</span>5.3 Formatos, almacenamiento y AWS</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Calidad de datos, observabilidad y auditoría</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<div class="table-scroll"><table><thead><tr><th>Dimensión</th><th>Pregunta</th><th>Regla de ejemplo</th></tr></thead><tbody><tr><td>Completitud</td><td>¿Faltan datos necesarios?</td><td><code>customer_id</code> no nulo</td></tr><tr><td>Unicidad</td><td>¿Hay duplicados?</td><td><code>employee_id</code> único</td></tr><tr><td>Validez</td><td>¿Respeta formato o rango?</td><td>Fecha válida</td></tr><tr><td>Consistencia</td><td>¿Los campos concuerdan?</td><td>Contratación anterior a terminación</td></tr><tr><td>Integridad</td><td>¿Las referencias existen?</td><td><code>department_id</code> válido</td></tr><tr><td>Oportunidad</td><td>¿Llega a tiempo?</td><td>Retraso menor al SLA</td></tr><tr><td>Exactitud</td><td>¿Representa la realidad?</td><td>Importe igual a la fuente autorizada</td></tr></tbody></table></div>
+<pre class="code" data-lang="sql"><code>-- Duplicados
+SELECT employee_id, COUNT(*) FROM employees
+GROUP BY employee_id HAVING COUNT(*) &gt; 1;
+
+-- Fechas inconsistentes
+SELECT * FROM employees WHERE termination_date &lt; hire_date;
+
+-- Huérfanos
+SELECT e.* FROM employees e
+LEFT JOIN departments d ON d.department_id = e.department_id
+WHERE e.department_id IS NOT NULL AND d.department_id IS NULL;</code></pre>
+<p>Valida por capas: esquema, fila, relación, conjunto, negocio y operación (frescura, volumen, latencia). <strong>Reconcilia</strong> origen y destino con conteos, totales, conteos por partición, altas/cambios/bajas, checksums y muestras.</p>
+<p><strong>Observabilidad:</strong> filas leídas, escritas, rechazadas y duplicadas; latencia de extremo a extremo; tiempo desde el último dato válido; lag del consumidor y backlog; reintentos y mensajes en DLQ; duración por etapa; diferencia de conteos origen-destino. Los logs llevan ID de ejecución, etapa, partición y correlación, sin secretos.</p>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Un DAG en verde no significa datos correctos: las validaciones de calidad forman parte del flujo. Y versionar solo el código no basta para reproducir una ejecución: registra commit, dependencias, ID de ejecución, versiones de los datos de entrada, parámetros, fecha y entorno, resultados de validación, métricas, estado final e identidad del ejecutor.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §7.5</p><p class="qtext">Seis meses después, auditoría pide explicar cómo se obtuvo un resultado de un pipeline. ¿Qué conjunto de registros lo permite?</p><ul class="opts"><li><b>A.</b> Los logs de errores de la ejecución.</li><li><b>B.</b> Commit y dependencias, ID de ejecución, versiones de los datos de entrada, parámetros, entorno y fecha, resultados de validación, métricas e identidad del ejecutor.</li><li><b>C.</b> El commit del código del pipeline.</li><li><b>D.</b> Una copia de la tabla de salida.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Útiles, pero no identifican entradas, parámetros ni versiones.</li><li><b>B · correcta.</b> Correcta. Es la lista de reproducibilidad de la sección 7.5.</li><li><b>C · incorrecta.</b> Versionar solo el código no basta si cambiaron los datos de entrada o los parámetros.</li><li><b>D · incorrecta.</b> Muestra el resultado, no cómo se produjo.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §7.4, §12.6</p><p class="qtext">El DAG de un pipeline termina en verde todos los días, pero el reporte de ventas no cuadra con el sistema origen. ¿Qué faltaba?</p><ul class="opts"><li><b>A.</b> Reducir la frecuencia de ejecución.</li><li><b>B.</b> Más nodos de cómputo.</li><li><b>C.</b> Validaciones de calidad y reconciliación dentro del flujo: conteos y totales origen-destino, filas rechazadas o duplicadas, frescura.</li><li><b>D.</b> Nada: si el DAG terminó bien, los datos son correctos.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> No detecta ni corrige la diferencia.</li><li><b>B · incorrecta.</b> El problema es de corrección, no de capacidad.</li><li><b>C · correcta.</b> Correcta. La calidad forma parte del flujo; una carga técnicamente exitosa puede ser incorrecta para el negocio.</li><li><b>D · incorrecta.</b> Un DAG exitoso no garantiza datos correctos.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Las siete dimensiones de calidad de la guía</td><td>Completitud, unicidad, validez, consistencia, integridad, oportunidad y exactitud.</td></tr><tr><td>¿Qué registras para reproducir una ejecución ETL meses después?</td><td>Commit del código, dependencias, ID de ejecución, versiones de los datos de entrada, parámetros, fecha y entorno, resultados de validación, métricas, estado final e identidad del ejecutor.</td></tr><tr><td>Métricas para saber si un pipeline está sano</td><td>Filas leídas/escritas/rechazadas/duplicadas, latencia, tiempo desde el último dato válido, lag y backlog, reintentos y DLQ, duración por etapa y diferencia origen-destino.</td></tr><tr><td>Un timestamp llega sin zona horaria. ¿Qué haces?</td><td>No asumir UTC: identificar la zona real de origen, interpretarlo con ella, normalizar a UTC si corresponde y convertir a local al presentar.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="5-1-cdc-etl-elt-e-incrementalidad.html"><span>Anterior</span>5.1 CDC, ETL/ELT e incrementalidad</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-3-formatos-almacenamiento-y-aws.html"><span>Siguiente</span>5.3 Formatos, almacenamiento y AWS</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §7, 12.6, 13, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

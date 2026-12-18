@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.10 Subconsultas · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.10 Subconsultas</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-11-subconsultas-en-select-where-y.html">Siguiente: 1.11</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.10 · §20.9 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Una subconsulta escalar debe devolver un solo valor; si no, la consulta falla</h1>
+  <p class="en">Subconsultas</p>
+  <p class="lede">Lección 1.10 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§20.9); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 2 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-9-autouniones-self-join-unir-una.html"><span>Anterior</span>1.9 Autouniones (self join): unir una tabla consigo misma</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-11-subconsultas-en-select-where-y.html"><span>Siguiente</span>1.11 Subconsultas en SELECT, WHERE y FROM</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Subconsultas</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<pre class="code" data-lang="sql"><code>-- Escalar en WHERE: órdenes por encima del promedio global
+SELECT order_id, amount
+FROM orders
+WHERE amount &gt; (SELECT AVG(amount) FROM orders);      -- 103 y 105 (promedio 150)
+
+-- Lista en WHERE: órdenes de clientes de Monterrey
+SELECT * FROM orders
+WHERE customer_id IN (SELECT customer_id FROM customers_raw
+                      WHERE city = 'Monterrey');     -- 104
+
+-- En FROM (tabla derivada): alias obligatorio hasta PostgreSQL 15, opcional desde la 16
+SELECT AVG(total) AS avg_per_customer
+FROM (SELECT customer_id, SUM(amount) AS total
+      FROM orders
+      GROUP BY customer_id) AS t;
+
+-- Correlacionada: se evalúa por cada fila externa
+SELECT o.order_id, o.channel, o.amount
+FROM orders o
+WHERE o.amount &gt; (SELECT AVG(o2.amount)
+                  FROM orders o2
+                  WHERE o2.channel = o.channel);    -- 102 (app) y 105 (web)
+
+-- Escalar en SELECT
+SELECT c.customer_id,
+       (SELECT COUNT(*) FROM orders o
+        WHERE o.customer_id = c.customer_id) AS n_orders
+FROM customers_raw c;</code></pre>
+<div class="table-scroll"><table><thead><tr><th>Forma</th><th>Úsala para</th></tr></thead><tbody><tr><td>Escalar (<code>WHERE x &gt; (SELECT AVG ...)</code>)</td><td>Un solo valor (promedio, máximo) para comparar</td></tr><tr><td><code>IN</code> o <code>EXISTS</code></td><td>Filtrar por pertenencia a otra tabla; <code>NOT EXISTS</code> es más seguro que <code>NOT IN</code> con <code>NULL</code></td></tr><tr><td>Tabla derivada o CTE (<code>WITH</code>)</td><td>Agregar primero y luego volver a agregar o unir; la CTE es más legible con varios pasos</td></tr><tr><td>Correlacionada</td><td>Comparar cada fila con su propio grupo; una ventana (<code>AVG(amount) OVER (PARTITION BY channel)</code>) suele resolver lo mismo</td></tr></tbody></table></div>
+<p>Resultados con los datos de juguete: la tabla derivada da 187.5, porque el cliente 3 tiene total <code>NULL</code> y <code>AVG</code> lo ignora ((200 + 200 + 300 + 50) / 4). La escalar en <code>SELECT</code> da 0 pedidos al cliente 5: <code>COUNT</code> devuelve 0, no <code>NULL</code>.</p>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Una subconsulta escalar que devuelve más de una fila produce <code>more than one row returned by a subquery used as an expression</code>. Por ejemplo, <code>WHERE amount &gt; (SELECT amount FROM orders WHERE channel = 'web')</code>.</p></div>
+<div class="box note"><p class="eyebrow">Nota</p><p>El alias de una tabla derivada es obligatorio hasta PostgreSQL 15 y opcional desde PostgreSQL 16. Ponerlo sigue siendo la práctica recomendada y la única forma portable.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.9</p><p class="qtext">¿Qué promedio usa esta consulta y qué órdenes devuelve? (Importes: 120, 80, 200, <code>NULL</code>, 300, 50.)</p><pre class="code" data-lang="sql"><code>SELECT order_id, amount
+FROM orders
+WHERE amount &gt; (SELECT AVG(amount) FROM orders);</code></pre><ul class="opts"><li><b>A.</b> Promedio 150; órdenes 103 y 105.</li><li><b>B.</b> Promedio 150; órdenes 103, 104 y 105.</li><li><b>C.</b> Promedio 125; órdenes 103 y 105.</li><li><b>D.</b> Error: una subconsulta no puede ir en <code>WHERE</code>.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. 750 / 5 = 150; solo 200 y 300 lo superan.</li><li><b>B · incorrecta.</b> La 104 tiene importe <code>NULL</code>: <code>NULL &gt; 150</code> es <code>UNKNOWN</code> y no pasa el filtro.</li><li><b>C · incorrecta.</b> 125 es 750 / 6: trataría el <code>NULL</code> como 0. <code>AVG</code> lo ignora.</li><li><b>D · incorrecta.</b> Una subconsulta escalar en <code>WHERE</code> es válida.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.9</p><p class="qtext">Esta consulta compara cada orden con el promedio de <strong>su</strong> canal (app: 65.00, web: 206.67, store: sin importes). ¿Qué tipo de subconsulta es y qué devuelve?</p><pre class="code" data-lang="sql"><code>SELECT o.order_id, o.channel, o.amount
+FROM orders o
+WHERE o.amount &gt; (SELECT AVG(o2.amount)
+                  FROM orders o2
+                  WHERE o2.channel = o.channel);</code></pre><ul class="opts"><li><b>A.</b> Correlacionada; devuelve 102, 104 y 105.</li><li><b>B.</b> Correlacionada; devuelve 102 y 105.</li><li><b>C.</b> Escalar no correlacionada; devuelve 103 y 105.</li><li><b>D.</b> Tabla derivada; devuelve solo la 105.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> La 104 tiene importe nulo y su canal no tiene promedio: la comparación es <code>UNKNOWN</code>.</li><li><b>B · correcta.</b> Correcta. Se evalúa por cada fila externa: 80 &gt; 65 (app) y 300 &gt; 206.67 (web).</li><li><b>C · incorrecta.</b> Usa <code>o.channel</code> de la consulta externa: es correlacionada. 103 y 105 son el resultado contra el promedio global.</li><li><b>D · incorrecta.</b> No está en el <code>FROM</code>, y la 102 también supera el promedio de su canal.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.9</p><p class="qtext">¿Qué devuelve <code>avg_per_customer</code>? (Totales por cliente: 1 = 200, 2 = 200, 3 = <code>NULL</code> porque su única orden no tiene importe, 4 = 300, 9 = 50.)</p><pre class="code" data-lang="sql"><code>SELECT AVG(total) AS avg_per_customer
+FROM (SELECT customer_id, SUM(amount) AS total
+      FROM orders
+      GROUP BY customer_id) AS t;</code></pre><ul class="opts"><li><b>A.</b> 125.</li><li><b>B.</b> 150.</li><li><b>C.</b> <code>NULL</code>, porque un total es nulo.</li><li><b>D.</b> 187.5.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Es el promedio por orden tratando el nulo como 0, no por cliente.</li><li><b>B · incorrecta.</b> Sería 750 / 5, contando al cliente 3 como si tuviera 0.</li><li><b>C · incorrecta.</b> Un solo <code>NULL</code> no anula <code>AVG</code>; solo daría <code>NULL</code> si todos lo fueran.</li><li><b>D · correcta.</b> Correcta. <code>AVG</code> ignora el total <code>NULL</code> del cliente 3: (200 + 200 + 300 + 50) / 4.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Qué es una subconsulta correlacionada?</td><td>La que usa columnas de la consulta externa y se evalúa por cada fila externa, por ejemplo el promedio del canal de cada orden.</td></tr><tr><td>¿Qué error da una subconsulta escalar que devuelve varias filas?</td><td><code>more than one row returned by a subquery used as an expression</code>.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-9-autouniones-self-join-unir-una.html"><span>Anterior</span>1.9 Autouniones (self join): unir una tabla consigo misma</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-11-subconsultas-en-select-where-y.html"><span>Siguiente</span>1.11 Subconsultas en SELECT, WHERE y FROM</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.9, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.12 Funciones de ventana y SQL avanzado de PostgreSQL · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.12 Funciones de ventana y SQL avanzado de PostgreSQL</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-13-tabla-de-decision-que-usar.html">Siguiente: 1.13</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.12 · §2.5–2.8, 13 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Una ventana agrega sin colapsar filas; su resultado se filtra un nivel más arriba</h1>
+  <p class="en">Funciones de ventana y SQL avanzado de PostgreSQL</p>
+  <p class="lede">Lección 1.12 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§2.5–2.8, 13); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 2 preguntas de autoevaluación y una tabla de repaso con 6 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-11-subconsultas-en-select-where-y.html"><span>Anterior</span>1.11 Subconsultas en SELECT, WHERE y FROM</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-13-tabla-de-decision-que-usar.html"><span>Siguiente</span>1.13 Tabla de decisión: qué usar según la pregunta</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Funciones de ventana y SQL avanzado de PostgreSQL</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p><code>GROUP BY</code> reduce a una fila por grupo; una función de ventana calcula sobre un conjunto relacionado y conserva cada fila. La profundización (marcos, <code>RANGE</code> frente a <code>ROWS</code>, <code>LAST_VALUE</code>) está en <a href="../7-profundizacion/7-7-funciones-de-ventana-over-partition.html">19.7</a>.</p>
+<pre class="code" data-lang="sql"><code>-- Fila más reciente por cliente, sin perder columnas
+WITH ranked AS (
+    SELECT t.*,
+           ROW_NUMBER() OVER (
+               PARTITION BY customer_id
+               ORDER BY transaction_date DESC, transaction_id DESC
+           ) AS rn
+    FROM transactions t
+)
+SELECT * FROM ranked WHERE rn = 1;</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>No puedes filtrar <code>rn</code> en el <code>WHERE</code> del mismo nivel donde se calcula: las ventanas se evalúan después de <code>WHERE</code>, <code>GROUP BY</code> y <code>HAVING</code>. Usa una CTE o subconsulta. El segundo criterio de orden (<code>transaction_id DESC</code>) resuelve empates de forma determinista.</p></div>
+<div class="table-scroll"><table><thead><tr><th>Función</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>ROW_NUMBER()</code></td><td>Número consecutivo, sin empates</td></tr><tr><td><code>RANK()</code></td><td>Empates comparten puesto y deja huecos (1, 1, 3)</td></tr><tr><td><code>DENSE_RANK()</code></td><td>Empates comparten puesto sin huecos (1, 1, 2)</td></tr><tr><td><code>LAG()</code> / <code>LEAD()</code></td><td>Valor de la fila anterior o siguiente</td></tr><tr><td><code>FIRST_VALUE()</code> / <code>LAST_VALUE()</code></td><td>Valor de un extremo del marco</td></tr><tr><td><code>SUM() OVER (...)</code></td><td>Acumulados y agregados analíticos</td></tr></tbody></table></div>
+<pre class="code" data-lang="sql"><code>-- Tres pedidos más recientes por cliente
+SELECT c.customer_id, recent.order_id, recent.created_at
+FROM customers c
+LEFT JOIN LATERAL (
+    SELECT order_id, created_at
+    FROM orders o
+    WHERE o.customer_id = c.customer_id
+    ORDER BY created_at DESC
+    LIMIT 3
+) recent ON true;</code></pre>
+<pre class="code" data-lang="sql"><code>SELECT region, product_category, SUM(revenue) AS revenue
+FROM sales
+GROUP BY GROUPING SETS ((region, product_category), (region), ());
+
+-- Una fila por cliente con DISTINCT ON (extensión de PostgreSQL)
+SELECT DISTINCT ON (customer_id) customer_id, order_id, created_at
+FROM orders
+ORDER BY customer_id, created_at DESC, order_id DESC;</code></pre>
+<ul><li><code>GROUPING SETS</code> define exactamente qué agrupaciones producir; <code>ROLLUP(a, b)</code> produce <code>(a, b)</code>, <code>(a)</code> y el total; <code>CUBE(a, b)</code> produce todas las combinaciones.</li><li><code>DISTINCT ON</code>: el <code>ORDER BY</code> decide qué fila se conserva y su expresión debe ser el prefijo izquierdo del <code>ORDER BY</code>.</li></ul>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>En los subtotales de <code>ROLLUP</code>, <code>CUBE</code> o <code>GROUPING SETS</code>, un <code>NULL</code> puede significar "todos los valores" y no un <code>NULL</code> original. <code>GROUPING()</code> los distingue.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §2.5</p><p class="qtext">Se necesita la transacción más reciente de cada cliente con <strong>todas</strong> sus columnas, y puede haber dos transacciones con la misma fecha. ¿Qué enfoque es correcto?</p><ul class="opts"><li><b>A.</b> <code>WHERE ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY transaction_date DESC) = 1</code>.</li><li><b>B.</b> <code>ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY transaction_date DESC, transaction_id DESC)</code> en una CTE y filtrar <code>rn = 1</code> fuera.</li><li><b>C.</b> <code>ORDER BY transaction_date DESC LIMIT 1</code>.</li><li><b>D.</b> <code>SELECT *, MAX(transaction_date) FROM transactions GROUP BY customer_id</code>.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Las funciones de ventana no se pueden usar en el <code>WHERE</code> del mismo nivel; además faltaría el desempate.</li><li><b>B · correcta.</b> Correcta. Conserva las columnas, desempata de forma determinista con <code>transaction_id</code> y filtra el número de fila en el nivel exterior.</li><li><b>C · incorrecta.</b> Devuelve una sola fila para toda la tabla, no una por cliente.</li><li><b>D · incorrecta.</b> No es válido seleccionar columnas no agrupadas, y aunque el motor lo permitiera no garantiza que las demás columnas sean de la fila del máximo.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §2.5, §19.7</p><p class="qtext">RR. HH. quiere ver cada empleado con su salario, el promedio de su departamento y la diferencia entre ambos, sin perder filas. ¿Qué expresión usa?</p><ul class="opts"><li><b>A.</b> <code>AVG(salary)</code> con <code>HAVING department_id IS NOT NULL</code>.</li><li><b>B.</b> <code>AVG(salary) OVER (ORDER BY department_id)</code>.</li><li><b>C.</b> <code>AVG(salary) OVER (PARTITION BY department_id)</code>.</li><li><b>D.</b> <code>AVG(salary)</code> con <code>GROUP BY department_id</code>.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> <code>HAVING</code> filtra grupos; no produce un promedio por departamento junto a cada fila.</li><li><b>B · incorrecta.</b> Sin <code>PARTITION BY</code> y con <code>ORDER BY</code>, el marco por defecto es acumulado sobre toda la tabla: da un promedio corrido, no el del departamento.</li><li><b>C · correcta.</b> Correcta. La ventana calcula el promedio por departamento y conserva cada fila, así que se puede restar <code>salary - AVG(salary) OVER (...)</code>.</li><li><b>D · incorrecta.</b> Colapsa a una fila por departamento: se pierde el detalle por empleado.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td><code>GROUP BY</code> frente a <code>OVER (PARTITION BY ...)</code></td><td><code>GROUP BY</code> colapsa a una fila por grupo; <code>PARTITION BY</code> calcula por grupo y conserva cada fila (por ejemplo, salario y promedio del departamento en la misma fila).</td></tr><tr><td><code>ROW_NUMBER</code>, <code>RANK</code> y <code>DENSE_RANK</code> con valores 100, 100, 90</td><td><code>ROW_NUMBER</code>: 1, 2, 3. <code>RANK</code>: 1, 1, 3. <code>DENSE_RANK</code>: 1, 1, 2.</td></tr><tr><td>¿Cómo obtienes la última transacción por cliente sin perder columnas?</td><td><code>ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY transaction_date DESC, transaction_id DESC)</code> en una CTE y luego <code>WHERE rn = 1</code>. El segundo criterio desempata.</td></tr><tr><td>¿Para qué sirve <code>LATERAL</code>?</td><td>Permite que una subconsulta del <code>FROM</code> use columnas de tablas declaradas antes; por ejemplo, los tres pedidos más recientes de cada cliente con <code>LEFT JOIN LATERAL (... LIMIT 3) ON true</code>.</td></tr><tr><td><code>ROLLUP(a, b)</code> frente a <code>CUBE(a, b)</code></td><td><code>ROLLUP</code>: <code>(a, b)</code>, <code>(a)</code> y total (jerárquico). <code>CUBE</code>: todas las combinaciones. <code>GROUPING()</code> distingue el <code>NULL</code> de subtotal de un <code>NULL</code> original.</td></tr><tr><td>¿Qué requisito tiene <code>DISTINCT ON</code>?</td><td>Es extensión de PostgreSQL; el <code>ORDER BY</code> decide qué fila se conserva y la expresión de <code>DISTINCT ON</code> debe ser el prefijo izquierdo del <code>ORDER BY</code>.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-11-subconsultas-en-select-where-y.html"><span>Anterior</span>1.11 Subconsultas en SELECT, WHERE y FROM</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-13-tabla-de-decision-que-usar.html"><span>Siguiente</span>1.13 Tabla de decisión: qué usar según la pregunta</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §2.5–2.8, 13, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1.11 Subconsultas en SELECT, WHERE y FROM · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">1.11 Subconsultas en SELECT, WHERE y FROM</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="1-quick-reference.html">Referencia rápida 1</a>
+  <a href="1-12-funciones-de-ventana-y-sql.html">Siguiente: 1.12</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 1 · Lección 1.11 · §21.6 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Dónde va la subconsulta decide qué forma debe devolver</h1>
+  <p class="en">Subconsultas en SELECT, WHERE y FROM</p>
+  <p class="lede">Lección 1.11 del módulo "SQL y consultas". El contenido sale de la guía integral de estudio DE101 (§21.6); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 3 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-10-subconsultas.html"><span>Anterior</span>1.10 Subconsultas</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-12-funciones-de-ventana-y-sql.html"><span>Siguiente</span>1.12 Funciones de ventana y SQL avanzado de PostgreSQL</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Subconsultas en SELECT, WHERE y FROM</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Una subconsulta es una consulta entre paréntesis dentro de otra. Según dónde va, debe devolver una forma distinta:</p>
+<div class="table-scroll"><table><thead><tr><th>Ubicación</th><th>Qué debe devolver</th><th>Ejemplo</th></tr></thead><tbody><tr><td><code>SELECT</code></td><td>un solo valor (escalar)</td><td><code>(SELECT COUNT(*) FROM ...)</code></td></tr><tr><td><code>WHERE</code></td><td>un valor, una lista o <code>EXISTS</code></td><td><code>&gt; (SELECT AVG ...)</code>, <code>IN (SELECT ...)</code></td></tr><tr><td><code>FROM</code></td><td>una tabla (filas y columnas)</td><td><code>FROM (SELECT ... GROUP BY ...) AS t</code></td></tr><tr><td><code>HAVING</code></td><td>un valor</td><td><code>HAVING SUM(x) &gt; (SELECT ...)</code></td></tr></tbody></table></div>
+<figure><div class="diagram-scroll"><svg viewBox="0 0 960 230" role="img" aria-labelledby="psq-t"><title id="psq-t">Dónde va cada subconsulta: en SELECT devuelve un valor por fila, en FROM una tabla y en WHERE un valor, una lista o EXISTS</title><rect x="20" y="16" width="470" height="200" rx="10" class="n-neutral"/><text x="42" y="47" class="m" style="fill:var(--ink)" xml:space="preserve">SELECT c.name,</text><rect x="30" y="60" width="450" height="28" rx="5" class="vq-info"/><path d="M480 74 H560" class="vq-line-info"/><rect x="560" y="60" width="380" height="28" rx="14" class="vq-info"/><text x="578" y="79" class="t">SELECT: un valor por fila (escalar)</text><text x="42" y="79" class="m" style="fill:var(--ink)" xml:space="preserve">       (SELECT COUNT(*) ...)</text><rect x="30" y="92" width="450" height="28" rx="5" class="vq-ok"/><path d="M480 106 H560" class="vq-line-ok"/><rect x="560" y="92" width="380" height="28" rx="14" class="vq-ok"/><text x="578" y="111" class="t">FROM: una tabla (filas y columnas)</text><text x="42" y="111" class="m" style="fill:var(--ink)" xml:space="preserve">FROM   (SELECT ... GROUP BY ...) AS t</text><rect x="30" y="124" width="450" height="28" rx="5" class="vq-violet"/><path d="M480 138 H560" class="vq-line-violet"/><rect x="560" y="124" width="380" height="28" rx="14" class="vq-violet"/><text x="578" y="143" class="t">WHERE: un valor</text><text x="42" y="143" class="m" style="fill:var(--ink)" xml:space="preserve">WHERE  amount > (SELECT AVG(...) ...)</text><rect x="30" y="156" width="450" height="28" rx="5" class="vq-violet"/><path d="M480 170 H560" class="vq-line-violet"/><rect x="560" y="156" width="380" height="28" rx="14" class="vq-violet"/><text x="578" y="175" class="t">WHERE: una lista</text><text x="42" y="175" class="m" style="fill:var(--ink)" xml:space="preserve">   AND id IN (SELECT id ...)</text><rect x="30" y="188" width="450" height="28" rx="5" class="vq-violet"/><path d="M480 202 H560" class="vq-line-violet"/><rect x="560" y="188" width="380" height="28" rx="14" class="vq-violet"/><text x="578" y="207" class="t">WHERE: existe o no</text><text x="42" y="207" class="m" style="fill:var(--ink)" xml:space="preserve">   AND EXISTS (SELECT 1 ...)</text></svg></div><figcaption><span class="key"><span class="sw info"></span>Subconsulta en SELECT</span><span class="key"><span class="sw ai"></span>Subconsulta en FROM</span><span class="key"><span class="sw violet"></span>Subconsulta en WHERE</span><span>Sección 21.6. En HAVING también debe devolver un valor.</span></figcaption></figure>
+<h3 class="sub">En SELECT: una columna calculada con otra tabla</h3>
+<p>Debe devolver <strong>un solo valor por fila</strong>. Suele ser correlacionada (usa columnas de la consulta externa).</p>
+<pre class="code" data-lang="sql"><code>SELECT c.name,
+       (SELECT COUNT(*) FROM orders o
+        WHERE o.customer_id = c.customer_id)        AS n_orders,
+       (SELECT AVG(amount) FROM orders)              AS global_avg
+FROM customers c
+ORDER BY c.customer_id;</code></pre>
+<pre class="code txt" data-lang="text"><code>name  | n_orders | global_avg
+Ana   | 2        | 96
+Luis  | 1        | 96
+Marta | 0        | 96
+Jorge | 0        | 96</code></pre>
+<ul><li><code>n_orders</code> es correlacionada: se calcula para cada cliente.</li><li><code>global_avg</code> no lo es: es el mismo valor en todas las filas (480 / 5 = 96).</li><li>Si la subconsulta del <code>SELECT</code> devuelve más de una fila, da error. Si no devuelve ninguna, da <code>NULL</code>.</li></ul>
+<h3 class="sub">En WHERE: filtrar con otra tabla o con un agregado</h3>
+<pre class="code" data-lang="sql"><code>-- Comparación con un valor: pedidos por encima del promedio (96)
+SELECT order_id, amount
+FROM orders
+WHERE amount &gt; (SELECT AVG(amount) FROM orders)
+ORDER BY order_id;
+-- 101 | 120
+-- 103 | 200
+
+-- Lista con IN: clientes con algún pedido mayor que 100
+SELECT name
+FROM customers
+WHERE customer_id IN (SELECT customer_id FROM orders WHERE amount &gt; 100)
+ORDER BY customer_id;
+-- Ana
+-- Luis
+
+-- EXISTS / NOT EXISTS: ver 21.4 (semi y anti joins)</code></pre>
+<p>Operadores habituales con una subconsulta en <code>WHERE</code>: <code>=</code>, <code>&gt;</code>, <code>&lt;</code> (con un solo valor), <code>IN</code>, <code>NOT IN</code>, <code>EXISTS</code>, <code>NOT EXISTS</code>, <code>&gt; ANY (...)</code> y <code>&gt; ALL (...)</code>.</p>
+<h3 class="sub">En FROM: una tabla derivada</h3>
+<p>La subconsulta actúa como una tabla temporal. Se usa para <strong>agregar primero</strong> y después filtrar, unir o volver a agregar. El alias (<code>AS t</code>) es obligatorio hasta PostgreSQL 15 y opcional desde la 16: ponlo siempre. La misma consulta se puede escribir con una CTE (<code>WITH t AS (...)</code>).</p>
+<pre class="code" data-lang="sql"><code>-- Promedio del total gastado por cliente
+SELECT AVG(total) AS avg_total_per_customer
+FROM (
+    SELECT customer_id, SUM(amount) AS total
+    FROM orders
+    WHERE customer_id IS NOT NULL
+    GROUP BY customer_id
+) AS t;
+-- 150   (clientes 1: 200, 2: 200, 5: 50)
+
+-- Unir la tabla derivada con customers
+SELECT c.name, t.total
+FROM customers c
+LEFT JOIN (
+    SELECT customer_id, SUM(amount) AS total
+    FROM orders
+    GROUP BY customer_id
+) AS t ON t.customer_id = c.customer_id
+ORDER BY c.customer_id;</code></pre>
+<pre class="code txt" data-lang="text"><code>name  | total
+Ana   | 200
+Luis  | 200
+Marta | NULL
+Jorge | NULL</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>(SELECT o.order_id FROM orders o WHERE o.customer_id = c.customer_id)</code> en el <code>SELECT</code> falla para Ana, que tiene dos pedidos: <code>more than one row returned by a subquery used as an expression</code>. Agrega (<code>COUNT</code>, <code>MAX</code>) o usa un join. Verificado en PostgreSQL.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §21.6</p><p class="qtext">¿Qué devuelve la columna <code>global_avg</code> de esta consulta?</p><pre class="code" data-lang="sql"><code>SELECT c.name,
+       (SELECT COUNT(*) FROM orders o
+        WHERE o.customer_id = c.customer_id)        AS n_orders,
+       (SELECT AVG(amount) FROM orders)              AS global_avg
+FROM customers c
+ORDER BY c.customer_id;</code></pre><ul class="opts"><li><b>A.</b> El promedio de cada cliente: 100, 200, NULL y NULL.</li><li><b>B.</b> 96 en las cuatro filas.</li><li><b>C.</b> 120, el promedio de los pedidos con cliente válido.</li><li><b>D.</b> Un error, porque la subconsulta no tiene <code>WHERE</code>.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Eso pediría una subconsulta correlacionada con <code>WHERE o.customer_id = c.customer_id</code>.</li><li><b>B · correcta.</b> Correcta. No es correlacionada: 480 / 5 = 96 para todos.</li><li><b>C · incorrecta.</b> <code>AVG(amount)</code> usa los cinco pedidos.</li><li><b>D · incorrecta.</b> Devuelve un solo valor: es una escalar válida.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §21.6</p><p class="qtext">¿Qué pasa con esta consulta en PostgreSQL?</p><pre class="code" data-lang="sql"><code>SELECT c.name,
+       (SELECT o.order_id FROM orders o
+        WHERE o.customer_id = c.customer_id) AS order_id
+FROM customers c;</code></pre><ul class="opts"><li><b>A.</b> Devuelve <code>NULL</code> para Ana.</li><li><b>B.</b> Devuelve el primer pedido de cada cliente.</li><li><b>C.</b> Falla para Ana, que tiene dos pedidos: <code>more than one row returned by a subquery used as an expression</code>.</li><li><b>D.</b> Repite a Ana dos veces, como un join.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> <code>NULL</code> sale cuando no hay ninguna fila, no cuando hay varias.</li><li><b>B · incorrecta.</b> Una subconsulta escalar no elige una fila: falla si recibe varias.</li><li><b>C · correcta.</b> Correcta. Verificado. Agrega (<code>MAX</code>, <code>COUNT</code>) o usa un join.</li><li><b>D · incorrecta.</b> Una subconsulta en <code>SELECT</code> nunca multiplica filas.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §21.6</p><p class="qtext">Quieres los pedidos cuyo importe supera el promedio de todos los pedidos. ¿Dónde va la subconsulta y qué devuelve?</p><ul class="opts"><li><b>A.</b> En el <code>WHERE</code>: <code>amount &gt; (SELECT AVG(amount) FROM orders)</code>; devuelve 101 y 103.</li><li><b>B.</b> En el <code>WHERE</code> con <code>IN</code>: <code>amount IN (SELECT AVG(amount) FROM orders)</code>; devuelve 103.</li><li><b>C.</b> En el <code>FROM</code> sin alias; da error.</li><li><b>D.</b> En el <code>SELECT</code>; devuelve los cinco pedidos.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. Promedio 96: solo 120 y 200 lo superan.</li><li><b>B · incorrecta.</b> <code>IN</code> busca igualdad; ningún importe es exactamente 96.</li><li><b>C · incorrecta.</b> No hace falta una tabla derivada: basta una escalar en el <code>WHERE</code>.</li><li><b>D · incorrecta.</b> En el <code>SELECT</code> añadiría una columna, pero no filtraría filas.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Qué forma debe devolver una subconsulta en <code>SELECT</code>, <code>WHERE</code> y <code>FROM</code>?</td><td><code>SELECT</code>: un valor por fila. <code>WHERE</code>: un valor, una lista o <code>EXISTS</code>. <code>FROM</code>: una tabla (filas y columnas), con alias.</td></tr><tr><td>¿Qué pasa si la subconsulta del <code>SELECT</code> devuelve dos filas? ¿Y ninguna?</td><td>Dos filas: error (<code>more than one row returned by a subquery used as an expression</code>). Ninguna: <code>NULL</code>.</td></tr><tr><td>Subconsulta correlacionada frente a no correlacionada en el <code>SELECT</code></td><td><code>n_orders</code> usa <code>c.customer_id</code> y cambia por cliente (correlacionada); <code>global_avg</code> es 96 en todas las filas (no correlacionada).</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="1-10-subconsultas.html"><span>Anterior</span>1.10 Subconsultas</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="1-12-funciones-de-ventana-y-sql.html"><span>Siguiente</span>1.12 Funciones de ventana y SQL avanzado de PostgreSQL</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §21.6, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

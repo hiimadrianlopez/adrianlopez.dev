@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7.3 Tipos de CDC · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">7.3 Tipos de CDC</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="7-quick-reference.html">Referencia rápida 7</a>
+  <a href="7-4-correlacion-de-pearson.html">Siguiente: 7.4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 7 · Lección 7.3 · §19.3 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Solo el CDC basado en log captura deletes en orden de confirmación con impacto mínimo</h1>
+  <p class="en">Tipos de CDC</p>
+  <p class="lede">Lección 7.3 del módulo "Profundización (sección 19)". El contenido sale de la guía integral de estudio DE101 (§19.3); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 1 concepto.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-2-watermarks-tipos-y-uso.html"><span>Anterior</span>7.2 Watermarks: tipos y uso</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-4-correlacion-de-pearson.html"><span>Siguiente</span>7.4 Correlación de Pearson</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Tipos de CDC</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<div class="table-scroll"><table><thead><tr><th>Tipo</th><th>Captura deletes</th><th>Estados intermedios</th><th>Impacto en el origen</th><th>Comentario</th></tr></thead><tbody><tr><td>Consultas (timestamp o versión)</td><td>No (salvo soft delete)</td><td>No</td><td>Carga de lectura</td><td>El más simple; depende de que <code>updated_at</code> sea fiable</td></tr><tr><td>Triggers</td><td>Sí</td><td>Sí</td><td>Latencia y carga en cada escritura</td><td>Funciona en casi cualquier motor; triggers a mantener con cada cambio de esquema</td></tr><tr><td>Diff de snapshots</td><td>Sí</td><td>No</td><td>Lectura completa</td><td>Costoso en tablas grandes, latencia alta</td></tr><tr><td>Log-based (WAL, binlog, redo)</td><td>Sí</td><td>Sí</td><td>Mínimo</td><td>Orden de confirmación, baja latencia, metadatos (LSN, transacción)</td></tr></tbody></table></div>
+<p>En PostgreSQL el CDC por log usa <strong>replicación lógica</strong>: <code>wal_level = logical</code>, un slot de replicación y un plugin de decodificación como <code>pgoutput</code>. Herramientas típicas: Debezium, AWS DMS, Fivetran, Kafka Connect.</p>
+<pre class="code" data-lang="sql"><code>-- Tabla de cambios alimentada por triggers
+CREATE TABLE orders_changes (
+    change_id   bigserial PRIMARY KEY,
+    op          char(1) NOT NULL,      -- I, U, D
+    order_id    bigint NOT NULL,
+    old_row     jsonb,
+    new_row     jsonb,
+    changed_at  timestamptz NOT NULL DEFAULT now()
+);</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Un slot de replicación que nadie consume <strong>retiene WAL</strong> y puede llenar el disco del origen. El CDC por log también exige manejar cambios de esquema y el snapshot inicial.</p></div>
+<p class="question exam"><span>Replicar casi en tiempo real, incluidas eliminaciones, sin modificar la aplicación ni añadir carga significativa al OLTP: <strong>CDC basado en log</strong>.</span></p>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §19.3</p><p class="qtext">Se requiere replicar casi en tiempo real, incluidas eliminaciones, sin modificar la aplicación ni añadir carga significativa al OLTP. ¿Qué tipo de CDC eliges?</p><ul class="opts"><li><b>A.</b> Consultas periódicas por <code>updated_at</code>.</li><li><b>B.</b> Triggers que escriben en una tabla de cambios.</li><li><b>C.</b> Comparación de snapshots completos (diff).</li><li><b>D.</b> CDC basado en log (WAL con replicación lógica).</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> No captura <code>DELETE</code> físicos, pierde estados intermedios y añade carga de lectura.</li><li><b>B · incorrecta.</b> Capturan deletes, pero añaden latencia y carga a cada escritura del OLTP.</li><li><b>C · incorrecta.</b> Detecta deletes, pero es costoso en tablas grandes y de alta latencia.</li><li><b>D · correcta.</b> Correcta. Captura todas las operaciones en orden de confirmación con impacto mínimo y baja latencia.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §19.3</p><p class="qtext">Un conector Debezium sobre PostgreSQL lleva tres días detenido y el disco del servidor primario se está llenando. ¿Cuál es la causa más probable?</p><ul class="opts"><li><b>A.</b> Kafka retiene los mensajes demasiado tiempo.</li><li><b>B.</b> El slot de replicación sin consumidor retiene WAL desde su última posición confirmada.</li><li><b>C.</b> Autovacuum está generando demasiados logs.</li><li><b>D.</b> El índice BRIN de la tabla crece sin control.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> La retención de Kafka ocupa disco en los brokers, no en el PostgreSQL de origen.</li><li><b>B · correcta.</b> Correcta. Hay que vigilar el WAL retenido en <code>pg_replication_slots</code> y alertar si el slot deja de avanzar.</li><li><b>C · incorrecta.</b> Autovacuum no consume disco de forma creciente por estar el conector parado.</li><li><b>D · incorrecta.</b> BRIN es diminuto y no depende del conector.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Los cuatro tipos de CDC: ¿cuáles capturan deletes?</td><td>Consultas por timestamp: no (salvo soft delete). Triggers: sí. Diff de snapshots: sí. Log-based: sí, en orden de confirmación y con impacto mínimo.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="7-2-watermarks-tipos-y-uso.html"><span>Anterior</span>7.2 Watermarks: tipos y uso</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="7-4-correlacion-de-pearson.html"><span>Siguiente</span>7.4 Correlación de Pearson</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §19.3, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

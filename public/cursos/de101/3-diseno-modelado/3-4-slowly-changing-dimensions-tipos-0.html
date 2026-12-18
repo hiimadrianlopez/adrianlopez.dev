@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3 · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="3-quick-reference.html">Referencia rápida 3</a>
+  <a href="3-5-almacenamiento-y-herramientas-cloud.html">Siguiente: 3.5</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.4 · §5.3 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>El tipo de SCD decide qué pasa con el valor anterior cuando un atributo cambia</h1>
+  <p class="en">Slowly Changing Dimensions: tipos 0, 1, 2 y 3</p>
+  <p class="lede">Lección 3.4 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§5.3); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 9 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-3-modelado-dimensional-y-data-warehousing.html"><span>Anterior</span>3.3 Modelado dimensional y data warehousing</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-5-almacenamiento-y-herramientas-cloud.html"><span>Siguiente</span>3.5 Almacenamiento y herramientas cloud</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Slowly Changing Dimensions: tipos 0, 1, 2 y 3</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>Una <strong>dimensión de cambio lento</strong> (SCD) es una dimensión cuyos atributos cambian de vez en cuando (la región de un cliente, la categoría de un producto). La pregunta clave: ¿el negocio necesita analizar los hechos pasados con el valor que tenían <strong>entonces</strong> o con el valor <strong>actual</strong>?</p>
+<div class="table-scroll"><table><thead><tr><th>Tipo</th><th>Comportamiento</th><th>Cómo funciona en la tabla</th><th>Cuándo usarlo</th></tr></thead><tbody><tr><td><strong>Tipo 0</strong></td><td>Retener el original</td><td>El dato nunca cambia; se ignoran las actualizaciones posteriores</td><td>Datos inmutables: fecha de nacimiento, RFC, fecha de alta</td></tr><tr><td><strong>Tipo 1</strong></td><td>Sobrescribir</td><td>El valor nuevo reemplaza al anterior; no queda historial</td><td>Corregir errores de captura o cuando el valor viejo no importa (un teléfono)</td></tr><tr><td><strong>Tipo 2</strong></td><td>Agregar una fila nueva</td><td>Nueva versión con clave sustituta propia y columnas de control (<code>valid_from</code>, <code>valid_to</code>, <code>is_current</code>)</td><td>Conservar el historial completo: puestos o direcciones de un cliente</td></tr><tr><td><strong>Tipo 3</strong></td><td>Agregar una columna nueva</td><td>El valor anterior se guarda en una columna extra de la misma fila (<code>region_current</code>, <code>region_previous</code>)</td><td>Solo interesan el estado actual y el inmediatamente anterior</td></tr></tbody></table></div>
+<p><strong>Ejemplo común para todos los tipos.</strong> El cliente 7 (Ana) vive en la región <strong>Norte</strong> desde el 2024-01-01 y el <strong>2025-05-01</strong> se muda a <strong>Sur</strong>. Tiene dos ventas: 100 en marzo de 2025 (en Norte) y 250 en junio de 2025 (ya en Sur). Estado inicial de la dimensión:</p>
+<pre class="code txt" data-lang="text"><code>customer_id | name | region | signup_date
+7           | Ana  | Norte  | 2024-01-01</code></pre>
+<h3 class="sub">Tipo 0: conservar el valor original</h3>
+<p>El atributo <strong>nunca</strong> se actualiza, aunque la fuente cambie: la fila sigue diciendo <code>Norte</code> y las dos ventas se reportan en Norte. Correcto para "¿de qué región vino originalmente?"; incorrecto para "¿dónde vive hoy?". Uso típico: fecha de alta, canal de adquisición, región original, puntaje crediticio inicial.</p>
+<pre class="code" data-lang="sql"><code>-- Tipo 0: al cargar, solo se insertan clientes nuevos; los existentes no se tocan
+INSERT INTO dim_customer (customer_id, name, region, signup_date)
+SELECT s.customer_id, s.name, s.region, s.signup_date
+FROM stg_customer s
+ON CONFLICT (customer_id) DO NOTHING;</code></pre>
+<h3 class="sub">Tipo 1: sobrescribir</h3>
+<pre class="code txt" data-lang="text"><code>customer_id | name | region | signup_date
+7           | Ana  | Sur    | 2024-01-01</code></pre>
+<pre class="code" data-lang="sql"><code>-- Tipo 1: upsert que sobrescribe
+INSERT INTO dim_customer (customer_id, name, region, signup_date)
+SELECT s.customer_id, s.name, s.region, s.signup_date
+FROM stg_customer s
+ON CONFLICT (customer_id) DO UPDATE
+SET name   = EXCLUDED.name,
+    region = EXCLUDED.region;</code></pre>
+<p><strong>La historia se reescribe</strong>: la venta de marzo, hecha en Norte, aparece ahora en Sur. Uso típico: corregir errores de captura o atributos cuyo historial no interesa.</p>
+<h3 class="sub">Tipo 2: agregar una versión nueva</h3>
+<pre class="code txt" data-lang="text"><code>customer_sk | customer_id | name | region | valid_from | valid_to   | is_current
+101         | 7           | Ana  | Norte  | 2024-01-01 | 2025-04-30 | false
+205         | 7           | Ana  | Sur    | 2025-05-01 | 9999-12-31 | true</code></pre>
+<ul><li><code>customer_id</code>: clave natural o de negocio; se repite entre versiones.</li><li><code>customer_sk</code>: clave sustituta; identifica <strong>una versión</strong> y es la que guarda la tabla de hechos.</li><li><code>valid_from</code> / <code>valid_to</code>: intervalo de vigencia; <code>9999-12-31</code> (o <code>NULL</code>) marca la versión abierta. <code>is_current</code> es un atajo para filtrar la vigente.</li></ul>
+<pre class="code" data-lang="sql"><code>-- Tipo 2, paso 1: cerrar la versión vigente si un atributo rastreado cambió
+UPDATE dim_customer d
+SET valid_to   = DATE '2025-05-01' - 1,
+    is_current = false
+FROM stg_customer s
+WHERE d.customer_id = s.customer_id
+  AND d.is_current
+  AND d.region IS DISTINCT FROM s.region;
+
+-- Tipo 2, paso 2: insertar la versión nueva (clientes nuevos o que cambiaron)
+INSERT INTO dim_customer (customer_id, name, region, valid_from, valid_to, is_current)
+SELECT s.customer_id, s.name, s.region, DATE '2025-05-01', DATE '9999-12-31', true
+FROM stg_customer s
+LEFT JOIN dim_customer d
+       ON d.customer_id = s.customer_id AND d.is_current
+WHERE d.customer_id IS NULL;   -- no tiene versión vigente: es nuevo o se acaba de cerrar</code></pre>
+<p><code>IS DISTINCT FROM</code> compara bien con <code>NULL</code> (a diferencia de <code>&lt;&gt;</code>). Los dos pasos van en la misma transacción para que nunca haya un cliente sin versión vigente. Al cargar y al consultar los hechos:</p>
+<pre class="code" data-lang="sql"><code>-- Al cargar una venta: buscar la versión vigente en la fecha de la venta
+SELECT d.customer_sk
+FROM dim_customer d
+WHERE d.customer_id = 7
+  AND DATE '2025-03-15' BETWEEN d.valid_from AND d.valid_to;   -- 101 (Norte)
+
+-- Ventas por región "como era entonces"
+SELECT d.region, SUM(f.amount) AS revenue
+FROM fact_sales f
+JOIN dim_customer d ON d.customer_sk = f.customer_sk
+GROUP BY d.region;              -- Norte 100, Sur 250
+
+-- Ventas por región "como es hoy" (todas a la región actual)
+SELECT cur.region, SUM(f.amount) AS revenue
+FROM fact_sales f
+JOIN dim_customer d   ON d.customer_sk = f.customer_sk
+JOIN dim_customer cur ON cur.customer_id = d.customer_id AND cur.is_current
+GROUP BY cur.region;            -- Sur 350</code></pre>
+<h3 class="sub">Tipo 3: agregar una columna con el valor anterior</h3>
+<pre class="code txt" data-lang="text"><code>customer_id | name | region_current | region_previous | region_changed_on
+7           | Ana  | Sur            | Norte           | 2025-05-01</code></pre>
+<pre class="code" data-lang="sql"><code>-- Tipo 3: mover el valor actual a la columna "anterior" antes de sobrescribir
+UPDATE dim_customer d
+SET region_previous   = d.region_current,
+    region_current    = s.region,
+    region_changed_on = DATE '2025-05-01'
+FROM stg_customer s
+WHERE d.customer_id = s.customer_id
+  AND d.region_current IS DISTINCT FROM s.region;</code></pre>
+<div class="box note"><p class="eyebrow">Nota</p><p>En un <code>UPDATE</code>, todas las expresiones del <code>SET</code> leen los valores <strong>anteriores</strong> de la fila: <code>region_previous</code> recibe <code>Norte</code> aunque <code>region_current</code> se asigne en la misma sentencia.</p></div>
+<p>Tipo 3 solo recuerda <strong>un</strong> cambio: si Ana se muda después a Centro, <code>region_previous</code> pasa a <code>Sur</code> y <code>Norte</code> se pierde. Y la tabla de hechos no sabe en qué región estaba en cada venta. Uso típico: comparar antes y después de una reorganización de territorios.</p>
+<h3 class="sub">Mismo ejemplo, cuatro resultados</h3>
+<div class="table-scroll"><table><thead><tr><th>Tipo</th><th>Dimensión después del cambio</th><th>Ventas por región</th><th>Historial</th></tr></thead><tbody><tr><td>Tipo 0</td><td>Una fila, Norte</td><td>Norte 350</td><td>Ninguno: el original nunca cambia</td></tr><tr><td>Tipo 1</td><td>Una fila, Sur</td><td>Sur 350</td><td>Ninguno: la historia se reescribe</td></tr><tr><td>Tipo 2</td><td>Dos filas: Norte cerrada (101) y Sur vigente (205)</td><td>Norte 100 y Sur 250</td><td>Completo: cada hecho ve su versión</td></tr><tr><td>Tipo 3</td><td>Una fila: <code>region_current = Sur</code>, <code>region_previous = Norte</code></td><td>Actual: Sur 350 · anterior: Norte 350</td><td>Solo un cambio</td></tr></tbody></table></div>
+<ul><li>Los tipos 0, 1 y 3 mantienen <strong>una fila por cliente</strong>; el tipo 2 hace crecer la dimensión con cada cambio.</li><li>Es común mezclar tipos <strong>por columna</strong> en la misma dimensión: <code>signup_date</code> tipo 0, <code>email</code> tipo 1 y <code>region</code> tipo 2.</li><li><strong>Tipo 4:</strong> la dimensión guarda solo el valor actual y el historial va a una tabla aparte (<code>dim_customer_history</code>). <strong>Tipo 6 (1 + 2 + 3):</strong> filas versionadas como en tipo 2 más una columna con el valor actual sobrescrita en todas las versiones, para reportar "como era" y "como es" sin un segundo join.</li></ul>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>"¿En qué región estaba el cliente cuando compró?": tipo 2, no tipo 1. "Corregir un error de captura en el nombre": tipo 1 (versionar un error no aporta historial). "La fecha de alta no debe cambiar nunca": tipo 0. "Comparar ventas con los territorios viejos y nuevos tras una reorganización": tipo 3.</p></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Tipo 3 no es historial completo: un segundo cambio borra el primero. En tipo 2 la tabla de hechos guarda la <strong>clave sustituta</strong>; unir por <code>customer_id</code> sin filtrar por vigencia <strong>duplica</strong> las ventas (una vez por versión). Tipo 1 cambia reportes pasados sin tocar la tabla de hechos.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §5.3</p><p class="qtext">El negocio pregunta: "¿en qué región estaba el cliente cuando hizo cada compra?". Los clientes cambian de región. ¿Qué diseño de dimensión lo permite?</p><ul class="opts"><li><b>A.</b> Normalizar la región en una subdimensión (copo de nieve).</li><li><b>B.</b> SCD tipo 1: sobrescribir la región.</li><li><b>C.</b> SCD tipo 0: conservar el valor original.</li><li><b>D.</b> SCD tipo 2: nueva versión con clave sustituta, <code>valid_from</code>, <code>valid_to</code> e <code>is_current</code>; la venta apunta a la versión vigente.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Reduce redundancia, pero no conserva historia de cambios.</li><li><b>B · incorrecta.</b> Pierde el historial: todas las compras quedarían con la región actual.</li><li><b>C · incorrecta.</b> Congela la primera región; no refleja los cambios.</li><li><b>D · correcta.</b> Correcta. Cada versión tiene su <code>customer_sk</code> y conserva la clave natural <code>customer_id</code>.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §5.3</p><p class="qtext">Con el ejemplo de Ana (Norte hasta el 2025-04-30, Sur desde el 2025-05-01; ventas de 100 en marzo y 250 en junio de 2025), la dimensión es SCD tipo 2 y los hechos guardan <code>customer_sk</code>. ¿Qué devuelve el reporte de ventas por región?</p><pre class="code" data-lang="sql"><code>SELECT d.region, SUM(f.amount) AS revenue
+FROM fact_sales f
+JOIN dim_customer d ON d.customer_sk = f.customer_sk
+GROUP BY d.region;</code></pre><ul class="opts"><li><b>A.</b> Norte 350 y Sur 350.</li><li><b>B.</b> Norte 350.</li><li><b>C.</b> Sur 350.</li><li><b>D.</b> Norte 100 y Sur 250.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Eso pasaría al unir por la clave natural sin filtrar vigencia: cada venta se duplica.</li><li><b>B · incorrecta.</b> Es el resultado de tipo 0: el valor original nunca cambia.</li><li><b>C · incorrecta.</b> Es el resultado de tipo 1 o de unir con la versión vigente ("como es hoy").</li><li><b>D · correcta.</b> Correcta. La venta de marzo apunta a la versión 101 (Norte) y la de junio a la 205 (Sur): cada hecho conserva su contexto.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §5.3</p><p class="qtext">Un nombre de cliente se cargó con un error de captura ("Aan" en vez de "Ana"). ¿Qué tipo de SCD aplica a la corrección?</p><ul class="opts"><li><b>A.</b> Tipo 3: guardar el error en <code>name_previous</code>.</li><li><b>B.</b> Tipo 1: sobrescribir el valor.</li><li><b>C.</b> Tipo 2: guardar una versión con el error y otra corregida.</li><li><b>D.</b> Tipo 0: no tocar el valor original.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Conserva un valor anterior que no tiene significado de negocio.</li><li><b>B · correcta.</b> Correcta. Es el uso típico del tipo 1: corregir errores o atributos cuyo historial no interesa.</li><li><b>C · incorrecta.</b> Versionar un error no aporta historial útil y deja hechos asociados a un nombre que nunca existió.</li><li><b>D · incorrecta.</b> Conservaría el error para siempre.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>Los cuatro tipos de SCD en una línea cada uno</td><td>Tipo 0: retener el original. Tipo 1: sobrescribir, sin historial. Tipo 2: fila nueva por versión con clave sustituta y vigencia. Tipo 3: columna extra con el valor anterior.</td></tr><tr><td>¿Cómo se implementa un SCD tipo 0 en una carga?</td><td>Insertando solo los clientes nuevos y sin tocar los existentes: <code>INSERT ... ON CONFLICT (customer_id) DO NOTHING</code>.</td></tr><tr><td>¿Cómo se implementa un SCD tipo 1?</td><td>Con un upsert que sobrescribe: <code>INSERT ... ON CONFLICT (customer_id) DO UPDATE SET region = EXCLUDED.region</code>. La historia se reescribe.</td></tr><tr><td>Los dos pasos de una carga SCD tipo 2</td><td>1) <code>UPDATE</code> que cierra la versión vigente (<code>valid_to</code>, <code>is_current = false</code>) si un atributo rastreado cambió (<code>IS DISTINCT FROM</code>). 2) <code>INSERT</code> de la versión nueva para quien no tiene versión vigente. Ambos en la misma transacción.</td></tr><tr><td>En SCD tipo 2, ¿qué clave guarda la tabla de hechos y por qué?</td><td>La sustituta (<code>customer_sk</code>), que identifica una versión. Unir por la natural (<code>customer_id</code>) sin filtrar vigencia duplica las ventas, una vez por versión.</td></tr><tr><td>¿Qué limitación tiene el SCD tipo 3?</td><td>Solo recuerda un cambio: si Ana pasa de Norte a Sur y luego a Centro, <code>region_previous</code> queda en Sur y Norte se pierde. Tampoco sabe en qué región estaba en cada venta.</td></tr><tr><td>¿Por qué <code>SET region_previous = region_current, region_current = s.region</code> guarda bien el valor anterior?</td><td>Porque en un <code>UPDATE</code> todas las expresiones del <code>SET</code> leen los valores anteriores de la fila: <code>region_previous</code> recibe Norte.</td></tr><tr><td>Ana (Norte a Sur el 2025-05-01; ventas de 100 en marzo y 250 en junio): ventas por región según el tipo de SCD</td><td>Tipo 0: Norte 350. Tipo 1: Sur 350. Tipo 2: Norte 100 y Sur 250. Tipo 3: actual Sur 350; anterior Norte 350.</td></tr><tr><td>SCD tipo 4 y tipo 6</td><td>Tipo 4: valor actual en la dimensión e historial en una tabla aparte. Tipo 6 (1 + 2 + 3): versiones de tipo 2 más una columna con el valor actual sobrescrita en todas.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-3-modelado-dimensional-y-data-warehousing.html"><span>Anterior</span>3.3 Modelado dimensional y data warehousing</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-5-almacenamiento-y-herramientas-cloud.html"><span>Siguiente</span>3.5 Almacenamiento y herramientas cloud</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §5.3, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5.3 Formatos, almacenamiento y AWS · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">5.3 Formatos, almacenamiento y AWS</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="5-quick-reference.html">Referencia rápida 5</a>
+  <a href="5-4-tiempo-y-temas-complementarios.html">Siguiente: 5.4</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 5 · Lección 5.3 · §8, 9 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Formato columnar, particiones sensatas y consumidores que toleran duplicados</h1>
+  <p class="en">Formatos, almacenamiento y AWS</p>
+  <p class="lede">Lección 5.3 del módulo "Pipelines, calidad y cloud". El contenido sale de la guía integral de estudio DE101 (§8, 9); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="5-2-calidad-de-datos-observabilidad-y.html"><span>Anterior</span>5.2 Calidad de datos, observabilidad y auditoría</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-4-tiempo-y-temas-complementarios.html"><span>Siguiente</span>5.4 Tiempo y temas complementarios</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Formatos, almacenamiento y AWS</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<div class="table-scroll"><table><thead><tr><th>Característica</th><th>CSV</th><th>Parquet</th></tr></thead><tbody><tr><td>Organización</td><td>Texto delimitado, por filas</td><td>Columnar</td></tr><tr><td>Tipos</td><td>Se interpretan al leer</td><td>Metadatos de tipos</td></tr><tr><td>Compresión</td><td>Depende de la herramienta</td><td>Eficiente por columnas</td></tr><tr><td>Lectura selectiva</td><td>Lee y parsea filas completas</td><td>Lee solo las columnas necesarias</td></tr><tr><td>Uso típico</td><td>Intercambio simple</td><td>Analítica a escala</td></tr></tbody></table></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>No particiones por columnas de cardinalidad alta: crea miles de particiones pequeñas y dispara costos de metadatos. El <strong>small files problem</strong> (muchos archivos pequeños) se corrige con compactación controlada a tamaños adecuados, respetando particiones y formato; concatenar archivos no basta si formato, esquema o particionado no son compatibles.</p></div>
+<div class="table-scroll"><table><thead><tr><th>Servicio</th><th>Rol</th></tr></thead><tbody><tr><td>Amazon S3</td><td>Almacenamiento de objetos (data lake)</td></tr><tr><td>AWS Glue / Glue Data Catalog</td><td>Integración y procesamiento / metadatos y catálogo</td></tr><tr><td>Amazon SQS / SNS / Kinesis</td><td>Cola de mensajes / notificaciones pub-sub / streaming</td></tr><tr><td>AWS Lambda</td><td>Procesamiento orientado a eventos</td></tr><tr><td>Amazon Redshift / RDS</td><td>Data warehouse / base relacional administrada</td></tr><tr><td>CloudWatch / IAM</td><td>Métricas, logs y alarmas / permisos y control de acceso</td></tr></tbody></table></div>
+<pre class="code txt" data-lang="text"><code>Sistema fuente → CDC / extracción → cola o stream → consumidor idempotente
+→ S3 / data lake → catálogo + motor analítico → data warehouse / BI</code></pre>
+<ul><li><strong>SQS:</strong> el <em>visibility timeout</em> es la ventana en que un mensaje recibido no está disponible para otros consumidores y debe ser compatible con el tiempo de procesamiento; la <em>redrive policy</em> decide cuándo mover a DLQ; <em>long polling</em> reduce respuestas vacías. <strong>FIFO</strong> da orden y deduplicación dentro de sus límites; <strong>Standard</strong> escala más pero puede duplicar y no garantiza orden estricto.</li><li><strong>Lambda:</strong> evalúa tiempo máximo, memoria, concurrencia, payload, reintentos según el origen, idempotencia y conexiones a la base de datos. Para trabajos largos o con dependencias especiales, un worker en ECS puede ser mejor.</li><li><strong>Seguridad:</strong> least privilege en IAM, roles en lugar de credenciales estáticas, cifrado en tránsito y en reposo, secretos en un gestor. <strong>Costos:</strong> cómputo, almacenamiento, escaneo, logs, recursos ociosos y reprocesos; se optimizan con particiones, formato columnar, compactación y ciclo de vida.</li></ul>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §8.1–8.3</p><p class="qtext">Un data lake guarda eventos en miles de CSV pequeños por partición y las consultas leen 3 de 80 columnas. Son lentas y caras. ¿Qué ayuda más?</p><ul class="opts"><li><b>A.</b> Concatenar los CSV con un script.</li><li><b>B.</b> Particionar además por <code>customer_id</code>.</li><li><b>C.</b> Convertir a Parquet y compactar en archivos de tamaño adecuado respetando las particiones.</li><li><b>D.</b> Aumentar la memoria del motor de consultas.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> Reduce el número de archivos, pero el formato sigue siendo por filas y obliga a leer columnas innecesarias.</li><li><b>B · incorrecta.</b> Cardinalidad alta: multiplica particiones y archivos pequeños.</li><li><b>C · correcta.</b> Correcta. Parquet lee solo las columnas necesarias y la compactación reduce el costo de listado, apertura y metadatos.</li><li><b>D · incorrecta.</b> No reduce los datos escaneados ni el número de archivos.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §9.2</p><p class="qtext">Un consumidor SQS tarda unos 5 minutos por mensaje, pero el visibility timeout es de 30 segundos. ¿Qué ocurre y qué se ajusta?</p><ul class="opts"><li><b>A.</b> SQS FIFO lo resuelve sin cambiar el timeout.</li><li><b>B.</b> El mensaje va directo a la DLQ.</li><li><b>C.</b> Nada: el visibility timeout solo afecta al long polling.</li><li><b>D.</b> El mensaje se vuelve visible antes de terminar y otro consumidor lo procesa de nuevo; hay que ajustar el timeout al tiempo de procesamiento y mantener el consumidor idempotente.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> FIFO deduplica dentro de sus límites, pero un procesamiento que excede el timeout sigue provocando reentregas.</li><li><b>B · incorrecta.</b> Va a la DLQ según la redrive policy (número de recepciones), no inmediatamente.</li><li><b>C · incorrecta.</b> Son conceptos distintos; el long polling reduce respuestas vacías.</li><li><b>D · correcta.</b> Correcta. La guía pide que el visibility timeout sea compatible con el tiempo de procesamiento.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Por qué Parquet es mejor que CSV para analítica?</td><td>Es columnar, guarda tipos y comprime por columnas: lee solo las columnas necesarias. CSV parsea filas completas.</td></tr><tr><td>¿Qué es el small files problem y cómo se corrige?</td><td>Muchos archivos pequeños encarecen listado, apertura, planificación y metadatos. Se corrige con compactación controlada respetando particiones y formato.</td></tr><tr><td>¿Qué es el visibility timeout de SQS?</td><td>La ventana en que un mensaje recibido no está disponible para otros consumidores. Debe ser compatible con el tiempo de procesamiento; si es menor, el mensaje reaparece y se procesa dos veces.</td></tr><tr><td>SQS Standard frente a FIFO</td><td>Standard escala más pero puede entregar duplicados y no garantiza orden estricto. FIFO da orden y deduplicación dentro de sus garantías y límites. En ambos, consumidores idempotentes.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="5-2-calidad-de-datos-observabilidad-y.html"><span>Anterior</span>5.2 Calidad de datos, observabilidad y auditoría</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-4-tiempo-y-temas-complementarios.html"><span>Siguiente</span>5.4 Tiempo y temas complementarios</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §8, 9, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

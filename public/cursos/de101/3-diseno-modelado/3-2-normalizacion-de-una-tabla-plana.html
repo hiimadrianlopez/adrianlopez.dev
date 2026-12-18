@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3.2 Normalización: de una tabla plana a 3NF y BCNF · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">3.2 Normalización: de una tabla plana a 3NF y BCNF</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="3-quick-reference.html">Referencia rápida 3</a>
+  <a href="3-3-modelado-dimensional-y-data-warehousing.html">Siguiente: 3.3</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.2 · §20.11 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <h1>Cada dato en un solo lugar: la clave, toda la clave y nada más que la clave</h1>
+  <p class="en">Normalización: de una tabla plana a 3NF y BCNF</p>
+  <p class="lede">Lección 3.2 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§20.11); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 10 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-1-interpretar-un-esquema-de-base.html"><span>Anterior</span>3.1 Interpretar un esquema de base de datos (ERD)</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-3-modelado-dimensional-y-data-warehousing.html"><span>Siguiente</span>3.3 Modelado dimensional y data warehousing</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Normalización: de una tabla plana a 3NF y BCNF</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>La normalización divide una tabla con información repetida en varias tablas relacionadas para que <strong>cada dato se guarde en un solo lugar</strong> y desaparezcan las anomalías de inserción, actualización y borrado. Todo se apoya en la <strong>dependencia funcional</strong> <code>A → B</code> ("A determina a B": si conoces A, conoces un único valor de B), por ejemplo <code>customer_id → customer_name</code>.</p>
+<ul><li><strong>Clave candidata:</strong> conjunto mínimo de columnas que identifica cada fila; la elegida es la clave primaria. <strong>Atributo primo:</strong> columna que forma parte de alguna clave candidata.</li><li><strong>Dependencia parcial:</strong> una columna depende solo de <strong>una parte</strong> de una clave compuesta (<code>product_id → product_name</code> con clave <code>(order_id, product_id)</code>).</li><li><strong>Dependencia transitiva:</strong> una columna no clave depende de <strong>otra columna no clave</strong> (<code>order_id → customer_id → customer_city</code>).</li></ul>
+<div class="table-scroll"><table><thead><tr><th>Forma</th><th>Regla</th><th>Qué elimina</th><th>Cómo se corrige</th></tr></thead><tbody><tr><td><strong>1NF</strong></td><td>Valores atómicos: una celda, un valor. Sin grupos repetidos (<code>tel1</code>, <code>tel2</code>). Hay una clave</td><td>Listas en una celda, columnas <code>producto1</code>, <code>producto2</code></td><td>Una fila por cada elemento de la lista</td></tr><tr><td><strong>2NF</strong></td><td>1NF y ninguna columna no clave depende solo de una parte de una clave compuesta</td><td>Dependencias parciales de una clave compuesta</td><td>Mover esas columnas a una tabla cuya clave sea esa parte</td></tr><tr><td><strong>3NF</strong></td><td>2NF y ninguna columna no clave depende de otra columna no clave</td><td>Dependencias transitivas</td><td>Mover la columna a una tabla con su determinante</td></tr><tr><td><strong>BCNF</strong></td><td>Todo determinante es clave candidata (3NF más estricta)</td><td>Dependencias en que una columna no clave determina parte de la clave</td><td>Separar el determinante y lo que determina</td></tr><tr><td><strong>4NF</strong></td><td>BCNF y sin dos hechos multivaluados independientes en la misma tabla</td><td>Combinaciones cruzadas artificiales</td><td>Una tabla por cada hecho multivaluado</td></tr></tbody></table></div>
+<p>Regla corta para 1NF a 3NF: cada columna no clave depende de <strong>la clave</strong> (1NF), de <strong>toda la clave</strong> (2NF) y de <strong>nada más que la clave</strong> (3NF). El diagrama sigue el ejemplo de la guía paso a paso: en rojo, las columnas que obligan a separar en el paso siguiente.</p>
+<figure><div class="diagram-scroll"><svg viewBox="0 0 1080 561" role="img" aria-labelledby="nf-t"><title id="nf-t">Normalización del ejemplo de pedidos de la guía: tabla plana, 1NF, 2NF y 3NF, con las columnas que se separan en cada paso</title><defs><marker id="nf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="nf-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah-acc"/></marker></defs><text x="10" y="24" class="lane">Tabla plana</text><text x="10" y="42" class="s">una lista dentro de una celda</text><rect x="10" y="58" width="250" height="155" rx="8" class="n-crit"/><text x="24" y="79" class="t">orders_flat</text><text x="24" y="98" class="m" style="fill:var(--ink)">order_id PK</text><text x="24" y="115" class="m" style="fill:var(--ink)">order_date</text><text x="24" y="132" class="m" style="fill:var(--ink)">customer_id</text><text x="24" y="149" class="m" style="fill:var(--ink)">customer_name</text><text x="24" y="166" class="m" style="fill:var(--ink)">customer_city</text><text x="24" y="183" class="m" style="fill:var(--ink)">city_zone</text><text x="24" y="200" class="flow-crit">products: lista en una celda</text><text x="10" y="235" class="flow">products guarda varios productos:</text><text x="10" y="251" class="flow">una fila por producto y clave</text><text x="10" y="267" class="flow">compuesta (order_id, product_id)</text><text x="280" y="24" class="lane">1NF</text><text x="280" y="42" class="s">valores atómicos</text><rect x="280" y="58" width="250" height="189" rx="8" class="n-neutral"/><text x="294" y="79" class="t">order_items_1nf</text><text x="294" y="98" class="m" style="fill:var(--ink)">(order_id, product_id) PK</text><text x="294" y="115" class="flow-crit">order_date</text><text x="294" y="132" class="flow-crit">customer_id</text><text x="294" y="149" class="flow-crit">customer_name</text><text x="294" y="166" class="flow-crit">customer_city</text><text x="294" y="183" class="flow-crit">city_zone</text><text x="294" y="200" class="flow-crit">product_name</text><text x="294" y="217" class="m" style="fill:var(--ink)">unit_price</text><text x="294" y="234" class="m" style="fill:var(--ink)">quantity</text><text x="280" y="269" class="flow">en rojo, dependencias parciales:</text><text x="280" y="285" class="flow">dependen solo de order_id o solo</text><text x="280" y="301" class="flow">de product_id; salen a orders_2nf</text><text x="280" y="317" class="flow">y products</text><text x="550" y="24" class="lane">2NF</text><text x="550" y="42" class="s">sin dependencias parciales</text><rect x="550" y="58" width="250" height="138" rx="8" class="n-neutral"/><text x="564" y="79" class="t">orders_2nf</text><text x="564" y="98" class="m" style="fill:var(--ink)">order_id PK</text><text x="564" y="115" class="m" style="fill:var(--ink)">order_date</text><text x="564" y="132" class="m" style="fill:var(--ink)">customer_id</text><text x="564" y="149" class="flow-crit">customer_name</text><text x="564" y="166" class="flow-crit">customer_city</text><text x="564" y="183" class="flow-crit">city_zone</text><rect x="550" y="208" width="250" height="70" rx="8" class="n-dc"/><text x="564" y="229" class="t">products</text><text x="564" y="248" class="m" style="fill:var(--ink)">product_id PK</text><text x="564" y="265" class="m" style="fill:var(--ink)">product_name</text><rect x="550" y="290" width="250" height="87" rx="8" class="n-dc"/><text x="564" y="311" class="t">order_items</text><text x="564" y="330" class="m" style="fill:var(--ink)">(order_id, product_id) PK</text><text x="564" y="347" class="m" style="fill:var(--ink)">quantity</text><text x="564" y="364" class="m" style="fill:var(--ink)">unit_price</text><text x="550" y="399" class="flow">en rojo, dependencias transitivas:</text><text x="550" y="415" class="flow">nombre y ciudad son del cliente;</text><text x="550" y="431" class="flow">la zona es de la ciudad</text><text x="820" y="24" class="lane">3NF</text><text x="820" y="42" class="s">sin dependencias transitivas</text><rect x="820" y="58" width="250" height="87" rx="8" class="n-dc"/><text x="834" y="79" class="t">customers</text><text x="834" y="98" class="m" style="fill:var(--ink)">customer_id PK</text><text x="834" y="115" class="m" style="fill:var(--ink)">customer_name</text><text x="834" y="132" class="m" style="fill:var(--ink)">customer_city FK</text><rect x="820" y="157" width="250" height="70" rx="8" class="n-dc"/><text x="834" y="178" class="t">cities</text><text x="834" y="197" class="m" style="fill:var(--ink)">city PK</text><text x="834" y="214" class="m" style="fill:var(--ink)">zone</text><rect x="820" y="239" width="250" height="87" rx="8" class="n-dc"/><text x="834" y="260" class="t">orders</text><text x="834" y="279" class="m" style="fill:var(--ink)">order_id PK</text><text x="834" y="296" class="m" style="fill:var(--ink)">order_date</text><text x="834" y="313" class="m" style="fill:var(--ink)">customer_id FK</text><rect x="820" y="338" width="250" height="70" rx="8" class="n-dc"/><text x="834" y="359" class="t">products</text><text x="834" y="378" class="m" style="fill:var(--ink)">product_id PK</text><text x="834" y="395" class="m" style="fill:var(--ink)">product_name</text><rect x="820" y="420" width="250" height="87" rx="8" class="n-dc"/><text x="834" y="441" class="t">order_items</text><text x="834" y="460" class="m" style="fill:var(--ink)">(order_id, product_id) PK</text><text x="834" y="477" class="m" style="fill:var(--ink)">quantity</text><text x="834" y="494" class="m" style="fill:var(--ink)">unit_price</text><text x="820" y="529" class="flow">la clave, toda la clave</text><text x="820" y="545" class="flow">y nada más que la clave</text><path d="M262 90 H278" class="e-acc" marker-end="url(#nf-aa)"/><path d="M532 90 H548" class="e-acc" marker-end="url(#nf-aa)"/><path d="M802 90 H818" class="e-acc" marker-end="url(#nf-aa)"/></svg></div><figcaption><span class="key"><span class="sw crit"></span>Columna que obliga a separar en el paso siguiente</span><span class="key"><span class="sw dc"></span>Tabla que ya no cambia hasta 3NF</span><span>Mismo ejemplo de pedidos de la sección 20.11: Ana (Monterrey, Norte) y Luis (Mérida, Sur).</span></figcaption></figure>
+<h3 class="sub">Tabla de partida (sin normalizar)</h3>
+<p>Una tienda guarda sus pedidos en una sola hoja. <code>products</code> guarda una lista dentro de una celda (no se puede sumar la cantidad vendida de <code>P1</code> con SQL simple) y Ana y Monterrey se repiten en cada pedido.</p>
+<pre class="code txt" data-lang="text"><code>order_id | order_date | customer_id | customer_name | customer_city | city_zone | products
+1        | 2024-01-20 | 10          | Ana           | Monterrey     | Norte     | P1 Teclado x2 $500; P2 Mouse x1 $200
+2        | 2024-02-03 | 10          | Ana           | Monterrey     | Norte     | P3 Monitor x1 $3000
+3        | 2024-02-05 | 11          | Luis          | Mérida        | Sur       | P1 Teclado x1 $500</code></pre>
+<h3 class="sub">Paso 1 · 1NF: una fila por producto del pedido</h3>
+<p>Cada celda tiene un solo valor. La lista se separa en una fila por producto y la clave pasa a ser compuesta: <code>(order_id, product_id)</code>. Ya está en 1NF, pero la redundancia <strong>aumentó</strong>: el pedido 1 repite fecha y cliente en dos filas y "Teclado" aparece dos veces.</p>
+<pre class="code txt" data-lang="text"><code>order_items_1nf
+order_id | product_id | order_date | customer_id | customer_name | customer_city | city_zone | product_name | unit_price | quantity
+1        | P1         | 2024-01-20 | 10          | Ana           | Monterrey     | Norte     | Teclado      | 500        | 2
+1        | P2         | 2024-01-20 | 10          | Ana           | Monterrey     | Norte     | Mouse        | 200        | 1
+2        | P3         | 2024-02-03 | 10          | Ana           | Monterrey     | Norte     | Monitor      | 3000       | 1
+3        | P1         | 2024-02-05 | 11          | Luis          | Mérida        | Sur       | Teclado      | 500        | 1</code></pre>
+<p>También violan 1NF las columnas repetidas (<code>telefono1</code>, <code>telefono2</code>, <code>telefono3</code>, que se corrigen con una tabla <code>customer_phones</code>) y los valores compuestos (<code>"Ana López, Monterrey"</code> en una sola columna).</p>
+<h3 class="sub">Paso 2 · 2NF: fuera las dependencias parciales</h3>
+<ul><li><code>order_id → order_date, customer_id, customer_name, customer_city, city_zone</code>: dependen solo de <code>order_id</code> (<strong>parcial</strong>).</li><li><code>product_id → product_name</code>: depende solo de <code>product_id</code> (<strong>parcial</strong>).</li><li><code>(order_id, product_id) → quantity, unit_price</code>: dependen de <strong>toda</strong> la clave. Se quedan.</li></ul>
+<pre class="code txt" data-lang="text"><code>orders_2nf
+order_id | order_date | customer_id | customer_name | customer_city | city_zone
+1        | 2024-01-20 | 10          | Ana           | Monterrey     | Norte
+2        | 2024-02-03 | 10          | Ana           | Monterrey     | Norte
+3        | 2024-02-05 | 11          | Luis          | Mérida        | Sur
+
+products
+product_id | product_name
+P1         | Teclado
+P2         | Mouse
+P3         | Monitor
+
+order_items
+order_id | product_id | quantity | unit_price
+1        | P1         | 2        | 500
+1        | P2         | 1        | 200
+2        | P3         | 1        | 3000
+3        | P1         | 1        | 500</code></pre>
+<div class="box note"><p class="eyebrow">Nota</p><p>Decisión de diseño sobre el precio: <code>unit_price</code> se queda en <code>order_items</code> porque es el <strong>precio cobrado en esa venta</strong> (depende del pedido y del producto). El precio de lista actual (<code>list_price</code>) sí depende solo de <code>product_id</code> y va en <code>products</code>. Si el precio cobrado se mueve a <code>products</code>, un cambio de precio altera las ventas pasadas.</p></div>
+<div class="box tip"><p class="eyebrow">Consejo</p><p>Atajo: una tabla en 1NF cuya clave tiene <strong>una sola columna</strong> ya está en 2NF, porque no puede haber dependencias parciales.</p></div>
+<h3 class="sub">Paso 3 · 3NF: fuera las dependencias transitivas</h3>
+<ul><li><code>order_id → customer_id → customer_name, customer_city</code>: el nombre y la ciudad son del cliente, no del pedido.</li><li><code>customer_city → city_zone</code>: la zona es de la ciudad, no del cliente.</li></ul>
+<pre class="code txt" data-lang="text"><code>customers
+customer_id | customer_name | customer_city
+10          | Ana           | Monterrey
+11          | Luis          | Mérida
+
+cities
+city      | zone
+Monterrey | Norte
+Mérida    | Sur
+
+orders
+order_id | order_date | customer_id
+1        | 2024-01-20 | 10
+2        | 2024-02-03 | 10
+3        | 2024-02-05 | 11</code></pre>
+<p><code>products</code> y <code>order_items</code> no cambian. Esquema final en 3NF, su carga con <code>SELECT DISTINCT</code> (elimina las repeticiones) y la reconstrucción de la vista plana con joins, sin perder información:</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE cities (
+    city  text PRIMARY KEY,
+    zone  text NOT NULL
+);
+
+CREATE TABLE customers (
+    customer_id   int PRIMARY KEY,
+    customer_name text NOT NULL,
+    customer_city text NOT NULL REFERENCES cities(city)
+);
+
+CREATE TABLE products (
+    product_id   text PRIMARY KEY,
+    product_name text NOT NULL
+);
+
+CREATE TABLE orders (
+    order_id    int PRIMARY KEY,
+    order_date  date NOT NULL,
+    customer_id int NOT NULL REFERENCES customers(customer_id)
+);
+
+CREATE TABLE order_items (
+    order_id   int  REFERENCES orders(order_id),
+    product_id text REFERENCES products(product_id),
+    quantity   int  NOT NULL CHECK (quantity &gt; 0),
+    unit_price numeric(10,2) NOT NULL,
+    PRIMARY KEY (order_id, product_id)
+);</code></pre>
+<pre class="code" data-lang="sql"><code>INSERT INTO cities      SELECT DISTINCT customer_city, city_zone            FROM order_items_1nf;
+INSERT INTO customers   SELECT DISTINCT customer_id, customer_name, customer_city FROM order_items_1nf;
+INSERT INTO products    SELECT DISTINCT product_id, product_name            FROM order_items_1nf;
+INSERT INTO orders      SELECT DISTINCT order_id, order_date, customer_id   FROM order_items_1nf;
+INSERT INTO order_items SELECT order_id, product_id, quantity, unit_price   FROM order_items_1nf;</code></pre>
+<pre class="code" data-lang="sql"><code>SELECT o.order_id, o.order_date, c.customer_name, ci.zone,
+       p.product_name, oi.quantity, oi.quantity * oi.unit_price AS line_total
+FROM order_items oi
+JOIN orders o     ON o.order_id     = oi.order_id
+JOIN customers c  ON c.customer_id  = o.customer_id
+JOIN cities ci    ON ci.city        = c.customer_city
+JOIN products p   ON p.product_id   = oi.product_id
+ORDER BY o.order_id, p.product_id;
+-- 1 | 2024-01-20 | Ana  | Norte | Teclado | 2 | 1000
+-- 1 | 2024-01-20 | Ana  | Norte | Mouse   | 1 |  200
+-- 2 | 2024-02-03 | Ana  | Norte | Monitor | 1 | 3000
+-- 3 | 2024-02-05 | Luis | Sur   | Teclado | 1 |  500</code></pre>
+<h3 class="sub">Las anomalías que desaparecen, con el mismo ejemplo</h3>
+<div class="table-scroll"><table><thead><tr><th>Anomalía</th><th>Tabla plana</th><th>En 3NF</th></tr></thead><tbody><tr><td>Actualización</td><td>Ana se muda a Saltillo: hay que cambiar tres filas; si se olvida una, Ana queda en dos ciudades a la vez</td><td>Se cambia <strong>una</strong> fila de <code>customers</code></td></tr><tr><td>Inserción</td><td>No se puede registrar <code>P4 Bocina</code> hasta que alguien lo compre: la tabla necesita un <code>order_id</code></td><td>Se inserta directo en <code>products</code></td></tr><tr><td>Borrado</td><td>Al borrar el pedido 3 se pierde que Luis existe y que Mérida es zona Sur</td><td>Solo se borran sus filas de <code>orders</code> y <code>order_items</code></td></tr></tbody></table></div>
+<h3 class="sub">BCNF: 3NF no basta cuando un no clave determina parte de la clave</h3>
+<p>Para toda dependencia <code>X → Y</code>, <code>X</code> debe ser clave candidata. 3NF permite una excepción: un determinante que no es clave puede determinar un atributo <strong>primo</strong>. Ejemplo clásico: tutorías, donde cada estudiante tiene un tutor por materia y <strong>cada tutor da una sola materia</strong>. La clave es <code>(student, subject)</code> y <code>tutor → subject</code>: <code>tutor</code> no es clave pero determina parte de la clave. Está en 3NF (<code>subject</code> es primo) pero <strong>no en BCNF</strong>; si Pérez pasa a dar Química, hay que cambiar varias filas.</p>
+<pre class="code txt" data-lang="text"><code>tutoring
+student | subject     | tutor
+Ana     | Matemáticas | Pérez
+Ana     | Física      | Gómez
+Luis    | Matemáticas | Pérez
+Marta   | Matemáticas | Ruiz</code></pre>
+<pre class="code txt" data-lang="text"><code>tutors                  student_tutors
+tutor | subject         student | tutor
+Pérez | Matemáticas     Ana     | Pérez
+Gómez | Física          Ana     | Gómez
+Ruiz  | Matemáticas     Luis    | Pérez
+                        Marta   | Ruiz</code></pre>
+<p>Costo de la corrección: la regla "un estudiante tiene un solo tutor por materia" ya no se puede imponer con una simple <code>UNIQUE</code>. Por eso a veces se acepta quedarse en 3NF.</p>
+<h3 class="sub">4NF: dos listas independientes no van en la misma tabla</h3>
+<pre class="code txt" data-lang="text"><code>employee_skills_languages
+employee | skill  | language
+Ana      | SQL    | Inglés
+Ana      | SQL    | Francés
+Ana      | Python | Inglés
+Ana      | Python | Francés</code></pre>
+<p>Habilidades e idiomas no tienen relación entre sí, pero la tabla obliga a guardar todas las combinaciones (2 × 2 = 4 filas); si Ana aprende Alemán, hay que agregar dos filas. Corrección: <code>employee_skills(employee, skill)</code> y <code>employee_languages(employee, language)</code>. La 5NF casi nunca se pregunta en exámenes introductorios.</p>
+<h3 class="sub">Normalizar frente a desnormalizar</h3>
+<ul><li><strong>Normalizar (3NF o BCNF):</strong> sistemas transaccionales (OLTP), con muchas escrituras pequeñas, integridad y una sola fuente de verdad por dato. Costo: más joins para leer.</li><li><strong>Desnormalizar</strong> (esquema estrella, tablas anchas, columnas calculadas): sistemas analíticos (OLAP), con muchas lecturas y agregaciones; se aceptan datos repetidos para leer más rápido (sección 5.5).</li><li>Una dimensión de un esquema estrella suele estar desnormalizada a propósito (<code>dim_customer</code> con ciudad y zona en la misma fila); el copo de nieve normaliza esas dimensiones.</li></ul>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>"Una columna guarda varios teléfonos separados por coma": viola 1NF. "La clave es <code>(order_id, product_id)</code> y <code>product_name</code> está en la tabla": viola 2NF. "La clave es <code>order_id</code> y la tabla tiene <code>customer_id</code> y <code>customer_city</code>": viola 3NF, pero <strong>sí está en 2NF</strong> porque la clave tiene una sola columna. "<code>zip_code → city</code> dentro de la tabla de clientes": dependencia transitiva; <code>city</code> va a una tabla de códigos postales.</p></div>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Normalizar no siempre es mejor: en un data warehouse la desnormalización es una decisión de diseño válida. Y el precio cobrado en una venta pertenece a la línea del pedido, no al producto.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.11</p><p class="qtext">Una tabla guarda <code>order_id</code> (PK), <code>order_date</code>, <code>customer_id</code> y <code>customer_city</code>. ¿Qué forma normal viola y cómo se corrige?</p><ul class="opts"><li><b>A.</b> 2NF: hay una dependencia parcial de la clave.</li><li><b>B.</b> 1NF: <code>customer_city</code> no es atómico.</li><li><b>C.</b> Ninguna: está en BCNF.</li><li><b>D.</b> 3NF: <code>customer_city</code> depende de <code>customer_id</code>, no de <code>order_id</code> (dependencia transitiva); va a <code>customers(customer_id, city)</code>.</li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> La PK es simple (<code>order_id</code>); la 2NF solo se viola con clave compuesta.</li><li><b>B · incorrecta.</b> La ciudad es un valor atómico.</li><li><b>C · incorrecta.</b> Tiene un determinante (<code>customer_id</code>) que no es clave candidata.</li><li><b>D · correcta.</b> Correcta. Si el cliente se muda, habría que actualizar todas sus órdenes: anomalía de actualización.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.11</p><p class="qtext">En <code>order_items(order_id, product_id, quantity, product_name)</code> con PK <code>(order_id, product_id)</code>, ¿qué problema tiene <code>product_name</code>?</p><ul class="opts"><li><b>A.</b> Ninguno: todo atributo de una tabla puente es válido.</li><li><b>B.</b> Viola 1NF porque el nombre puede tener espacios.</li><li><b>C.</b> Viola 2NF: depende solo de <code>product_id</code>, parte de la clave compuesta; va a <code>products</code>.</li><li><b>D.</b> Viola 3NF por depender de <code>quantity</code>.</li></ul><details><summary>Ver respuesta: C</summary><ul class="why"><li><b>A · incorrecta.</b> Las tablas puente también se normalizan.</li><li><b>B · incorrecta.</b> Un texto con espacios sigue siendo atómico.</li><li><b>C · correcta.</b> Correcta. Dependencia parcial: cada atributo debe depender de toda la clave.</li><li><b>D · incorrecta.</b> <code>product_name</code> no depende de la cantidad.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.11</p><p class="qtext">La tabla <code>customers(customer_id, name, phones)</code> guarda en <code>phones</code> valores como <code>'555-1010, 555-2020'</code>. ¿Qué forma normal viola?</p><ul class="opts"><li><b>A.</b> Ninguna: un texto con comas es un único valor.</li><li><b>B.</b> 1NF: una celda guarda una lista de valores; los teléfonos van en <code>customer_phones(customer_id, phone)</code>, una fila por teléfono.</li><li><b>C.</b> 2NF: <code>phones</code> depende solo de una parte de la clave.</li><li><b>D.</b> 3NF: <code>phones</code> depende de <code>name</code>.</li></ul><details><summary>Ver respuesta: B</summary><ul class="why"><li><b>A · incorrecta.</b> Técnicamente es un texto, pero guarda varios hechos que no se pueden consultar ni contar con SQL simple.</li><li><b>B · correcta.</b> Correcta. La 1NF exige valores atómicos. Las columnas <code>telefono1</code>, <code>telefono2</code> tampoco la cumplen.</li><li><b>C · incorrecta.</b> La clave es simple (<code>customer_id</code>): no puede haber dependencias parciales.</li><li><b>D · incorrecta.</b> No hay dependencia transitiva; el problema es que la celda no es atómica.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>1NF, 2NF y 3NF en una línea cada una</td><td>1NF: valores atómicos. 2NF: sin dependencias parciales de una clave compuesta. 3NF: sin dependencias transitivas entre atributos no clave.</td></tr><tr><td>Tabla con PK <code>order_id</code> que guarda <code>customer_city</code>: ¿qué forma normal viola?</td><td>3NF: <code>customer_city</code> depende de <code>customer_id</code>, que depende de <code>order_id</code> (dependencia transitiva).</td></tr><tr><td>¿Qué es una dependencia funcional <code>A → B</code>?</td><td>Si conoces A, conoces un único valor de B. Ejemplo: <code>customer_id → customer_name</code>.</td></tr><tr><td>Dependencia parcial frente a transitiva</td><td>Parcial: una columna depende solo de una parte de una clave compuesta (<code>product_id → product_name</code>). Transitiva: una columna no clave depende de otra no clave (<code>order_id → customer_id → customer_city</code>).</td></tr><tr><td>Una tabla en 1NF tiene clave de una sola columna: ¿está en 2NF?</td><td>Sí. Sin clave compuesta no puede haber dependencias parciales; lo que falta revisar es la 3NF.</td></tr><tr><td>Tutorías <code>(student, subject, tutor)</code> con <code>tutor → subject</code>: ¿3NF o BCNF?</td><td>Está en 3NF (<code>subject</code> es atributo primo) pero no en BCNF: <code>tutor</code> determina parte de la clave sin ser clave candidata. Se separa en <code>tutors(tutor, subject)</code> y <code>student_tutors(student, tutor)</code>.</td></tr><tr><td>¿Qué corrige la 4NF?</td><td>Dos hechos multivaluados independientes en la misma tabla (habilidades e idiomas de un empleado), que obligan a guardar todas las combinaciones. Una tabla por hecho: <code>employee_skills</code> y <code>employee_languages</code>.</td></tr><tr><td>¿Dónde va el precio cobrado en una venta: <code>products</code> u <code>order_items</code>?</td><td>En <code>order_items</code>: depende del pedido y del producto. El precio de lista actual (<code>list_price</code>) sí va en <code>products</code>; mover el precio cobrado ahí alteraría las ventas pasadas.</td></tr><tr><td>Las tres anomalías que elimina la normalización, con el ejemplo de pedidos</td><td>Actualización: Ana se muda y hay que cambiar tres filas. Inserción: no se puede registrar un producto sin pedido. Borrado: al borrar el pedido 3 se pierde que Luis existe y que Mérida es zona Sur.</td></tr><tr><td><code>zip_code → city</code> dentro de <code>customers</code>: ¿qué forma normal viola?</td><td>3NF: dependencia transitiva (<code>customer_id → zip_code → city</code>). <code>city</code> va a una tabla de códigos postales.</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-1-interpretar-un-esquema-de-base.html"><span>Anterior</span>3.1 Interpretar un esquema de base de datos (ERD)</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-3-modelado-dimensional-y-data-warehousing.html"><span>Siguiente</span>3.3 Modelado dimensional y data warehousing</a></nav>
+</section>
+
+<footer>
+  <p>Fuente: <code>DE101_guia_integral_estudio.md</code> (guía integral de estudio y repaso DE101), §20.11, revisada el 18 de diciembre de 2026. El SQL y los resultados comentados se copian tal cual de la guía; las consultas marcadas como elaboración propia se verificaron en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>

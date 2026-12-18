@@ -13,5 +13,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/en/password-generator/`, alternates: { languages: { es: `${base}/es/password-generator/` } } },
     { url: `${base}/cursos/ccar-f/index.html` },
     { url: `${base}/cursos/ai-dlc/index.html` },
+    { url: `${base}/cursos/de101/index.html` },
   ];
 }

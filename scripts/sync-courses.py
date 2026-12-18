@@ -98,7 +98,7 @@ FOOTER=(f'<footer class="footer"><span>&copy; {datetime.date.today().year} Adria
 FONTS=re.compile(r'\s*<link rel="preconnect" href="https://fonts\.(?:googleapis|gstatic)\.com"[^>]*>|\s*<link rel="stylesheet" href="https://fonts\.googleapis\.com/[^"]*">')
 
 stats={}
-for course, cssname in (('ccar-f','assets/doc-design.css'),('ai-dlc','assets/ai-dlc.css')):
+for course, cssname in (('ccar-f','assets/doc-design.css'),('ai-dlc','assets/ai-dlc.css'),('de101','assets/doc-design.css')):
     s=os.path.join(SRC,course); d=os.path.join(DST,course)
     if os.path.exists(d): shutil.rmtree(d)
     files=[]

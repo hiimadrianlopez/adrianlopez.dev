@@ -281,6 +281,7 @@ export const cv: Record<Locale, CV> = {
       { title: "Arquitectura de agentes con Claude", detail: "Loops agénticos, subagentes, diseño de tools y servidores MCP, configuración de Claude Code, ingeniería de prompts y manejo de contexto." },
       { title: "AI-DLC: ciclo de desarrollo con IA", detail: "Metodología para construir software con agentes: inception, construction y operations, con decisiones y métricas en cada fase." },
       { title: "Spec-Driven Development", detail: "Especificaciones como fuente de verdad para que los agentes implementen con menos ambigüedad." },
+      { title: "Data Engineer Associate (DataCamp)", detail: "SQL en PostgreSQL, limpieza y validación de datos, normalización, modelado dimensional, CDC y pipelines en la nube." },
     ],
     courses: [
       {
@@ -294,6 +295,12 @@ export const cv: Record<Locale, CV> = {
         href: "/cursos/ai-dlc/index.html",
         description: "Notas de los cursos de AWS, con 78 preguntas de práctica. Guía de la metodología: principios, fases, flujo de decisiones, planeación, métricas y buenas prácticas.",
         topics: ["Principios", "Inception", "Construction", "Operations", "Métricas"],
+      },
+      {
+        title: "DE101 · Data Engineer Associate (DataCamp)",
+        href: "/cursos/de101/index.html",
+        description: "Guía de estudio para el examen de DataCamp: SQL en PostgreSQL, limpieza y validación de datos, diseño de bases de datos, cloud y análisis exploratorio. Con guía visual de joins, preguntas tipo examen, flashcards y checklist.",
+        topics: ["SQL y joins", "Limpieza y validación", "Normalización y modelado", "Pipelines y cloud", "Visualización"],
       },
     ],
     education: { title: "Ingeniería en Sistemas Computacionales", school: "Instituto Politécnico Nacional", period: "2005 - 2010" },
@@ -507,6 +514,7 @@ export const cv: Record<Locale, CV> = {
       { title: "Agent architecture with Claude", detail: "Agentic loops, subagents, tool and MCP server design, Claude Code configuration, prompt engineering and context management." },
       { title: "AI-DLC: AI-driven development lifecycle", detail: "A methodology for building software with agents: inception, construction and operations, with decisions and metrics at each phase." },
       { title: "Spec-Driven Development", detail: "Specifications as the source of truth so agents implement with less ambiguity." },
+      { title: "Data Engineer Associate (DataCamp)", detail: "SQL in PostgreSQL, data cleaning and validation, normalization, dimensional modeling, CDC and cloud pipelines." },
     ],
     courses: [
       {
@@ -520,6 +528,12 @@ export const cv: Record<Locale, CV> = {
         href: "/cursos/ai-dlc/index.html",
         description: "Notes from the AWS courses, with 78 practice questions. A guide to the methodology: principles, phases, decision flow, planning, metrics and best practices (in Spanish).",
         topics: ["Principles", "Inception", "Construction", "Operations", "Metrics"],
+      },
+      {
+        title: "DE101 · Data Engineer Associate (DataCamp)",
+        href: "/cursos/de101/index.html",
+        description: "Study guide for the DataCamp exam: SQL in PostgreSQL, data cleaning and validation, database design, cloud and exploratory analysis. Includes a visual guide to joins, exam-style questions, flashcards and a checklist (in Spanish).",
+        topics: ["SQL and joins", "Cleaning and validation", "Normalization and modeling", "Pipelines and cloud", "Visualization"],
       },
     ],
     education: { title: "B.S. in Computer Systems Engineering", school: "Instituto Politécnico Nacional", period: "2005 - 2010" },

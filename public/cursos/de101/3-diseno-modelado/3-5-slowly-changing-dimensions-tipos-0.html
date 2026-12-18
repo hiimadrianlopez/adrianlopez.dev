@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3 · DE101</title>
+<title>3.5 Slowly Changing Dimensions: tipos 0, 1, 2 y 3 · DE101</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,22 +16,22 @@
 <header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
 <nav class="top"><div class="in">
   <a class="brand" href="../index.html">DE101</a>
-  <a class="here" href="#">3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a>
+  <a class="here" href="#">3.5 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a>
   <a href="#contenido">Contenido</a>
   <a href="#autoevaluacion">Autoevaluación</a>
   <a href="#repaso">Repaso</a>
   <a href="3-quick-reference.html">Referencia rápida 3</a>
-  <a href="3-5-almacenamiento-y-herramientas-cloud.html">Siguiente: 3.5</a>
+  <a href="3-6-almacenamiento-y-herramientas-cloud.html">Siguiente: 3.6</a>
 </div></nav>
 
 <div class="wrap">
 
 <header>
-  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.4 · §5.3 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.5 · §5.3 de la guía · actualizado el 18 de diciembre de 2026</p>
   <h1>El tipo de SCD decide qué pasa con el valor anterior cuando un atributo cambia</h1>
   <p class="en">Slowly Changing Dimensions: tipos 0, 1, 2 y 3</p>
-  <p class="lede">Lección 3.4 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§5.3); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 9 conceptos.</p>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-3-modelado-dimensional-y-data-warehousing.html"><span>Anterior</span>3.3 Modelado dimensional y data warehousing</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-5-almacenamiento-y-herramientas-cloud.html"><span>Siguiente</span>3.5 Almacenamiento y herramientas cloud</a></nav>
+  <p class="lede">Lección 3.5 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§5.3); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 9 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-4-modelado-dimensional-y-data-warehousing.html"><span>Anterior</span>3.4 Modelado dimensional y data warehousing</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-6-almacenamiento-y-herramientas-cloud.html"><span>Siguiente</span>3.6 Almacenamiento y herramientas cloud</a></nav>
 </header>
 
 <section id="contenido">
@@ -146,7 +146,7 @@ GROUP BY d.region;</code></pre><ul class="opts"><li><b>A.</b> Norte 350 y Sur 35
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
     <tbody><tr><td>Los cuatro tipos de SCD en una línea cada uno</td><td>Tipo 0: retener el original. Tipo 1: sobrescribir, sin historial. Tipo 2: fila nueva por versión con clave sustituta y vigencia. Tipo 3: columna extra con el valor anterior.</td></tr><tr><td>¿Cómo se implementa un SCD tipo 0 en una carga?</td><td>Insertando solo los clientes nuevos y sin tocar los existentes: <code>INSERT ... ON CONFLICT (customer_id) DO NOTHING</code>.</td></tr><tr><td>¿Cómo se implementa un SCD tipo 1?</td><td>Con un upsert que sobrescribe: <code>INSERT ... ON CONFLICT (customer_id) DO UPDATE SET region = EXCLUDED.region</code>. La historia se reescribe.</td></tr><tr><td>Los dos pasos de una carga SCD tipo 2</td><td>1) <code>UPDATE</code> que cierra la versión vigente (<code>valid_to</code>, <code>is_current = false</code>) si un atributo rastreado cambió (<code>IS DISTINCT FROM</code>). 2) <code>INSERT</code> de la versión nueva para quien no tiene versión vigente. Ambos en la misma transacción.</td></tr><tr><td>En SCD tipo 2, ¿qué clave guarda la tabla de hechos y por qué?</td><td>La sustituta (<code>customer_sk</code>), que identifica una versión. Unir por la natural (<code>customer_id</code>) sin filtrar vigencia duplica las ventas, una vez por versión.</td></tr><tr><td>¿Qué limitación tiene el SCD tipo 3?</td><td>Solo recuerda un cambio: si Ana pasa de Norte a Sur y luego a Centro, <code>region_previous</code> queda en Sur y Norte se pierde. Tampoco sabe en qué región estaba en cada venta.</td></tr><tr><td>¿Por qué <code>SET region_previous = region_current, region_current = s.region</code> guarda bien el valor anterior?</td><td>Porque en un <code>UPDATE</code> todas las expresiones del <code>SET</code> leen los valores anteriores de la fila: <code>region_previous</code> recibe Norte.</td></tr><tr><td>Ana (Norte a Sur el 2025-05-01; ventas de 100 en marzo y 250 en junio): ventas por región según el tipo de SCD</td><td>Tipo 0: Norte 350. Tipo 1: Sur 350. Tipo 2: Norte 100 y Sur 250. Tipo 3: actual Sur 350; anterior Norte 350.</td></tr><tr><td>SCD tipo 4 y tipo 6</td><td>Tipo 4: valor actual en la dimensión e historial en una tabla aparte. Tipo 6 (1 + 2 + 3): versiones de tipo 2 más una columna con el valor actual sobrescrita en todas.</td></tr></tbody>
   </table></div>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-3-modelado-dimensional-y-data-warehousing.html"><span>Anterior</span>3.3 Modelado dimensional y data warehousing</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-5-almacenamiento-y-herramientas-cloud.html"><span>Siguiente</span>3.5 Almacenamiento y herramientas cloud</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-4-modelado-dimensional-y-data-warehousing.html"><span>Anterior</span>3.4 Modelado dimensional y data warehousing</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-6-almacenamiento-y-herramientas-cloud.html"><span>Siguiente</span>3.6 Almacenamiento y herramientas cloud</a></nav>
 </section>
 
 <footer>

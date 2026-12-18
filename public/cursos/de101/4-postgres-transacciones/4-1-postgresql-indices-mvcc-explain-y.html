@@ -31,7 +31,7 @@
   <h1>El índice se elige por el patrón de consulta y VACUUM FULL no es la primera respuesta</h1>
   <p class="en">PostgreSQL: índices, MVCC, EXPLAIN y restricciones</p>
   <p class="lede">Lección 4.1 del módulo "PostgreSQL y transacciones". El contenido sale de la guía integral de estudio DE101 (§3); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../3-diseno-modelado/3-5-almacenamiento-y-herramientas-cloud.html"><span>Anterior</span>3.5 Almacenamiento y herramientas cloud</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="4-2-transacciones-y-concurrencia.html"><span>Siguiente</span>4.2 Transacciones y concurrencia</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../3-diseno-modelado/3-6-almacenamiento-y-herramientas-cloud.html"><span>Anterior</span>3.6 Almacenamiento y herramientas cloud</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="4-2-transacciones-y-concurrencia.html"><span>Siguiente</span>4.2 Transacciones y concurrencia</a></nav>
 </header>
 
 <section id="contenido">
@@ -79,7 +79,7 @@ CREATE TABLE reservations (
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
     <tbody><tr><td>Un uso típico de B-tree, GIN, GiST y BRIN</td><td>B-tree: igualdad, rangos y orden. GIN: contención en JSONB y arrays, texto completo. GiST: rangos, geometría, exclusión de solapamientos. BRIN: tablas enormes con orden físico correlacionado.</td></tr><tr><td>¿Qué es una dead tuple?</td><td>Con MVCC, un <code>UPDATE</code> o <code>DELETE</code> deja la versión anterior como dead tuple: ya no es visible para transacciones nuevas pero ocupa espacio hasta que <code>VACUUM</code> la limpia.</td></tr><tr><td><code>EXPLAIN</code> frente a <code>EXPLAIN ANALYZE</code></td><td><code>EXPLAIN</code> muestra el plan estimado. <code>EXPLAIN ANALYZE</code> ejecuta la consulta y muestra métricas reales (cuidado con sentencias que modifican datos). <code>BUFFERS</code> añade lecturas de buffers.</td></tr><tr><td>¿Cómo impides reservas superpuestas del mismo recurso?</td><td>Con un rango <code>tstzrange</code> y <code>EXCLUDE USING gist (resource_id WITH =, during WITH &amp;&amp;)</code> (requiere <code>btree_gist</code>). Protege incluso con reservas concurrentes.</td></tr></tbody>
   </table></div>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../3-diseno-modelado/3-5-almacenamiento-y-herramientas-cloud.html"><span>Anterior</span>3.5 Almacenamiento y herramientas cloud</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="4-2-transacciones-y-concurrencia.html"><span>Siguiente</span>4.2 Transacciones y concurrencia</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../3-diseno-modelado/3-6-almacenamiento-y-herramientas-cloud.html"><span>Anterior</span>3.6 Almacenamiento y herramientas cloud</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="4-2-transacciones-y-concurrencia.html"><span>Siguiente</span>4.2 Transacciones y concurrencia</a></nav>
 </section>
 
 <footer>

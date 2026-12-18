@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3.1 Interpretar un esquema de base de datos (ERD) · DE101</title>
+<title>3.2 Interpretar un esquema de base de datos (ERD) · DE101</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,22 +16,22 @@
 <header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
 <nav class="top"><div class="in">
   <a class="brand" href="../index.html">DE101</a>
-  <a class="here" href="#">3.1 Interpretar un esquema de base de datos (ERD)</a>
+  <a class="here" href="#">3.2 Interpretar un esquema de base de datos (ERD)</a>
   <a href="#contenido">Contenido</a>
   <a href="#autoevaluacion">Autoevaluación</a>
   <a href="#repaso">Repaso</a>
   <a href="3-quick-reference.html">Referencia rápida 3</a>
-  <a href="3-2-normalizacion-de-una-tabla-plana.html">Siguiente: 3.2</a>
+  <a href="3-3-normalizacion-de-una-tabla-plana.html">Siguiente: 3.3</a>
 </div></nav>
 
 <div class="wrap">
 
 <header>
-  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.1 · §20.10 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.2 · §20.10 de la guía · actualizado el 18 de diciembre de 2026</p>
   <h1>La FK vive del lado "muchos" y una relación N:M necesita una tabla puente</h1>
   <p class="en">Interpretar un esquema de base de datos (ERD)</p>
-  <p class="lede">Lección 3.1 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§20.10); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 2 conceptos.</p>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../2-limpieza-validacion/2-7-modificar-columnas-con-alter-table.html"><span>Anterior</span>2.7 Modificar columnas con ALTER TABLE</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-2-normalizacion-de-una-tabla-plana.html"><span>Siguiente</span>3.2 Normalización: de una tabla plana a 3NF y BCNF</a></nav>
+  <p class="lede">Lección 3.2 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§20.10); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 2 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-1-modelos-de-datos-conceptual-logico.html"><span>Anterior</span>3.1 Modelos de datos conceptual, lógico y físico</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-3-normalizacion-de-una-tabla-plana.html"><span>Siguiente</span>3.3 Normalización: de una tabla plana a 3NF y BCNF</a></nav>
 </header>
 
 <section id="contenido">
@@ -70,7 +70,7 @@ JOIN courses c     ON c.course_id  = e.course_id;</code></pre>
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
     <tbody><tr><td>¿Dónde está la FK en una relación 1:N cliente-órdenes?</td><td>Del lado N: <code>orders.customer_id</code> apunta a <code>customers.customer_id</code>.</td></tr><tr><td>¿Cómo se resuelve una relación N:M en un esquema?</td><td>Con una tabla puente con dos FK, por ejemplo <code>enrollments(student_id, course_id)</code>.</td></tr></tbody>
   </table></div>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../2-limpieza-validacion/2-7-modificar-columnas-con-alter-table.html"><span>Anterior</span>2.7 Modificar columnas con ALTER TABLE</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-2-normalizacion-de-una-tabla-plana.html"><span>Siguiente</span>3.2 Normalización: de una tabla plana a 3NF y BCNF</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-1-modelos-de-datos-conceptual-logico.html"><span>Anterior</span>3.1 Modelos de datos conceptual, lógico y físico</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-3-normalizacion-de-una-tabla-plana.html"><span>Siguiente</span>3.3 Normalización: de una tabla plana a 3NF y BCNF</a></nav>
 </section>
 
 <footer>

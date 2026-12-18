@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3.2 Normalización: de una tabla plana a 3NF y BCNF · DE101</title>
+<title>3.3 Normalización: de una tabla plana a 3NF y BCNF · DE101</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,22 +16,22 @@
 <header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
 <nav class="top"><div class="in">
   <a class="brand" href="../index.html">DE101</a>
-  <a class="here" href="#">3.2 Normalización: de una tabla plana a 3NF y BCNF</a>
+  <a class="here" href="#">3.3 Normalización: de una tabla plana a 3NF y BCNF</a>
   <a href="#contenido">Contenido</a>
   <a href="#autoevaluacion">Autoevaluación</a>
   <a href="#repaso">Repaso</a>
   <a href="3-quick-reference.html">Referencia rápida 3</a>
-  <a href="3-3-modelado-dimensional-y-data-warehousing.html">Siguiente: 3.3</a>
+  <a href="3-4-modelado-dimensional-y-data-warehousing.html">Siguiente: 3.4</a>
 </div></nav>
 
 <div class="wrap">
 
 <header>
-  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.2 · §20.11 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.3 · §20.11 de la guía · actualizado el 18 de diciembre de 2026</p>
   <h1>Cada dato en un solo lugar: la clave, toda la clave y nada más que la clave</h1>
   <p class="en">Normalización: de una tabla plana a 3NF y BCNF</p>
-  <p class="lede">Lección 3.2 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§20.11); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 10 conceptos.</p>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-1-interpretar-un-esquema-de-base.html"><span>Anterior</span>3.1 Interpretar un esquema de base de datos (ERD)</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-3-modelado-dimensional-y-data-warehousing.html"><span>Siguiente</span>3.3 Modelado dimensional y data warehousing</a></nav>
+  <p class="lede">Lección 3.3 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§20.11); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 10 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-2-interpretar-un-esquema-de-base.html"><span>Anterior</span>3.2 Interpretar un esquema de base de datos (ERD)</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-4-modelado-dimensional-y-data-warehousing.html"><span>Siguiente</span>3.4 Modelado dimensional y data warehousing</a></nav>
 </header>
 
 <section id="contenido">
@@ -197,7 +197,7 @@ Ana      | Python | Francés</code></pre>
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
     <tbody><tr><td>1NF, 2NF y 3NF en una línea cada una</td><td>1NF: valores atómicos. 2NF: sin dependencias parciales de una clave compuesta. 3NF: sin dependencias transitivas entre atributos no clave.</td></tr><tr><td>Tabla con PK <code>order_id</code> que guarda <code>customer_city</code>: ¿qué forma normal viola?</td><td>3NF: <code>customer_city</code> depende de <code>customer_id</code>, que depende de <code>order_id</code> (dependencia transitiva).</td></tr><tr><td>¿Qué es una dependencia funcional <code>A → B</code>?</td><td>Si conoces A, conoces un único valor de B. Ejemplo: <code>customer_id → customer_name</code>.</td></tr><tr><td>Dependencia parcial frente a transitiva</td><td>Parcial: una columna depende solo de una parte de una clave compuesta (<code>product_id → product_name</code>). Transitiva: una columna no clave depende de otra no clave (<code>order_id → customer_id → customer_city</code>).</td></tr><tr><td>Una tabla en 1NF tiene clave de una sola columna: ¿está en 2NF?</td><td>Sí. Sin clave compuesta no puede haber dependencias parciales; lo que falta revisar es la 3NF.</td></tr><tr><td>Tutorías <code>(student, subject, tutor)</code> con <code>tutor → subject</code>: ¿3NF o BCNF?</td><td>Está en 3NF (<code>subject</code> es atributo primo) pero no en BCNF: <code>tutor</code> determina parte de la clave sin ser clave candidata. Se separa en <code>tutors(tutor, subject)</code> y <code>student_tutors(student, tutor)</code>.</td></tr><tr><td>¿Qué corrige la 4NF?</td><td>Dos hechos multivaluados independientes en la misma tabla (habilidades e idiomas de un empleado), que obligan a guardar todas las combinaciones. Una tabla por hecho: <code>employee_skills</code> y <code>employee_languages</code>.</td></tr><tr><td>¿Dónde va el precio cobrado en una venta: <code>products</code> u <code>order_items</code>?</td><td>En <code>order_items</code>: depende del pedido y del producto. El precio de lista actual (<code>list_price</code>) sí va en <code>products</code>; mover el precio cobrado ahí alteraría las ventas pasadas.</td></tr><tr><td>Las tres anomalías que elimina la normalización, con el ejemplo de pedidos</td><td>Actualización: Ana se muda y hay que cambiar tres filas. Inserción: no se puede registrar un producto sin pedido. Borrado: al borrar el pedido 3 se pierde que Luis existe y que Mérida es zona Sur.</td></tr><tr><td><code>zip_code → city</code> dentro de <code>customers</code>: ¿qué forma normal viola?</td><td>3NF: dependencia transitiva (<code>customer_id → zip_code → city</code>). <code>city</code> va a una tabla de códigos postales.</td></tr></tbody>
   </table></div>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-1-interpretar-un-esquema-de-base.html"><span>Anterior</span>3.1 Interpretar un esquema de base de datos (ERD)</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-3-modelado-dimensional-y-data-warehousing.html"><span>Siguiente</span>3.3 Modelado dimensional y data warehousing</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-2-interpretar-un-esquema-de-base.html"><span>Anterior</span>3.2 Interpretar un esquema de base de datos (ERD)</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-4-modelado-dimensional-y-data-warehousing.html"><span>Siguiente</span>3.4 Modelado dimensional y data warehousing</a></nav>
 </section>
 
 <footer>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3.3 Modelado dimensional y data warehousing · DE101</title>
+<title>3.4 Modelado dimensional y data warehousing · DE101</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,22 +16,22 @@
 <header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
 <nav class="top"><div class="in">
   <a class="brand" href="../index.html">DE101</a>
-  <a class="here" href="#">3.3 Modelado dimensional y data warehousing</a>
+  <a class="here" href="#">3.4 Modelado dimensional y data warehousing</a>
   <a href="#contenido">Contenido</a>
   <a href="#autoevaluacion">Autoevaluación</a>
   <a href="#repaso">Repaso</a>
   <a href="3-quick-reference.html">Referencia rápida 3</a>
-  <a href="3-4-slowly-changing-dimensions-tipos-0.html">Siguiente: 3.4</a>
+  <a href="3-5-slowly-changing-dimensions-tipos-0.html">Siguiente: 3.5</a>
 </div></nav>
 
 <div class="wrap">
 
 <header>
-  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.3 · §5 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.4 · §5 de la guía · actualizado el 18 de diciembre de 2026</p>
   <h1>Primero se fija la granularidad; después se decide cómo sumar</h1>
   <p class="en">Modelado dimensional y data warehousing</p>
-  <p class="lede">Lección 3.3 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§5); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-2-normalizacion-de-una-tabla-plana.html"><span>Anterior</span>3.2 Normalización: de una tabla plana a 3NF y BCNF</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-4-slowly-changing-dimensions-tipos-0.html"><span>Siguiente</span>3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a></nav>
+  <p class="lede">Lección 3.4 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§5); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-3-normalizacion-de-una-tabla-plana.html"><span>Anterior</span>3.3 Normalización: de una tabla plana a 3NF y BCNF</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-5-slowly-changing-dimensions-tipos-0.html"><span>Siguiente</span>3.5 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a></nav>
 </header>
 
 <section id="contenido">
@@ -56,7 +56,7 @@ FROM sales_by_day s
 FULL OUTER JOIN returns_by_day r
     ON r.order_date = s.order_date AND r.product_id = s.product_id;</code></pre>
 <div class="table-scroll"><table><thead><tr><th>Tipo de medida</th><th>Ejemplo</th><th>Cómo agregar</th></tr></thead><tbody><tr><td>Aditiva</td><td>Importe de ventas</td><td>Sumar por todas las dimensiones</td></tr><tr><td>Semi-aditiva</td><td>Saldo al cierre del día</td><td>Sumar entre cuentas, no a lo largo del tiempo</td></tr><tr><td>No aditiva</td><td>Porcentaje, ratio, margen</td><td>Recalcular desde numerador y denominador</td></tr></tbody></table></div>
-<p>Los tipos de <strong>SCD</strong> (0, 1, 2 y 3), con su tabla resumen, el ejemplo de Ana y el SQL de cada uno, tienen su propia tarjeta: <a href="3-4-slowly-changing-dimensions-tipos-0.html">Slowly Changing Dimensions</a>.</p>
+<p>Los tipos de <strong>SCD</strong> (0, 1, 2 y 3), con su tabla resumen, el ejemplo de Ana y el SQL de cada uno, tienen su propia tarjeta: <a href="3-5-slowly-changing-dimensions-tipos-0.html">Slowly Changing Dimensions</a>.</p>
 <ul><li><strong>Dimensión conformada:</strong> compartida y consistente entre tablas de hechos o procesos. <strong>Dimensión de rol:</strong> la misma dimensión con distintos significados en una tabla de hechos (<code>created_date_key</code>, <code>shipped_date_key</code>, <code>delivered_date_key</code> contra la dimensión fecha).</li><li><strong>Estrella:</strong> dimensiones desnormalizadas, consultas simples. <strong>Copo de nieve:</strong> dimensiones normalizadas, menos redundancia y más joins.</li><li><strong>Transaction fact:</strong> una fila por evento (compra). <strong>Periodic snapshot:</strong> foto a intervalos (inventario al cierre diario). <strong>Accumulating snapshot:</strong> una fila que se actualiza por etapas (orden desde creación hasta entrega).</li></ul>
 </section>
 
@@ -80,7 +80,7 @@ FULL OUTER JOIN returns_by_day r
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
     <tbody><tr><td>¿Qué es la granularidad de una tabla de hechos?</td><td>La definición exacta de qué representa una fila (por ejemplo, una línea de pedido). Se fija antes de diseñar.</td></tr><tr><td>Medidas aditivas, semi-aditivas y no aditivas</td><td>Aditiva: se suma por todas las dimensiones (ventas). Semi-aditiva: por algunas, no por el tiempo (saldo). No aditiva: por ninguna; se recalcula (margen, ratio, conteo distinto).</td></tr><tr><td>Dimensión conformada frente a dimensión de rol</td><td>Conformada: compartida y consistente entre tablas de hechos. De rol: la misma dimensión con distintos significados en una tabla (fecha de creación, envío y entrega).</td></tr><tr><td>Transaction fact, periodic snapshot y accumulating snapshot</td><td>Transaction: una fila por evento (compra). Periodic: foto a intervalos (inventario diario). Accumulating: una fila que se actualiza por etapas (orden de creación a entrega).</td></tr><tr><td>¿Cómo combinas hechos de granularidad distinta (ventas y devoluciones)?</td><td>Agrega cada uno al nivel común (fecha y producto), combina los agregados (por ejemplo <code>FULL OUTER JOIN</code>) y valida totales contra las fuentes.</td></tr></tbody>
   </table></div>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-2-normalizacion-de-una-tabla-plana.html"><span>Anterior</span>3.2 Normalización: de una tabla plana a 3NF y BCNF</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-4-slowly-changing-dimensions-tipos-0.html"><span>Siguiente</span>3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-3-normalizacion-de-una-tabla-plana.html"><span>Anterior</span>3.3 Normalización: de una tabla plana a 3NF y BCNF</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="3-5-slowly-changing-dimensions-tipos-0.html"><span>Siguiente</span>3.5 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a></nav>
 </section>
 
 <footer>

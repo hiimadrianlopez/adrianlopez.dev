@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3.5 Almacenamiento y herramientas cloud · DE101</title>
+<title>3.6 Almacenamiento y herramientas cloud · DE101</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,7 +16,7 @@
 <header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
 <nav class="top"><div class="in">
   <a class="brand" href="../index.html">DE101</a>
-  <a class="here" href="#">3.5 Almacenamiento y herramientas cloud</a>
+  <a class="here" href="#">3.6 Almacenamiento y herramientas cloud</a>
   <a href="#contenido">Contenido</a>
   <a href="#autoevaluacion">Autoevaluación</a>
   <a href="#repaso">Repaso</a>
@@ -27,11 +27,11 @@
 <div class="wrap">
 
 <header>
-  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.5 · §20.12–20.13 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <p class="eyebrow">DE101 · Módulo 3 · Lección 3.6 · §20.12–20.13 de la guía · actualizado el 18 de diciembre de 2026</p>
   <h1>El almacenamiento de objetos guarda, el warehouse analiza y el orquestador coordina</h1>
   <p class="en">Almacenamiento y herramientas cloud</p>
-  <p class="lede">Lección 3.5 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§20.12–20.13); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-4-slowly-changing-dimensions-tipos-0.html"><span>Anterior</span>3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../4-postgres-transacciones/4-1-postgresql-indices-mvcc-explain-y.html"><span>Siguiente</span>4.1 PostgreSQL: índices, MVCC, EXPLAIN y restricciones</a></nav>
+  <p class="lede">Lección 3.6 del módulo "Diseño y modelado de datos". El contenido sale de la guía integral de estudio DE101 (§20.12–20.13); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 3 preguntas de autoevaluación y una tabla de repaso con 5 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-5-slowly-changing-dimensions-tipos-0.html"><span>Anterior</span>3.5 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../4-postgres-transacciones/4-1-postgresql-indices-mvcc-explain-y.html"><span>Siguiente</span>4.1 PostgreSQL: índices, MVCC, EXPLAIN y restricciones</a></nav>
 </header>
 
 <section id="contenido">
@@ -67,7 +67,7 @@
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
     <tbody><tr><td>Data warehouse, data lake y lakehouse</td><td>Warehouse: datos modelados, schema-on-write. Lake: archivos crudos en objetos, schema-on-read. Lakehouse: formato de tabla abierto (Delta, Iceberg, Hudi) sobre el lake con ACID y versionado.</td></tr><tr><td>Almacenamiento de objetos, de bloques y de archivos</td><td>Objetos (S3, Blob, Cloud Storage): archivos por clave, base del lake. Bloques (EBS): discos de VM y bases. Archivos (EFS, Azure Files, Filestore): sistema de archivos compartido.</td></tr><tr><td>Equivalentes de warehouse en AWS, Azure y Google Cloud</td><td>Redshift, Synapse Analytics (y Fabric) y BigQuery; multinube: Snowflake y Databricks SQL.</td></tr><tr><td>¿Qué hace Apache Airflow y dónde está administrado?</td><td>Orquesta tareas con dependencias en un DAG (programa, ordena, reintenta). Administrado: Amazon MWAA y Google Cloud Composer.</td></tr><tr><td>Herramientas de ETL serverless o visual en cada nube</td><td>AWS Glue (Spark y catálogo), Azure Data Factory (interfaz visual) y Google Cloud Dataflow (Apache Beam, batch y streaming).</td></tr></tbody>
   </table></div>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-4-slowly-changing-dimensions-tipos-0.html"><span>Anterior</span>3.4 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../4-postgres-transacciones/4-1-postgresql-indices-mvcc-explain-y.html"><span>Siguiente</span>4.1 PostgreSQL: índices, MVCC, EXPLAIN y restricciones</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="3-5-slowly-changing-dimensions-tipos-0.html"><span>Anterior</span>3.5 Slowly Changing Dimensions: tipos 0, 1, 2 y 3</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../4-postgres-transacciones/4-1-postgresql-indices-mvcc-explain-y.html"><span>Siguiente</span>4.1 PostgreSQL: índices, MVCC, EXPLAIN y restricciones</a></nav>
 </section>
 
 <footer>

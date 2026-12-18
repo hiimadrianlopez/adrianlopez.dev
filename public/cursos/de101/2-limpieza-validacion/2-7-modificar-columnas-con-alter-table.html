@@ -30,7 +30,7 @@
   <p class="eyebrow">DE101 · Módulo 2 · Lección 2.7 · ampliación de §20.3 y 20.6 · actualizado el 18 de diciembre de 2026</p>
   <h1><code>ALTER COLUMN</code> cambia la tabla, no la consulta: los datos que ya existen deben cumplir la regla nueva</h1>
   <p class="en">Modificar columnas con ALTER TABLE</p>
-  <p class="lede">Lección 2.7 del módulo "Limpieza y validación en SQL". Amplía la guía integral de estudio DE101 (§20.3 y 20.6) con contenido de elaboración propia; el SQL, sus resultados y los mensajes de error se verificaron en PostgreSQL (PGlite 0.6.3). Incluye 3 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 6 conceptos.</p>
+  <p class="lede">Lección 2.7 del módulo "Limpieza y validación en SQL". Amplía la guía integral de estudio DE101 (§20.3 y 20.6) con contenido de elaboración propia; el SQL, sus resultados y los mensajes de error se verificaron en PostgreSQL (PGlite 0.6.3). Incluye 4 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 7 conceptos.</p>
   <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-6-agregar-numeros-categorias-y-fechas.html"><span>Anterior</span>2.6 Agregar números, categorías y fechas por grupo</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html"><span>Siguiente</span>3.1 Interpretar un esquema de base de datos (ERD)</a></nav>
 </header>
 
@@ -56,7 +56,7 @@ INSERT INTO products_raw VALUES
 (2, 'A-2', 'Mouse',   'N/A',   '5',  '15/02/2024', 'no'),
 (3, 'A-2', 'Monitor', '300',   '0',  '2024-03-01', '1'),
 (4, 'B-9', NULL,      '8',     'x',  '2024-03-20', 't');</code></pre>
-<div class="table-scroll"><table><thead><tr><th>Quiero...</th><th>Sentencia</th></tr></thead><tbody><tr><td>Que la columna no acepte valores repetidos</td><td><code>ADD CONSTRAINT products_raw_sku_key UNIQUE (sku)</code></td></tr><tr><td>Quitar esa restricción</td><td><code>DROP CONSTRAINT products_raw_sku_key</code></td></tr><tr><td>Que la columna acepte <code>NULL</code></td><td><code>ALTER COLUMN name DROP NOT NULL</code></td></tr><tr><td>Que la columna no acepte <code>NULL</code></td><td><code>ALTER COLUMN name SET NOT NULL</code></td></tr><tr><td>Cambiar el tipo cuando hay conversión automática</td><td><code>ALTER COLUMN sku TYPE varchar(20)</code>, <code>ALTER COLUMN product_id TYPE bigint</code></td></tr><tr><td>Cambiar el tipo cuando hay que decir cómo convertir</td><td><code>ALTER COLUMN price TYPE numeric(10,2) USING NULLIF(price, 'N/A')::numeric</code></td></tr><tr><td>Valor por omisión</td><td><code>ALTER COLUMN stock SET DEFAULT 0</code> / <code>DROP DEFAULT</code></td></tr><tr><td>Regla de rango</td><td><code>ADD CONSTRAINT price_non_negative CHECK (price &gt;= 0)</code></td></tr><tr><td>Clave primaria o foránea</td><td><code>ADD PRIMARY KEY (product_id)</code>, <code>ADD FOREIGN KEY (col) REFERENCES otra(col)</code></td></tr><tr><td>Agregar, quitar o renombrar</td><td><code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>RENAME COLUMN a TO b</code>, <code>RENAME TO nueva</code></td></tr></tbody></table></div>
+<div class="table-scroll"><table><thead><tr><th>Quiero...</th><th>Sentencia</th></tr></thead><tbody><tr><td>Que la columna no acepte valores repetidos</td><td><code>ADD CONSTRAINT products_raw_sku_key UNIQUE (sku)</code></td></tr><tr><td>Quitar esa restricción</td><td><code>DROP CONSTRAINT products_raw_sku_key</code></td></tr><tr><td>Que la columna acepte <code>NULL</code></td><td><code>ALTER COLUMN name DROP NOT NULL</code></td></tr><tr><td>Que la columna no acepte <code>NULL</code></td><td><code>ALTER COLUMN name SET NOT NULL</code></td></tr><tr><td>Cambiar el tipo cuando hay conversión automática</td><td><code>ALTER COLUMN sku TYPE varchar(20)</code>, <code>ALTER COLUMN product_id TYPE bigint</code></td></tr><tr><td>Cambiar el tipo cuando hay que decir cómo convertir</td><td><code>ALTER COLUMN price TYPE numeric(10,2) USING NULLIF(price, 'N/A')::numeric</code></td></tr><tr><td>Valor por omisión</td><td><code>ALTER COLUMN stock SET DEFAULT 0</code> / <code>DROP DEFAULT</code></td></tr><tr><td>Regla de rango</td><td><code>ADD CONSTRAINT price_non_negative CHECK (price &gt;= 0)</code></td></tr><tr><td>Clave primaria con nombre</td><td><code>ADD CONSTRAINT products_raw_pkey PRIMARY KEY (product_id)</code></td></tr><tr><td>Quitar la clave primaria</td><td><code>DROP CONSTRAINT products_raw_pkey</code></td></tr><tr><td>Clave foránea</td><td><code>ADD CONSTRAINT products_category_fk FOREIGN KEY (category) REFERENCES categories (category)</code></td></tr><tr><td>Agregar, quitar o renombrar</td><td><code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>RENAME COLUMN a TO b</code>, <code>RENAME TO nueva</code></td></tr></tbody></table></div>
 <h3 class="sub">Agregar y quitar <code>UNIQUE</code></h3>
 <pre class="code" data-lang="sql"><code>ALTER TABLE products_raw
     ADD CONSTRAINT products_raw_sku_key UNIQUE (sku);
@@ -143,8 +143,36 @@ INSERT INTO products_raw (product_id, sku, name, price) VALUES (7, 'C-3', 'Funda
 ALTER TABLE products_raw
     ADD CONSTRAINT stock_non_negative CHECK (stock &gt;= 0) NOT VALID;
 ALTER TABLE products_raw VALIDATE CONSTRAINT stock_non_negative;</code></pre>
-<h3 class="sub">Claves, columnas y nombres</h3>
-<pre class="code" data-lang="sql"><code>ALTER TABLE products_raw ADD PRIMARY KEY (product_id);   -- también la vuelve NOT NULL
+<h3 class="sub">Agregar y quitar <code>PRIMARY KEY</code></h3>
+<p><code>ADD CONSTRAINT nombre PRIMARY KEY (columnas)</code> exige las dos cosas a la vez: <strong>sin repetidos y sin <code>NULL</code></strong>. Con nombre explícito luego se puede quitar sin buscarlo; sin nombre (<code>ADD PRIMARY KEY (product_id)</code>) PostgreSQL lo llama <code>tabla_pkey</code>.</p>
+<pre class="code" data-lang="sql"><code>-- Si product_id tuviera un NULL (y '2' repetido):
+ALTER TABLE products_raw
+    ADD CONSTRAINT products_raw_pkey PRIMARY KEY (product_id);
+-- ERROR: column "product_id" of relation "products_raw" contains null values
+-- ERROR: could not create unique index "products_raw_pkey"
+--        (Key (product_id)=(2) is duplicated)
+
+-- Con los datos limpios:
+ALTER TABLE products_raw
+    ADD CONSTRAINT products_raw_pkey PRIMARY KEY (product_id);
+-- contype = 'p' y product_id pasa a is_nullable = NO
+
+-- Solo una por tabla
+ALTER TABLE products_raw
+    ADD CONSTRAINT products_raw_sku_pk PRIMARY KEY (sku);
+-- ERROR: multiple primary keys for table "products_raw" are not allowed
+
+-- Clave compuesta: varias columnas en una sola restricción
+ALTER TABLE order_items
+    ADD CONSTRAINT order_items_pkey PRIMARY KEY (order_id, product_id);
+
+-- Quitarla: por su nombre
+ALTER TABLE products_raw DROP CONSTRAINT products_raw_pkey;
+-- product_id sigue NOT NULL; para aceptar NULL otra vez: ALTER COLUMN product_id DROP NOT NULL</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>PRIMARY KEY</code> = <code>UNIQUE</code> + <code>NOT NULL</code>, y <strong>solo una por tabla</strong> (puede abarcar varias columnas). Si ya existe una, agregar otra falla: para cambiarla, <code>DROP CONSTRAINT</code> de la vieja y luego <code>ADD CONSTRAINT</code> de la nueva. Al quitarla, la columna se queda <code>NOT NULL</code> (verificado en PostgreSQL 19).</p></div>
+<h3 class="sub">Claves foráneas, columnas y nombres</h3>
+<pre class="code" data-lang="sql"><code>ALTER TABLE products_raw
+    ADD CONSTRAINT products_raw_pkey PRIMARY KEY (product_id);
 
 ALTER TABLE products_raw
     ADD COLUMN category text NOT NULL DEFAULT 'general',      -- las filas existentes reciben 'general'
@@ -180,7 +208,7 @@ ALTER TABLE products
   </div>
   <div class="table-scroll"><table class="review">
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
-    <tbody><tr><td>¿Qué diferencia hay entre <code>price::numeric</code> en un <code>SELECT</code> y <code>ALTER COLUMN price TYPE numeric</code>?</td><td>El <code>CAST</code> cambia el tipo solo en el resultado de la consulta; <code>ALTER COLUMN ... TYPE</code> cambia el tipo guardado en la tabla.</td></tr><tr><td>¿Cómo haces que una columna acepte <code>NULL</code> y cómo que ya no los acepte?</td><td><code>ALTER COLUMN c DROP NOT NULL</code> (nunca falla) y <code>ALTER COLUMN c SET NOT NULL</code> (falla si ya hay algún <code>NULL</code>: rellénalos antes).</td></tr><tr><td>¿Cómo agregas y quitas una restricción <code>UNIQUE</code> en una tabla existente?</td><td><code>ALTER TABLE t ADD CONSTRAINT t_sku_key UNIQUE (sku)</code> y <code>ALTER TABLE t DROP CONSTRAINT t_sku_key</code>. Si ya hay duplicados, el <code>ADD</code> falla: búscalos con <code>GROUP BY sku HAVING COUNT(*) &gt; 1</code>.</td></tr><tr><td>¿Para qué sirve <code>USING</code> en <code>ALTER COLUMN ... TYPE</code>?</td><td>Es la expresión que calcula el valor nuevo de cada fila. Hace falta cuando no hay conversión automática, como de <code>text</code> a <code>numeric</code>, <code>int</code>, <code>date</code> o <code>boolean</code>.</td></tr><tr><td><code>price</code> es texto con <code>'12.50'</code> y <code>'N/A'</code>. ¿Cómo la conviertes a <code>numeric(10,2)</code> en la tabla?</td><td><code>ALTER COLUMN price TYPE numeric(10,2) USING NULLIF(price, 'N/A')::numeric</code>; con varios valores inválidos, <code>USING CASE WHEN price ~ patrón THEN price::numeric END</code>.</td></tr><tr><td>¿Cuántos <code>NULL</code> admite una columna <code>UNIQUE</code>?</td><td>Varios: <code>NULL</code> no es igual a <code>NULL</code>. Para tratarlos como repetidos, <code>UNIQUE NULLS NOT DISTINCT</code> (PostgreSQL 15 o posterior).</td></tr></tbody>
+    <tbody><tr><td>¿Qué diferencia hay entre <code>price::numeric</code> en un <code>SELECT</code> y <code>ALTER COLUMN price TYPE numeric</code>?</td><td>El <code>CAST</code> cambia el tipo solo en el resultado de la consulta; <code>ALTER COLUMN ... TYPE</code> cambia el tipo guardado en la tabla.</td></tr><tr><td>¿Cómo haces que una columna acepte <code>NULL</code> y cómo que ya no los acepte?</td><td><code>ALTER COLUMN c DROP NOT NULL</code> (nunca falla) y <code>ALTER COLUMN c SET NOT NULL</code> (falla si ya hay algún <code>NULL</code>: rellénalos antes).</td></tr><tr><td>¿Cómo agregas y quitas una restricción <code>UNIQUE</code> en una tabla existente?</td><td><code>ALTER TABLE t ADD CONSTRAINT t_sku_key UNIQUE (sku)</code> y <code>ALTER TABLE t DROP CONSTRAINT t_sku_key</code>. Si ya hay duplicados, el <code>ADD</code> falla: búscalos con <code>GROUP BY sku HAVING COUNT(*) &gt; 1</code>.</td></tr><tr><td>¿Para qué sirve <code>USING</code> en <code>ALTER COLUMN ... TYPE</code>?</td><td>Es la expresión que calcula el valor nuevo de cada fila. Hace falta cuando no hay conversión automática, como de <code>text</code> a <code>numeric</code>, <code>int</code>, <code>date</code> o <code>boolean</code>.</td></tr><tr><td><code>price</code> es texto con <code>'12.50'</code> y <code>'N/A'</code>. ¿Cómo la conviertes a <code>numeric(10,2)</code> en la tabla?</td><td><code>ALTER COLUMN price TYPE numeric(10,2) USING NULLIF(price, 'N/A')::numeric</code>; con varios valores inválidos, <code>USING CASE WHEN price ~ patrón THEN price::numeric END</code>.</td></tr><tr><td>¿Cómo agregas una clave primaria con nombre a una tabla existente y qué exige a los datos?</td><td><code>ALTER TABLE t ADD CONSTRAINT t_pkey PRIMARY KEY (id)</code>. Exige que no haya repetidos ni <code>NULL</code>; solo puede haber una por tabla y se quita con <code>DROP CONSTRAINT t_pkey</code>.</td></tr><tr><td>¿Cuántos <code>NULL</code> admite una columna <code>UNIQUE</code>?</td><td>Varios: <code>NULL</code> no es igual a <code>NULL</code>. Para tratarlos como repetidos, <code>UNIQUE NULLS NOT DISTINCT</code> (PostgreSQL 15 o posterior).</td></tr></tbody>
   </table></div>
   <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-6-agregar-numeros-categorias-y-fechas.html"><span>Anterior</span>2.6 Agregar números, categorías y fechas por grupo</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html"><span>Siguiente</span>3.1 Interpretar un esquema de base de datos (ERD)</a></nav>
 </section>

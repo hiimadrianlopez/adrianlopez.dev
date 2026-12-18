@@ -21,7 +21,7 @@
   <a href="#autoevaluacion">Autoevaluación</a>
   <a href="#repaso">Repaso</a>
   <a href="5-quick-reference.html">Referencia rápida 5</a>
-  <a href="5-2-calidad-de-datos-observabilidad-y.html">Siguiente: 5.2</a>
+  <a href="5-2-etl-frente-a-elt.html">Siguiente: 5.2</a>
 </div></nav>
 
 <div class="wrap">
@@ -31,7 +31,7 @@
   <h1>Diseña para duplicados: la entrega es al menos una vez</h1>
   <p class="en">CDC, ETL/ELT e incrementalidad</p>
   <p class="lede">Lección 5.1 del módulo "Pipelines, calidad y cloud". El contenido sale de la guía integral de estudio DE101 (§6); el SQL y sus resultados se copian tal cual. Incluye 2 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../4-postgres-transacciones/4-2-transacciones-y-concurrencia.html"><span>Anterior</span>4.2 Transacciones y concurrencia</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-2-calidad-de-datos-observabilidad-y.html"><span>Siguiente</span>5.2 Calidad de datos, observabilidad y auditoría</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../4-postgres-transacciones/4-2-transacciones-y-concurrencia.html"><span>Anterior</span>4.2 Transacciones y concurrencia</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-2-etl-frente-a-elt.html"><span>Siguiente</span>5.2 ETL frente a ELT</a></nav>
 </header>
 
 <section id="contenido">
@@ -53,7 +53,7 @@ INSERT INTO processed_events (event_id, processed_at)
 VALUES (:event_id, now())
 ON CONFLICT (event_id) DO NOTHING;</code></pre>
 <div class="box anti"><p class="eyebrow">Trampa de examen</p><p>No asumas "exactly once" de extremo a extremo. Desactivar reintentos para evitar duplicados provoca pérdidas; la solución es la idempotencia: ID de evento, restricción de unicidad, <code>UPSERT</code>/<code>MERGE</code> con clave estable y control de versión para no aplicar un evento viejo después de uno nuevo.</p></div>
-<ul><li><strong>Reintentos</strong> para errores transitorios, con <strong>backoff exponencial y jitter</strong> y un límite de intentos o tiempo.</li><li><strong>DLQ</strong> (Dead-Letter Queue) para mensajes que no pueden procesarse, con alertas y procedimiento de replay. La DLQ no arregla el mensaje: hace falta clasificar el error, corregirlo y reprocesar de forma segura.</li><li><strong>ETL</strong> transforma antes de cargar (útil si hay que filtrar antes); <strong>ELT</strong> carga y transforma dentro del destino, aprovechando su cómputo.</li></ul>
+<ul><li><strong>Reintentos</strong> para errores transitorios, con <strong>backoff exponencial y jitter</strong> y un límite de intentos o tiempo.</li><li><strong>DLQ</strong> (Dead-Letter Queue) para mensajes que no pueden procesarse, con alertas y procedimiento de replay. La DLQ no arregla el mensaje: hace falta clasificar el error, corregirlo y reprocesar de forma segura.</li><li><strong>ETL</strong> transforma antes de cargar (útil si hay que filtrar antes); <strong>ELT</strong> carga y transforma dentro del destino, aprovechando su cómputo. Comparación con diagramas y el mismo ejemplo resuelto de las dos formas en <a href="5-2-etl-frente-a-elt.html">ETL frente a ELT</a>.</li></ul>
 </section>
 
 <section id="autoevaluacion">
@@ -77,7 +77,7 @@ ON CONFLICT (event_id) DO NOTHING;</code></pre>
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
     <tbody><tr><td>¿Qué debe permitir interpretar un evento CDC?</td><td>Clave primaria, operación (I/U/D), datos anteriores y/o nuevos, posición en el log y metadatos de origen (timestamp, transacción, ID de evento).</td></tr><tr><td>Patrones de idempotencia ante entrega at-least-once</td><td>ID único de evento, restricción de unicidad, <code>UPSERT</code>/<code>MERGE</code> con clave estable, registro de eventos procesados en la misma transacción y control de versión.</td></tr><tr><td>DLQ frente a reintento</td><td>El reintento (con backoff y jitter) resuelve errores transitorios. La DLQ aparta lo que no se puede procesar tras el límite; no arregla nada: requiere alerta, clasificación, corrección y replay.</td></tr><tr><td>ETL frente a ELT</td><td>ETL transforma antes de cargar (útil para filtrar antes). ELT carga y transforma en el destino, aprovechando su cómputo; común en almacenes modernos.</td></tr></tbody>
   </table></div>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../4-postgres-transacciones/4-2-transacciones-y-concurrencia.html"><span>Anterior</span>4.2 Transacciones y concurrencia</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-2-calidad-de-datos-observabilidad-y.html"><span>Siguiente</span>5.2 Calidad de datos, observabilidad y auditoría</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="../4-postgres-transacciones/4-2-transacciones-y-concurrencia.html"><span>Anterior</span>4.2 Transacciones y concurrencia</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-2-etl-frente-a-elt.html"><span>Siguiente</span>5.2 ETL frente a ELT</a></nav>
 </section>
 
 <footer>

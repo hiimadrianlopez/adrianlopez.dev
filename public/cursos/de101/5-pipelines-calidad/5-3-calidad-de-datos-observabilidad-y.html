@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>5.2 Calidad de datos, observabilidad y auditoría · DE101</title>
+<title>5.3 Calidad de datos, observabilidad y auditoría · DE101</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,22 +16,22 @@
 <header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
 <nav class="top"><div class="in">
   <a class="brand" href="../index.html">DE101</a>
-  <a class="here" href="#">5.2 Calidad de datos, observabilidad y auditoría</a>
+  <a class="here" href="#">5.3 Calidad de datos, observabilidad y auditoría</a>
   <a href="#contenido">Contenido</a>
   <a href="#autoevaluacion">Autoevaluación</a>
   <a href="#repaso">Repaso</a>
   <a href="5-quick-reference.html">Referencia rápida 5</a>
-  <a href="5-3-formatos-almacenamiento-y-aws.html">Siguiente: 5.3</a>
+  <a href="5-4-formatos-almacenamiento-y-aws.html">Siguiente: 5.4</a>
 </div></nav>
 
 <div class="wrap">
 
 <header>
-  <p class="eyebrow">DE101 · Módulo 5 · Lección 5.2 · §7, 12.6, 13 de la guía · actualizado el 18 de diciembre de 2026</p>
+  <p class="eyebrow">DE101 · Módulo 5 · Lección 5.3 · §7, 12.6, 13 de la guía · actualizado el 18 de diciembre de 2026</p>
   <h1>Una carga técnicamente exitosa puede ser incorrecta para el negocio</h1>
   <p class="en">Calidad de datos, observabilidad y auditoría</p>
-  <p class="lede">Lección 5.2 del módulo "Pipelines, calidad y cloud". El contenido sale de la guía integral de estudio DE101 (§7, 12.6, 13); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="5-1-cdc-etl-elt-e-incrementalidad.html"><span>Anterior</span>5.1 CDC, ETL/ELT e incrementalidad</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-3-formatos-almacenamiento-y-aws.html"><span>Siguiente</span>5.3 Formatos, almacenamiento y AWS</a></nav>
+  <p class="lede">Lección 5.3 del módulo "Pipelines, calidad y cloud". El contenido sale de la guía integral de estudio DE101 (§7, 12.6, 13); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="5-2-etl-frente-a-elt.html"><span>Anterior</span>5.2 ETL frente a ELT</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-4-formatos-almacenamiento-y-aws.html"><span>Siguiente</span>5.4 Formatos, almacenamiento y AWS</a></nav>
 </header>
 
 <section id="contenido">
@@ -76,7 +76,7 @@ WHERE e.department_id IS NOT NULL AND d.department_id IS NULL;</code></pre>
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
     <tbody><tr><td>Las siete dimensiones de calidad de la guía</td><td>Completitud, unicidad, validez, consistencia, integridad, oportunidad y exactitud.</td></tr><tr><td>¿Qué registras para reproducir una ejecución ETL meses después?</td><td>Commit del código, dependencias, ID de ejecución, versiones de los datos de entrada, parámetros, fecha y entorno, resultados de validación, métricas, estado final e identidad del ejecutor.</td></tr><tr><td>Métricas para saber si un pipeline está sano</td><td>Filas leídas/escritas/rechazadas/duplicadas, latencia, tiempo desde el último dato válido, lag y backlog, reintentos y DLQ, duración por etapa y diferencia origen-destino.</td></tr><tr><td>Un timestamp llega sin zona horaria. ¿Qué haces?</td><td>No asumir UTC: identificar la zona real de origen, interpretarlo con ella, normalizar a UTC si corresponde y convertir a local al presentar.</td></tr></tbody>
   </table></div>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="5-1-cdc-etl-elt-e-incrementalidad.html"><span>Anterior</span>5.1 CDC, ETL/ELT e incrementalidad</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-3-formatos-almacenamiento-y-aws.html"><span>Siguiente</span>5.3 Formatos, almacenamiento y AWS</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="5-2-etl-frente-a-elt.html"><span>Anterior</span>5.2 ETL frente a ELT</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="5-4-formatos-almacenamiento-y-aws.html"><span>Siguiente</span>5.4 Formatos, almacenamiento y AWS</a></nav>
 </section>
 
 <footer>

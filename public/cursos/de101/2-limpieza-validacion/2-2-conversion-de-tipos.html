@@ -58,6 +58,7 @@ FROM customers_raw;
 FROM information_schema.columns
 WHERE table_name = 'customers_raw'
 ORDER BY ordinal_position;</code></pre>
+<div class="box tip"><p class="eyebrow">Consejo</p><p>Estas conversiones cambian el tipo solo en el resultado de la consulta. Para cambiar el tipo guardado en la tabla (<code>ALTER COLUMN ... TYPE ... USING</code>), agregar <code>UNIQUE</code> o quitar y poner <code>NOT NULL</code>, ve a <a href="2-7-modificar-columnas-con-alter-table.html">Modificar columnas con ALTER TABLE</a>.</p></div>
 </section>
 
 <section id="autoevaluacion">

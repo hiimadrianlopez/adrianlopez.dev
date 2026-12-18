@@ -21,7 +21,7 @@
   <a href="#autoevaluacion">Autoevaluación</a>
   <a href="#repaso">Repaso</a>
   <a href="2-quick-reference.html">Referencia rápida 2</a>
-  <a href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html">Siguiente: 3.1</a>
+  <a href="2-7-modificar-columnas-con-alter-table.html">Siguiente: 2.7</a>
 </div></nav>
 
 <div class="wrap">
@@ -31,7 +31,7 @@
   <h1><code>COUNT(*)</code> cuenta filas; <code>COUNT(col)</code> y <code>AVG(col)</code> solo ven los no nulos</h1>
   <p class="en">Agregar números, categorías y fechas por grupo</p>
   <p class="lede">Lección 2.6 del módulo "Limpieza y validación en SQL". El contenido sale de la guía integral de estudio DE101 (§20.7); el SQL y sus resultados se copian tal cual. Incluye 1 trampa de examen, 2 preguntas de autoevaluación y una tabla de repaso con 4 conceptos.</p>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-5-validacion-de-datos.html"><span>Anterior</span>2.5 Validación de datos</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html"><span>Siguiente</span>3.1 Interpretar un esquema de base de datos (ERD)</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-5-validacion-de-datos.html"><span>Anterior</span>2.5 Validación de datos</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="2-7-modificar-columnas-con-alter-table.html"><span>Siguiente</span>2.7 Modificar columnas con ALTER TABLE</a></nav>
 </header>
 
 <section id="contenido">
@@ -83,7 +83,7 @@ GROUP BY channel;</code></pre><ul class="opts"><li><b>A.</b> <code>store | 1 | 0
     <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
     <tbody><tr><td><code>COUNT(*)</code> frente a <code>COUNT(amount)</code> en el canal <code>store</code></td><td><code>COUNT(*)</code> = 1 (cuenta filas); <code>COUNT(amount)</code> = 0 (no cuenta el <code>NULL</code>). <code>AVG(amount)</code> da <code>NULL</code>.</td></tr><tr><td>Dos formas de agregación condicional</td><td><code>SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END)</code> o <code>SUM(amount) FILTER (WHERE status = 'paid')</code>.</td></tr><tr><td>Requisitos de un operador de conjunto</td><td>Mismo número de columnas, tipos compatibles y mismo orden. Los nombres salen de la primera consulta y <code>ORDER BY</code> va una vez, al final.</td></tr><tr><td>Promedio de <code>amount</code> en <code>orders</code> con un <code>NULL</code>: ¿150 o 125?</td><td>150: <code>AVG</code> ignora el <code>NULL</code> (750 / 5). 125 sería <code>AVG(COALESCE(amount, 0))</code>.</td></tr></tbody>
   </table></div>
-  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-5-validacion-de-datos.html"><span>Anterior</span>2.5 Validación de datos</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html"><span>Siguiente</span>3.1 Interpretar un esquema de base de datos (ERD)</a></nav>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-5-validacion-de-datos.html"><span>Anterior</span>2.5 Validación de datos</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="2-7-modificar-columnas-con-alter-table.html"><span>Siguiente</span>2.7 Modificar columnas con ALTER TABLE</a></nav>
 </section>
 
 <footer>

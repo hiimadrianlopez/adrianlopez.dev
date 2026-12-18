@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2.7 Modificar columnas con ALTER TABLE · DE101</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/core.css">
+<script src="/js/session.js" defer></script>
+<link rel="stylesheet" href="../assets/doc-design.css">
+<link rel="stylesheet" href="../assets/de101.css">
+</head>
+<body>
+<header class="topbar"><a href="/es/" class="brand">adrianlopez.dev</a><nav aria-label="Principal"><a href="/es/" class="page-link">Hello there...</a><a href="/es/smooth-seas/" class="page-link" aria-current="page">Smooth seas don&#39;t make good sailors</a><a href="/es/password-generator/" class="page-link">Take Off Your Password</a><a href="/projects/" class="page-link restricted" title="Acceso restringido" rel="nofollow"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Everything&#39;s Magic<span class="sr-only"> (Acceso restringido)</span></a></nav></header>
+<nav class="top"><div class="in">
+  <a class="brand" href="../index.html">DE101</a>
+  <a class="here" href="#">2.7 Modificar columnas con ALTER TABLE</a>
+  <a href="#contenido">Contenido</a>
+  <a href="#autoevaluacion">Autoevaluación</a>
+  <a href="#repaso">Repaso</a>
+  <a href="2-quick-reference.html">Referencia rápida 2</a>
+  <a href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html">Siguiente: 3.1</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">DE101 · Módulo 2 · Lección 2.7 · ampliación de §20.3 y 20.6 · actualizado el 18 de diciembre de 2026</p>
+  <h1><code>ALTER COLUMN</code> cambia la tabla, no la consulta: los datos que ya existen deben cumplir la regla nueva</h1>
+  <p class="en">Modificar columnas con ALTER TABLE</p>
+  <p class="lede">Lección 2.7 del módulo "Limpieza y validación en SQL". Amplía la guía integral de estudio DE101 (§20.3 y 20.6) con contenido de elaboración propia; el SQL, sus resultados y los mensajes de error se verificaron en PostgreSQL (PGlite 0.6.3). Incluye 3 trampas de examen, 3 preguntas de autoevaluación y una tabla de repaso con 6 conceptos.</p>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-6-agregar-numeros-categorias-y-fechas.html"><span>Anterior</span>2.6 Agregar números, categorías y fechas por grupo</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html"><span>Siguiente</span>3.1 Interpretar un esquema de base de datos (ERD)</a></nav>
+</header>
+
+<section id="contenido">
+  <div class="section-head">
+    <h2>Modificar columnas con ALTER TABLE</h2>
+    <p>Lee el resumen, ejecuta mentalmente cada consulta y detente en las cajas rojas: son las trampas que aparecen en las preguntas de escenario.</p>
+  </div>
+<p>En la <a href="2-2-conversion-de-tipos.html">lección de conversión de tipos</a> los <code>CAST</code> cambian el tipo <strong>solo en el resultado</strong> de una consulta. <code>ALTER TABLE</code> cambia la <strong>definición</strong> de la tabla: el tipo guardado, si acepta <code>NULL</code>, su valor por omisión y sus restricciones. La forma es <code>ALTER TABLE tabla ALTER COLUMN columna ...</code> (la palabra <code>COLUMN</code> es opcional) y varias acciones pueden ir en una sola sentencia, separadas por comas.</p>
+<p>Tabla de práctica: todo llega como texto, igual que <code>customers_raw</code>.</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE products_raw (
+    product_id  int,
+    sku         text,
+    name        text,
+    price       text,   -- '12.50', 'N/A'
+    stock       text,   -- 'x' no es número
+    launched    text,   -- formatos mezclados
+    active      text    -- 'yes', 'no', '1', 't'
+);
+
+INSERT INTO products_raw VALUES
+(1, 'A-1', 'Teclado', '12.50', '10', '2024-01-15', 'yes'),
+(2, 'A-2', 'Mouse',   'N/A',   '5',  '15/02/2024', 'no'),
+(3, 'A-2', 'Monitor', '300',   '0',  '2024-03-01', '1'),
+(4, 'B-9', NULL,      '8',     'x',  '2024-03-20', 't');</code></pre>
+<div class="table-scroll"><table><thead><tr><th>Quiero...</th><th>Sentencia</th></tr></thead><tbody><tr><td>Que la columna no acepte valores repetidos</td><td><code>ADD CONSTRAINT products_raw_sku_key UNIQUE (sku)</code></td></tr><tr><td>Quitar esa restricción</td><td><code>DROP CONSTRAINT products_raw_sku_key</code></td></tr><tr><td>Que la columna acepte <code>NULL</code></td><td><code>ALTER COLUMN name DROP NOT NULL</code></td></tr><tr><td>Que la columna no acepte <code>NULL</code></td><td><code>ALTER COLUMN name SET NOT NULL</code></td></tr><tr><td>Cambiar el tipo cuando hay conversión automática</td><td><code>ALTER COLUMN sku TYPE varchar(20)</code>, <code>ALTER COLUMN product_id TYPE bigint</code></td></tr><tr><td>Cambiar el tipo cuando hay que decir cómo convertir</td><td><code>ALTER COLUMN price TYPE numeric(10,2) USING NULLIF(price, 'N/A')::numeric</code></td></tr><tr><td>Valor por omisión</td><td><code>ALTER COLUMN stock SET DEFAULT 0</code> / <code>DROP DEFAULT</code></td></tr><tr><td>Regla de rango</td><td><code>ADD CONSTRAINT price_non_negative CHECK (price &gt;= 0)</code></td></tr><tr><td>Clave primaria o foránea</td><td><code>ADD PRIMARY KEY (product_id)</code>, <code>ADD FOREIGN KEY (col) REFERENCES otra(col)</code></td></tr><tr><td>Agregar, quitar o renombrar</td><td><code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>RENAME COLUMN a TO b</code>, <code>RENAME TO nueva</code></td></tr></tbody></table></div>
+<h3 class="sub">Agregar y quitar <code>UNIQUE</code></h3>
+<pre class="code" data-lang="sql"><code>ALTER TABLE products_raw
+    ADD CONSTRAINT products_raw_sku_key UNIQUE (sku);
+-- ERROR: could not create unique index "products_raw_sku_key"
+-- (Key (sku)=(A-2) is duplicated)
+
+-- Primero encuentra los duplicados y decide cuál corregir
+SELECT sku, COUNT(*)
+FROM products_raw
+GROUP BY sku
+HAVING COUNT(*) &gt; 1;                        -- A-2 | 2
+
+UPDATE products_raw SET sku = 'A-3' WHERE product_id = 3;
+
+ALTER TABLE products_raw
+    ADD CONSTRAINT products_raw_sku_key UNIQUE (sku);   -- ahora sí
+
+-- Quitarla: por su nombre
+ALTER TABLE products_raw DROP CONSTRAINT products_raw_sku_key;</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>UNIQUE</code> <strong>permite varios <code>NULL</code></strong>: dos filas con <code>email</code> nulo no violan la restricción, porque <code>NULL</code> no es igual a <code>NULL</code>. Para tratarlos como repetidos existe <code>UNIQUE NULLS NOT DISTINCT (email)</code> (PostgreSQL 15 o posterior). Y <code>UNIQUE</code> no es <code>PRIMARY KEY</code>: la clave primaria además implica <code>NOT NULL</code> y solo hay una por tabla.</p></div>
+<h3 class="sub">Permitir o prohibir <code>NULL</code></h3>
+<pre class="code" data-lang="sql"><code>-- Prohibir NULL: falla si ya hay alguno
+ALTER TABLE products_raw ALTER COLUMN name SET NOT NULL;
+-- ERROR: column "name" of relation "products_raw" contains null values
+
+-- Rellena (o borra) los nulos y vuelve a intentarlo
+UPDATE products_raw SET name = 'Sin nombre' WHERE name IS NULL;
+ALTER TABLE products_raw ALTER COLUMN name SET NOT NULL;     -- is_nullable = NO
+
+-- Permitir NULL otra vez: nunca falla
+ALTER TABLE products_raw ALTER COLUMN name DROP NOT NULL;    -- is_nullable = YES</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p><code>SET NOT NULL</code> y <code>ADD CONSTRAINT ... UNIQUE</code> revisan <strong>las filas que ya existen</strong>: con un solo <code>NULL</code> o un solo duplicado la sentencia falla y la tabla no cambia. El orden correcto es detectar (<code>COUNT(*) FILTER (WHERE name IS NULL)</code>, <code>GROUP BY ... HAVING COUNT(*) &gt; 1</code>), limpiar y después restringir. <code>DROP NOT NULL</code> y <code>DROP CONSTRAINT</code> relajan la regla y no revisan nada.</p></div>
+<h3 class="sub">Cambiar el tipo de dato</h3>
+<pre class="code" data-lang="sql"><code>-- Conversiones automáticas: no hace falta USING
+ALTER TABLE products_raw ALTER COLUMN sku        TYPE varchar(20);
+ALTER TABLE products_raw ALTER COLUMN product_id TYPE bigint;
+
+-- Achicar falla si algún valor no cabe
+ALTER TABLE products_raw ALTER COLUMN sku TYPE varchar(2);
+-- ERROR: value too long for type character varying(2)</code></pre>
+<h3 class="sub">De texto a <code>numeric</code>, entero, fecha o booleano con <code>USING</code></h3>
+<p>De <code>text</code> a un tipo numérico no hay conversión automática. <code>USING</code> es la expresión que calcula el valor nuevo de cada fila, y ahí se reusan las técnicas de la lección 2.2: <code>NULLIF</code>, <code>CASE</code> con patrón y <code>TO_DATE</code>.</p>
+<pre class="code" data-lang="sql"><code>ALTER TABLE products_raw ALTER COLUMN price TYPE numeric(10,2);
+-- ERROR: column "price" cannot be cast automatically to type numeric
+-- HINT: You might need to specify "USING price::numeric(10,2)".
+
+ALTER TABLE products_raw ALTER COLUMN price TYPE numeric(10,2)
+    USING price::numeric;
+-- ERROR: invalid input syntax for type numeric: "N/A"
+
+ALTER TABLE products_raw ALTER COLUMN price TYPE numeric(10,2)
+    USING NULLIF(price, 'N/A')::numeric;
+-- price: 12.50, NULL, 300.00, 8.00
+
+ALTER TABLE products_raw ALTER COLUMN stock TYPE int
+    USING CASE WHEN stock ~ '^[0-9]+$' THEN stock::int END;
+-- stock: 10, 5, 0, NULL ('x' no pasa el patrón)
+
+ALTER TABLE products_raw ALTER COLUMN launched TYPE date
+    USING CASE
+        WHEN launched ~ '^\d{4}-\d{2}-\d{2}$' THEN launched::date
+        WHEN launched ~ '^\d{2}/\d{2}/\d{4}$' THEN TO_DATE(launched, 'DD/MM/YYYY')
+    END;
+-- launched: 2024-01-15, 2024-02-15, 2024-03-01, 2024-03-20
+
+ALTER TABLE products_raw ALTER COLUMN active TYPE boolean
+    USING active::boolean;
+-- active: true ('yes'), false ('no'), true ('1'), true ('t')</code></pre>
+<div class="box anti"><p class="eyebrow">Trampa de examen</p><p>Sin <code>USING</code>, pasar de <code>text</code> a <code>numeric</code>, <code>int</code>, <code>date</code> o <code>boolean</code> falla aunque todos los valores sean válidos ("cannot be cast automatically"). Con <code>USING col::numeric</code>, un solo <code>'N/A'</code> aborta la sentencia completa y <strong>ninguna fila cambia</strong>. <code>USING</code> no es un filtro: la expresión debe devolver un valor (o <code>NULL</code>) para cada fila.</p></div>
+<h3 class="sub">Valor por omisión y <code>CHECK</code></h3>
+<pre class="code" data-lang="sql"><code>ALTER TABLE products_raw ALTER COLUMN stock SET DEFAULT 0;
+INSERT INTO products_raw (product_id, sku, name, price, launched, active)
+VALUES (5, 'C-1', 'Cable', 3.5, '2024-04-01', true);         -- stock = 0
+
+ALTER TABLE products_raw ALTER COLUMN stock DROP DEFAULT;
+INSERT INTO products_raw (product_id, sku, name) VALUES (6, 'C-2', 'Hub');   -- stock = NULL
+
+ALTER TABLE products_raw
+    ADD CONSTRAINT price_non_negative CHECK (price &gt;= 0);
+INSERT INTO products_raw (product_id, sku, name, price) VALUES (7, 'C-3', 'Funda', -2);
+-- ERROR: new row for relation "products_raw" violates check constraint "price_non_negative"
+
+-- NOT VALID: aplica solo a filas nuevas; VALIDATE revisa las existentes después
+ALTER TABLE products_raw
+    ADD CONSTRAINT stock_non_negative CHECK (stock &gt;= 0) NOT VALID;
+ALTER TABLE products_raw VALIDATE CONSTRAINT stock_non_negative;</code></pre>
+<h3 class="sub">Claves, columnas y nombres</h3>
+<pre class="code" data-lang="sql"><code>ALTER TABLE products_raw ADD PRIMARY KEY (product_id);   -- también la vuelve NOT NULL
+
+ALTER TABLE products_raw
+    ADD COLUMN category text NOT NULL DEFAULT 'general',      -- las filas existentes reciben 'general'
+    DROP COLUMN active;
+
+ALTER TABLE products_raw RENAME COLUMN launched TO launch_date;
+ALTER TABLE products_raw RENAME TO products;
+-- Las restricciones conservan su nombre: products_raw_pkey, products_raw_sku_key
+
+-- Clave foránea (con una tabla categories(category) que ya exista)
+ALTER TABLE products
+    ADD CONSTRAINT products_category_fk
+    FOREIGN KEY (category) REFERENCES categories (category);</code></pre>
+<div class="box note"><p class="eyebrow">Nota</p><p><code>ALTER COLUMN ... TYPE</code> suele reescribir la tabla completa y toma un bloqueo exclusivo (<code>ACCESS EXCLUSIVE</code>): mientras corre nadie lee ni escribe en ella. En tablas grandes se prefiere agregar una columna nueva, llenarla por partes y cambiar el nombre al final. Agregar una columna con <code>DEFAULT</code> constante ya no reescribe la tabla (PostgreSQL 11 o posterior). Bloqueos y MVCC: <a href="../4-postgres-transacciones/4-1-postgresql-indices-mvcc-explain-y.html">lección 4.1</a>.</p></div>
+</section>
+
+<section id="autoevaluacion">
+  <div class="section-head">
+    <h2>Autoevaluación: responde antes de abrir la respuesta</h2>
+    <p>Preguntas de elaboración propia con el estilo del examen; la explicación cubre cada opción. Hay más en la <a href="../practica/index.html#quiz">práctica</a>, filtrables por módulo.</p>
+  </div>
+  <div class="layers selfqs">
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 1 · §20.3</p><p class="qtext">La columna <code>price</code> de <code>products_raw</code> es <code>text</code>, con valores como <code>'12.50'</code>, <code>'300'</code> y <code>'N/A'</code>. Hay que guardarla como <code>numeric(10,2)</code> y dejar en <code>NULL</code> lo que no es número. ¿Qué sentencia lo hace?</p><ul class="opts"><li><b>A.</b> <code>ALTER TABLE products_raw ALTER COLUMN price TYPE numeric(10,2);</code></li><li><b>B.</b> <code>ALTER TABLE products_raw ALTER COLUMN price TYPE numeric(10,2) USING price::numeric;</code></li><li><b>C.</b> <code>UPDATE products_raw SET price = price::numeric;</code></li><li><b>D.</b> <code>ALTER TABLE products_raw ALTER COLUMN price TYPE numeric(10,2) USING NULLIF(price, 'N/A')::numeric;</code></li></ul><details><summary>Ver respuesta: D</summary><ul class="why"><li><b>A · incorrecta.</b> Falla con <code>column "price" cannot be cast automatically to type numeric</code>: de <code>text</code> a <code>numeric</code> hace falta <code>USING</code>.</li><li><b>B · incorrecta.</b> Falla con <code>invalid input syntax for type numeric: "N/A"</code> y ninguna fila cambia.</li><li><b>C · incorrecta.</b> La columna sigue siendo <code>text</code> y el <code>CAST</code> falla igual con <code>'N/A'</code>.</li><li><b>D · correcta.</b> Correcta. <code>NULLIF</code> convierte <code>'N/A'</code> en <code>NULL</code> antes del <code>CAST</code>; resultado verificado: 12.50, NULL, 300.00, 8.00.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 2 · §20.6</p><p class="qtext">Quieres que <code>name</code> deje de aceptar <code>NULL</code>, pero una fila ya tiene <code>name</code> nulo. ¿Qué pasa con <code>ALTER TABLE products_raw ALTER COLUMN name SET NOT NULL;</code>?</p><ul class="opts"><li><b>A.</b> Falla con <code>column "name" ... contains null values</code> y la tabla no cambia; hay que rellenar o borrar ese <code>NULL</code> antes.</li><li><b>B.</b> Borra la fila con el <code>NULL</code>.</li><li><b>C.</b> Reemplaza el <code>NULL</code> por una cadena vacía.</li><li><b>D.</b> Se aplica solo a las filas nuevas; la fila existente conserva su <code>NULL</code>.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. Por ejemplo, <code>UPDATE ... SET name = 'Sin nombre' WHERE name IS NULL</code> y luego <code>SET NOT NULL</code>.</li><li><b>B · incorrecta.</b> <code>ALTER TABLE</code> no borra filas; la sentencia simplemente falla.</li><li><b>C · incorrecta.</b> PostgreSQL nunca rellena valores por su cuenta al agregar <code>NOT NULL</code>.</li><li><b>D · incorrecta.</b> Eso hace <code>NOT VALID</code> con un <code>CHECK</code>; <code>SET NOT NULL</code> revisa todas las filas existentes.</li></ul></details></article>
+<article class="layer tone-info selfq"><p class="eyebrow">Pregunta 3 · §20.6</p><p class="qtext">Al ejecutar <code>ALTER TABLE products_raw ADD CONSTRAINT products_raw_sku_key UNIQUE (sku);</code> aparece <code>could not create unique index</code>. ¿Qué indica y cuál es el siguiente paso?</p><ul class="opts"><li><b>A.</b> Ya hay valores de <code>sku</code> repetidos; búscalos con <code>GROUP BY sku HAVING COUNT(*) &gt; 1</code>, corrígelos y vuelve a crear la restricción.</li><li><b>B.</b> <code>UNIQUE</code> solo se puede declarar en <code>CREATE TABLE</code>.</li><li><b>C.</b> Falta <code>USING</code> para convertir la columna.</li><li><b>D.</b> La columna tiene <code>NULL</code>; hay que agregar <code>NOT NULL</code> primero.</li></ul><details><summary>Ver respuesta: A</summary><ul class="why"><li><b>A · correcta.</b> Correcta. En el ejemplo <code>A-2</code> aparece dos veces; tras corregir el producto 3 la restricción se crea.</li><li><b>B · incorrecta.</b> Se puede agregar después con <code>ADD CONSTRAINT ... UNIQUE</code>.</li><li><b>C · incorrecta.</b> <code>USING</code> solo aplica a cambios de tipo, no a restricciones.</li><li><b>D · incorrecta.</b> <code>UNIQUE</code> admite varios <code>NULL</code>; el error viene de valores no nulos repetidos.</li></ul></details></article>
+  </div>
+</section>
+
+<section id="repaso">
+  <div class="section-head">
+    <h2>Tabla de repaso</h2>
+    <p>Tapa la segunda columna y responde en voz alta; las mismas tarjetas están en las <a href="../practica/index.html#flashcards">flashcards</a>.</p>
+  </div>
+  <div class="table-scroll"><table class="review">
+    <thead><tr><th>Concepto</th><th>Qué recordar para el examen</th></tr></thead>
+    <tbody><tr><td>¿Qué diferencia hay entre <code>price::numeric</code> en un <code>SELECT</code> y <code>ALTER COLUMN price TYPE numeric</code>?</td><td>El <code>CAST</code> cambia el tipo solo en el resultado de la consulta; <code>ALTER COLUMN ... TYPE</code> cambia el tipo guardado en la tabla.</td></tr><tr><td>¿Cómo haces que una columna acepte <code>NULL</code> y cómo que ya no los acepte?</td><td><code>ALTER COLUMN c DROP NOT NULL</code> (nunca falla) y <code>ALTER COLUMN c SET NOT NULL</code> (falla si ya hay algún <code>NULL</code>: rellénalos antes).</td></tr><tr><td>¿Cómo agregas y quitas una restricción <code>UNIQUE</code> en una tabla existente?</td><td><code>ALTER TABLE t ADD CONSTRAINT t_sku_key UNIQUE (sku)</code> y <code>ALTER TABLE t DROP CONSTRAINT t_sku_key</code>. Si ya hay duplicados, el <code>ADD</code> falla: búscalos con <code>GROUP BY sku HAVING COUNT(*) &gt; 1</code>.</td></tr><tr><td>¿Para qué sirve <code>USING</code> en <code>ALTER COLUMN ... TYPE</code>?</td><td>Es la expresión que calcula el valor nuevo de cada fila. Hace falta cuando no hay conversión automática, como de <code>text</code> a <code>numeric</code>, <code>int</code>, <code>date</code> o <code>boolean</code>.</td></tr><tr><td><code>price</code> es texto con <code>'12.50'</code> y <code>'N/A'</code>. ¿Cómo la conviertes a <code>numeric(10,2)</code> en la tabla?</td><td><code>ALTER COLUMN price TYPE numeric(10,2) USING NULLIF(price, 'N/A')::numeric</code>; con varios valores inválidos, <code>USING CASE WHEN price ~ patrón THEN price::numeric END</code>.</td></tr><tr><td>¿Cuántos <code>NULL</code> admite una columna <code>UNIQUE</code>?</td><td>Varios: <code>NULL</code> no es igual a <code>NULL</code>. Para tratarlos como repetidos, <code>UNIQUE NULLS NOT DISTINCT</code> (PostgreSQL 15 o posterior).</td></tr></tbody>
+  </table></div>
+  <nav class="pager" aria-label="Lecciones"><a class="prev" href="2-6-agregar-numeros-categorias-y-fechas.html"><span>Anterior</span>2.6 Agregar números, categorías y fechas por grupo</a><a class="home" href="../index.html"><span>Portada</span>Módulos y lecciones</a><a class="next" href="../3-diseno-modelado/3-1-interpretar-un-esquema-de-base.html"><span>Siguiente</span>3.1 Interpretar un esquema de base de datos (ERD)</a></nav>
+</section>
+
+<footer>
+  <p>Ampliación de elaboración propia de <code>DE101_guia_integral_estudio.md</code>, §20.3 y 20.6, revisada el 18 de diciembre de 2026. Todo el SQL de esta lección es propio; resultados y mensajes de error verificados en PostgreSQL (PGlite 0.6.3).</p>
+  <p>Elaboración propia: preguntas de autoevaluación y sus explicaciones, tabla de repaso y diagramas (los valores marcados como ilustrativos no son datos reales). Material de preparación: no reproduce el examen oficial de DataCamp.</p>
+</footer>
+
+</div>
+<script src="../assets/de101.js"></script>
+<footer class="footer"><span>&copy; 2026 Adrian Lopez</span><span>Hecho con Next.js. Desplegado con GitHub Actions.</span></footer>
+</body>
+</html>
